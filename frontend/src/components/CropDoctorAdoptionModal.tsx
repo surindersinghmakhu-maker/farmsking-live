@@ -384,21 +384,9 @@ export function CropDoctorAdoptionModal({
           return;
         }
 
-        // 2. Direct Official UPI Gateway (QR + UTR verification)
-        if (res.upiLink) {
-          const vpa = (res as any)?.payeeVpa || (appSettings as any)?.upiId || 'surindersinghmakhu-8@okicici';
-          const payee = (appSettings as any)?.upiPayeeName || 'FarmsKing India';
-          setUpiCheckoutData({
-            id: res.id,
-            amount: pricingBreakdown.totalPayable,
-            upiLink: res.upiLink,
-            payeeVpa: vpa,
-            payeeName: payee,
-            doctorName: selectedDoctor.name,
-            planName: getPlanLabel(selectedPlanModel),
-          });
-          return;
-        }
+        setErrorMessage('Online payment gateway is currently unavailable. Please try again.');
+        setIsProcessing(false);
+        return;
       }
 
       // ── ZERO COST (FREE QUOTA) OR DIRECT ADOPTION ──

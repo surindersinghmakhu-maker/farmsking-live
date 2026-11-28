@@ -45,13 +45,13 @@ export declare class FarmerPlanPaymentsController {
         selectedDoctorId: string | null;
         selectedAdvisorId: string | null;
     } | {
-        activeGateway: import("../app-settings/constants/system-integrations.constant").SupportedPaymentGateway;
-        paymentLink: string | null;
+        activeGateway: "PHONEPE" | "CASHFREE" | "RAZORPAY" | "PAYU" | "STRIPE" | "PAYTM" | "CCAVENUE" | "INSTAMOJO" | "EASEBUZZ";
+        paymentLink: string;
         phonepeRedirectUrl: string | null;
         cashfreeSessionId: string | null;
         cashfreePaymentLink: string | null;
         razorpayShortUrl: string | null;
-        upiLink: string;
+        upiLink: null;
         payeeVpa: any;
         payeeName: any;
         farmer: {

@@ -312,22 +312,7 @@ export function FarmerPlanUpgradeModal({
         return;
       }
 
-      // 3. Direct UPI Flow (Embedded in Modal - ZERO blank new tab on PC Web!)
-      if (res?.upiLink) {
-        const vpa = res?.payeeVpa || (settings as any)?.upiId || 'surindersinghmakhu-8@okicici';
-        const payee = res?.payeeName || (settings as any)?.upiPayeeName || 'FarmsKing Technologies';
-
-        setUpiCheckoutData({
-          id: res.id,
-          amount: finalPayable,
-          upiLink: res.upiLink,
-          payeeVpa: vpa,
-          payeeName: payee,
-          planName: currentTierConfig?.name || `${pickedPlan} Plan`,
-        });
-      } else {
-        setError('Payment gateway link could not be generated. Please try again.');
-      }
+      setError('Online payment gateway is currently unavailable. Please try again.');
     } catch (err: any) {
       setError(err?.response?.data?.message || 'Could not initiate payment gateway.');
     } finally {

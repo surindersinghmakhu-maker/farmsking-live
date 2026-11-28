@@ -621,30 +621,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
         return;
       }
 
-      // 2. Direct UPI / QR Code Flow (NEVER open empty new tab with upi:// on PC Web)
-      if (res.upiLink) {
-        const vpa = (res as any)?.payeeVpa || (appSettings as any)?.upiId || 'surindersinghmakhu-8@okicici';
-        const payee = (appSettings as any)?.upiPayeeName || 'FarmsKing India';
-        const packageName =
-          consultationType === 'ONE_TIME'
-            ? `Single Consultation SOS (${selectedCrop?.cropName || 'Crop'})`
-            : consultationMode === 'MONTHLY_VIP'
-            ? `Monthly VIP Care (30 Days · Up to ${selectedAdv?.monthlyIncludedCrops || 3} Crops)`
-            : `Full Season Crop Care (${selectedCrop?.cropName || 'Crop'})`;
-
-        setUpiCheckoutData({
-          id: res.id,
-          amount: pricingData.totalPayable,
-          upiLink: res.upiLink,
-          payeeVpa: vpa,
-          payeeName: payee,
-          doctorName: selectedAdv.name,
-          planName: packageName,
-          cropName: selectedCrop?.cropName,
-        });
-      } else {
-        setStatusMessage('⚠️ Payment gateway initialized. Please complete payment to activate.');
-      }
+      setStatusMessage('❌ Online payment gateway is currently unavailable. Please try again.');
     } catch (err: any) {
       setStatusMessage(`❌ ${err?.response?.data?.message || 'Could not initiate payment gateway.'}`);
     } finally {

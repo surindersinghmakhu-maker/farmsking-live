@@ -185,14 +185,14 @@ exports.DEFAULT_INTEGRATIONS_CONFIG = {
         activeGateway: 'PHONEPE',
         isSandbox: true,
         routing: {
-            farmerPlanGateway: 'UPI_DIRECT',
-            advisorBookingGateway: 'RAZORPAY',
+            farmerPlanGateway: 'PHONEPE',
+            advisorBookingGateway: 'PHONEPE',
             gardenStoreGateway: 'PHONEPE',
             ecommerceStoreGateway: 'CASHFREE',
         },
         moduleRules: {
             farmerPlans: {
-                gateway: 'UPI_DIRECT',
+                gateway: 'PHONEPE',
                 checkoutMode: 'UPI_ONLY',
                 bypassPlayBilling: true,
                 allowedMethods: {
@@ -206,7 +206,7 @@ exports.DEFAULT_INTEGRATIONS_CONFIG = {
                 customNote: 'Direct NPCI UPI (0% Fee, Zero Google Play Cut)',
             },
             advisorBookings: {
-                gateway: 'RAZORPAY',
+                gateway: 'PHONEPE',
                 checkoutMode: 'ALL_METHODS',
                 bypassPlayBilling: true,
                 allowedMethods: {

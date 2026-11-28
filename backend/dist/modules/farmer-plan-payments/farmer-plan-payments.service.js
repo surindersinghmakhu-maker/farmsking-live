@@ -128,7 +128,8 @@ let FarmerPlanPaymentsService = FarmerPlanPaymentsService_1 = class FarmerPlanPa
             include: DETAIL_INCLUDE,
         });
         const integrations = await this.appSettingsService.getIntegrations();
-        const activeGateway = integrations.gateway?.activeGateway || integrations.gateway?.routing?.farmerPlanGateway || 'PHONEPE';
+        const rawGateway = integrations.gateway?.activeGateway || integrations.gateway?.routing?.farmerPlanGateway || 'PHONEPE';
+        const activeGateway = rawGateway === 'UPI_DIRECT' || rawGateway === 'TEST_MODE' ? 'PHONEPE' : rawGateway;
         const upiPayeeVpa = integrations.gateway.providers.upiDirect?.upiId || appSettings.upiId || 'surindersinghmakhu-5@oksbi';
         const upiPayeeName = integrations.gateway.providers.upiDirect?.payeeName || appSettings.upiPayeeName || 'FarmsKing Technologies';
         if (amount === 0) {
@@ -235,17 +236,44 @@ let FarmerPlanPaymentsService = FarmerPlanPaymentsService_1 = class FarmerPlanPa
             }
             catch (err) {
                 this.logger.error(`Razorpay createStandardOrder error for PLAN-${request.id}: ${err?.message || err}`);
+                try {
+                    const phonePeRes = await this.phonePeService.createPayment(`PLAN-${request.id}`, amount, redirectCallbackUrl);
+                    phonepeRedirectUrl = phonePeRes.redirectUrl;
+                    paymentLink = phonePeRes.redirectUrl;
+                }
+                catch (peErr) {
+                    this.logger.error(`PhonePe fallback error for PLAN-${request.id}: ${peErr?.message || peErr}`);
+                    try {
+                        const cashfreeRes = await this.cashfreeService.createStandardOrder({
+                            orderId: `PLAN-${request.id}`,
+                            amount,
+                            customerId: farmer.id,
+                            customerPhone: farmer.mobile,
+                            customerName: farmer.name,
+                        });
+                        cashfreeSessionId = cashfreeRes.paymentSessionId;
+                        cashfreePaymentLink = cashfreeRes.paymentLink;
+                        paymentLink = cashfreeRes.paymentLink;
+                    }
+                    catch (cfErr) {
+                        this.logger.error(`Cashfree fallback error for PLAN-${request.id}: ${cfErr?.message || cfErr}`);
+                    }
+                }
             }
+        }
+        const finalGatewayLink = paymentLink || cashfreePaymentLink || phonepeRedirectUrl || razorpayShortUrl;
+        if (!finalGatewayLink) {
+            throw new common_1.BadRequestException('Online payment gateway is temporarily unavailable. Please try again.');
         }
         return {
             ...request,
             activeGateway,
-            paymentLink: paymentLink || cashfreePaymentLink || phonepeRedirectUrl || razorpayShortUrl,
+            paymentLink: finalGatewayLink,
             phonepeRedirectUrl,
             cashfreeSessionId,
             cashfreePaymentLink,
             razorpayShortUrl,
-            upiLink,
+            upiLink: null,
             payeeVpa: upiPayeeVpa,
             payeeName: upiPayeeName,
         };

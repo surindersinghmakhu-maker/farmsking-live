@@ -16,6 +16,7 @@ export declare class CropsService {
     private readonly advisorAssignmentService;
     private readonly notificationsService;
     private readonly appSettingsService;
+    private readonly logger;
     constructor(prisma: PrismaService, plotsService: PlotsService, farmerPlansService: FarmerPlansService, advisorAssignmentService: AdvisorAssignmentService, notificationsService: NotificationsService, appSettingsService: AppSettingsService);
     private assertAdvanceProfileComplete;
     create(user: AuthUser, dto: CreateCropDto): Promise<{

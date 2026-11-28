@@ -41,6 +41,7 @@ var __importStar = (this && this.__importStar) || (function () {
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
+var CropsService_1;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CropsService = void 0;
 const common_1 = require("@nestjs/common");
@@ -81,7 +82,7 @@ function toDateFields(dto) {
     }
     return result;
 }
-let CropsService = class CropsService {
+let CropsService = CropsService_1 = class CropsService {
     constructor(prisma, plotsService, farmerPlansService, advisorAssignmentService, notificationsService, appSettingsService) {
         this.prisma = prisma;
         this.plotsService = plotsService;
@@ -89,6 +90,7 @@ let CropsService = class CropsService {
         this.advisorAssignmentService = advisorAssignmentService;
         this.notificationsService = notificationsService;
         this.appSettingsService = appSettingsService;
+        this.logger = new common_1.Logger(CropsService_1.name);
     }
     async assertAdvanceProfileComplete(farmerId) {
         const farmer = await this.prisma.user.findUnique({
@@ -513,6 +515,34 @@ let CropsService = class CropsService {
                 });
             }
         }
+        const shouldAutoAccept = Boolean(dto?.autoActivate);
+        if (shouldAutoAccept) {
+            try {
+                const existingAssignment = await this.prisma.advisorAssignment.findFirst({
+                    where: { advisorId: targetAdvisorId, farmerId: user.id, deletedAt: null },
+                });
+                if (!existingAssignment) {
+                    await this.prisma.advisorAssignment.create({
+                        data: {
+                            advisorId: targetAdvisorId,
+                            farmerId: user.id,
+                            status: client_1.AdvisorAssignmentStatus.ACTIVE,
+                            startDate: new Date(),
+                            notes: `Auto-linked on paid Doctor Care adoption for "${cropCycle.cropName}"`,
+                        },
+                    });
+                }
+                else if (existingAssignment.status !== client_1.AdvisorAssignmentStatus.ACTIVE) {
+                    await this.prisma.advisorAssignment.update({
+                        where: { id: existingAssignment.id },
+                        data: { status: client_1.AdvisorAssignmentStatus.ACTIVE, startDate: new Date() },
+                    });
+                }
+            }
+            catch (err) {
+                this.logger.warn(`Could not ensure active AdvisorAssignment for autoActivate: ${err?.message || err}`);
+            }
+        }
         const updated = await this.prisma.cropCycle.update({
             where: { id },
             data: {
@@ -520,15 +550,23 @@ let CropsService = class CropsService {
                 hiringModel: dto?.hiringModel ?? client_1.HiringModelType.PER_CROP,
                 subscriptionId: activeSub ? activeSub.id : undefined,
                 notes: farmerComment || cropCycle.notes,
-                advisorReviewStatus: client_1.CropAdvisorReviewStatus.PENDING,
+                advisorReviewStatus: shouldAutoAccept
+                    ? client_1.CropAdvisorReviewStatus.ACCEPTED
+                    : client_1.CropAdvisorReviewStatus.PENDING,
                 submittedToAdvisorAt: new Date(),
-                advisorAcceptedAt: null,
+                advisorAcceptedAt: shouldAutoAccept ? new Date() : null,
             },
         });
-        const notifMessage = farmerComment
-            ? `${user.name} submitted "${updated.cropName}" for your professional supervision.\nFarmer Note: "${farmerComment}"`
-            : `${user.name} sent "${updated.cropName}" for your professional supervision. Accept to add it to your roster.`;
-        await this.notificationsService.create(targetAdvisorId, client_1.NotificationType.SYSTEM, 'New crop adoption request', notifMessage, { cropCycleId: updated.id, farmerId: user.id, farmerNotes: farmerComment });
+        if (shouldAutoAccept) {
+            await this.notificationsService.create(user.id, client_1.NotificationType.SYSTEM, '👨‍⚕️ Doctor Care Active!', `Dr. ${advisor.name} is now supervising "${updated.cropName}". Direct calling, chat, and custom spray schedules are unlocked!`, { cropCycleId: updated.id, advisorId: targetAdvisorId, status: 'ACCEPTED' });
+            await this.notificationsService.create(targetAdvisorId, client_1.NotificationType.SYSTEM, '👨‍⚕️ New Crop In Your Care', `${user.name} added "${updated.cropName}" under your active Doctor Care. Full supervision is active.`, { cropCycleId: updated.id, farmerId: user.id, status: 'ACCEPTED' });
+        }
+        else {
+            const notifMessage = farmerComment
+                ? `${user.name} submitted "${updated.cropName}" for your professional supervision.\nFarmer Note: "${farmerComment}"`
+                : `${user.name} sent "${updated.cropName}" for your professional supervision. Accept to add it to your roster.`;
+            await this.notificationsService.create(targetAdvisorId, client_1.NotificationType.SYSTEM, 'New crop adoption request', notifMessage, { cropCycleId: updated.id, farmerId: user.id, farmerNotes: farmerComment });
+        }
         return updated;
     }
     async cancelSubmission(user, id) {
@@ -931,7 +969,7 @@ let CropsService = class CropsService {
     }
 };
 exports.CropsService = CropsService;
-exports.CropsService = CropsService = __decorate([
+exports.CropsService = CropsService = CropsService_1 = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
         plots_service_1.PlotsService,

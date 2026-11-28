@@ -3,4 +3,5 @@ export declare class SubmitCropToAdvisorDto {
     advisorId?: string;
     hiringModel?: HiringModelType;
     notes?: string;
+    autoActivate?: boolean;
 }

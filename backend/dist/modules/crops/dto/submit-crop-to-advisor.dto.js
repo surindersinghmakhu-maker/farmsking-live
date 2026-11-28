@@ -30,4 +30,9 @@ __decorate([
     (0, class_validator_1.IsString)(),
     __metadata("design:type", String)
 ], SubmitCropToAdvisorDto.prototype, "notes", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsBoolean)(),
+    __metadata("design:type", Boolean)
+], SubmitCropToAdvisorDto.prototype, "autoActivate", void 0);
 //# sourceMappingURL=submit-crop-to-advisor.dto.js.map

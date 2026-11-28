@@ -1,4 +1,4 @@
-import { IsEnum, IsOptional, IsString, IsUUID } from 'class-validator';
+import { IsBoolean, IsEnum, IsOptional, IsString, IsUUID } from 'class-validator';
 import { HiringModelType } from '@prisma/client';
 
 export class SubmitCropToAdvisorDto {
@@ -13,4 +13,8 @@ export class SubmitCropToAdvisorDto {
   @IsOptional()
   @IsString()
   notes?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  autoActivate?: boolean;
 }

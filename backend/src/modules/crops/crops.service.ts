@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import * as fs from 'fs';
 import * as path from 'path';
 import { AdvisorAssignmentStatus, CropAdvisorReviewStatus, CropCycleStage, CropProblemStatus, CropStatus, FarmerSubscriptionPlan, HiringModelType, NotificationType, Role, SubscriptionPlanStatus } from '@prisma/client';
@@ -53,6 +53,8 @@ function toDateFields<T extends Partial<Record<(typeof DATE_FIELDS)[number], str
 
 @Injectable()
 export class CropsService {
+  private readonly logger = new Logger(CropsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly plotsService: PlotsService,
@@ -603,6 +605,35 @@ export class CropsService {
       }
     }
 
+    // If autoActivate is requested (paid plan / instant adoption), activate immediately
+    const shouldAutoAccept = Boolean(dto?.autoActivate);
+
+    if (shouldAutoAccept) {
+      try {
+        const existingAssignment = await this.prisma.advisorAssignment.findFirst({
+          where: { advisorId: targetAdvisorId, farmerId: user.id, deletedAt: null },
+        });
+        if (!existingAssignment) {
+          await this.prisma.advisorAssignment.create({
+            data: {
+              advisorId: targetAdvisorId,
+              farmerId: user.id,
+              status: AdvisorAssignmentStatus.ACTIVE,
+              startDate: new Date(),
+              notes: `Auto-linked on paid Doctor Care adoption for "${cropCycle.cropName}"`,
+            },
+          });
+        } else if (existingAssignment.status !== AdvisorAssignmentStatus.ACTIVE) {
+          await this.prisma.advisorAssignment.update({
+            where: { id: existingAssignment.id },
+            data: { status: AdvisorAssignmentStatus.ACTIVE, startDate: new Date() },
+          });
+        }
+      } catch (err: any) {
+        this.logger.warn(`Could not ensure active AdvisorAssignment for autoActivate: ${err?.message || err}`);
+      }
+    }
+
     const updated = await this.prisma.cropCycle.update({
       where: { id },
       data: {
@@ -610,23 +641,43 @@ export class CropsService {
         hiringModel: dto?.hiringModel ?? HiringModelType.PER_CROP,
         subscriptionId: activeSub ? activeSub.id : undefined,
         notes: farmerComment || cropCycle.notes,
-        advisorReviewStatus: CropAdvisorReviewStatus.PENDING,
+        advisorReviewStatus: shouldAutoAccept
+          ? CropAdvisorReviewStatus.ACCEPTED
+          : CropAdvisorReviewStatus.PENDING,
         submittedToAdvisorAt: new Date(),
-        advisorAcceptedAt: null,
+        advisorAcceptedAt: shouldAutoAccept ? new Date() : null,
       },
     });
 
-    const notifMessage = farmerComment
-      ? `${user.name} submitted "${updated.cropName}" for your professional supervision.\nFarmer Note: "${farmerComment}"`
-      : `${user.name} sent "${updated.cropName}" for your professional supervision. Accept to add it to your roster.`;
+    if (shouldAutoAccept) {
+      await this.notificationsService.create(
+        user.id,
+        NotificationType.SYSTEM,
+        '👨‍⚕️ Doctor Care Active!',
+        `Dr. ${advisor.name} is now supervising "${updated.cropName}". Direct calling, chat, and custom spray schedules are unlocked!`,
+        { cropCycleId: updated.id, advisorId: targetAdvisorId, status: 'ACCEPTED' },
+      );
 
-    await this.notificationsService.create(
-      targetAdvisorId,
-      NotificationType.SYSTEM,
-      'New crop adoption request',
-      notifMessage,
-      { cropCycleId: updated.id, farmerId: user.id, farmerNotes: farmerComment },
-    );
+      await this.notificationsService.create(
+        targetAdvisorId,
+        NotificationType.SYSTEM,
+        '👨‍⚕️ New Crop In Your Care',
+        `${user.name} added "${updated.cropName}" under your active Doctor Care. Full supervision is active.`,
+        { cropCycleId: updated.id, farmerId: user.id, status: 'ACCEPTED' },
+      );
+    } else {
+      const notifMessage = farmerComment
+        ? `${user.name} submitted "${updated.cropName}" for your professional supervision.\nFarmer Note: "${farmerComment}"`
+        : `${user.name} sent "${updated.cropName}" for your professional supervision. Accept to add it to your roster.`;
+
+      await this.notificationsService.create(
+        targetAdvisorId,
+        NotificationType.SYSTEM,
+        'New crop adoption request',
+        notifMessage,
+        { cropCycleId: updated.id, farmerId: user.id, farmerNotes: farmerComment },
+      );
+    }
 
     return updated;
   }

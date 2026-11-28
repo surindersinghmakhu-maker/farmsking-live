@@ -71,7 +71,7 @@ export function useDeleteCrop() {
 export function useSubmitCropToAdvisor() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (param: string | { id: string; payload?: { advisorId?: string; hiringModel?: string; notes?: string } }) => {
+    mutationFn: (param: string | { id: string; payload?: { advisorId?: string; hiringModel?: string; notes?: string; autoActivate?: boolean } }) => {
       const id = typeof param === 'string' ? param : param.id;
       const payload = typeof param === 'string' ? undefined : param.payload;
       return cropsApi.submitCropToAdvisor(id, payload);

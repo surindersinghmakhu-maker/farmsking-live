@@ -586,9 +586,9 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                   gap: 8,
                 }}
               >
-                <Ionicons name="medical" size={16} color="#ffffff" />
+                <Ionicons name="person-add" size={16} color="#ffffff" />
                 <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#ffffff', letterSpacing: 0.2 }}>
-                  View Doctor Packages
+                  Hire a Crop Doctor
                 </Text>
               </LinearGradient>
             </TouchableOpacity>
@@ -698,243 +698,306 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
             </View>
           )}
 
-          {/* If farmer has crops, display their crops with 1-click Add to Doctor Care button */}
+          {/* Crops — clean card layout: one status indicator per crop */}
           {(myCrops ?? []).length > 0 && (
-            <View style={{ paddingHorizontal: SPACING.lg, marginTop: 12 }}>
-              <Text style={[styles.progressTitle, { color: colors.text, marginBottom: 12 }]}>Your Registered Crops ({myCrops?.length ?? 0})</Text>
-              <View style={{ gap: 10 }}>
-                {(myCrops ?? []).map((crop) => (
-                  <View key={crop.id} style={[styles.cropShareItem, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc', borderColor: colors.cardBorder }]}>
-                    <View style={{ flex: 1 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Text style={[styles.cropSharePlot, { color: colors.text }]}>{crop.plot?.name || 'Plot'}</Text>
-                        <Text style={[styles.cropShareName, { color: colors.primary }]}>🌾 {crop.cropName}</Text>
-                        {crop.category ? (
-                          <View style={{ backgroundColor: 'rgba(56, 189, 248, 0.12)', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4 }}>
-                            <Text style={{ fontSize: 10, fontWeight: '700', color: '#38bdf8' }}>{crop.category}</Text>
-                          </View>
-                        ) : null}
-                      </View>
-                      <Text style={[styles.cropShareMeta, { color: colors.textMuted }]}>
-                        {crop.variety ? `Variety: ${crop.variety} · ` : ''}Stage: {crop.stage}
-                      </Text>
-                    </View>
+            <View style={{ paddingHorizontal: SPACING.lg, marginTop: 16 }}>
 
-                    <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                      {crop.advisorReviewStatus === 'ACCEPTED' ? (
-                        <>
-                          {crop.notes?.includes('[REQUIREMENT_COMPLETED') || !!crop.assignedSchedule ? (
-                            crop.notes?.includes('[FARMER_CONFIRMED_REVIEW') ? (
-                              <View
-                                style={{
-                                  flexDirection: 'row',
-                                  alignItems: 'center',
-                                  gap: 5,
-                                  backgroundColor: isDark ? 'rgba(14, 165, 233, 0.15)' : '#e0f2fe',
-                                  paddingHorizontal: 10,
-                                  paddingVertical: 5,
-                                  borderRadius: RADIUS.pill,
-                                  borderWidth: 1,
-                                  borderColor: isDark ? 'rgba(14, 165, 233, 0.3)' : '#7dd3fc',
-                                }}
-                              >
-                                <Ionicons name="checkmark-done" size={13} color="#0284c7" />
-                                <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#0284c7' }}>
-                                  Requirement Confirmed ✅ · Dr. {crop.assignedAdvisor?.name || 'Doctor'}
-                                </Text>
-                              </View>
-                            ) : (
-                              <TouchableOpacity
-                                style={{
-                                  flexDirection: 'row',
-                                  alignItems: 'center',
-                                  gap: 5,
-                                  backgroundColor: '#16a34a',
-                                  paddingHorizontal: 12,
-                                  paddingVertical: 5,
-                                  borderRadius: RADIUS.pill,
-                                  ...premiumShadow('#16a34a', 'sm'),
-                                }}
-                                activeOpacity={0.85}
-                                onPress={() => {
-                                  tap();
-                                  setRatingCrop(crop);
-                                  setReviewStars(5);
-                                  setReviewFeedback('');
-                                }}
-                              >
-                                <Ionicons name="star" size={13} color="#ffffff" />
-                                <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#ffffff' }}>
-                                  Requirement Completed · Review & Confirm ⭐
-                                </Text>
-                              </TouchableOpacity>
-                            )
-                          ) : (
-                            <View
-                              style={{
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                gap: 6,
-                                backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#dcfce7',
-                                paddingHorizontal: 10,
-                                paddingVertical: 5,
-                                borderRadius: RADIUS.pill,
-                                borderWidth: 1,
-                                borderColor: isDark ? 'rgba(16, 185, 129, 0.3)' : '#86efac',
-                              }}
-                            >
-                              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#10b981' }} />
-                              <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: isDark ? '#34d399' : '#15803d' }}>
-                                👨‍⚕️ Dr. {crop.assignedAdvisor?.name || 'Doctor'} Working on Crop
+              {/* Section header */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+                  <View style={{ width: 3, height: 18, borderRadius: 2, backgroundColor: colors.primary }} />
+                  <Text style={{ fontSize: 14, fontFamily: FONT.bold, color: colors.text }}>
+                    Your Registered Crops
+                  </Text>
+                  <View style={{ backgroundColor: isDark ? 'rgba(99,102,241,0.18)' : '#ede9fe', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10 }}>
+                    <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#a5b4fc' : '#6d28d9' }}>
+                      {myCrops?.length ?? 0}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+
+              <View style={{ gap: 10 }}>
+                {(myCrops ?? []).map((crop) => {
+                  // ── derive one clean status per crop ──────────────────
+                  const isAccepted = crop.advisorReviewStatus === 'ACCEPTED';
+                  const isPending  = crop.advisorReviewStatus === 'PENDING';
+                  const reqCompleted = !!(crop.notes?.includes('[REQUIREMENT_COMPLETED') || crop.assignedSchedule);
+                  const farmerConfirmed = !!crop.notes?.includes('[FARMER_CONFIRMED_REVIEW');
+                  const hasFreeSlot = activeAdvisors.length > 0 && (activeAdvisors[0].freeSlotsRemaining ?? 0) > 0;
+                  const hasDoctor   = activeAdvisors.length > 0;
+
+                  return (
+                    <View
+                      key={crop.id}
+                      style={{
+                        backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : '#ffffff',
+                        borderWidth: 1,
+                        borderColor: isAccepted
+                          ? (isDark ? 'rgba(16,185,129,0.3)' : '#bbf7d0')
+                          : isPending
+                          ? (isDark ? 'rgba(217,119,6,0.3)' : '#fde68a')
+                          : (isDark ? 'rgba(255,255,255,0.08)' : '#e2e8f0'),
+                        borderRadius: RADIUS.lg,
+                        padding: 14,
+                        gap: 10,
+                      }}
+                    >
+                      {/* ── Top row: crop identity ───────────────────────── */}
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                        {/* Crop icon pill */}
+                        <View style={{
+                          width: 38, height: 38, borderRadius: 10,
+                          backgroundColor: isAccepted
+                            ? (isDark ? 'rgba(16,185,129,0.15)' : '#dcfce7')
+                            : isPending
+                            ? (isDark ? 'rgba(217,119,6,0.15)' : '#fef3c7')
+                            : (isDark ? 'rgba(99,102,241,0.15)' : '#ede9fe'),
+                          alignItems: 'center', justifyContent: 'center',
+                        }}>
+                          <Text style={{ fontSize: 20 }}>🌾</Text>
+                        </View>
+
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 14, fontFamily: FONT.bold, color: colors.text }}>
+                            {crop.cropName}
+                            {crop.variety ? (
+                              <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: colors.textMuted }}>
+                                {' '}({crop.variety})
+                              </Text>
+                            ) : null}
+                          </Text>
+                          <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: colors.textMuted, marginTop: 1 }}>
+                            {crop.plot?.name || 'Plot'} · Stage: {crop.stage}
+                            {crop.category ? ` · ${crop.category}` : ''}
+                          </Text>
+                        </View>
+
+                        {/* Status badge — compact, right-aligned */}
+                        {isAccepted ? (
+                          <View style={{
+                            flexDirection: 'row', alignItems: 'center', gap: 4,
+                            backgroundColor: isDark ? 'rgba(16,185,129,0.15)' : '#dcfce7',
+                            paddingHorizontal: 8, paddingVertical: 4, borderRadius: RADIUS.pill,
+                            borderWidth: 1, borderColor: isDark ? 'rgba(16,185,129,0.35)' : '#86efac',
+                          }}>
+                            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#10b981' }} />
+                            <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#34d399' : '#15803d' }}>
+                              Under Care
+                            </Text>
+                          </View>
+                        ) : isPending ? (
+                          <View style={{
+                            flexDirection: 'row', alignItems: 'center', gap: 4,
+                            backgroundColor: isDark ? 'rgba(217,119,6,0.15)' : '#fef3c7',
+                            paddingHorizontal: 8, paddingVertical: 4, borderRadius: RADIUS.pill,
+                            borderWidth: 1, borderColor: isDark ? 'rgba(217,119,6,0.35)' : '#fde68a',
+                          }}>
+                            <Ionicons name="time-outline" size={11} color="#d97706" />
+                            <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#d97706' }}>
+                              Pending
+                            </Text>
+                          </View>
+                        ) : (
+                          <View style={{
+                            flexDirection: 'row', alignItems: 'center', gap: 4,
+                            backgroundColor: isDark ? 'rgba(100,116,139,0.15)' : '#f1f5f9',
+                            paddingHorizontal: 8, paddingVertical: 4, borderRadius: RADIUS.pill,
+                            borderWidth: 1, borderColor: isDark ? 'rgba(100,116,139,0.3)' : '#cbd5e1',
+                          }}>
+                            <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#94a3b8' : '#475569' }}>
+                              No Doctor
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+
+                      {/* ── Bottom row: single clear action ─────────────── */}
+                      {isAccepted ? (
+                        farmerConfirmed ? (
+                          /* Requirement confirmed — show info + secondary second-opinion link */
+                          <View style={{
+                            flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+                            backgroundColor: isDark ? 'rgba(14,165,233,0.08)' : '#f0f9ff',
+                            borderRadius: RADIUS.md, paddingHorizontal: 12, paddingVertical: 8,
+                          }}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                              <Ionicons name="checkmark-done" size={14} color="#0284c7" />
+                              <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#0284c7', flex: 1 }}>
+                                Confirmed · Dr. {crop.assignedAdvisor?.name || 'Doctor'}
                               </Text>
                             </View>
-                          )}
-
+                            <TouchableOpacity
+                              onPress={() => { tap(); setAdoptionTargetCrop(crop); setIsSecondOpinionMode(true); }}
+                              activeOpacity={0.8}
+                              style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                            >
+                              <Ionicons name="medkit-outline" size={13} color={isDark ? '#38bdf8' : '#0284c7'} />
+                              <Text style={{ fontSize: 11.5, fontFamily: FONT.semiBold, color: isDark ? '#38bdf8' : '#0284c7' }}>
+                                2nd Opinion
+                              </Text>
+                            </TouchableOpacity>
+                          </View>
+                        ) : reqCompleted ? (
+                          /* Requirement done — primary action: confirm & rate */
                           <TouchableOpacity
-                            style={[
-                              styles.shareBtn,
-                              {
-                                backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : '#e0f2fe',
-                                borderWidth: 1,
-                                borderColor: isDark ? 'rgba(56, 189, 248, 0.4)' : '#38bdf8',
-                              },
-                            ]}
-                            activeOpacity={0.85}
-                            onPress={() => {
-                              tap();
-                              setAdoptionTargetCrop(crop);
-                              setIsSecondOpinionMode(true);
+                            style={{
+                              flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
+                              backgroundColor: '#16a34a', borderRadius: RADIUS.md, paddingVertical: 10,
+                              ...premiumShadow('#16a34a', 'sm'),
                             }}
+                            activeOpacity={0.85}
+                            onPress={() => { tap(); setRatingCrop(crop); setReviewStars(5); setReviewFeedback(''); }}
                           >
-                            <Ionicons name="medkit-outline" size={13} color={isDark ? '#38bdf8' : '#0284c7'} />
-                            <Text style={[styles.shareBtnText, { color: isDark ? '#38bdf8' : '#0284c7' }]}>
-                              Second Opinion (Other Doctor)
+                            <Ionicons name="star" size={14} color="#ffffff" />
+                            <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#ffffff' }}>
+                              Requirement Done — Confirm & Rate Dr. {crop.assignedAdvisor?.name?.split(' ')[0] || 'Doctor'}
                             </Text>
                           </TouchableOpacity>
-
-                          <TouchableOpacity
-                            style={[
-                              styles.shareBtn,
-                              {
-                                backgroundColor: isDark ? 'rgba(239, 68, 68, 0.12)' : '#fee2e2',
-                                borderWidth: 1,
-                                borderColor: isDark ? 'rgba(239, 68, 68, 0.35)' : '#fca5a5',
-                              },
-                            ]}
-                            disabled={withdrawingCropId === crop.id}
-                            activeOpacity={0.85}
-                            onPress={() => handleWithdrawCrop(crop.id, crop.cropName)}
-                          >
-                            {withdrawingCropId === crop.id ? (
-                              <ActivityIndicator size="small" color="#dc2626" />
-                            ) : (
-                              <>
-                                <Ionicons name="log-out-outline" size={13} color="#dc2626" />
-                                <Text style={[styles.shareBtnText, { color: '#dc2626' }]}>Withdraw</Text>
-                              </>
-                            )}
-                          </TouchableOpacity>
-                        </>
-                      ) : crop.advisorReviewStatus === 'PENDING' ? (
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                          <View style={styles.pendingBadge}>
-                            <Ionicons name="time-outline" size={13} color="#d97706" />
-                            <Text style={styles.pendingBadgeText}>
-                              ⏳ Awaiting Dr. {crop.assignedAdvisor?.name || 'Doctor'}
+                        ) : (
+                          /* Doctor working — show doctor info + secondary options */
+                          <View style={{
+                            flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+                            backgroundColor: isDark ? 'rgba(16,185,129,0.08)' : '#f0fdf4',
+                            borderRadius: RADIUS.md, paddingHorizontal: 12, paddingVertical: 8,
+                          }}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                              <Text style={{ fontSize: 14 }}>👨‍⚕️</Text>
+                              <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isDark ? '#34d399' : '#15803d', flex: 1 }} numberOfLines={1}>
+                                Dr. {crop.assignedAdvisor?.name || 'Doctor'} is on this crop
+                              </Text>
+                            </View>
+                            <View style={{ flexDirection: 'row', gap: 6 }}>
+                              <TouchableOpacity
+                                onPress={() => { tap(); setAdoptionTargetCrop(crop); setIsSecondOpinionMode(true); }}
+                                activeOpacity={0.8}
+                                style={{
+                                  flexDirection: 'row', alignItems: 'center', gap: 4,
+                                  backgroundColor: isDark ? 'rgba(56,189,248,0.12)' : '#e0f2fe',
+                                  paddingHorizontal: 9, paddingVertical: 5, borderRadius: RADIUS.sm,
+                                }}
+                              >
+                                <Ionicons name="medkit-outline" size={12} color={isDark ? '#38bdf8' : '#0284c7'} />
+                                <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#38bdf8' : '#0284c7' }}>
+                                  2nd Opinion
+                                </Text>
+                              </TouchableOpacity>
+                              <TouchableOpacity
+                                onPress={() => handleWithdrawCrop(crop.id, crop.cropName)}
+                                disabled={withdrawingCropId === crop.id}
+                                activeOpacity={0.8}
+                                style={{
+                                  flexDirection: 'row', alignItems: 'center', gap: 4,
+                                  backgroundColor: isDark ? 'rgba(239,68,68,0.12)' : '#fee2e2',
+                                  paddingHorizontal: 9, paddingVertical: 5, borderRadius: RADIUS.sm,
+                                }}
+                              >
+                                {withdrawingCropId === crop.id
+                                  ? <ActivityIndicator size="small" color="#dc2626" />
+                                  : <>
+                                      <Ionicons name="log-out-outline" size={12} color="#dc2626" />
+                                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#dc2626' }}>Withdraw</Text>
+                                    </>
+                                }
+                              </TouchableOpacity>
+                            </View>
+                          </View>
+                        )
+                      ) : isPending ? (
+                        /* Pending doctor review — show doctor + cancel */
+                        <View style={{
+                          flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+                          backgroundColor: isDark ? 'rgba(217,119,6,0.08)' : '#fffbeb',
+                          borderRadius: RADIUS.md, paddingHorizontal: 12, paddingVertical: 8,
+                        }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                            <Ionicons name="hourglass-outline" size={14} color="#d97706" />
+                            <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#d97706', flex: 1 }} numberOfLines={1}>
+                              Waiting for Dr. {crop.assignedAdvisor?.name || 'Doctor'} to accept
                             </Text>
                           </View>
                           <TouchableOpacity
-                            style={styles.cancelPendingBtn}
-                            disabled={cancellingCropId === crop.id}
                             onPress={() => handleCancelAdvisorReview(crop.id)}
+                            disabled={cancellingCropId === crop.id}
+                            activeOpacity={0.8}
+                            style={{
+                              paddingHorizontal: 10, paddingVertical: 5, borderRadius: RADIUS.sm,
+                              backgroundColor: isDark ? 'rgba(239,68,68,0.12)' : '#fee2e2',
+                            }}
                           >
-                            {cancellingCropId === crop.id ? (
-                              <ActivityIndicator size="small" color="#dc2626" />
-                            ) : (
-                              <Text style={styles.cancelPendingText}>Cancel</Text>
-                            )}
+                            {cancellingCropId === crop.id
+                              ? <ActivityIndicator size="small" color="#dc2626" />
+                              : <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#dc2626' }}>Cancel</Text>
+                            }
+                          </TouchableOpacity>
+                        </View>
+                      ) : hasFreeSlot ? (
+                        /* No doctor, free slot available — primary CTA */
+                        <TouchableOpacity
+                          style={{
+                            flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
+                            backgroundColor: '#16a34a', borderRadius: RADIUS.md, paddingVertical: 10,
+                            ...premiumShadow('#16a34a', 'sm'),
+                          }}
+                          activeOpacity={0.85}
+                          onPress={() => { tap(); setAdoptionTargetCrop(crop); setIsSecondOpinionMode(false); }}
+                        >
+                          <Ionicons name="sparkles" size={14} color="#ffffff" />
+                          <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#ffffff' }}>
+                            Add Crop to Care — Free ({activeAdvisors[0].freeSlotsRemaining} slot{activeAdvisors[0].freeSlotsRemaining === 1 ? '' : 's'} left)
+                          </Text>
+                        </TouchableOpacity>
+                      ) : hasDoctor ? (
+                        /* No doctor, hired doctor but no free slots — upgrade or add via modal */
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          <TouchableOpacity
+                            style={{
+                              flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+                              backgroundColor: '#7c3aed', borderRadius: RADIUS.md, paddingVertical: 10,
+                            }}
+                            activeOpacity={0.85}
+                            onPress={() => { tap(); setIsCropCareModalOpen(true); }}
+                          >
+                            <Ionicons name="trending-up" size={14} color="#ffffff" />
+                            <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#ffffff' }}>
+                              Upgrade Plan
+                            </Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            style={{
+                              flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+                              backgroundColor: isDark ? 'rgba(99,102,241,0.15)' : '#ede9fe',
+                              borderWidth: 1, borderColor: isDark ? 'rgba(99,102,241,0.3)' : '#c4b5fd',
+                              borderRadius: RADIUS.md, paddingVertical: 10,
+                            }}
+                            activeOpacity={0.85}
+                            onPress={() => { tap(); setAdoptionTargetCrop(crop); setIsSecondOpinionMode(false); }}
+                          >
+                            <Ionicons name="person-add-outline" size={14} color={isDark ? '#a5b4fc' : '#6d28d9'} />
+                            <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isDark ? '#a5b4fc' : '#6d28d9' }}>
+                              Add Crop to Care
+                            </Text>
                           </TouchableOpacity>
                         </View>
                       ) : (
-                        <>
-                          {activeAdvisors.length > 0 && (activeAdvisors[0].freeSlotsRemaining ?? 0) > 0 ? (
-                            <TouchableOpacity
-                              style={[styles.shareBtn, { backgroundColor: '#16a34a' }]}
-                              activeOpacity={0.85}
-                              onPress={() => {
-                                tap();
-                                setAdoptionTargetCrop(crop);
-                                setIsSecondOpinionMode(false);
-                              }}
-                            >
-                              <Ionicons name="sparkles" size={13} color="#ffffff" />
-                              <Text style={styles.shareBtnText}>
-                                Add to Care (Free - {activeAdvisors[0].freeSlotsRemaining} left)
-                              </Text>
-                            </TouchableOpacity>
-                          ) : activeAdvisors.length > 0 && (activeAdvisors[0].freeSlotsRemaining ?? 0) <= 0 ? (
-                            <TouchableOpacity
-                              style={[styles.shareBtn, { backgroundColor: '#7c3aed' }]}
-                              activeOpacity={0.85}
-                              onPress={() => {
-                                tap();
-                                setIsCropCareModalOpen(true);
-                              }}
-                            >
-                              <Ionicons name="trending-up" size={13} color="#ffffff" />
-                              <Text style={styles.shareBtnText}>
-                                Upgrade Plan with Dr. {activeAdvisors[0].name.split(' ')[0]}
-                              </Text>
-                            </TouchableOpacity>
-                          ) : null}
-
-                          <TouchableOpacity
-                            style={[
-                              styles.shareBtn,
-                              {
-                                backgroundColor:
-                                  activeAdvisors.length > 0 && (activeAdvisors[0].freeSlotsRemaining ?? 0) > 0
-                                    ? (isDark ? 'rgba(56, 189, 248, 0.15)' : '#e0f2fe')
-                                    : colors.primary,
-                                borderWidth:
-                                  activeAdvisors.length > 0 && (activeAdvisors[0].freeSlotsRemaining ?? 0) > 0 ? 1 : 0,
-                                borderColor: isDark ? 'rgba(56, 189, 248, 0.4)' : '#38bdf8',
-                              },
-                            ]}
-                            activeOpacity={0.85}
-                            onPress={() => {
-                              tap();
-                              setAdoptionTargetCrop(crop);
-                              setIsSecondOpinionMode(false);
-                            }}
-                          >
-                            <Ionicons
-                              name="person-add-outline"
-                              size={14}
-                              color={
-                                activeAdvisors.length > 0 && (activeAdvisors[0].freeSlotsRemaining ?? 0) > 0
-                                  ? (isDark ? '#38bdf8' : '#0284c7')
-                                  : '#ffffff'
-                              }
-                            />
-                            <Text
-                              style={[
-                                styles.shareBtnText,
-                                activeAdvisors.length > 0 && (activeAdvisors[0].freeSlotsRemaining ?? 0) > 0 && {
-                                  color: isDark ? '#38bdf8' : '#0284c7',
-                                },
-                              ]}
-                            >
-                              {activeAdvisors.length > 0 && (activeAdvisors[0].freeSlotsRemaining ?? 0) > 0
-                                ? 'Send to Other Doctor'
-                                : 'Add to Doctor Care'}
-                            </Text>
-                          </TouchableOpacity>
-                        </>
+                        /* No doctor hired at all — single CTA to open modal */
+                        <TouchableOpacity
+                          style={{
+                            flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
+                            backgroundColor: colors.primary, borderRadius: RADIUS.md, paddingVertical: 10,
+                          }}
+                          activeOpacity={0.85}
+                          onPress={() => { tap(); setAdoptionTargetCrop(crop); setIsSecondOpinionMode(false); }}
+                        >
+                          <Ionicons name="person-add-outline" size={14} color="#ffffff" />
+                          <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#ffffff' }}>
+                            Add Crop to Care
+                          </Text>
+                        </TouchableOpacity>
                       )}
                     </View>
-                  </View>
-                ))}
+                  );
+                })}
               </View>
             </View>
           )}
@@ -1170,7 +1233,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
         <ScrollView style={styles.activeScroll} contentContainerStyle={[styles.activeContent, { paddingBottom: 160, paddingHorizontal: 0, paddingTop: 0 }]} showsVerticalScrollIndicator={false}>
           {headerComponent}
           <View style={{ paddingHorizontal: SPACING.lg, gap: SPACING.md }}>
-            {/* SECTION HEADING: YOUR FARMSKING CERTIFIED ADVISOR / DOCTORS */}
+            {/* SECTION HEADING: CROP DOCTOR HUB */}
             <View style={{
               flexDirection: 'row',
               alignItems: 'center',
@@ -1180,32 +1243,32 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
             }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <View style={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: 15,
+                  width: 32,
+                  height: 32,
+                  borderRadius: 16,
                   backgroundColor: colors.primaryLight,
                   alignItems: 'center',
                   justifyContent: 'center',
                   borderWidth: 1,
                   borderColor: colors.cardBorder,
                 }}>
-                  <Ionicons name="shield-checkmark" size={16} color={colors.primary} />
+                  <Ionicons name="medical" size={18} color={colors.primary} />
                 </View>
                 <View>
                   <Text style={{
-                    fontSize: 15,
+                    fontSize: 18,
                     fontFamily: FONT.extraBold,
                     color: colors.text,
                     letterSpacing: -0.2,
                   }}>
-                    Your FarmsKing Certified Advisor / Doctors
+                    Crop Doctor Hub
                   </Text>
                   <Text style={{
-                    fontSize: 11,
+                    fontSize: 11.5,
                     fontFamily: FONT.medium,
                     color: colors.textMuted,
                   }}>
-                    Currently active advisors supervising your farm & crops
+                    Active certified crop doctors supervising your farm & crops
                   </Text>
                 </View>
               </View>
@@ -1847,7 +1910,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                                   >
                                     {activeAdvisors.length > 0 && (activeAdvisors[0].freeSlotsRemaining ?? 0) > 0
                                       ? 'Send to Another Doctor'
-                                      : 'Add to Doctor Care'}
+                                      : 'Add Crop to Care'}
                                   </Text>
                                 </TouchableOpacity>
 

@@ -872,7 +872,7 @@ export default function FarmListScreen() {
     return (
       <LinearGradient
         colors={isDark ? ['#030f08', '#061d10', '#092d19'] : ['#f0fdf4', '#dcfce7', '#bbf7d0']}
-        style={[styles.hero, { gap: 10, maxWidth: 1040, width: '100%', alignSelf: 'center', borderRadius: 16, marginTop: 8, paddingHorizontal: 16, paddingVertical: 12, borderWidth: 1, borderColor: isDark ? 'rgba(16, 185, 129, 0.25)' : '#bbf7d0' }]}
+        style={[styles.hero, { gap: 10, marginHorizontal: SPACING.md, borderRadius: 16, marginTop: 8, paddingHorizontal: 16, paddingVertical: 12, borderWidth: 1, borderColor: isDark ? 'rgba(16, 185, 129, 0.25)' : '#bbf7d0' }]}
       >
         {/* Ambient Glow Orbs */}
         <View pointerEvents="none" style={{ position: 'absolute', width: 220, height: 220, borderRadius: 110, backgroundColor: isDark ? 'rgba(0,255,135,0.06)' : 'rgba(22,163,74,0.07)', top: -80, right: -60 }} />
@@ -997,16 +997,16 @@ export default function FarmListScreen() {
           ListHeaderComponent={
             <View>
               {renderHeroHeader()}
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, marginTop: 14, paddingHorizontal: SPACING.lg }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 10, marginTop: 14, paddingHorizontal: SPACING.md }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, flexShrink: 1, minWidth: 0 }}>
                   <Ionicons name="leaf" size={15} color={isDark ? '#4ade80' : '#16a34a'} />
-                  <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#0f172a', marginBottom: 0 }]}>{t('activeCrops', 'Active Crops')}</Text>
+                  <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#0f172a', marginBottom: 0, flexShrink: 1 }]} numberOfLines={1}>{t('activeCrops', 'Active Crops')}</Text>
                   <View style={{ backgroundColor: isDark ? 'rgba(74,222,128,0.18)' : 'rgba(22,163,74,0.12)', paddingHorizontal: 7, paddingVertical: 2.5, borderRadius: 9, borderWidth: 1, borderColor: isDark ? 'rgba(74,222,128,0.35)' : 'rgba(22,163,74,0.3)' }}>
                     <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: isDark ? '#4ade80' : '#16a34a' }}>{activeCropFields.length}</Text>
                   </View>
                 </View>
                 <TouchableOpacity
-                  style={[styles.topAddCropBtn, { backgroundColor: isDark ? '#10b981' : '#15803d', shadowColor: '#10b981', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.35, shadowRadius: 8, elevation: 5 }]}
+                  style={[styles.topAddCropBtn, { backgroundColor: isDark ? '#10b981' : '#15803d', shadowColor: '#10b981', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.35, shadowRadius: 8, elevation: 5, maxWidth: '100%' }]}
                   activeOpacity={0.85}
                   onPress={handleOpenAddCropModal}
                 >
@@ -1059,9 +1059,7 @@ export default function FarmListScreen() {
                     borderRadius: 14,
                     padding: 11,
                     marginBottom: 9,
-                    maxWidth: 1040,
-                    width: '100%',
-                    alignSelf: 'center',
+                    marginHorizontal: SPACING.md,
                     gap: 7,
                   },
                   premiumShadow(stageAccent, 'xs'),

@@ -26,8 +26,8 @@
       "jsEngine": "hermes",
       "package": "com.farmsking.app",
       "versionCode": 2,
-      "targetSdkVersion": 34,
-      "compileSdkVersion": 34,
+      "targetSdkVersion": 35,
+      "compileSdkVersion": 35,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"

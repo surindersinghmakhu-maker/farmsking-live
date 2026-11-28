@@ -204,9 +204,24 @@ export default function PrivacyPolicyScreen() {
 
           <Text style={{ fontSize: 12.5, fontFamily: FONT.medium, color: '#475569', lineHeight: 18, marginTop: 4 }}>
             {lang === 'PA'
-              ? 'ਫਾਰਮਜ਼ਕਿੰਗ ਕਿਸਾਨਾਂ, ਗਾਰਡਨਰਾਂ, ਗਾਹਕਾਂ, ਸਲਾਹਕਾਰਾਂ ਅਤੇ ਬਿਜ਼ਨਸ ਪਾਰਟਨਰਾਂ ਦੇ ਨਿੱਜੀ ਡਾਟਾ, ਲੋਕੇਸ਼ਨ ਅਤੇ ਖੇਤੀਬਾੜੀ ਰਿਕਾਰਡ ਦੀ ਪੂਰੀ ਸੁਰੱਖਿਆ ਕਰਨ ਲਈ ਵਚਨਬੱਧ ਹੈ।'
-              : 'FarmsKing is committed to safeguarding the personal identity, GPS location, microphone audio, and agricultural ledger data of all our users.'}
+              ? 'FARMSKING TECHNOLOGIES PRIVATE LIMITED ਕਿਸਾਨਾਂ, ਗਾਰਡਨਰਾਂ, ਗਾਹਕਾਂ, ਸਲਾਹਕਾਰਾਂ ਅਤੇ ਬਿਜ਼ਨਸ ਪਾਰਟਨਰਾਂ ਦੇ ਨਿੱਜੀ ਡਾਟਾ, ਲੋਕੇਸ਼ਨ ਅਤੇ ਖੇਤੀਬਾੜੀ ਰਿਕਾਰਡ ਦੀ ਪੂਰੀ ਸੁਰੱਖਿਆ ਕਰਨ ਲਈ ਵਚਨਬੱਧ ਹੈ।'
+              : 'FARMSKING TECHNOLOGIES PRIVATE LIMITED (CIN: U62013PB2026PTC070389) is committed to safeguarding the personal identity, GPS location, camera/media, microphone audio, and agricultural ledger data of all FarmsKing users.'}
           </Text>
+
+          <View style={{ marginTop: 10, padding: 10, borderRadius: RADIUS.md, backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#e2e8f0', gap: 3 }}>
+            <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#0f172a' }}>
+              FARMSKING TECHNOLOGIES PRIVATE LIMITED
+            </Text>
+            <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#475569' }}>
+              CIN: U62013PB2026PTC070389 · PAN: AAHCF3566C · TAN: AMRF11527F
+            </Text>
+            <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#475569' }}>
+              Regd. Office: C/o BALDEV SINGH, VILLAGE BOOH, Kapurthala, Kapurthala, Kapurthala - 144601, Punjab
+            </Text>
+            <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#0284c7' }}>
+              Contact &amp; Privacy Desk: farmskingindia@gmail.com · support@farmsking.in · https://farmsking.in
+            </Text>
+          </View>
 
           <View style={styles.autoSyncBadge}>
             <Ionicons name="sync-circle" size={18} color="#059669" />
@@ -291,6 +306,10 @@ export default function PrivacyPolicyScreen() {
               Delete Account Now
             </Text>
           </TouchableOpacity>
+
+          <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#7f1d1d', marginTop: 8, textAlign: 'center' }}>
+            Web Deletion Portal: https://farmsking.in/account-deletion
+          </Text>
         </View>
 
         {/* Public Web Policy Link */}

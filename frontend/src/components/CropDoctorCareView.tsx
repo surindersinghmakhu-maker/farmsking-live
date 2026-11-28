@@ -12,6 +12,7 @@ import {
   ActivityIndicator,
   Linking,
   TextInput,
+  useWindowDimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -112,6 +113,8 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
         : 'NONE';
 
   const { cropFields } = useCrops();
+  const { width: windowWidth } = useWindowDimensions();
+  const isCompact = windowWidth < 640;
 
   const subMetrics = useMemo(() => {
     const endDate = subscription?.endDate ? new Date(subscription.endDate) : null;
@@ -1298,36 +1301,31 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                   ]}
                 >
                   <View style={styles.advisorHeaderRow}>
-                    <View style={{ position: 'relative' }}>
-                      <View style={[styles.advisorAvatarRing, { borderColor: isDark ? 'rgba(0, 255, 135, 0.4)' : colors.cardBorder }]}>
-                        <Image source={{ uri: adv.photoUrl }} style={styles.advisorAvatar} />
+                    <View style={{ alignItems: 'center', gap: 4 }}>
+                      <View style={{ position: 'relative' }}>
+                        <View style={[styles.advisorAvatarRing, { borderColor: isDark ? 'rgba(0, 255, 135, 0.4)' : colors.cardBorder }]}>
+                          <Image source={{ uri: adv.photoUrl }} style={styles.advisorAvatar} />
+                        </View>
+                        <View style={{ position: 'absolute', bottom: -1, right: -1, backgroundColor: colors.cardBg, borderRadius: 9, padding: 1 }}>
+                          <Ionicons name="checkmark-circle" size={17} color="#10b981" />
+                        </View>
                       </View>
-                      <View style={{ position: 'absolute', bottom: -1, right: -1, backgroundColor: colors.cardBg, borderRadius: 9, padding: 1 }}>
-                        <Ionicons name="checkmark-circle" size={17} color="#10b981" />
+                      <View style={[styles.advisorRoleBadge, { backgroundColor: colors.primaryLight, borderColor: colors.cardBorder, borderWidth: 1, marginTop: 0, paddingHorizontal: 5, paddingVertical: 1.5, gap: 3, alignSelf: 'center' }]}>
+                        <Ionicons name="school-outline" size={9} color={colors.primary} />
+                        <Text style={[styles.advisorRoleBadgeText, { color: colors.primary, fontSize: 9 }]} numberOfLines={1}>{adv.specialization}</Text>
                       </View>
                     </View>
 
                     <View style={{ flex: 1 }}>
                       <View style={styles.advisorNameRow}>
                         <Text style={[styles.advisorName, { color: colors.text }]} numberOfLines={1}>{adv.name}</Text>
-                        <Text style={[styles.advisorMobileInline, { color: colors.textMuted }]}>· ID: {adv.kingId}</Text>
                         <View style={styles.onlineDot} />
                       </View>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3, flexWrap: 'wrap' }}>
-                        <View style={[styles.advisorRoleBadge, { backgroundColor: colors.primaryLight, borderColor: colors.cardBorder, borderWidth: 1 }]}>
-                          <Ionicons name="school-outline" size={11} color={colors.primary} />
-                          <Text style={[styles.advisorRoleBadgeText, { color: colors.primary }]}>{adv.specialization}</Text>
-                        </View>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: isDark ? 'rgba(234, 179, 8, 0.15)' : '#fef9c3', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(234, 179, 8, 0.3)' : '#fde047' }}>
                           <Ionicons name="star" size={11} color="#eab308" />
                           <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: isDark ? '#fef08a' : '#854d0e' }}>
                             {adv.ratingLabel || (adv.rating ? `${adv.rating} ★` : 'No rating till now')}
-                          </Text>
-                        </View>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : '#f0f9ff', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(56, 189, 248, 0.25)' : '#bae6fd' }}>
-                          <Ionicons name="shield-checkmark" size={10} color="#0284c7" />
-                          <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? '#38bdf8' : '#0369a1' }}>
-                            VoIP Protected
                           </Text>
                         </View>
                       </View>
@@ -1586,8 +1584,13 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                   acceptedRealCrops.map((crop) => {
                     return (
                       <View key={crop.id} style={[styles.acceptedPlotCard, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc', borderColor: colors.cardBorder }]}>
-                        <View style={styles.acceptedPlotHeader}>
-                          <View style={{ flex: 1 }}>
+                        <View
+                          style={[
+                            styles.acceptedPlotHeader,
+                            isCompact && { flexDirection: 'column', alignItems: 'stretch', gap: 8 },
+                          ]}
+                        >
+                          <View style={{ flex: isCompact ? undefined : 1, minWidth: 0 }}>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                               <Text style={[styles.acceptedPlotTitle, { color: colors.text }]}>
                                 📍 {crop.plot.name} <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: colors.textMuted }}>(ID: {crop.cropId || (crop.id?.startsWith('CR-') ? crop.id : `CR-${crop.id?.slice(0, 6).toUpperCase()}`)})</Text>
@@ -1788,11 +1791,11 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                     tap();
                     setIsReviewSectionExpanded((prev) => !prev);
                   }}
-                  style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+                  style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}
                 >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
                     <Text style={{ fontSize: 16, color: '#dc2626' }}>🔴</Text>
-                    <Text style={[styles.progressTitle, { color: colors.text }]}>Crops Needing Advisor Review ({shareableCrops.length})</Text>
+                    <Text style={[styles.progressTitle, { color: colors.text, flex: 1, flexShrink: 1 }]}>Crops Needing Advisor Review ({shareableCrops.length})</Text>
                   </View>
                   <Ionicons
                     name={isReviewSectionExpanded ? 'chevron-up' : 'chevron-down'}
@@ -1820,8 +1823,19 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                         const label = `${crop.plot.name} (${crop.cropName})`;
 
                         return (
-                          <View key={crop.id} style={[styles.cropShareItem, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc', borderColor: colors.cardBorder }]}>
-                            <View style={{ flex: 1 }}>
+                          <View
+                            key={crop.id}
+                            style={[
+                              styles.cropShareItem,
+                              {
+                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc',
+                                borderColor: colors.cardBorder,
+                                flexDirection: isCompact ? 'column' : 'row',
+                                alignItems: isCompact ? 'stretch' : 'center',
+                              },
+                            ]}
+                          >
+                            <View style={{ flex: isCompact ? undefined : 1, minWidth: 0 }}>
                               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                                 <Text style={[styles.cropSharePlot, { color: colors.text }]}>
                                   📍 {crop.plot.name} <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: colors.textMuted }}>(ID: {crop.cropId || (crop.id?.startsWith('CR-') ? crop.id : `CR-${crop.id?.slice(0, 6).toUpperCase()}`)})</Text>
@@ -2876,10 +2890,10 @@ const styles = StyleSheet.create({
   cropShareName: { fontSize: 12, fontFamily: FONT.bold, color: '#16a34a' },
   cropShareMeta: { fontSize: 11, fontFamily: FONT.medium, color: '#64748b', marginTop: 2 },
   shareBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
+    flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%', flexShrink: 1,
     backgroundColor: theme.primary, paddingHorizontal: 12, paddingVertical: 7, borderRadius: RADIUS.md,
   },
-  shareBtnText: { color: '#ffffff', fontSize: 11.5, fontFamily: FONT.bold },
+  shareBtnText: { color: '#ffffff', fontSize: 11.5, fontFamily: FONT.bold, flexShrink: 1 },
   pendingBadge: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
     backgroundColor: '#fef3c7', paddingHorizontal: 8, paddingVertical: 6, borderRadius: RADIUS.sm, borderWidth: 1, borderColor: '#fde68a',

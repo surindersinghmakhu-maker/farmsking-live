@@ -327,123 +327,163 @@ export const CropActivitiesModal: React.FC<CropActivitiesModalProps> = ({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
         <View style={[styles.card, { backgroundColor: cardBg, borderColor: cardBorder }]}>
-          {/* HEADER */}
-          <View style={[styles.header, { borderBottomColor: cardBorder }]}>
-            <View style={{ flex: 1 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Ionicons name="calendar-outline" size={20} color="#0284c7" />
-                <Text style={[styles.headerTitle, { color: textColor }]}>
-                  {isAdvisor ? 'Advisor Crop Monitoring & Activities' : 'Crop Activities & Timeline'}
+          {/* COMPACT PREMIUM HEADER */}
+          <View
+            style={[
+              styles.header,
+              {
+                borderBottomColor: isDark ? 'rgba(16, 185, 129, 0.2)' : '#e2e8f0',
+                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.95)' : '#f8fafc',
+              },
+            ]}
+          >
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+                <View
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 8,
+                    backgroundColor: isDark ? 'rgba(16, 185, 129, 0.16)' : '#dcfce7',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Ionicons name="pulse" size={15} color={isDark ? '#34d399' : '#15803d'} />
+                </View>
+                <Text style={[styles.headerTitle, { color: textColor, flexShrink: 1 }]} numberOfLines={1}>
+                  {isAdvisor ? 'Advisor Crop Monitoring' : 'Crop Activities'}
                 </Text>
               </View>
-              <Text style={[styles.headerSubtitle, { color: subTextColor }]}>
-                {crop.cropName} • {crop.fieldName} • Sown: {crop.sowingDate}
+              <Text style={[styles.headerSubtitle, { color: subTextColor }]} numberOfLines={1}>
+                🌾 {crop.cropName} · 📍 {crop.fieldName} · 📅 {crop.sowingDate}
               </Text>
             </View>
 
-            <TouchableOpacity style={styles.closeBtn} onPress={onClose} activeOpacity={0.75}>
-              <Ionicons name="close" size={20} color={textColor} />
+            <TouchableOpacity
+              style={[
+                styles.closeBtn,
+                {
+                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#e2e8f0',
+                  borderRadius: 20,
+                },
+              ]}
+              onPress={onClose}
+              activeOpacity={0.75}
+            >
+              <Ionicons name="close" size={18} color={textColor} />
             </TouchableOpacity>
           </View>
 
-          <ScrollView style={styles.body} contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
-            {/* KPI STATS ROW (Zero Amounts - Pure Agronomic Telemetry) */}
+          <ScrollView style={styles.body} contentContainerStyle={{ padding: 14, paddingBottom: 28, gap: 10 }}>
+            {/* COMPACT 4-CELL TELEMETRY STRIP */}
             <View style={styles.kpiRow}>
               <View style={[styles.kpiBox, { backgroundColor: innerBg, borderColor: cardBorder }]}>
-                <Ionicons name="scale-outline" size={16} color="#059669" />
-                <Text style={[styles.kpiValue, { color: '#059669' }]} numberOfLines={1}>{totalHarvestWeight}</Text>
-                <Text style={[styles.kpiLabel, { color: subTextColor }]}>Harvest Weight</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Ionicons name="scale-outline" size={13} color="#10b981" />
+                  <Text style={[styles.kpiLabel, { color: subTextColor, marginTop: 0 }]}>Harvest</Text>
+                </View>
+                <Text style={[styles.kpiValue, { color: '#10b981' }]} numberOfLines={1}>{totalHarvestWeight}</Text>
               </View>
 
               <View style={[styles.kpiBox, { backgroundColor: innerBg, borderColor: cardBorder }]}>
-                <Ionicons name="water-outline" size={16} color="#0284c7" />
-                <Text style={[styles.kpiValue, { color: '#0284c7' }]}>{totalIrrigations} Sessions</Text>
-                <Text style={[styles.kpiLabel, { color: subTextColor }]}>Waterings</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Ionicons name="water-outline" size={13} color="#38bdf8" />
+                  <Text style={[styles.kpiLabel, { color: subTextColor, marginTop: 0 }]}>Waterings</Text>
+                </View>
+                <Text style={[styles.kpiValue, { color: '#38bdf8' }]} numberOfLines={1}>{totalIrrigations}</Text>
               </View>
 
               <View style={[styles.kpiBox, { backgroundColor: innerBg, borderColor: cardBorder }]}>
-                <Ionicons name="flask-outline" size={16} color="#d97706" />
-                <Text style={[styles.kpiValue, { color: '#d97706' }]}>{totalSprays} Sprays</Text>
-                <Text style={[styles.kpiLabel, { color: subTextColor }]}>Treatments</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Ionicons name="flask-outline" size={13} color="#f59e0b" />
+                  <Text style={[styles.kpiLabel, { color: subTextColor, marginTop: 0 }]}>Sprays</Text>
+                </View>
+                <Text style={[styles.kpiValue, { color: '#f59e0b' }]} numberOfLines={1}>{totalSprays}</Text>
               </View>
 
               <View style={[styles.kpiBox, { backgroundColor: innerBg, borderColor: cardBorder }]}>
-                <Ionicons name="leaf-outline" size={16} color="#16a34a" />
-                <Text style={[styles.kpiValue, { color: '#16a34a' }]}>{totalFertilizers} Applications</Text>
-                <Text style={[styles.kpiLabel, { color: subTextColor }]}>Fertilizers</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Ionicons name="leaf-outline" size={13} color="#4ade80" />
+                  <Text style={[styles.kpiLabel, { color: subTextColor, marginTop: 0 }]}>Fertilizers</Text>
+                </View>
+                <Text style={[styles.kpiValue, { color: '#4ade80' }]} numberOfLines={1}>{totalFertilizers}</Text>
               </View>
             </View>
 
-            {/* AGRONOMY ASSURANCE CALLOUT */}
+            {/* COMPACT 1-LINE VERIFIED ASSURANCE STRIP */}
             <View
               style={{
-                backgroundColor: isDark ? 'rgba(5, 150, 105, 0.12)' : '#ecfdf5',
-                borderColor: isDark ? 'rgba(5, 150, 105, 0.3)' : '#a7f3d0',
+                backgroundColor: isDark ? 'rgba(16, 185, 129, 0.08)' : '#ecfdf5',
+                borderColor: isDark ? 'rgba(16, 185, 129, 0.22)' : '#a7f3d0',
                 borderWidth: 1,
                 borderRadius: 10,
-                padding: 12,
-                marginTop: 12,
+                paddingHorizontal: 10,
+                paddingVertical: 7,
                 flexDirection: 'row',
-                gap: 10,
-                alignItems: 'flex-start',
+                alignItems: 'center',
+                gap: 7,
               }}
             >
-              <Ionicons name="shield-checkmark" size={20} color="#059669" style={{ marginTop: 2 }} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isDark ? '#34d399' : '#047857' }}>
-                  🌱 Verified Agronomy Operations & Crop Health Log
-                </Text>
-                <Text style={{ fontSize: 11, fontFamily: FONT.regular, color: isDark ? '#d1fae5' : '#065f46', marginTop: 2, lineHeight: 16 }}>
-                  • <Text style={{ fontFamily: FONT.bold }}>Permanent Field Record</Text>: Irrigation sessions, nutritional foliar sprays, fertilizer dressings, and harvest produce lots are permanently recorded for ICAR compliance.
-                  {'\n'}• <Text style={{ fontFamily: FONT.bold }}>Full Physical Transparency</Text>: Real-time tracking of water flow, chemical dosages, and harvested produce weights with geo-tagged ground photos.
-                </Text>
-              </View>
+              <Ionicons name="shield-checkmark" size={15} color="#10b981" />
+              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: isDark ? '#a7f3d0' : '#065f46', flex: 1 }} numberOfLines={2}>
+                ICAR-aligned permanent field log · Waterings, sprays, fertilizers &amp; harvest weights are tracked with photos.
+              </Text>
             </View>
 
-            {/* FILTER PILLS (No Expense Pill) */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterScroll}>
-              {[
-                { key: 'ALL', label: `All (${rawActivities.length})`, icon: 'list-outline' },
-                { key: 'IRRIGATION', label: 'Watering', icon: 'water-outline' },
-                { key: 'SPRAY', label: 'Sprays', icon: 'flask-outline' },
-                { key: 'FERTILIZER', label: 'Fertilizers', icon: 'leaf-outline' },
-                { key: 'HARVEST', label: 'Harvest Weight', icon: 'scale-outline' },
-                { key: 'MEDIA', label: `Crop Gallery (${totalArchivedPhotos})`, icon: 'images-outline' },
-              ].map((f) => {
-                const isSelected = activeFilter === f.key;
-                return (
-                  <TouchableOpacity
-                    key={f.key}
-                    style={[
-                      styles.filterPill,
-                      {
-                        backgroundColor: isSelected ? '#0284c7' : innerBg,
-                        borderColor: isSelected ? '#0284c7' : cardBorder,
-                      },
-                    ]}
-                    activeOpacity={0.8}
-                    onPress={() => setActiveFilter(f.key as any)}
-                  >
-                    <Ionicons name={f.icon as any} size={13} color={isSelected ? '#ffffff' : textColor} />
-                    <Text style={[styles.filterPillText, { color: isSelected ? '#ffffff' : textColor }]}>
-                      {f.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+            {/* FILTER PILLS + QUICK LOG ACTION */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.filterScroll, { paddingVertical: 2 }]}>
+                {[
+                  { key: 'ALL', label: `All (${rawActivities.length})`, icon: 'list-outline' },
+                  { key: 'IRRIGATION', label: 'Watering', icon: 'water-outline' },
+                  { key: 'SPRAY', label: 'Sprays', icon: 'flask-outline' },
+                  { key: 'FERTILIZER', label: 'Fertilizers', icon: 'leaf-outline' },
+                  { key: 'HARVEST', label: 'Harvest', icon: 'scale-outline' },
+                  { key: 'MEDIA', label: `Gallery (${totalArchivedPhotos})`, icon: 'images-outline' },
+                ].map((f) => {
+                  const isSelected = activeFilter === f.key;
+                  return (
+                    <TouchableOpacity
+                      key={f.key}
+                      style={[
+                        styles.filterPill,
+                        {
+                          backgroundColor: isSelected ? '#0284c7' : innerBg,
+                          borderColor: isSelected ? '#0284c7' : cardBorder,
+                        },
+                      ]}
+                      activeOpacity={0.8}
+                      onPress={() => setActiveFilter(f.key as any)}
+                    >
+                      <Ionicons name={f.icon as any} size={12} color={isSelected ? '#ffffff' : textColor} />
+                      <Text style={[styles.filterPillText, { color: isSelected ? '#ffffff' : textColor }]}>
+                        {f.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
 
-            {/* ACTION: LOG NEW AGRONOMIC ACTIVITY */}
-            <View style={{ marginTop: 12 }}>
+            {/* ACTION: LOG NEW FIELD ACTIVITY */}
+            <View>
               {!showAddForm ? (
                 <TouchableOpacity
-                  style={[styles.addBtn, { borderColor: cardBorder }]}
+                  style={[
+                    styles.addBtn,
+                    {
+                      backgroundColor: isDark ? 'rgba(2, 132, 199, 0.12)' : '#e0f2fe',
+                      borderColor: isDark ? 'rgba(56, 189, 248, 0.35)' : '#7dd3fc',
+                      borderStyle: 'solid',
+                    },
+                  ]}
                   activeOpacity={0.85}
                   onPress={() => setShowAddForm(true)}
                 >
-                  <Ionicons name="add-circle" size={17} color="#0284c7" />
-                  <Text style={[styles.addBtnText, { color: '#0284c7' }]}>
-                    Log Agronomic Observation / Field Activity
+                  <Ionicons name="add-circle" size={16} color={isDark ? '#38bdf8' : '#0284c7'} />
+                  <Text style={[styles.addBtnText, { color: isDark ? '#38bdf8' : '#0284c7' }]}>
+                    + Log Field Activity
                   </Text>
                 </TouchableOpacity>
               ) : (
@@ -457,78 +497,52 @@ export const CropActivitiesModal: React.FC<CropActivitiesModalProps> = ({
                     </TouchableOpacity>
                   </View>
 
-                  {/* Activity Type Selector (No Expense) */}
-                  <View style={styles.typeSelectorRow}>
-                    {(['IRRIGATION', 'SPRAY', 'FERTILIZER', 'HARVEST'] as CropActivityType[]).map((t) => (
-                      <TouchableOpacity
-                        key={t}
-                        style={[
-                          styles.typePill,
-                          formType === t && { backgroundColor: '#0284c7', borderColor: '#0284c7' },
-                        ]}
-                        onPress={() => setFormType(t)}
-                      >
-                        <Text style={[styles.typePillText, formType === t && { color: '#ffffff' }]}>
-                          {t}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-
-                  {/* Inputs */}
                   <TextInput
-                    style={[styles.input, { color: textColor, borderColor: cardBorder }]}
-                    placeholder="Activity title (e.g. Zinc Foliar Drench, Canal Watering, First Harvest Picking)"
+                    style={[styles.input, { color: textColor, borderColor: cardBorder, minHeight: 72, textAlignVertical: 'top' }]}
+                    placeholder="Write crop activity (e.g. Canal watering 3 hrs, Zinc spray, Harvest 45 quintals)..."
                     placeholderTextColor={subTextColor}
                     value={formTitle}
                     onChangeText={setFormTitle}
-                  />
-
-                  <TextInput
-                    style={[styles.input, { color: textColor, borderColor: cardBorder }]}
-                    placeholder="Quantity / Duration / Weight (e.g. 45 Quintals, 50kg, 3.5 hrs)"
-                    placeholderTextColor={subTextColor}
-                    value={formQuantity}
-                    onChangeText={setFormQuantity}
-                  />
-
-                  <TextInput
-                    style={[styles.input, { color: textColor, borderColor: cardBorder }]}
-                    placeholder="Agronomic notes or application instructions (optional)"
-                    placeholderTextColor={subTextColor}
-                    value={formNotes}
-                    onChangeText={setFormNotes}
+                    multiline
                   />
 
                   <TouchableOpacity style={styles.submitBtn} activeOpacity={0.85} onPress={handleSaveActivity}>
-                    <Text style={styles.submitBtnText}>Save Activity Entry</Text>
+                    <Text style={styles.submitBtnText}>Save Activity</Text>
                   </TouchableOpacity>
                 </View>
               )}
             </View>
 
-            {/* MEDIA GALLERY SECTION (Permanent Crop Record Archive — Active <=7d & Archived >7d) */}
+            {/* MEDIA GALLERY SECTION */}
             {(activeFilter === 'ALL' || activeFilter === 'MEDIA') && (
-              <View style={{ marginTop: 16 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                  <View style={{ flex: 1 }}>
+              <View style={{ marginTop: 4 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6, gap: 8 }}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={[styles.sectionTitle, { color: textColor }]}>
-                      Crop Gallery Archive (7-Day Active & Past)
+                      Crop Gallery
                     </Text>
-                    <Text style={{ fontSize: 10.5, fontFamily: FONT.regular, color: subTextColor, marginTop: 2 }}>
-                      Every Crop Gallery upload stays on display for 7 days and remains permanently here afterward.
+                    <Text style={{ fontSize: 10.5, fontFamily: FONT.regular, color: subTextColor }}>
+                      7-day active display · Permanent archive
                     </Text>
                   </View>
                   {onOpenMediaModal && (
                     <TouchableOpacity
-                      style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 4,
+                        backgroundColor: isDark ? 'rgba(16, 185, 129, 0.14)' : '#dcfce7',
+                        paddingHorizontal: 9,
+                        paddingVertical: 5,
+                        borderRadius: 16,
+                      }}
                       onPress={() => {
                         onClose();
                         onOpenMediaModal();
                       }}
                     >
-                      <Ionicons name="camera" size={13} color="#15803d" />
-                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#15803d' }}>
+                      <Ionicons name="camera" size={12} color={isDark ? '#34d399' : '#15803d'} />
+                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#34d399' : '#15803d' }}>
                         Manage Media
                       </Text>
                     </TouchableOpacity>
@@ -934,21 +948,21 @@ const styles = StyleSheet.create({
     elevation: 14,
   },
   header: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
     borderBottomWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
   },
   headerTitle: {
     fontSize: 15,
-    fontFamily: FONT.bold,
+    fontFamily: FONT.extraBold,
   },
   headerSubtitle: {
     fontSize: 11,
-    fontFamily: FONT.regular,
-    marginTop: 2,
+    fontFamily: FONT.medium,
   },
   closeBtn: {
     padding: 6,
@@ -959,38 +973,39 @@ const styles = StyleSheet.create({
   },
   kpiRow: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 6,
     flexWrap: 'wrap',
   },
   kpiBox: {
     flex: 1,
-    minWidth: 120,
-    padding: 10,
+    minWidth: 74,
+    paddingVertical: 7,
+    paddingHorizontal: 8,
     borderRadius: 10,
     borderWidth: 1,
     alignItems: 'center',
+    gap: 2,
   },
   kpiValue: {
     fontSize: 13,
-    fontFamily: FONT.bold,
-    marginTop: 4,
+    fontFamily: FONT.extraBold,
   },
   kpiLabel: {
     fontSize: 10,
-    fontFamily: FONT.regular,
-    marginTop: 2,
+    fontFamily: FONT.medium,
+    marginTop: 1,
   },
   filterScroll: {
     gap: 6,
-    paddingVertical: 10,
+    paddingVertical: 6,
   },
   filterPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingVertical: 6,
+    gap: 4,
+    paddingVertical: 5,
     paddingHorizontal: 10,
-    borderRadius: 8,
+    borderRadius: 20,
     borderWidth: 1,
   },
   filterPillText: {
@@ -1002,8 +1017,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 10,
-    borderRadius: 8,
+    paddingVertical: 8,
+    borderRadius: 10,
     borderWidth: 1,
     borderStyle: 'dashed',
   },

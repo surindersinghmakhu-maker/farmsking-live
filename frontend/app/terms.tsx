@@ -93,7 +93,7 @@ export default function TermsOfServiceScreen() {
               Official Legal Agreement for Cultivators, Agronomists, Store Vendors, and Platform Members
             </Text>
             <Text style={[styles.effectiveDate, isDay ? styles.effectiveDateDay : styles.effectiveDateNight]}>
-              Last Updated: November 2026 • FARMSKING TECHNOLOGIES PRIVATE LIMITED • CIN: U62013PB2026PTC070389 • PAN: AAHCF3566C
+              Last Updated: November 2026 • FARMSKING TECHNOLOGIES PRIVATE LIMITED • CIN: U62013PB2026PTC070389 • PAN: AAHCF3566C • TAN: AMRF11527F
             </Text>
           </View>
 
@@ -228,7 +228,7 @@ export default function TermsOfServiceScreen() {
               </Text>
             </View>
             <Text style={[styles.bodyText, isDay ? styles.bodyTextDay : styles.bodyTextNight]}>
-              FarmsKing subscription plans (Kisan Plan, Boss Plan, Farmer VIP Plan) are software services enabling digital Bahi-Khata bookkeeping, crop cycle logs, Arhtiya interest calculators, labour logs, supervisor delegation, and live mandi intelligence:
+              FarmsKing offers two distinct plan models: (1) <Text style={{ fontFamily: FONT.bold }}>Farmer Plan (Farm Records &amp; Account Management)</Text> for crop cultivation logs, acreage tracking, yield estimates, daily expenditure, digital Bahi-Khata bookkeeping, Arhtiya interest calculations, and mandi conversion records; and (2) <Text style={{ fontFamily: FONT.bold }}>Crop Care Plan (Doctor &amp; Advisor Consultation)</Text> where certified Crop Doctors and Farm/Garden Advisors provide paid consultation, spray schedules, disease diagnosis, and treatment recommendations throughout the crop cycle:
             </Text>
             <View style={styles.bulletList}>
               <View style={styles.bulletItem}>
@@ -287,16 +287,16 @@ export default function TermsOfServiceScreen() {
                 Grievance Officer: Designated Grievance Redressal Officer
               </Text>
               <Text style={[styles.officerRole, isDay ? styles.officerRoleDay : styles.officerRoleNight]}>
-                FARMSKING TECHNOLOGIES PRIVATE LIMITED • CIN: U62013PB2026PTC070389 • PAN: AAHCF3566C
+                FARMSKING TECHNOLOGIES PRIVATE LIMITED • CIN: U62013PB2026PTC070389 • PAN: AAHCF3566C • TAN: AMRF11527F
               </Text>
               <Text style={[styles.officerDetail, isDay ? styles.officerDetailDay : styles.officerDetailNight]}>
-                Email: compliance@farmsking.in / support@farmsking.in
+                Email: farmskingindia@gmail.com / compliance@farmsking.in / support@farmsking.in
               </Text>
               <Text style={[styles.officerDetail, isDay ? styles.officerDetailDay : styles.officerDetailNight]}>
                 Helpline: +91 95776-22000 (Farmer Support Desk • Mon–Sat 10:00 AM – 6:00 PM IST)
               </Text>
               <Text style={[styles.officerDetail, isDay ? styles.officerDetailDay : styles.officerDetailNight]}>
-                Registered Office: C/o BALDEV SINGH, VILLAGE BOOH, Kapurthala, Kapurthala, Punjab - 144601 • Corporate HQ: Main Market, Makhu, District Ferozepur, Punjab - 142044 • Jurisdiction: Courts of Punjab, India
+                Registered Office: C/o BALDEV SINGH, VILLAGE BOOH, Kapurthala, Kapurthala, Kapurthala - 144601, Punjab • Corporate HQ: Main Market, Makhu, District Ferozepur, Punjab - 142044 • Jurisdiction: Courts of Punjab, India
               </Text>
             </View>
           </View>

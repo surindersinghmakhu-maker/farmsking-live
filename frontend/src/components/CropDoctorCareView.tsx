@@ -364,9 +364,9 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
     if (Platform.OS === 'web') {
       if (confirm(promptMsg)) proceed();
     } else {
-      Alert.alert('Withdraw Crop from Care?', promptMsg, [
+      Alert.alert('Remove Crop Doctor?', promptMsg, [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Withdraw', style: 'destructive', onPress: proceed },
+        { text: 'Remove Crop Doctor', style: 'destructive', onPress: proceed },
       ]);
     }
   };
@@ -899,7 +899,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                                   ? <ActivityIndicator size="small" color="#dc2626" />
                                   : <>
                                       <Ionicons name="log-out-outline" size={12} color="#dc2626" />
-                                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#dc2626' }}>Withdraw</Text>
+                                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#dc2626' }}>Remove Crop Doctor</Text>
                                     </>
                                 }
                               </TouchableOpacity>
@@ -1670,7 +1670,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                             >
                               <Ionicons name="exit-outline" size={12} color="#ef4444" />
                               <Text style={[styles.problemReportChipText, { color: '#ef4444' }]}>
-                                {withdrawingCropId === crop.id ? 'Withdrawing...' : 'Withdraw'}
+                                {withdrawingCropId === crop.id ? 'Removing...' : 'Remove Crop Doctor'}
                               </Text>
                             </TouchableOpacity>
                           </View>

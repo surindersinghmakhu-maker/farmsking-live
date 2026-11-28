@@ -252,16 +252,33 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
     }
   }, [visible, initialCropId, realCropsList]);
 
-  // Currently Selected Advisor Object (Defaults to Active Doctor, or first Available Doctor)
+  const allAdvisorsList = useMemo(
+    () =>
+      Array.isArray(availableAdvisors)
+        ? availableAdvisors
+        : (availableAdvisors as any)?.items || (availableAdvisors as any)?.data || [],
+    [availableAdvisors],
+  );
+
+  // Doctors related to at least one of the farmer's registered crops (for Full Care Page 1)
+  const doctorsForAddedCrops = useMemo(() => {
+    if (realCropsList.length === 0) return [];
+    return allAdvisorsList.filter((adv: any) =>
+      realCropsList.some((crop) => isCropSupportedByDoctor(crop, adv)),
+    );
+  }, [allAdvisorsList, realCropsList]);
+
+  // Currently Selected Advisor Object (Defaults to Active Doctor if matching, or first matching Doctor)
   const selectedAdv = useMemo(() => {
-    const list = Array.isArray(availableAdvisors)
-      ? availableAdvisors
-      : (availableAdvisors as any)?.items || (availableAdvisors as any)?.data || [];
+    const pool = consultationType === 'HIRE_DOCTOR' && doctorsForAddedCrops.length > 0 ? doctorsForAddedCrops : allAdvisorsList;
     if (!selectedAdvisorId) {
-      return activeDoctorInfo?.doctor ?? list[0] ?? null;
+      if (activeDoctorInfo?.doctor && pool.some((a: any) => a?.id === activeDoctorInfo.doctor.id)) {
+        return activeDoctorInfo.doctor;
+      }
+      return pool[0] ?? null;
     }
-    return (list || []).find((a: any) => a?.id === selectedAdvisorId) ?? activeDoctorInfo?.doctor ?? list[0] ?? null;
-  }, [selectedAdvisorId, availableAdvisors, activeDoctorInfo]);
+    return allAdvisorsList.find((a: any) => a?.id === selectedAdvisorId) ?? pool[0] ?? null;
+  }, [selectedAdvisorId, allAdvisorsList, doctorsForAddedCrops, consultationType, activeDoctorInfo]);
 
   // In Full Season Care (Dedicated Doctor): only show crops registered with the farmer AND selected by the doctor for care
   const eligibleSeasonCrops = useMemo(() => {
@@ -341,9 +358,18 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
 
     const feeConsultation = parsePlanFee(selectedAdv?.feePerConsultation, 99);
     const feeSeason = parsePlanFee(selectedAdv?.feePerCropSeason, 499);
+    const feeVipMonthly = parsePlanFee(selectedAdv?.feeVipMonthly, 999);
 
-    baseDoctorFee = consultationType === 'ONE_TIME' || selectedCropPackage === 'PRESCRIPTION' ? feeConsultation : feeSeason;
-    billingPeriodDays = consultationType === 'ONE_TIME' || selectedCropPackage === 'PRESCRIPTION' ? 30 : 120;
+    if (consultationType === 'HIRE_DOCTOR' && consultationMode === 'MONTHLY_VIP') {
+      baseDoctorFee = feeVipMonthly;
+      billingPeriodDays = 30;
+    } else if (consultationType === 'ONE_TIME' || selectedCropPackage === 'PRESCRIPTION') {
+      baseDoctorFee = feeConsultation;
+      billingPeriodDays = 30;
+    } else {
+      baseDoctorFee = feeSeason;
+      billingPeriodDays = 120;
+    }
 
     let unusedCredit = 0;
     const adjustedDoctorFee = Math.max(0, baseDoctorFee - unusedCredit);
@@ -392,6 +418,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
     };
   }, [
     consultationMode,
+    consultationType,
     selectedAdv,
     selectedCropPackage,
     monthlyDuration,
@@ -462,26 +489,37 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
     }
   };
 
-  // Handler: Continue from Step 1 (Crop & Service) to Step 2 (Doctor & Plans)
+  // Handler: Continue from Step 1 to Step 2
   const handleContinueToDoctorAndPlan = () => {
-    setConsultationMode('CROP_WISE');
-    if (consultationType === 'ONE_TIME') {
-      setSelectedCropPackage('PRESCRIPTION');
-    } else {
-      setSelectedCropPackage('SEASON');
-    }
-    if (consultationType === 'HIRE_DOCTOR' && eligibleSeasonCrops.length === 0) {
-      setStatusMessage(`⚠️ Dr. ${selectedAdv?.name} does not provide care for your registered crops. Please switch doctor.`);
-      return;
-    }
     if (realCropsList.length === 0) {
       setStatusMessage('🌾 Please register at least one crop on your farm before selecting Doctor Care.');
       return;
     }
-    if (realCropsList.length > 0 && !selectedCropId) {
-      setStatusMessage('⚠️ Please select a crop from your farm to proceed.');
-      return;
+
+    if (consultationType === 'HIRE_DOCTOR') {
+      if (doctorsForAddedCrops.length === 0) {
+        setStatusMessage('⚠️ No doctor currently available for your registered crops.');
+        return;
+      }
+      if (!selectedAdv) {
+        setStatusMessage('⚠️ Please select a Crop Doctor first.');
+        return;
+      }
+      setConsultationMode('CROP_WISE');
+      setSelectedCropPackage('SEASON');
+    } else {
+      if (!selectedCropId) {
+        setStatusMessage('⚠️ Please select a crop from your farm to proceed.');
+        return;
+      }
+      setConsultationMode('CROP_WISE');
+      setSelectedCropPackage('PRESCRIPTION');
+      // Sync selectedAdv to the first matching doctor for this crop (if any)
+      if (matchingCropDoctors.length > 0 && !matchingCropDoctors.some((d: any) => d.id === selectedAdv?.id)) {
+        setSelectedAdvisorId(matchingCropDoctors[0].id);
+      }
     }
+
     tap();
     setStatusMessage(null);
     setCurrentStep('DOCTOR_PLAN');
@@ -489,8 +527,16 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
 
   // Handler: Continue from Step 2 (Doctor & Plans) to Step 3 (Final Payment)
   const handleContinueToPayment = async () => {
+    if (consultationType === 'ONE_TIME' && matchingCropDoctors.length === 0) {
+      setStatusMessage('⚠️ No doctor currently available for this crop.');
+      return;
+    }
     if (!selectedAdv) {
       setStatusMessage('⚠️ Please choose a certified Crop Doctor first.');
+      return;
+    }
+    if (consultationType === 'HIRE_DOCTOR' && consultationMode === 'CROP_WISE' && !selectedCropId) {
+      setStatusMessage('⚠️ Please select a crop for Seasonal Care.');
       return;
     }
     if (pricingData.isFree || pricingData.netPayable === 0) {
@@ -581,7 +627,9 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
         const payee = (appSettings as any)?.upiPayeeName || 'FarmsKing India';
         const packageName =
           consultationType === 'ONE_TIME'
-            ? `Single Prescription SOS (${selectedCrop?.cropName || 'Crop'})`
+            ? `Single Consultation SOS (${selectedCrop?.cropName || 'Crop'})`
+            : consultationMode === 'MONTHLY_VIP'
+            ? `Monthly VIP Care (30 Days · Up to ${selectedAdv?.monthlyIncludedCrops || 3} Crops)`
             : `Full Season Crop Care (${selectedCrop?.cropName || 'Crop'})`;
 
         setUpiCheckoutData({
@@ -994,170 +1042,217 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                 </View>
               </View>
 
-              {/* Doctor Indicator Card (if Hire Doctor selected) */}
-              {consultationType === 'HIRE_DOCTOR' && selectedAdv && (
-                <View
-                  style={[
-                    styles.doctorHeaderStrip,
-                    {
-                      backgroundColor: isDark ? 'rgba(2, 132, 199, 0.1)' : '#f0f9ff',
-                      borderColor: isDark ? 'rgba(56, 189, 248, 0.25)' : '#bae6fd',
-                    },
-                  ]}
-                >
-                  <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <Image
-                      source={{
-                        uri: resolveMediaUrl(selectedAdv.photoUrl) || FALLBACK_ADVISOR.avatarUrl,
-                      }}
-                      style={styles.doctorAvatarBoxSmall}
-                    />
-                    <View style={{ flex: 1 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                        <Text style={[styles.doctorStripName, { color: isDark ? '#ffffff' : '#0f172a' }]}>
-                          Dr. {selectedAdv.name}
-                        </Text>
-                        <View style={styles.verifiedBadge}>
-                          <Text style={styles.verifiedBadgeText}>Selected Doctor</Text>
-                        </View>
-                      </View>
-                      <Text style={styles.doctorStripSpecialty} numberOfLines={1}>
-                        Doctor Care Crops:{' '}
-                        {Array.isArray(selectedAdv.specializedCrops) && selectedAdv.specializedCrops.length > 0
-                          ? selectedAdv.specializedCrops.join(', ')
-                          : 'All Crops (Universal)'}
+              {/* Below Feature Cards: Full Care -> Related Doctors List | Single Consultation -> Crop Picker */}
+              {isLoadingCrops || isLoadingAdvisors ? (
+                <ActivityIndicator size="small" color="#16a34a" style={{ marginVertical: 16 }} />
+              ) : realCropsList.length === 0 ? (
+                <View style={[styles.emptyNoticeBox, { backgroundColor: isDark ? '#1e293b' : '#f8fafc', padding: 20, alignItems: 'center', gap: 10 }]}>
+                  <Ionicons name="leaf-outline" size={36} color="#16a34a" />
+                  <Text style={{ fontSize: 15, fontFamily: FONT.bold, color: isDark ? '#ffffff' : '#0f172a', textAlign: 'center' }}>
+                    🌾 Register a Crop First to Access Doctor Care
+                  </Text>
+                  <Text style={[styles.emptyNoticeText, { color: isDark ? '#cbd5e1' : '#475569', textAlign: 'center' }]}>
+                    Please add your crop in the Farm tab before hiring a doctor or booking a consultation.
+                  </Text>
+                  <TouchableOpacity
+                    style={{
+                      backgroundColor: '#16a34a',
+                      paddingHorizontal: 16,
+                      paddingVertical: 10,
+                      borderRadius: RADIUS.md,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 6,
+                      marginTop: 4,
+                    }}
+                    onPress={() => {
+                      onClose();
+                      router.push('/(tabs)/farm');
+                    }}
+                  >
+                    <Ionicons name="add-circle" size={16} color="#ffffff" />
+                    <Text style={{ color: '#ffffff', fontFamily: FONT.bold, fontSize: 13 }}>
+                      Go to Farm &amp; Add Crop
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ) : consultationType === 'HIRE_DOCTOR' ? (
+                /* ─── FULL CARE PAGE 1: ONLY DOCTORS RELATED TO FARMER'S ADDED CROPS + RELATED CROPS BELOW ─── */
+                <View style={{ gap: 8 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Text style={[styles.sectionHeading, { color: isDark ? '#ffffff' : '#0f172a' }]}>
+                      2. Select Doctor for Your Crops:
+                    </Text>
+                    <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#64748b' }}>
+                      {doctorsForAddedCrops.length} Available
+                    </Text>
+                  </View>
+
+                  {doctorsForAddedCrops.length === 0 ? (
+                    <View style={[styles.emptyNoticeBox, { backgroundColor: isDark ? 'rgba(245, 158, 11, 0.12)' : '#fffbeb', borderColor: '#fde68a' }]}>
+                      <Ionicons name="alert-circle" size={24} color="#d97706" />
+                      <Text style={[styles.emptyNoticeTitle, { color: isDark ? '#ffffff' : '#92400e' }]}>
+                        No doctor currently available for your crops
+                      </Text>
+                      <Text style={[styles.emptyNoticeText, { color: isDark ? '#cbd5e1' : '#b45309', textAlign: 'center' }]}>
+                        No certified doctor currently covers your registered crops ({realCropsList.map((c) => c.cropName).join(', ')}).
                       </Text>
                     </View>
-                  </View>
-                  {availableAdvisors.length > 1 && (
-                    <TouchableOpacity
-                      style={styles.switchDoctorBtn}
-                      onPress={() => {
-                        tap();
-                        setCurrentStep('DOCTOR_PLAN');
-                      }}
-                    >
-                      <Text style={styles.switchDoctorBtnText}>Change ▾</Text>
-                    </TouchableOpacity>
+                  ) : (
+                    <View style={{ gap: 8 }}>
+                      {doctorsForAddedCrops.map((advisor: any) => {
+                        const isSelected = selectedAdv?.id === advisor.id;
+                        const isCurrentlyMyActiveDoctor = activeDoctorInfo?.doctor?.id === advisor.id;
+                        const relatedFarmCrops = realCropsList.filter((c) => isCropSupportedByDoctor(c, advisor));
+
+                        return (
+                          <TouchableOpacity
+                            key={advisor.id}
+                            activeOpacity={0.85}
+                            onPress={() => {
+                              tap();
+                              setSelectedAdvisorId(advisor.id);
+                              setStatusMessage(null);
+                            }}
+                            style={[
+                              styles.doctorCardRow,
+                              isSelected && styles.doctorCardRowActive,
+                              {
+                                flexDirection: 'column',
+                                alignItems: 'stretch',
+                                gap: 8,
+                                padding: 12,
+                                backgroundColor: isDark
+                                  ? isSelected
+                                    ? 'rgba(22, 163, 74, 0.14)'
+                                    : 'rgba(255, 255, 255, 0.03)'
+                                  : isSelected
+                                  ? '#f0fdf4'
+                                  : '#ffffff',
+                                borderColor: isSelected
+                                  ? '#16a34a'
+                                  : isDark
+                                  ? 'rgba(255,255,255,0.08)'
+                                  : '#e2e8f0',
+                              },
+                            ]}
+                          >
+                            {/* Doctor Header */}
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                              <Image
+                                source={{ uri: resolveMediaUrl(advisor.photoUrl) || FALLBACK_ADVISOR.avatarUrl }}
+                                style={styles.doctorAvatarBoxSmall}
+                              />
+                              <View style={{ flex: 1, minWidth: 0 }}>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                  <Text style={[styles.doctorName, { color: isDark ? '#ffffff' : '#0f172a' }]}>
+                                    Dr. {advisor.name}
+                                  </Text>
+                                  {isCurrentlyMyActiveDoctor ? (
+                                    <View style={styles.activeDoctorBadge}>
+                                      <Text style={styles.activeDoctorBadgeText}>Active</Text>
+                                    </View>
+                                  ) : (
+                                    <View style={styles.verifiedBadge}>
+                                      <Text style={styles.verifiedBadgeText}>Verified</Text>
+                                    </View>
+                                  )}
+                                </View>
+                                <Text style={styles.doctorSpecText} numberOfLines={1}>
+                                  {advisor.specialization || 'Crop Doctor'} · {advisor.yearsExperience || 5}+ yrs exp
+                                </Text>
+                              </View>
+                              <Ionicons
+                                name={isSelected ? 'checkmark-circle' : 'ellipse-outline'}
+                                size={20}
+                                color={isSelected ? '#16a34a' : '#cbd5e1'}
+                              />
+                            </View>
+
+                            {/* Related Crops Strip Below Doctor */}
+                            <View
+                              style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                flexWrap: 'wrap',
+                                gap: 6,
+                                paddingTop: 6,
+                                borderTopWidth: 1,
+                                borderTopColor: isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9',
+                              }}
+                            >
+                              <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#94a3b8' : '#64748b' }}>
+                                Your Matching Crops:
+                              </Text>
+                              {relatedFarmCrops.map((rc) => (
+                                <View
+                                  key={rc.id}
+                                  style={{
+                                    backgroundColor: isDark ? 'rgba(16, 185, 129, 0.14)' : '#dcfce7',
+                                    paddingHorizontal: 8,
+                                    paddingVertical: 2,
+                                    borderRadius: 12,
+                                    borderWidth: 1,
+                                    borderColor: isDark ? 'rgba(16, 185, 129, 0.3)' : '#86efac',
+                                  }}
+                                >
+                                  <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#34d399' : '#15803d' }}>
+                                    🌾 {rc.cropName}
+                                  </Text>
+                                </View>
+                              ))}
+                            </View>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
                   )}
                 </View>
-              )}
-
-              {/* Crop Selection */}
-              <View style={{ gap: 6 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Text style={[styles.sectionHeading, { color: isDark ? '#ffffff' : '#0f172a' }]}>
-                    {consultationType === 'HIRE_DOCTOR'
-                      ? '2. Select Crop for Full Season Care:'
-                      : '2. Select Your Farm Crop:'}
-                  </Text>
-                  <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#64748b' }}>
-                    {consultationType === 'HIRE_DOCTOR'
-                      ? `${eligibleSeasonCrops.length} Registered & Supported`
-                      : `${realCropsList.length} Registered`}
-                  </Text>
-                </View>
-
-                {isLoadingCrops ? (
-                  <ActivityIndicator size="small" color="#16a34a" />
-                ) : realCropsList.length === 0 ? (
-                  <View style={[styles.emptyNoticeBox, { backgroundColor: isDark ? '#1e293b' : '#f8fafc', padding: 20, alignItems: 'center', gap: 10 }]}>
-                    <Ionicons name="leaf-outline" size={36} color="#16a34a" />
-                    <Text style={{ fontSize: 15, fontFamily: FONT.bold, color: isDark ? '#ffffff' : '#0f172a', textAlign: 'center' }}>
-                      🌾 Register a Crop First to Access Doctor Care
+              ) : (
+                /* ─── SINGLE CONSULTATION PAGE 1: ONLY CHOOSE CROP ─── */
+                <View style={{ gap: 6 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Text style={[styles.sectionHeading, { color: isDark ? '#ffffff' : '#0f172a' }]}>
+                      2. Choose Crop for Consultation:
                     </Text>
-                    <Text style={[styles.emptyNoticeText, { color: isDark ? '#cbd5e1' : '#475569', textAlign: 'center' }]}>
-                      Doctor Care requires an active crop plot for plant health monitoring and personalized spray schedules. Please add your crop in the Farm tab before purchasing or hiring a doctor.
+                    <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#64748b' }}>
+                      {realCropsList.length} Registered
                     </Text>
-                    <TouchableOpacity
-                      style={{
-                        backgroundColor: '#16a34a',
-                        paddingHorizontal: 16,
-                        paddingVertical: 10,
-                        borderRadius: RADIUS.md,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 6,
-                        marginTop: 4,
-                      }}
-                      onPress={() => {
-                        onClose();
-                        router.push('/(tabs)/farm');
-                      }}
-                    >
-                      <Ionicons name="add-circle" size={16} color="#ffffff" />
-                      <Text style={{ color: '#ffffff', fontFamily: FONT.bold, fontSize: 13 }}>
-                        Go to Farm & Add Crop
-                      </Text>
-                    </TouchableOpacity>
                   </View>
-                ) : consultationType === 'HIRE_DOCTOR' && eligibleSeasonCrops.length === 0 ? (
-                  <View style={[styles.emptyNoticeBox, { backgroundColor: isDark ? 'rgba(245, 158, 11, 0.12)' : '#fffbeb', borderColor: '#fde68a' }]}>
-                    <Ionicons name="alert-circle" size={24} color="#d97706" />
-                    <Text style={[styles.emptyNoticeTitle, { color: isDark ? '#ffffff' : '#92400e' }]}>
-                      No Matching Registered Crops for Dr. {selectedAdv?.name}
-                    </Text>
-                    <Text style={[styles.emptyNoticeText, { color: isDark ? '#cbd5e1' : '#b45309', textAlign: 'center' }]}>
-                      Dr. {selectedAdv?.name} provides Full Season Care for: {Array.isArray(selectedAdv?.specializedCrops) && selectedAdv.specializedCrops.length > 0 ? selectedAdv.specializedCrops.join(', ') : 'Selected Crops'}. None of your registered farm crops ({realCropsList.map((c) => c.cropName).join(', ')}) match this doctor's care selection.
-                    </Text>
-                    <TouchableOpacity
-                      style={styles.switchDoctorCTA}
-                      onPress={() => {
-                        tap();
-                        setCurrentStep('DOCTOR_PLAN');
-                      }}
-                    >
-                      <Text style={styles.switchDoctorCTAText}>Browse Other Certified Doctors ➔</Text>
-                    </TouchableOpacity>
-                  </View>
-                ) : (
+
                   <View style={styles.cropCardGrid}>
-                    {(consultationType === 'HIRE_DOCTOR' ? eligibleSeasonCrops : realCropsList).map((crop) => {
-                      const isAssigned =
-                        Boolean(crop.assignedAdvisorId) ||
-                        Boolean(crop.assignedAdvisor) ||
-                        crop.advisorReviewStatus === 'ACCEPTED';
+                    {realCropsList.map((crop) => {
                       const isSelected = selectedCropId === crop.id;
-                      const isEligibleForActiveFreeSlot =
-                        !isAssigned && activeDoctorInfo && activeDoctorInfo.freeSlotsRemaining > 0;
 
                       return (
                         <TouchableOpacity
                           key={crop.id}
-                          disabled={isAssigned}
                           style={[
                             styles.cropCardRow,
-                            isAssigned && styles.cropCardRowDisabled,
-                            isSelected && !isAssigned && styles.cropCardRowActive,
+                            isSelected && styles.cropCardRowActive,
                             {
                               backgroundColor: isDark
                                 ? isSelected
-                                  ? 'rgba(22, 163, 74, 0.15)'
+                                  ? 'rgba(2, 132, 199, 0.15)'
                                   : 'rgba(255, 255, 255, 0.03)'
                                 : isSelected
-                                ? '#f0fdf4'
+                                ? '#f0f9ff'
                                 : '#ffffff',
+                              borderColor: isSelected ? '#0284c7' : isDark ? 'rgba(255,255,255,0.08)' : '#e2e8f0',
                             },
                           ]}
                           onPress={() => {
                             tap();
                             setSelectedCropId(crop.id);
-                            if (isEligibleForActiveFreeSlot && activeDoctorInfo) {
-                              setSelectedAdvisorId(activeDoctorInfo.doctor.id);
-                            }
+                            setStatusMessage(null);
                           }}
                         >
                           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                             <View style={styles.cropIconBadge}>
-                              <Ionicons name="leaf" size={14} color="#16a34a" />
+                              <Ionicons name="leaf" size={14} color="#0284c7" />
                             </View>
                             <View>
-                              <Text
-                                style={[
-                                  styles.cropCardTitle,
-                                  { color: isAssigned ? '#94a3b8' : isDark ? '#ffffff' : '#0f172a' },
-                                ]}
-                              >
+                              <Text style={[styles.cropCardTitle, { color: isDark ? '#ffffff' : '#0f172a' }]}>
                                 {crop.cropName} {crop.variety ? `(${crop.variety})` : ''}
                               </Text>
                               {crop.area ? (
@@ -1166,30 +1261,19 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                                 </Text>
                               ) : null}
                             </View>
-                            {isAssigned ? (
-                              <View style={styles.assignedGuardBadge}>
-                                <Text style={styles.assignedGuardText}>Active: Dr. {crop.assignedAdvisor?.name || 'Specialist'}</Text>
-                              </View>
-                            ) : isEligibleForActiveFreeSlot ? (
-                              <View style={styles.freeSlotEligibleBadge}>
-                                <Text style={styles.freeSlotEligibleText}>🎁 Free Slot</Text>
-                              </View>
-                            ) : null}
                           </View>
 
-                          {!isAssigned && (
-                            <Ionicons
-                              name={isSelected ? 'radio-button-on' : 'radio-button-off'}
-                              size={18}
-                              color={isSelected ? '#16a34a' : '#cbd5e1'}
-                            />
-                          )}
+                          <Ionicons
+                            name={isSelected ? 'radio-button-on' : 'radio-button-off'}
+                            size={18}
+                            color={isSelected ? '#0284c7' : '#cbd5e1'}
+                          />
                         </TouchableOpacity>
                       );
                     })}
                   </View>
-                )}
-              </View>
+                </View>
+              )}
 
               {/* Status Message */}
               {statusMessage ? (
@@ -1210,11 +1294,16 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
               >
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#64748b' }}>
-                    Selected Step 1:
+                    {consultationType === 'HIRE_DOCTOR' ? 'Selected Doctor:' : 'Selected Crop:'}
                   </Text>
                   <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: isDark ? '#ffffff' : '#0f172a' }}>
-                    {selectedCrop ? `🌾 ${selectedCrop.cropName}` : 'Select Crop'} ·{' '}
-                    {consultationType === 'HIRE_DOCTOR' ? 'Hire Dedicated Doctor' : 'One-Time Consultation'}
+                    {consultationType === 'HIRE_DOCTOR'
+                      ? selectedAdv
+                        ? `👨‍⚕️ Dr. ${selectedAdv.name} · Full Care`
+                        : 'Select a Doctor'
+                      : selectedCrop
+                      ? `🌾 ${selectedCrop.cropName} · Single Consultation`
+                      : 'Select a Crop'}
                   </Text>
                 </View>
                 <Ionicons name="arrow-forward-circle" size={24} color="#16a34a" />
@@ -1234,21 +1323,29 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                 <TouchableOpacity
                   style={[
                     styles.primarySubmitBtnFlex,
-                    realCropsList.length === 0 && { opacity: 0.5, backgroundColor: '#94a3b8' },
+                    (realCropsList.length === 0 || (consultationType === 'HIRE_DOCTOR' && doctorsForAddedCrops.length === 0)) && {
+                      opacity: 0.5,
+                      backgroundColor: '#94a3b8',
+                    },
                   ]}
-                  disabled={realCropsList.length === 0}
+                  disabled={realCropsList.length === 0 || (consultationType === 'HIRE_DOCTOR' && doctorsForAddedCrops.length === 0)}
                   onPress={handleContinueToDoctorAndPlan}
                   activeOpacity={0.88}
                 >
                   <Text style={styles.primarySubmitBtnText}>
-                    {realCropsList.length === 0 ? 'Register Crop First' : 'Proceed to Choose Doctor & Plans ➔'}
+                    {realCropsList.length === 0
+                      ? 'Register Crop First'
+                      : consultationType === 'HIRE_DOCTOR'
+                      ? 'Next: View Doctor Plans ➔'
+                      : 'Next: Find Crop Doctors ➔'}
                   </Text>
                 </TouchableOpacity>
               </View>
             </ScrollView>
           ) : currentStep === 'DOCTOR_PLAN' ? (
             /* ══════════════════════════════════════════════════════════
-               SCREEN 2: DOCTOR SELECTION & PLANS WITH DOCTOR PRICING (PAGE 2)
+               SCREEN 2: FULL CARE -> DOCTOR PLANS + SEASONAL CROP PICKER
+                         SINGLE CONSULTATION -> CROP DOCTORS + FEES
                ══════════════════════════════════════════════════════════ */
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 14, gap: 12 }}>
               {/* Back to Step 1 Button */}
@@ -1261,225 +1358,285 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                 }}
               >
                 <Ionicons name="arrow-back" size={16} color="#0284c7" />
-                <Text style={styles.backBtnText}>← Back to Crop & Service</Text>
+                <Text style={styles.backBtnText}>← Back</Text>
               </TouchableOpacity>
 
-              {/* Selected Crop & Service Tag Pill */}
-              <View style={[styles.selectedPillRow, { backgroundColor: isDark ? '#1e293b' : '#f0fdf4', borderColor: isDark ? '#334155' : '#bbf7d0' }]}>
-                <Ionicons name="leaf" size={14} color="#16a34a" />
-                <Text style={[styles.selectedPillText, { color: isDark ? '#86efac' : '#15803d' }]}>
-                  Crop: {selectedCrop ? selectedCrop.cropName : 'Select Crop'} · Service: {consultationType === 'HIRE_DOCTOR' ? 'Hire Dedicated Doctor' : 'One-Time Consultation'}
-                </Text>
-              </View>
-
-              {/* 1. Choose Specialist Doctor */}
-              <View style={{ gap: 6 }}>
-                <Text style={[styles.sectionHeading, { color: isDark ? '#ffffff' : '#0f172a' }]}>
-                  1. Choose Specialist Doctor:
-                </Text>
-
-                {isLoadingAdvisors ? (
-                  <ActivityIndicator size="small" color="#16a34a" />
-                ) : matchingCropDoctors.length === 0 ? (
-                  <View style={[styles.emptyNoticeBox, { backgroundColor: isDark ? '#1e293b' : '#f8fafc' }]}>
-                    <Text style={[styles.emptyNoticeText, { color: isDark ? '#cbd5e1' : '#475569' }]}>
-                      No specialist found specifically for this crop. Showing all certified agronomists.
+              {consultationType === 'HIRE_DOCTOR' ? (
+                /* ─── FULL CARE PAGE 2: SELECTED DOCTOR'S PLANS + SEASONAL CROP SELECTION ─── */
+                <>
+                  {/* Selected Doctor Pill */}
+                  <View style={[styles.selectedPillRow, { backgroundColor: isDark ? '#1e293b' : '#f0fdf4', borderColor: isDark ? '#334155' : '#bbf7d0' }]}>
+                    <Ionicons name="medkit" size={14} color="#16a34a" />
+                    <Text style={[styles.selectedPillText, { color: isDark ? '#86efac' : '#15803d' }]}>
+                      Selected Doctor: Dr. {selectedAdv?.name || 'Specialist'}
                     </Text>
                   </View>
-                ) : (
-                  <View style={{ gap: 5 }}>
-                    {matchingCropDoctors.map((advisor) => {
-                      const isSelected = selectedAdv?.id === advisor.id;
-                      const isCropAssignedToThisDoctor = selectedCrop?.assignedAdvisorId === advisor.id;
-                      const isCurrentlyMyActiveDoctor = activeDoctorInfo?.doctor?.id === advisor.id;
-                      const canAdoptFree = Boolean(
-                        isCurrentlyMyActiveDoctor &&
-                          activeDoctorInfo &&
-                          activeDoctorInfo.freeSlotsRemaining > 0 &&
-                          !isCropAssignedToThisDoctor,
-                      );
-                      const isFreeConsult = isExplicitlyFree(advisor.feePerConsultation);
-                      const feeSeason = parsePlanFee(advisor.feePerCropSeason, 499);
-                      const feeOneTime = parsePlanFee(advisor.feePerConsultation, 99);
 
-                      return (
-                        <TouchableOpacity
-                          key={advisor.id}
-                          disabled={isCropAssignedToThisDoctor}
-                          style={[
-                            styles.doctorCardRow,
-                            isCropAssignedToThisDoctor && { opacity: 0.55 },
-                            isSelected && !isCropAssignedToThisDoctor && styles.doctorCardRowActive,
-                            {
-                              backgroundColor: isDark
-                                ? isSelected
-                                  ? 'rgba(2, 132, 199, 0.15)'
-                                  : 'rgba(255, 255, 255, 0.03)'
-                                : isSelected
-                                ? '#f0f9ff'
-                                : '#ffffff',
-                            },
-                          ]}
-                          onPress={() => {
-                            tap();
-                            setSelectedAdvisorId(advisor.id);
-                          }}
-                        >
-                          <View style={styles.doctorAvatarBox}>
-                            <Ionicons
-                              name={(advisor.role as any) === 'DOCTOR' || advisor.isSeniorDoctor ? 'medkit' : 'person'}
-                              size={16}
-                              color="#0284c7"
-                            />
-                          </View>
-
-                          <View style={{ flex: 1 }}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                              <Text style={[styles.doctorName, { color: isDark ? '#ffffff' : '#0f172a' }]}>
-                                Dr. {advisor.name}
-                              </Text>
-                              {isCurrentlyMyActiveDoctor ? (
-                                <View style={styles.activeDoctorBadge}>
-                                  <Text style={styles.activeDoctorBadgeText}>Active Doctor</Text>
-                                </View>
-                              ) : canAdoptFree ? (
-                                <View style={styles.freeAdoptionBadge}>
-                                  <Text style={styles.freeAdoptionBadgeText}>Free Slot</Text>
-                                </View>
-                              ) : (
-                                <View style={styles.verifiedBadge}>
-                                  <Text style={styles.verifiedBadgeText}>Verified</Text>
-                                </View>
-                              )}
-                            </View>
-                            <Text style={styles.doctorSpecText} numberOfLines={1}>
-                              {advisor.specialization || 'Agronomy Specialist'} · {advisor.yearsExperience || 5}+ yrs exp · {consultationType === 'ONE_TIME' ? (isFreeConsult ? '₹0 Free' : `₹${feeOneTime} / prescription`) : `₹${feeSeason} / season`}
-                            </Text>
-                          </View>
-
-                          {!isCropAssignedToThisDoctor && (
-                            <Ionicons
-                              name={isSelected ? 'checkmark-circle' : 'ellipse-outline'}
-                              size={18}
-                              color={isSelected ? '#0284c7' : '#cbd5e1'}
-                            />
-                          )}
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-                )}
-              </View>
-
-              {/* 2. Doctor Plans & Doctor Pricing (Usde Plans Doctor Price Smet) */}
-              <View style={{ gap: 6 }}>
-                <Text style={[styles.sectionHeading, { color: isDark ? '#ffffff' : '#0f172a' }]}>
-                  2. Consultation Plan & Doctor Fee:
-                </Text>
-
-                {pricingData.isIncludedInActivePlan ? (
-                  <View
-                    style={[
-                      styles.freePlanHeroBanner,
-                      {
-                        backgroundColor: isDark ? 'rgba(22, 163, 74, 0.15)' : '#f0fdf4',
-                        borderColor: isDark ? 'rgba(74, 222, 128, 0.3)' : '#86efac',
-                      },
-                    ]}
-                  >
-                    <Ionicons name="gift" size={20} color="#16a34a" />
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.freePlanHeroTitle, { color: isDark ? '#ffffff' : '#15803d' }]}>
-                        Free Doctor Adoption (₹0 Doctor Fee)
-                      </Text>
-                      <Text style={[styles.freePlanHeroSub, { color: isDark ? '#cbd5e1' : '#166534' }]}>
-                        Covered under Dr. {selectedAdv?.name}'s active plan quota ({activeDoctorInfo?.freeSlotsRemaining} free slot left).
-                      </Text>
-                    </View>
-                  </View>
-                ) : consultationType === 'ONE_TIME' ? (
-                  /* ─── OPTION: ONE-TIME SOS PRESCRIPTION ─── */
-                  <View style={{ gap: 6 }}>
-                    <TouchableOpacity
-                      style={[
-                        styles.packageCard,
-                        styles.packageCardSelected,
-                        {
-                          backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : '#f0f9ff',
-                        },
-                      ]}
-                      activeOpacity={0.85}
-                    >
-                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <View style={{ flex: 1 }}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                            <Text style={[styles.packageTitle, { color: '#0284c7' }]}>
-                              Pay Per Prescription (Instant SOS)
-                            </Text>
-                            <View style={[styles.badgePill, { backgroundColor: '#e0f2fe' }]}>
-                              <Text style={[styles.badgePillText, { color: '#0369a1' }]}>1-Time Rx</Text>
-                            </View>
-                          </View>
-                          <Text style={[styles.packageDesc, { color: isDark ? '#94a3b8' : '#64748b' }]}>
-                            Upload crop leaf/stem photo to get confirmed disease diagnosis and exact chemical/organic spray dosage.
-                          </Text>
-                        </View>
-                        <View style={{ alignItems: 'flex-end', gap: 2 }}>
-                          <View style={styles.doctorPricePill}>
-                            <Text style={styles.doctorPricePillText}>Doctor Fee</Text>
-                          </View>
-                          <Text style={[styles.packagePrice, { color: isDark ? '#ffffff' : '#0f172a' }]}>
-                            {isExplicitlyFree(selectedAdv?.feePerConsultation)
-                              ? '₹0 (FREE)'
-                              : `₹${parsePlanFee(selectedAdv?.feePerConsultation, 99)}`}
-                          </Text>
-                        </View>
-                      </View>
-                    </TouchableOpacity>
-                  </View>
-                ) : (
-                  /* ─── OPTION: HIRE DEDICATED DOCTOR ─── */
+                  {/* 1. Selected Doctor's Plans */}
                   <View style={{ gap: 8 }}>
+                    <Text style={[styles.sectionHeading, { color: isDark ? '#ffffff' : '#0f172a' }]}>
+                      1. Choose Dr. {selectedAdv?.name?.split(' ')[0] || 'Doctor'}'s Plan:
+                    </Text>
+
+                    {/* Plan A: Seasonal Crop Care (120 Days) */}
                     <TouchableOpacity
                       style={[
                         styles.packageCard,
-                        styles.packageCardSelected,
+                        consultationMode === 'CROP_WISE' && styles.packageCardSelected,
                         {
-                          borderColor: '#10b981',
-                          backgroundColor: isDark ? 'rgba(16, 185, 129, 0.14)' : '#f0fdf4',
+                          borderColor: consultationMode === 'CROP_WISE' ? '#10b981' : isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0',
+                          backgroundColor:
+                            consultationMode === 'CROP_WISE'
+                              ? isDark
+                                ? 'rgba(16, 185, 129, 0.14)'
+                                : '#f0fdf4'
+                              : isDark
+                              ? 'rgba(255,255,255,0.03)'
+                              : '#ffffff',
                         },
                       ]}
                       activeOpacity={0.85}
+                      onPress={() => {
+                        tap();
+                        setConsultationMode('CROP_WISE');
+                        setSelectedCropPackage('SEASON');
+                      }}
                     >
-                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                         <View style={{ flex: 1 }}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                             <Text style={[styles.packageTitle, { color: '#16a34a' }]}>
-                              Full Crop Season Care (120 Days)
+                              Seasonal Crop Care (120 Days)
                             </Text>
                             <View style={[styles.badgePill, { backgroundColor: '#dcfce7' }]}>
-                              <Text style={[styles.badgePillText, { color: '#15803d' }]}>RECOMMENDED</Text>
+                              <Text style={[styles.badgePillText, { color: '#15803d' }]}>PER CROP</Text>
                             </View>
                           </View>
                           <Text style={[styles.packageDesc, { color: isDark ? '#94a3b8' : '#64748b' }]}>
-                            Seed-to-harvest crop monitoring, personalized spray calendar, disease protection & priority doctor calls.
+                            Full seed-to-harvest supervision, spray schedule &amp; priority calls for 1 selected crop.
                           </Text>
                         </View>
                         <View style={{ alignItems: 'flex-end', gap: 2 }}>
-                          <View style={[styles.doctorPricePill, { backgroundColor: '#dcfce7' }]}>
-                            <Text style={[styles.doctorPricePillText, { color: '#15803d' }]}>Doctor Fee</Text>
-                          </View>
                           <Text style={[styles.packagePrice, { color: isDark ? '#ffffff' : '#0f172a' }]}>
                             {isExplicitlyFree(selectedAdv?.feePerCropSeason)
-                              ? '₹0 (FREE)'
+                              ? '₹0 Free'
                               : `₹${parsePlanFee(selectedAdv?.feePerCropSeason, 499)}`}
                           </Text>
                         </View>
                       </View>
                     </TouchableOpacity>
+
+                    {/* Plan B: Monthly VIP Care (30 Days) */}
+                    <TouchableOpacity
+                      style={[
+                        styles.packageCard,
+                        consultationMode === 'MONTHLY_VIP' && styles.packageCardSelected,
+                        {
+                          borderColor: consultationMode === 'MONTHLY_VIP' ? '#7c3aed' : isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0',
+                          backgroundColor:
+                            consultationMode === 'MONTHLY_VIP'
+                              ? isDark
+                                ? 'rgba(124, 58, 237, 0.14)'
+                                : '#f5f3ff'
+                              : isDark
+                              ? 'rgba(255,255,255,0.03)'
+                              : '#ffffff',
+                        },
+                      ]}
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        tap();
+                        setConsultationMode('MONTHLY_VIP');
+                      }}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                        <View style={{ flex: 1 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            <Text style={[styles.packageTitle, { color: isDark ? '#a78bfa' : '#6d28d9' }]}>
+                              Monthly VIP Care (30 Days)
+                            </Text>
+                            <View style={[styles.badgePill, { backgroundColor: '#ede9fe' }]}>
+                              <Text style={[styles.badgePillText, { color: '#6d28d9' }]}>
+                                UP TO {selectedAdv?.monthlyIncludedCrops || 3} CROPS
+                              </Text>
+                            </View>
+                          </View>
+                          <Text style={[styles.packageDesc, { color: isDark ? '#94a3b8' : '#64748b' }]}>
+                            30-day all-farm supervision with free crop slots, chat &amp; direct calls.
+                          </Text>
+                        </View>
+                        <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                          <Text style={[styles.packagePrice, { color: isDark ? '#ffffff' : '#0f172a' }]}>
+                            {isExplicitlyFree(selectedAdv?.feeVipMonthly)
+                              ? '₹0 Free'
+                              : `₹${parsePlanFee(selectedAdv?.feeVipMonthly, 999)}`}
+                          </Text>
+                        </View>
+                      </View>
+                    </TouchableOpacity>
                   </View>
-                )}
-              </View>
+
+                  {/* 2. If Seasonal Crop plan is selected, pick the crop related to this doctor */}
+                  {consultationMode === 'CROP_WISE' && (
+                    <View style={{ gap: 6 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Text style={[styles.sectionHeading, { color: isDark ? '#ffffff' : '#0f172a' }]}>
+                          2. Select Crop for Seasonal Care:
+                        </Text>
+                        <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#64748b' }}>
+                          {eligibleSeasonCrops.length} Matching
+                        </Text>
+                      </View>
+
+                      <View style={styles.cropCardGrid}>
+                        {eligibleSeasonCrops.map((crop) => {
+                          const isAssigned =
+                            Boolean(crop.assignedAdvisorId) ||
+                            Boolean(crop.assignedAdvisor) ||
+                            crop.advisorReviewStatus === 'ACCEPTED';
+                          const isSelected = selectedCropId === crop.id;
+
+                          return (
+                            <TouchableOpacity
+                              key={crop.id}
+                              disabled={isAssigned}
+                              style={[
+                                styles.cropCardRow,
+                                isAssigned && styles.cropCardRowDisabled,
+                                isSelected && !isAssigned && styles.cropCardRowActive,
+                                {
+                                  backgroundColor: isDark
+                                    ? isSelected
+                                      ? 'rgba(22, 163, 74, 0.15)'
+                                      : 'rgba(255, 255, 255, 0.03)'
+                                    : isSelected
+                                    ? '#f0fdf4'
+                                    : '#ffffff',
+                                },
+                              ]}
+                              onPress={() => {
+                                tap();
+                                setSelectedCropId(crop.id);
+                              }}
+                            >
+                              <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                                <View style={styles.cropIconBadge}>
+                                  <Ionicons name="leaf" size={14} color="#16a34a" />
+                                </View>
+                                <View>
+                                  <Text style={[styles.cropCardTitle, { color: isAssigned ? '#94a3b8' : isDark ? '#ffffff' : '#0f172a' }]}>
+                                    {crop.cropName} {crop.variety ? `(${crop.variety})` : ''}
+                                  </Text>
+                                  {crop.area ? (
+                                    <Text style={styles.cropCardSub}>
+                                      Acreage: {crop.area} {crop.unit || 'Acre'}
+                                    </Text>
+                                  ) : null}
+                                </View>
+                                {isAssigned ? (
+                                  <View style={styles.assignedGuardBadge}>
+                                    <Text style={styles.assignedGuardText}>Active: Dr. {crop.assignedAdvisor?.name || 'Doctor'}</Text>
+                                  </View>
+                                ) : null}
+                              </View>
+                              {!isAssigned && (
+                                <Ionicons
+                                  name={isSelected ? 'radio-button-on' : 'radio-button-off'}
+                                  size={18}
+                                  color={isSelected ? '#16a34a' : '#cbd5e1'}
+                                />
+                              )}
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  )}
+                </>
+              ) : (
+                /* ─── SINGLE CONSULTATION PAGE 2: DOCTORS FOR SELECTED CROP + SINGLE CONSULTATION FEE ─── */
+                <>
+                  <View style={[styles.selectedPillRow, { backgroundColor: isDark ? '#1e293b' : '#f0f9ff', borderColor: isDark ? '#334155' : '#bae6fd' }]}>
+                    <Ionicons name="leaf" size={14} color="#0284c7" />
+                    <Text style={[styles.selectedPillText, { color: isDark ? '#7dd3fc' : '#0369a1' }]}>
+                      Selected Crop: {selectedCrop ? selectedCrop.cropName : 'Select Crop'} · Single Consultation
+                    </Text>
+                  </View>
+
+                  <View style={{ gap: 8 }}>
+                    <Text style={[styles.sectionHeading, { color: isDark ? '#ffffff' : '#0f172a' }]}>
+                      Doctors Available for {selectedCrop?.cropName || 'This Crop'}:
+                    </Text>
+
+                    {matchingCropDoctors.length === 0 ? (
+                      <View style={[styles.emptyNoticeBox, { backgroundColor: isDark ? 'rgba(239, 68, 68, 0.1)' : '#fef2f2', borderColor: isDark ? 'rgba(239, 68, 68, 0.3)' : '#fecaca', padding: 18 }]}>
+                        <Ionicons name="medkit-outline" size={28} color="#dc2626" />
+                        <Text style={[styles.emptyNoticeTitle, { color: isDark ? '#fca5a5' : '#991b1b', textAlign: 'center' }]}>
+                          No doctor currently available for this crop
+                        </Text>
+                        <Text style={[styles.emptyNoticeText, { color: isDark ? '#cbd5e1' : '#7f1d1d', textAlign: 'center' }]}>
+                          Please go back and choose another crop from your farm.
+                        </Text>
+                      </View>
+                    ) : (
+                      <View style={{ gap: 8 }}>
+                        {matchingCropDoctors.map((advisor: any) => {
+                          const isSelected = selectedAdv?.id === advisor.id;
+                          const isFreeConsult = isExplicitlyFree(advisor.feePerConsultation);
+                          const feeOneTime = parsePlanFee(advisor.feePerConsultation, 99);
+
+                          return (
+                            <TouchableOpacity
+                              key={advisor.id}
+                              style={[
+                                styles.doctorCardRow,
+                                isSelected && styles.doctorCardRowActive,
+                                {
+                                  padding: 12,
+                                  backgroundColor: isDark
+                                    ? isSelected
+                                      ? 'rgba(2, 132, 199, 0.15)'
+                                      : 'rgba(255, 255, 255, 0.03)'
+                                    : isSelected
+                                    ? '#f0f9ff'
+                                    : '#ffffff',
+                                  borderColor: isSelected ? '#0284c7' : isDark ? 'rgba(255,255,255,0.08)' : '#e2e8f0',
+                                },
+                              ]}
+                              onPress={() => {
+                                tap();
+                                setSelectedAdvisorId(advisor.id);
+                                setStatusMessage(null);
+                              }}
+                            >
+                              <Image
+                                source={{ uri: resolveMediaUrl(advisor.photoUrl) || FALLBACK_ADVISOR.avatarUrl }}
+                                style={styles.doctorAvatarBoxSmall}
+                              />
+                              <View style={{ flex: 1, minWidth: 0 }}>
+                                <Text style={[styles.doctorName, { color: isDark ? '#ffffff' : '#0f172a' }]}>
+                                  Dr. {advisor.name}
+                                </Text>
+                                <Text style={styles.doctorSpecText} numberOfLines={1}>
+                                  {advisor.specialization || 'Crop Doctor'} · {advisor.yearsExperience || 5}+ yrs exp
+                                </Text>
+                              </View>
+                              <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                                <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#0284c7' }}>
+                                  Single Fee
+                                </Text>
+                                <Text style={{ fontSize: 14, fontFamily: FONT.extraBold, color: isDark ? '#ffffff' : '#0f172a' }}>
+                                  {isFreeConsult ? '₹0 Free' : `₹${feeOneTime}`}
+                                </Text>
+                              </View>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    )}
+                  </View>
+                </>
+              )}
 
               {/* Status Message */}
               {statusMessage ? (
@@ -1505,8 +1662,10 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                   <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: isDark ? '#ffffff' : '#0f172a' }}>
                     {selectedAdv ? `Dr. ${selectedAdv.name}` : 'Select a Doctor'} ·{' '}
                     {consultationType === 'ONE_TIME'
-                      ? 'One-Time SOS Prescription'
-                      : 'Full Season Care (120 Days)'}
+                      ? 'Single Consultation'
+                      : consultationMode === 'MONTHLY_VIP'
+                      ? 'Monthly VIP Care (30 Days)'
+                      : 'Seasonal Crop Care (120 Days)'}
                   </Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
@@ -1536,9 +1695,12 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                   style={[
                     styles.primarySubmitBtnFlex,
                     (pricingData.isFree || pricingData.isIncludedInActivePlan) && { backgroundColor: '#16a34a' },
-                    isProcessing && { opacity: 0.6 },
+                    (isProcessing || (consultationType === 'ONE_TIME' && matchingCropDoctors.length === 0)) && {
+                      opacity: 0.5,
+                      backgroundColor: '#94a3b8',
+                    },
                   ]}
-                  disabled={isProcessing}
+                  disabled={isProcessing || (consultationType === 'ONE_TIME' && matchingCropDoctors.length === 0)}
                   onPress={
                     pricingData.isFree || pricingData.isIncludedInActivePlan
                       ? handleFreeActivation
@@ -1638,8 +1800,10 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                     <Text style={styles.summaryLabel}>Plan / Package:</Text>
                     <Text style={[styles.summaryVal, { color: '#0284c7' }]}>
                       {consultationType === 'ONE_TIME'
-                        ? 'Pay Per Prescription (Instant SOS)'
-                        : 'Full Season Care (120 Days)'}
+                        ? 'Single Consultation (Instant SOS)'
+                        : consultationMode === 'MONTHLY_VIP'
+                        ? 'Monthly VIP Care (30 Days)'
+                        : 'Seasonal Crop Care (120 Days)'}
                     </Text>
                   </View>
                 </View>

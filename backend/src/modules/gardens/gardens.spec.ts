@@ -17,7 +17,8 @@ describe('GardensService (Phase 2 Comprehensive Test Suite)', () => {
     mobile: '9000000016',
     role: Role.GARDENER,
     roles: [Role.GARDENER],
-    status: 'ACTIVE',
+    deactivatedRoles: [],
+    name: 'Test Gardener',
   };
 
   const mockPrisma = {
@@ -289,7 +290,8 @@ describe('GardensService (Phase 2 Comprehensive Test Suite)', () => {
       mobile: '9000000009',
       role: Role.ADVISOR,
       roles: [Role.ADVISOR],
-      status: 'ACTIVE',
+      deactivatedRoles: [],
+      name: 'Test Doctor',
     };
 
     it('should retrieve complete botanical profile of an assigned gardener', async () => {
@@ -336,7 +338,7 @@ describe('GardensService (Phase 2 Comprehensive Test Suite)', () => {
       mockPrisma.plantCareSchedule.create.mockResolvedValue({
         id: 'sched-rx-1',
         title: 'Cold-pressed Neem Oil Spray',
-        careType: PlantCareType.PEST_CONTROL,
+        careType: PlantCareType.PEST_INSPECTION,
         intervalDays: 14,
       });
 
@@ -348,7 +350,7 @@ describe('GardensService (Phase 2 Comprehensive Test Suite)', () => {
       const res = await service.prescribeCareSchedule(mockDoctor, {
         gardenerId: 'gardener-client-1',
         plantId: 'p-1',
-        careType: PlantCareType.PEST_CONTROL,
+        careType: PlantCareType.PEST_INSPECTION,
         title: 'Cold-pressed Neem Oil Spray',
         intervalDays: 14,
         instructions: 'Mix 5ml per liter with mild soap water; apply at dusk.',

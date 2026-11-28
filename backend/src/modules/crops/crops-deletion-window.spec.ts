@@ -17,6 +17,8 @@ describe('CropsService - Dynamic Crop Deletion Window', () => {
     mobile: '9876543210',
     role: Role.FARMER,
     roles: [Role.FARMER],
+    deactivatedRoles: [],
+    name: 'Test Farmer',
   };
 
   const adminUser: AuthUser = {
@@ -24,6 +26,8 @@ describe('CropsService - Dynamic Crop Deletion Window', () => {
     mobile: '9872066901',
     role: Role.SUPER_ADMIN,
     roles: [Role.SUPER_ADMIN],
+    deactivatedRoles: [],
+    name: 'Test Admin',
   };
 
   beforeEach(() => {

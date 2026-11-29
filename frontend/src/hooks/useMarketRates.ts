@@ -32,9 +32,9 @@ export function useMyCropRates() {
   return useQuery({
     queryKey: ['market-rates', 'my-crops'],
     queryFn: getMyCropRates,
-    staleTime: 5_000, // Cache for 5 seconds
-    refetchInterval: 15_000, // Refresh automatically every 15 seconds
-    refetchOnWindowFocus: true,
+    staleTime: 60_000, // Cache for 1 minute (WebSocket handles live updates)
+    refetchInterval: 120_000, // Fallback refresh every 2 minutes
+    refetchOnWindowFocus: false,
     retry: 1,
   });
 }
@@ -43,9 +43,9 @@ export function useWidgetSummary(crop = 'Marigold', state = 'Punjab', unit = 'KG
   return useQuery({
     queryKey: ['market-rates', 'widget-summary', crop, state, unit],
     queryFn: () => getWidgetSummary(crop, state, unit),
-    staleTime: 10_000,
-    refetchInterval: 30_000,
-    refetchOnWindowFocus: true,
+    staleTime: 60_000,
+    refetchInterval: 120_000,
+    refetchOnWindowFocus: false,
   });
 }
 

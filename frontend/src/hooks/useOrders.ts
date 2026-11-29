@@ -11,7 +11,7 @@ export function useAllOrders(status?: OrderStatus, enabled = true) {
 }
 
 export function useFulfillmentQueue() {
-  return useQuery({ queryKey: ['orders', 'fulfillment-queue'], queryFn: api.listFulfillmentQueue, refetchInterval: 10_000 });
+  return useQuery({ queryKey: ['orders', 'fulfillment-queue'], queryFn: api.listFulfillmentQueue, staleTime: 15_000, refetchInterval: 30_000 });
 }
 
 export function useOrder(id: string | undefined) {

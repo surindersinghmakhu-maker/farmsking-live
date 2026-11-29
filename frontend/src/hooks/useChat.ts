@@ -70,7 +70,7 @@ export function useOnlineStatus(userId: string | undefined) {
 }
 
 export function useChatUnreadCount(enabled: boolean = true) {
-  return useQuery({ queryKey: ['chat', 'unread-count'], queryFn: api.getChatUnreadCount, refetchInterval: 20_000, enabled });
+  return useQuery({ queryKey: ['chat', 'unread-count'], queryFn: api.getChatUnreadCount, staleTime: 20_000, refetchInterval: 45_000, enabled });
 }
 
 /**

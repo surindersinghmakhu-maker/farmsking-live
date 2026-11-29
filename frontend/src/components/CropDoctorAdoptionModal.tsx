@@ -629,15 +629,6 @@ export function CropDoctorAdoptionModal({
                   <Ionicons name="arrow-back" size={16} color="#00ff87" />
                   <Text style={styles.backBtnText}>Change Package or Notes</Text>
                 </TouchableOpacity>
-
-                <View style={styles.trustStripBox}>
-                  <Ionicons name="shield-checkmark" size={16} color="#10b981" />
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.trustStripTitle}>Official UPI Direct Payment Gateway</Text>
-                    <Text style={styles.trustStripSub}>FARMSKING TECHNOLOGIES PRIVATE LIMITED · 0% Additional Fee</Text>
-                  </View>
-                </View>
-
                 <View style={styles.checkoutSummaryCard}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
                     <Text style={styles.checkoutSummaryLabel}>Total Amount Payable:</Text>
@@ -647,83 +638,9 @@ export function CropDoctorAdoptionModal({
                     Doctor: Dr. {upiCheckoutData.doctorName} · {upiCheckoutData.planName}
                   </Text>
                 </View>
-
-                {/* Step 1: QR Code Card */}
-                <View style={styles.qrCodeContainer}>
-                  <Text style={styles.qrHeaderTitle}>Step 1: Scan QR Code with Any UPI App</Text>
-                  <Text style={styles.qrHeaderSub}>Google Pay · PhonePe · Paytm · BHIM · Amazon Pay</Text>
-                  <View style={styles.qrImageWrapper}>
-                    <Image
-                      source={{
-                        uri: `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=1&ecc=H&data=${encodeURIComponent(upiCheckoutData.upiLink)}`,
-                      }}
-                      style={styles.qrImage}
-                      resizeMode="contain"
-                    />
-                  </View>
-
-                  <View style={styles.vpaPillRow}>
-                    <Text style={styles.vpaLabel}>UPI ID:</Text>
-                    <Text style={styles.vpaValue}>{upiCheckoutData.payeeVpa}</Text>
-                    <TouchableOpacity style={styles.copyVpaBtn} onPress={handleCopyVpa}>
-                      <Ionicons name={copiedVpa ? 'checkmark' : 'copy-outline'} size={13} color="#ffffff" />
-                      <Text style={styles.copyVpaBtnText}>{copiedVpa ? 'Copied!' : 'Copy'}</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-
-                {/* Mobile direct intent */}
-                {Platform.OS !== 'web' && (
-                  <TouchableOpacity
-                    style={styles.openUpiAppBtn}
-                    onPress={() => {
-                      tap();
-                      Linking.openURL(upiCheckoutData.upiLink).catch(() => {
-                        Alert.alert('Notice', 'No UPI app found on this device. Please scan the QR code above.');
-                      });
-                    }}
-                  >
-                    <Ionicons name="flash" size={16} color="#ffffff" />
-                    <Text style={styles.openUpiAppBtnText}>Open UPI App on Phone</Text>
-                  </TouchableOpacity>
-                )}
-
-                {/* Step 2: UTR Reference Submission */}
-                <View style={styles.utrStepBox}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <View style={styles.stepNumberBadge}>
-                      <Text style={styles.stepNumberText}>2</Text>
-                    </View>
-                    <Text style={styles.utrStepTitle}>Enter 12-Digit UPI Transaction / UTR Number</Text>
-                  </View>
-                  <Text style={styles.utrStepDesc}>
-                    After paying in your UPI app, enter the 12-digit UTR reference number from your receipt:
-                  </Text>
-                  <TextInput
-                    style={styles.utrInput}
-                    placeholder="e.g. 431289567812"
-                    placeholderTextColor="#64748b"
-                    keyboardType="numeric"
-                    maxLength={16}
-                    value={utrInput}
-                    onChangeText={setUtrInput}
-                  />
-
-                  <TouchableOpacity
-                    style={[styles.submitUtrBtn, (!utrInput.trim() || isSubmittingUtr) && styles.submitBtnDisabled]}
-                    onPress={handleSubmitUtr}
-                    disabled={!utrInput.trim() || isSubmittingUtr}
-                  >
-                    {isSubmittingUtr ? (
-                      <ActivityIndicator size="small" color="#090e17" />
-                    ) : (
-                      <>
-                        <Ionicons name="shield-checkmark" size={16} color="#090e17" />
-                        <Text style={styles.submitBtnText}>Confirm Payment & Activate Doctor</Text>
-                      </>
-                    )}
-                  </TouchableOpacity>
-                </View>
+                <Text style={{ fontSize: 12.5, color: '#f87171', fontFamily: FONT.bold }}>
+                  Please complete payment via the Online Payment Gateway.
+                </Text>
               </View>
             ) : isLoading ? (
               <View style={styles.loadingBox}>

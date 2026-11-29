@@ -8,7 +8,8 @@ export function useMyNotifications(enabled = true) {
     queryKey: ['notifications', 'mine'],
     queryFn: notificationsApi.listMyNotifications,
     enabled,
-    refetchInterval: 30_000,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
   });
 }
 
@@ -17,7 +18,8 @@ export function useUnreadNotificationCount(enabled = true) {
     queryKey: ['notifications', 'unread-count'],
     queryFn: notificationsApi.getUnreadCount,
     enabled,
-    refetchInterval: 30_000,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
   });
 }
 

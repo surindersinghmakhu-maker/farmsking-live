@@ -63,6 +63,10 @@ let GoogleDriveBackupService = GoogleDriveBackupService_1 = class GoogleDriveBac
     }
     async onModuleInit() {
         this.ensureBackupDirectory();
+        if (process.env.NODE_ENV !== 'production') {
+            this.logger.log('Google Drive Auto-Backup boot run skipped in non-production mode.');
+            return;
+        }
         this.logger.log('🚀 Google Drive Auto-Backup Service initialized. Running boot backup...');
         setTimeout(() => {
             this.performAutoBackup('SERVER_BOOT').catch((err) => this.logger.error('Failed server boot backup:', err));

@@ -172,63 +172,37 @@ function UpiPaymentFlow({ farmerId, onDone }: { farmerId?: string; onDone: () =>
   }
 
   if (request) {
-    const payeeVpa = request.payeeVpa || 'surindersinghmakhu-8@okicici';
+    const gatewayUrl =
+      (request as any).paymentLink ||
+      (request as any).phonepeRedirectUrl ||
+      (request as any).cashfreePaymentLink ||
+      (request as any).razorpayShortUrl;
+
     return (
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: 12 }}>
         <View style={styles.successBox}>
-          <Ionicons name="pricetag" size={20} color="#16a34a" />
+          <Ionicons name="shield-checkmark" size={20} color="#16a34a" />
           <Text style={styles.successText}>
-            {request.subscription.plan.name}: Pay ₹{request.amount} via UPI QR. Note: FK-{(request.farmer.kingId ?? request.farmerId).slice(0, 10)}
+            {request.subscription.plan.name}: ₹{request.amount} — Online Payment Gateway Ready
           </Text>
         </View>
 
-        {/* In-Modal Direct QR Code (Never opens blank upi:// tab on PC Web) */}
-        <View style={styles.qrCard}>
-          <Text style={styles.qrCardTitle}>Step 1: Scan QR Code with Any UPI App</Text>
-          <Text style={styles.qrCardSub}>Google Pay · PhonePe · Paytm · BHIM · Mobile Banking</Text>
-          <Image
-            source={{
-              uri: `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=1&ecc=H&data=${encodeURIComponent(request.upiLink)}`,
+        {gatewayUrl ? (
+          <TouchableOpacity
+            style={styles.submitBtn}
+            onPress={() => {
+              if (Platform.OS === 'web' && typeof window !== 'undefined') {
+                window.location.href = gatewayUrl;
+              } else {
+                Linking.openURL(gatewayUrl);
+              }
             }}
-            style={styles.qrImg}
-            resizeMode="contain"
-          />
-          <View style={styles.vpaRow}>
-            <Text style={styles.vpaLabel}>UPI ID:</Text>
-            <Text style={styles.vpaVal}>{payeeVpa}</Text>
-            <TouchableOpacity style={styles.copyBtn} onPress={() => handleCopyVpa(payeeVpa)}>
-              <Ionicons name={copiedVpa ? 'checkmark' : 'copy-outline'} size={12} color="#ffffff" />
-              <Text style={styles.copyBtnText}>{copiedVpa ? 'Copied' : 'Copy'}</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Mobile Native App Intent Only (Zero blank tab on PC Web) */}
-        {Platform.OS !== 'web' && (
-          <TouchableOpacity style={styles.submitBtn} onPress={handleOpenUpiApp}>
-            <Text style={styles.submitBtnText}>Open in UPI App on Phone</Text>
+          >
+            <Text style={styles.submitBtnText}>Pay ₹{request.amount} via Online Gateway</Text>
           </TouchableOpacity>
+        ) : (
+          <Text style={styles.errorText}>Online payment gateway is temporarily unavailable. Please try again.</Text>
         )}
-
-        {/* Step 2: 12-Digit UTR Input */}
-        <View style={{ gap: 4, marginTop: 4 }}>
-          <Text style={styles.label}>Step 2: Enter 12-Digit UPI Transaction / UTR Number</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="e.g. 431289567812"
-            placeholderTextColor="#94a3b8"
-            value={utr}
-            onChangeText={setUtr}
-            keyboardType="number-pad"
-            maxLength={22}
-          />
-        </View>
-
-        {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
-        <TouchableOpacity style={[styles.submitBtn, styles.submitBtnSecondary]} disabled={submit.isPending} onPress={handleSubmit}>
-          {submit.isPending ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.submitBtnText}>Verify & Confirm Renewal</Text>}
-        </TouchableOpacity>
       </View>
     );
   }

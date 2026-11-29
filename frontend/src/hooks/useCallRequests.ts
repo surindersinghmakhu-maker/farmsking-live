@@ -17,7 +17,8 @@ export function useMyPendingCallRequest(enabled: boolean = true) {
     queryKey: ['call-requests', 'mine', 'pending'],
     queryFn: api.getMyPendingCallRequest,
     enabled,
-    refetchInterval: 15_000,
+    staleTime: 15_000,
+    refetchInterval: 30_000,
   });
 }
 

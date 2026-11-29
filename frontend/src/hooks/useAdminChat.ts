@@ -35,7 +35,7 @@ export function useMyAdminChatMessages() {
   return useQuery({
     queryKey: ['adminChatMessages'],
     queryFn: fetchMyAdminChatMessages,
-    refetchInterval: 15_000,
+    refetchInterval: 30_000,
   });
 }
 
@@ -62,7 +62,7 @@ export function useAdminConversations() {
   return useQuery({
     queryKey: ['adminConversations'],
     queryFn: fetchAdminConversations,
-    refetchInterval: 15_000,
+    refetchInterval: 30_000,
   });
 }
 
@@ -71,7 +71,7 @@ export function useAdminFarmerThread(farmerId?: string) {
     queryKey: ['adminFarmerThread', farmerId],
     queryFn: () => (farmerId ? fetchAdminFarmerThread(farmerId) : Promise.resolve(null)),
     enabled: !!farmerId,
-    refetchInterval: 15_000,
+    refetchInterval: 30_000,
   });
 }
 

@@ -26,6 +26,10 @@ export class GoogleDriveBackupService implements OnModuleInit {
 
   async onModuleInit() {
     this.ensureBackupDirectory();
+    if (process.env.NODE_ENV !== 'production') {
+      this.logger.log('Google Drive Auto-Backup boot run skipped in non-production mode.');
+      return;
+    }
     this.logger.log('🚀 Google Drive Auto-Backup Service initialized. Running boot backup...');
     
     // Perform initial backup asynchronously on boot

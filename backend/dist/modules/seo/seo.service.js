@@ -85,6 +85,10 @@ let SeoService = SeoService_1 = class SeoService {
         };
     }
     onApplicationBootstrap() {
+        if (process.env.NODE_ENV !== 'production') {
+            this.logger.log('SEO startup submission skipped in non-production mode.');
+            return;
+        }
         this.logger.log('🌐 Initializing FarmsKing Automated SEO & AI Search Engine Submitter...');
         const startupTimer = setTimeout(() => {
             this.submitAllUrls().catch((err) => {

@@ -24,7 +24,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 import { LinearGradient } from 'expo-linear-gradient';
-import AdminWebPortalScreen from './admin';
 import { useAuth } from '@/src/store/auth-context';
 import { useCart } from '@/src/store/cart-context';
 import PublicHeader from '@/components/PublicHeader';
@@ -2068,14 +2067,6 @@ export default function PublicLandingPage() {
       }
     );
   }, [selectedCrop, selectedMandi]);
-
-  if (
-    Platform.OS === 'web' &&
-    typeof window !== 'undefined' &&
-    (window.location.hostname === 'admin.farmsking.in' || window.location.hostname.startsWith('admin.'))
-  ) {
-    return <AdminWebPortalScreen />;
-  }
 
   // Mobile and Desktop now both render the full web platform with responsive app adaptations
   if (!isLoading && user) {

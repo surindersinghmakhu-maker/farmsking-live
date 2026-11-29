@@ -179,7 +179,9 @@ export class AuthService {
       }
     }
 
-    const isDev = process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEV_OTP_RESPONSE === 'true' || isOwnerOrTestMobile || (!sentViaWhatsApp && !sentViaSms);
+    const isDev =
+      process.env.NODE_ENV !== 'production' &&
+      (process.env.ALLOW_DEV_OTP_RESPONSE === 'true' || isOwnerOrTestMobile || (!sentViaWhatsApp && !sentViaSms));
     return {
       success: true,
       mobile: cleanMobile,
@@ -2142,7 +2144,8 @@ export class AuthService {
     // Generate 6-digit OTP
     const isOwnerOrTestMobile = this.isOwnerOrTestMobile(mobile);
     const isTestEnv = process.env.NODE_ENV === 'test';
-    const isDevEnv = process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEV_OTP_RESPONSE === 'true' || isOwnerOrTestMobile;
+    const isDevEnv =
+      process.env.NODE_ENV !== 'production' && (process.env.ALLOW_DEV_OTP_RESPONSE === 'true' || isOwnerOrTestMobile);
     const otpCode = isTestEnv ? '123456' : Math.floor(100000 + Math.random() * 900000).toString();
 
     // Store in OTP Map (valid for 10 minutes)
@@ -2170,7 +2173,7 @@ export class AuthService {
       }
     }
 
-    const allowDevOtp = isDevEnv || isOwnerOrTestMobile || !smsSent;
+    const allowDevOtp = process.env.NODE_ENV !== 'production' && (isDevEnv || !smsSent);
 
     return {
       success: true,
@@ -2603,7 +2606,8 @@ export class AuthService {
 
     const isOwnerOrTestMobile = this.isOwnerOrTestMobile(cleanMobile);
     const isTestEnv = process.env.NODE_ENV === 'test';
-    const isDevEnv = process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEV_OTP_RESPONSE === 'true' || isOwnerOrTestMobile;
+    const isDevEnv =
+      process.env.NODE_ENV !== 'production' && (process.env.ALLOW_DEV_OTP_RESPONSE === 'true' || isOwnerOrTestMobile);
     const otpCode = isTestEnv ? '123456' : Math.floor(100000 + Math.random() * 900000).toString();
     this.loginOtpStore.set(cleanMobile, {
       otp: otpCode,
@@ -2628,8 +2632,8 @@ export class AuthService {
       }
     }
 
-    // In production, do not return devOtp to client unless in dev/test environment or test mobile
-    const allowDevOtp = isTestEnv || (process.env.NODE_ENV !== 'production' && (isDevEnv || (!waSent && !smsSent))) || isOwnerOrTestMobile;
+    // In production, NEVER return devOtp to client
+    const allowDevOtp = isTestEnv || (process.env.NODE_ENV !== 'production' && (isDevEnv || (!waSent && !smsSent)));
 
     return {
       success: true,
@@ -2655,10 +2659,12 @@ export class AuthService {
 
     const isOwnerOrTestMobile = this.isOwnerOrTestMobile(cleanMobile);
     const isTestEnv = process.env.NODE_ENV === 'test';
-    const isDevEnv = process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEV_OTP_RESPONSE === 'true' || isOwnerOrTestMobile;
+    const isDevEnv =
+      process.env.NODE_ENV !== 'production' && (process.env.ALLOW_DEV_OTP_RESPONSE === 'true' || isOwnerOrTestMobile);
     const stored = this.loginOtpStore.get(cleanMobile);
-    // Allow master code 123456 ONLY for authorized owner/test numbers or test environment
-    const isTestCode = (isTestEnv || isOwnerOrTestMobile) && otp.trim() === '123456';
+    // Allow test code 123456 ONLY in non-production environments
+    const isTestCode =
+      process.env.NODE_ENV !== 'production' && (isTestEnv || isOwnerOrTestMobile) && otp.trim() === '123456';
 
     if (!stored && !isTestCode) {
       throw new BadRequestException('OTP expired or not requested. Please request a new OTP.');

@@ -823,28 +823,6 @@ export default function ProfileScreen() {
                   </View>
                 </View>
 
-                {/* Admin Seller Governance Button */}
-                <TouchableOpacity
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    backgroundColor: '#1e293b',
-                    padding: 12,
-                    borderRadius: RADIUS.md,
-                    marginBottom: 12,
-                  }}
-                  onPress={() => router.push('/admin-sellers')}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Ionicons name="shield-checkmark" size={18} color="#10b981" />
-                    <Text style={{ color: '#FFF', fontSize: 12.5, fontFamily: FONT.bold }}>
-                      Admin Seller Governance & KYC Hub
-                    </Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={16} color="#94a3b8" />
-                </TouchableOpacity>
-
                 <Text style={styles.inputLabel}>Admin Full Name *</Text>
                 <TextInput
                   style={styles.input}

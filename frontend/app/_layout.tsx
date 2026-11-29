@@ -198,7 +198,6 @@ function RootNavigation() {
         <Stack.Screen name="farmer-profile-setup" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
         <Stack.Screen name="staff-profile-setup" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
         <Stack.Screen name="crop-intelligence" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
-        <Stack.Screen name="admin-sellers" options={{ headerShown: false, title: 'FarmsKing - Admin Staff' }} />
         <Stack.Screen name="topic/[id]" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
         <Stack.Screen name="compliance" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
         <Stack.Screen name="privacy-policy" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />

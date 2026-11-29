@@ -168,7 +168,8 @@ let AuthService = AuthService_1 = class AuthService {
                 sentViaSms = false;
             }
         }
-        const isDev = process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEV_OTP_RESPONSE === 'true' || isOwnerOrTestMobile || (!sentViaWhatsApp && !sentViaSms);
+        const isDev = process.env.NODE_ENV !== 'production' &&
+            (process.env.ALLOW_DEV_OTP_RESPONSE === 'true' || isOwnerOrTestMobile || (!sentViaWhatsApp && !sentViaSms));
         return {
             success: true,
             mobile: cleanMobile,
@@ -1769,7 +1770,7 @@ let AuthService = AuthService_1 = class AuthService {
         }
         const isOwnerOrTestMobile = this.isOwnerOrTestMobile(mobile);
         const isTestEnv = process.env.NODE_ENV === 'test';
-        const isDevEnv = process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEV_OTP_RESPONSE === 'true' || isOwnerOrTestMobile;
+        const isDevEnv = process.env.NODE_ENV !== 'production' && (process.env.ALLOW_DEV_OTP_RESPONSE === 'true' || isOwnerOrTestMobile);
         const otpCode = isTestEnv ? '123456' : Math.floor(100000 + Math.random() * 900000).toString();
         this.otpStore.set(mobile, {
             otp: otpCode,
@@ -1789,7 +1790,7 @@ let AuthService = AuthService_1 = class AuthService {
                 smsSent = false;
             }
         }
-        const allowDevOtp = isDevEnv || isOwnerOrTestMobile || !smsSent;
+        const allowDevOtp = process.env.NODE_ENV !== 'production' && (isDevEnv || !smsSent);
         return {
             success: true,
             mobile,
@@ -2145,7 +2146,7 @@ let AuthService = AuthService_1 = class AuthService {
         }
         const isOwnerOrTestMobile = this.isOwnerOrTestMobile(cleanMobile);
         const isTestEnv = process.env.NODE_ENV === 'test';
-        const isDevEnv = process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEV_OTP_RESPONSE === 'true' || isOwnerOrTestMobile;
+        const isDevEnv = process.env.NODE_ENV !== 'production' && (process.env.ALLOW_DEV_OTP_RESPONSE === 'true' || isOwnerOrTestMobile);
         const otpCode = isTestEnv ? '123456' : Math.floor(100000 + Math.random() * 900000).toString();
         this.loginOtpStore.set(cleanMobile, {
             otp: otpCode,
@@ -2163,7 +2164,7 @@ let AuthService = AuthService_1 = class AuthService {
                 smsSent = false;
             }
         }
-        const allowDevOtp = isTestEnv || (process.env.NODE_ENV !== 'production' && (isDevEnv || (!waSent && !smsSent))) || isOwnerOrTestMobile;
+        const allowDevOtp = isTestEnv || (process.env.NODE_ENV !== 'production' && (isDevEnv || (!waSent && !smsSent)));
         return {
             success: true,
             isNewUser: !user && !existingWorker,
@@ -2180,9 +2181,9 @@ let AuthService = AuthService_1 = class AuthService {
         const cleanMobile = rawDigits.slice(-10);
         const isOwnerOrTestMobile = this.isOwnerOrTestMobile(cleanMobile);
         const isTestEnv = process.env.NODE_ENV === 'test';
-        const isDevEnv = process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEV_OTP_RESPONSE === 'true' || isOwnerOrTestMobile;
+        const isDevEnv = process.env.NODE_ENV !== 'production' && (process.env.ALLOW_DEV_OTP_RESPONSE === 'true' || isOwnerOrTestMobile);
         const stored = this.loginOtpStore.get(cleanMobile);
-        const isTestCode = (isTestEnv || isOwnerOrTestMobile) && otp.trim() === '123456';
+        const isTestCode = process.env.NODE_ENV !== 'production' && (isTestEnv || isOwnerOrTestMobile) && otp.trim() === '123456';
         if (!stored && !isTestCode) {
             throw new common_1.BadRequestException('OTP expired or not requested. Please request a new OTP.');
         }

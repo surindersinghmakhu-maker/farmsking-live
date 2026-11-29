@@ -17,6 +17,7 @@ interface WeatherData {
   conditionIcon: keyof typeof Ionicons.glyphMap;
   advice: string;
   isSpraySafe: boolean;
+  isDay: boolean;
   locationName: string;
   daily: Array<{
     day: string;
@@ -228,7 +229,7 @@ export function OpenMeteoWeatherCard() {
       }
 
       const res = await fetch(
-        `https://api.open-meteo.com/v1/forecast?latitude=${location.lat}&longitude=${location.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto`
+        `https://api.open-meteo.com/v1/forecast?latitude=${location.lat}&longitude=${location.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto`
       );
 
       if (!res.ok) throw new Error('Open-Meteo HTTP error');
@@ -238,8 +239,17 @@ export function OpenMeteoWeatherCard() {
       const daily = json.daily;
 
       const code = current.weather_code ?? 0;
+      const isDay = current.is_day !== 0;
+      const windSpeed = Math.round(current.wind_speed_10m ?? 0);
       const rainProb = daily?.precipitation_probability_max?.[0] ?? 0;
       const info = getWeatherInfo(code, rainProb);
+      const effectiveSpraySafe = info.isSpraySafe && windSpeed <= 18;
+      const conditionText = !isDay && (code === 0 || code === 1) ? 'Clear Night Sky' : info.text;
+      const conditionIcon = !isDay && (code === 0 || code === 1) ? ('moon-outline' as keyof typeof Ionicons.glyphMap) : info.icon;
+      const finalAdvice =
+        !isDay && effectiveSpraySafe
+          ? 'Nighttime at your location. Weather is clear — plan your spray for Next Morning (6–9 AM) or Evening (4–6 PM).'
+          : info.advice;
 
       const dailyList = (daily.time || []).slice(1, 6).map((timeStr: string, idx: number) => {
         const d = new Date(timeStr);
@@ -263,10 +273,11 @@ export function OpenMeteoWeatherCard() {
         windSpeed: Math.round(current.wind_speed_10m),
         precipitation: current.precipitation ?? 0,
         weatherCode: code,
-        conditionText: info.text,
-        conditionIcon: info.icon,
-        advice: info.advice,
-        isSpraySafe: info.isSpraySafe,
+        conditionText,
+        conditionIcon,
+        advice: finalAdvice,
+        isSpraySafe: effectiveSpraySafe,
+        isDay,
         locationName: location.name,
         daily: dailyList,
       });
@@ -355,21 +366,31 @@ export function OpenMeteoWeatherCard() {
               <View
                 style={[
                   styles.sprayPill,
-                  { backgroundColor: data.isSpraySafe ? '#dcfce7' : '#fee2e2' },
+                  {
+                    backgroundColor: !data.isDay && data.isSpraySafe
+                      ? '#fef3c7'
+                      : data.isSpraySafe
+                        ? '#dcfce7'
+                        : '#fee2e2',
+                  },
                 ]}
               >
                 <Ionicons
-                  name={data.isSpraySafe ? 'checkmark-circle' : 'warning'}
+                  name={!data.isDay && data.isSpraySafe ? 'moon' : data.isSpraySafe ? 'checkmark-circle' : 'warning'}
                   size={12}
-                  color={data.isSpraySafe ? '#15803d' : '#dc2626'}
+                  color={!data.isDay && data.isSpraySafe ? '#b45309' : data.isSpraySafe ? '#15803d' : '#dc2626'}
                 />
                 <Text
                   style={[
                     styles.sprayPillText,
-                    { color: data.isSpraySafe ? '#166534' : '#991b1b' },
+                    { color: !data.isDay && data.isSpraySafe ? '#92400e' : data.isSpraySafe ? '#166534' : '#991b1b' },
                   ]}
                 >
-                  {data.isSpraySafe ? t('spraySafe', 'Spray Safe') : t('sprayUnsafe', 'Avoid Spray')}
+                  {!data.isDay && data.isSpraySafe
+                    ? 'Night · Spray Next Morning'
+                    : data.isSpraySafe
+                      ? t('spraySafe', 'Spray Safe')
+                      : t('sprayUnsafe', 'Avoid Spray')}
                 </Text>
               </View>
               </>
@@ -408,23 +429,25 @@ export function OpenMeteoWeatherCard() {
                 style={[
                   styles.advisoryAlert,
                   {
-                    backgroundColor: data.isSpraySafe ? '#f0fdf4' : '#fff1f2',
-                    borderColor: data.isSpraySafe ? '#bbf7d0' : '#fca5a5',
+                    backgroundColor: !data.isDay && data.isSpraySafe ? '#fef3c7' : data.isSpraySafe ? '#f0fdf4' : '#fff1f2',
+                    borderColor: !data.isDay && data.isSpraySafe ? '#fde68a' : data.isSpraySafe ? '#bbf7d0' : '#fca5a5',
                   },
                 ]}
               >
                 <Ionicons
-                  name={data.isSpraySafe ? 'checkmark-circle' : 'alert-circle'}
+                  name={!data.isDay && data.isSpraySafe ? 'moon' : data.isSpraySafe ? 'checkmark-circle' : 'alert-circle'}
                   size={16}
-                  color={data.isSpraySafe ? '#166534' : '#991b1b'}
+                  color={!data.isDay && data.isSpraySafe ? '#b45309' : data.isSpraySafe ? '#166534' : '#991b1b'}
                 />
                 <Text
                   style={[
                     styles.advisoryAlertText,
-                    { color: data.isSpraySafe ? '#15803d' : '#991b1b' },
+                    { color: !data.isDay && data.isSpraySafe ? '#92400e' : data.isSpraySafe ? '#15803d' : '#991b1b' },
                   ]}
                 >
-                  {getLocalizedAdvice(data.weatherCode, data.advice)}
+                  {!data.isDay && data.isSpraySafe
+                    ? data.advice
+                    : getLocalizedAdvice(data.weatherCode, data.advice)}
                 </Text>
               </View>
 

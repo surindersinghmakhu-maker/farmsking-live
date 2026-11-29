@@ -356,7 +356,7 @@ export const AdvisorDashboardView: React.FC = () => {
         typeColor: '#38bdf8',
         farmerName: farmer?.name || 'Farmer',
         farmerMobile: farmer?.mobile,
-        farmerKingId: farmer?.kingId,
+        farmerKingId: (farmer as any)?.kingId ?? undefined,
         location: loc,
         title: crop.cropName + (crop.variety ? ` (${crop.variety})` : ''),
         details: `${crop.category || 'General Crop'}${crop.sowingDate ? ` · Sown: ${new Date(crop.sowingDate).toLocaleDateString('en-IN')}` : ''}`,
@@ -369,7 +369,7 @@ export const AdvisorDashboardView: React.FC = () => {
 
     // 2. Pending Calls
     (pendingCallRequests ?? []).forEach((call) => {
-      const loc = [call.farmer?.village, call.farmer?.district].filter(Boolean).join(', ');
+      const loc = [(call.farmer as any)?.village, (call.farmer as any)?.district].filter(Boolean).join(', ');
       const dateObj = call.createdAt ? new Date(call.createdAt) : new Date();
       rows.push({
         id: `call-${call.id}`,
@@ -379,10 +379,10 @@ export const AdvisorDashboardView: React.FC = () => {
         typeColor: '#f59e0b',
         farmerName: call.farmer?.name || 'Farmer',
         farmerMobile: call.farmer?.mobile,
-        farmerKingId: call.farmer?.kingId,
+        farmerKingId: call.farmer?.kingId ?? undefined,
         location: loc,
-        title: call.topic || call.reason || 'Advisory Call Consultation',
-        details: call.notes || 'Requested phone assistance',
+        title: (call as any).topic || (call as any).reason || 'Advisory Call Consultation',
+        details: (call as any).notes || 'Requested phone assistance',
         dateStr: dateObj.toLocaleDateString('en-IN'),
         dateTimestamp: dateObj.getTime(),
         status: 'Call Pending',
@@ -416,7 +416,7 @@ export const AdvisorDashboardView: React.FC = () => {
 
     // 4. Pending Problems
     (pendingProblems ?? []).forEach((prob) => {
-      const loc = [prob.reportedBy?.village, prob.reportedBy?.district].filter(Boolean).join(', ');
+      const loc = [(prob.reportedBy as any)?.village, (prob.reportedBy as any)?.district].filter(Boolean).join(', ');
       const dateObj = prob.createdAt ? new Date(prob.createdAt) : new Date();
       rows.push({
         id: `prob-${prob.id}`,
@@ -426,14 +426,14 @@ export const AdvisorDashboardView: React.FC = () => {
         typeColor: '#ef4444',
         farmerName: prob.reportedBy?.name || 'Farmer',
         farmerMobile: prob.reportedBy?.mobile,
-        farmerKingId: prob.reportedBy?.kingId,
+        farmerKingId: (prob.reportedBy as any)?.kingId ?? undefined,
         location: loc,
         title: prob.title,
         details: `${prob.cropCycle?.cropName ? prob.cropCycle.cropName + ' · ' : ''}${prob.description || 'Reported crop issue'}`,
         dateStr: dateObj.toLocaleDateString('en-IN'),
         dateTimestamp: dateObj.getTime(),
         status: prob.severity || 'Reported',
-        severity: prob.severity,
+        severity: prob.severity ?? undefined,
         raw: prob,
       });
     });
@@ -458,7 +458,7 @@ export const AdvisorDashboardView: React.FC = () => {
         typeColor: '#10b981',
         farmerName: farmer?.name || 'Farmer',
         farmerMobile: farmer?.mobile,
-        farmerKingId: farmer?.kingId,
+        farmerKingId: (farmer as any)?.kingId ?? undefined,
         location: loc,
         title: crop.cropName + (crop.variety ? ` (${crop.variety})` : ''),
         details: `Field: ${crop.plot?.name || 'Main Plot'} · Verified & Monitored`,
@@ -471,8 +471,8 @@ export const AdvisorDashboardView: React.FC = () => {
 
     // 2. Resolved Calls
     (callRequests ?? []).filter((r) => r.status !== 'PENDING').forEach((call) => {
-      const loc = [call.farmer?.village, call.farmer?.district].filter(Boolean).join(', ');
-      const dateObj = call.updatedAt ? new Date(call.updatedAt) : call.createdAt ? new Date(call.createdAt) : new Date();
+      const loc = [(call.farmer as any)?.village, (call.farmer as any)?.district].filter(Boolean).join(', ');
+      const dateObj = (call as any).updatedAt ? new Date((call as any).updatedAt) : call.createdAt ? new Date(call.createdAt) : new Date();
       rows.push({
         id: `call-${call.id}`,
         type: 'CALLS',
@@ -481,9 +481,9 @@ export const AdvisorDashboardView: React.FC = () => {
         typeColor: '#38bdf8',
         farmerName: call.farmer?.name || 'Farmer',
         farmerMobile: call.farmer?.mobile,
-        farmerKingId: call.farmer?.kingId,
+        farmerKingId: call.farmer?.kingId ?? undefined,
         location: loc,
-        title: call.topic || 'Voice Advisory Call',
+        title: (call as any).topic || 'Voice Advisory Call',
         details: call.resolvedComment || 'Call completed and documented',
         dateStr: dateObj.toLocaleDateString('en-IN'),
         dateTimestamp: dateObj.getTime(),
@@ -494,7 +494,7 @@ export const AdvisorDashboardView: React.FC = () => {
 
     // 3. Resolved Problems
     (resolvedProblems ?? []).forEach((prob) => {
-      const loc = [prob.reportedBy?.village, prob.reportedBy?.district].filter(Boolean).join(', ');
+      const loc = [(prob.reportedBy as any)?.village, (prob.reportedBy as any)?.district].filter(Boolean).join(', ');
       const dateObj = prob.updatedAt ? new Date(prob.updatedAt) : prob.createdAt ? new Date(prob.createdAt) : new Date();
       rows.push({
         id: `prob-${prob.id}`,
@@ -504,7 +504,7 @@ export const AdvisorDashboardView: React.FC = () => {
         typeColor: '#8b5cf6',
         farmerName: prob.reportedBy?.name || 'Farmer',
         farmerMobile: prob.reportedBy?.mobile,
-        farmerKingId: prob.reportedBy?.kingId,
+        farmerKingId: (prob.reportedBy as any)?.kingId ?? undefined,
         location: loc,
         title: prob.title,
         details: prob.advisorResponse || prob.diagnosis || 'Prescription provided & resolved',

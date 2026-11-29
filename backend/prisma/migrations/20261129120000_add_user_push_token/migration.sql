@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "pushToken" TEXT;
+ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "pushPlatform" TEXT;

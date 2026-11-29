@@ -219,7 +219,7 @@ export default function PrivacyPolicyScreen() {
               Regd. Office: C/o BALDEV SINGH, VILLAGE BOOH, Kapurthala, Kapurthala, Kapurthala - 144601, Punjab
             </Text>
             <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#0284c7' }}>
-              Contact &amp; Privacy Desk: farmskingindia@gmail.com · support@farmsking.in · https://farmsking.in
+              Contact &amp; Privacy Desk: farmskingindia@gmail.com · https://farmsking.in
             </Text>
           </View>
 

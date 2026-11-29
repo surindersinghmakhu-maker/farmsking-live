@@ -15,7 +15,7 @@ export default function ContactUsPage() {
 
   const phone = support?.mobile || '+91-9876543210';
   const whatsapp = phone;
-  const email = support?.email || 'support@farmsking.in';
+  const email = support?.email || 'farmskingindia@gmail.com';
   const address = 'FARMSKING TECHNOLOGIES PRIVATE LIMITED\nC/o Baldev Singh, Village Booh, Kapurthala, Punjab - 144601';
 
   return (

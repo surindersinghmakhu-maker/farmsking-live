@@ -3,6 +3,7 @@ import { CropsService } from '../crops/crops.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ChatService } from '../chat/chat.service';
 import { ChatGateway } from '../chat/chat.gateway';
+import { WalletService } from '../wallet/wallet.service';
 import { AuthUser } from '../../common/types/auth-user.type';
 import { CreateCropProblemDto } from './dto/create-crop-problem.dto';
 import { RespondCropProblemDto } from './dto/respond-crop-problem.dto';
@@ -13,7 +14,8 @@ export declare class CropProblemsService {
     private readonly notificationsService;
     private readonly chatService;
     private readonly chatGateway;
-    constructor(prisma: PrismaService, cropsService: CropsService, notificationsService: NotificationsService, chatService: ChatService, chatGateway: ChatGateway);
+    private readonly walletService?;
+    constructor(prisma: PrismaService, cropsService: CropsService, notificationsService: NotificationsService, chatService: ChatService, chatGateway: ChatGateway, walletService?: WalletService | undefined);
     create(user: AuthUser, dto: CreateCropProblemDto): Promise<{
         cropCycle: {
             plot: {
@@ -22,7 +24,30 @@ export declare class CropProblemsService {
                 farmId: string;
             };
             id: string;
+            spraySchedules: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                deletedAt: Date | null;
+                status: import(".prisma/client").$Enums.SprayScheduleStatus;
+                notes: string | null;
+                cropCycleId: string;
+                recommendedProduct: string | null;
+                sprayType: import(".prisma/client").$Enums.SprayType | null;
+                scheduledDate: Date;
+                dosageInstructions: string | null;
+                alternativeOption: string | null;
+                alternativeOption2: string | null;
+                createdByAdvisorId: string;
+                completedSprayId: string | null;
+            }[];
+            notes: string | null;
             cropName: string;
+            variety: string | null;
+            sowingDate: Date | null;
+            stage: import(".prisma/client").$Enums.CropCycleStage;
+            fertilizerLogs: never;
+            irrigationLogs: never;
         };
         assignedAdvisor: {
             id: string;
@@ -50,6 +75,7 @@ export declare class CropProblemsService {
         description: string;
         title: string;
         status: import(".prisma/client").$Enums.CropProblemStatus;
+        cancelledAt: Date | null;
         cropCycleId: string;
         reportedById: string;
         severity: import(".prisma/client").$Enums.CropProblemSeverity | null;
@@ -61,6 +87,100 @@ export declare class CropProblemsService {
         forwardedToSeniorAt: Date | null;
         forwardedFromJuniorId: string | null;
         resolvedAt: Date | null;
+        isOneTimeAppointment: boolean;
+        appointmentFee: import("@prisma/client/runtime/library").Decimal | null;
+        paidViaWallet: boolean;
+        underReviewAt: Date | null;
+        lastReminderAt: Date | null;
+        reminderCount: number;
+        refundedAt: Date | null;
+        refundAmount: import("@prisma/client/runtime/library").Decimal | null;
+        closedAt: Date | null;
+        assignedAdvisorId: string | null;
+    }>;
+    submitMediaAndSendToDoctor(user: AuthUser, id: string, dto: {
+        photoUrls?: string[];
+        videoUrl?: string;
+    }): Promise<{
+        cropCycle: {
+            plot: {
+                id: string;
+                name: string;
+                farmId: string;
+            };
+            id: string;
+            spraySchedules: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                deletedAt: Date | null;
+                status: import(".prisma/client").$Enums.SprayScheduleStatus;
+                notes: string | null;
+                cropCycleId: string;
+                recommendedProduct: string | null;
+                sprayType: import(".prisma/client").$Enums.SprayType | null;
+                scheduledDate: Date;
+                dosageInstructions: string | null;
+                alternativeOption: string | null;
+                alternativeOption2: string | null;
+                createdByAdvisorId: string;
+                completedSprayId: string | null;
+            }[];
+            notes: string | null;
+            cropName: string;
+            variety: string | null;
+            sowingDate: Date | null;
+            stage: import(".prisma/client").$Enums.CropCycleStage;
+            fertilizerLogs: never;
+            irrigationLogs: never;
+        };
+        assignedAdvisor: {
+            id: string;
+            mobile: string;
+            name: string;
+        } | null;
+        reportedBy: {
+            id: string;
+            mobile: string;
+            name: string;
+            sprayTankSizeL: number | null;
+        };
+        photos: {
+            id: string;
+            photoUrl: string;
+            caption: string | null;
+            uploadedAt: Date;
+            cropProblemId: string;
+        }[];
+    } & {
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        deletedAt: Date | null;
+        description: string;
+        title: string;
+        status: import(".prisma/client").$Enums.CropProblemStatus;
+        cancelledAt: Date | null;
+        cropCycleId: string;
+        reportedById: string;
+        severity: import(".prisma/client").$Enums.CropProblemSeverity | null;
+        advisorResponse: string | null;
+        recommendedProduct: string | null;
+        farmerRating: number | null;
+        farmerFeedback: string | null;
+        followUpDate: Date | null;
+        forwardedToSeniorAt: Date | null;
+        forwardedFromJuniorId: string | null;
+        resolvedAt: Date | null;
+        isOneTimeAppointment: boolean;
+        appointmentFee: import("@prisma/client/runtime/library").Decimal | null;
+        paidViaWallet: boolean;
+        underReviewAt: Date | null;
+        lastReminderAt: Date | null;
+        reminderCount: number;
+        refundedAt: Date | null;
+        refundAmount: import("@prisma/client/runtime/library").Decimal | null;
+        closedAt: Date | null;
         assignedAdvisorId: string | null;
     }>;
     findAllForFarmer(user: AuthUser): import(".prisma/client").Prisma.PrismaPromise<({
@@ -71,7 +191,30 @@ export declare class CropProblemsService {
                 farmId: string;
             };
             id: string;
+            spraySchedules: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                deletedAt: Date | null;
+                status: import(".prisma/client").$Enums.SprayScheduleStatus;
+                notes: string | null;
+                cropCycleId: string;
+                recommendedProduct: string | null;
+                sprayType: import(".prisma/client").$Enums.SprayType | null;
+                scheduledDate: Date;
+                dosageInstructions: string | null;
+                alternativeOption: string | null;
+                alternativeOption2: string | null;
+                createdByAdvisorId: string;
+                completedSprayId: string | null;
+            }[];
+            notes: string | null;
             cropName: string;
+            variety: string | null;
+            sowingDate: Date | null;
+            stage: import(".prisma/client").$Enums.CropCycleStage;
+            fertilizerLogs: never;
+            irrigationLogs: never;
         };
         assignedAdvisor: {
             id: string;
@@ -99,6 +242,7 @@ export declare class CropProblemsService {
         description: string;
         title: string;
         status: import(".prisma/client").$Enums.CropProblemStatus;
+        cancelledAt: Date | null;
         cropCycleId: string;
         reportedById: string;
         severity: import(".prisma/client").$Enums.CropProblemSeverity | null;
@@ -110,6 +254,15 @@ export declare class CropProblemsService {
         forwardedToSeniorAt: Date | null;
         forwardedFromJuniorId: string | null;
         resolvedAt: Date | null;
+        isOneTimeAppointment: boolean;
+        appointmentFee: import("@prisma/client/runtime/library").Decimal | null;
+        paidViaWallet: boolean;
+        underReviewAt: Date | null;
+        lastReminderAt: Date | null;
+        reminderCount: number;
+        refundedAt: Date | null;
+        refundAmount: import("@prisma/client/runtime/library").Decimal | null;
+        closedAt: Date | null;
         assignedAdvisorId: string | null;
     })[]>;
     findAllForAdvisor(user: AuthUser): Promise<({
@@ -120,7 +273,30 @@ export declare class CropProblemsService {
                 farmId: string;
             };
             id: string;
+            spraySchedules: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                deletedAt: Date | null;
+                status: import(".prisma/client").$Enums.SprayScheduleStatus;
+                notes: string | null;
+                cropCycleId: string;
+                recommendedProduct: string | null;
+                sprayType: import(".prisma/client").$Enums.SprayType | null;
+                scheduledDate: Date;
+                dosageInstructions: string | null;
+                alternativeOption: string | null;
+                alternativeOption2: string | null;
+                createdByAdvisorId: string;
+                completedSprayId: string | null;
+            }[];
+            notes: string | null;
             cropName: string;
+            variety: string | null;
+            sowingDate: Date | null;
+            stage: import(".prisma/client").$Enums.CropCycleStage;
+            fertilizerLogs: never;
+            irrigationLogs: never;
         };
         assignedAdvisor: {
             id: string;
@@ -148,6 +324,7 @@ export declare class CropProblemsService {
         description: string;
         title: string;
         status: import(".prisma/client").$Enums.CropProblemStatus;
+        cancelledAt: Date | null;
         cropCycleId: string;
         reportedById: string;
         severity: import(".prisma/client").$Enums.CropProblemSeverity | null;
@@ -159,6 +336,15 @@ export declare class CropProblemsService {
         forwardedToSeniorAt: Date | null;
         forwardedFromJuniorId: string | null;
         resolvedAt: Date | null;
+        isOneTimeAppointment: boolean;
+        appointmentFee: import("@prisma/client/runtime/library").Decimal | null;
+        paidViaWallet: boolean;
+        underReviewAt: Date | null;
+        lastReminderAt: Date | null;
+        reminderCount: number;
+        refundedAt: Date | null;
+        refundAmount: import("@prisma/client/runtime/library").Decimal | null;
+        closedAt: Date | null;
         assignedAdvisorId: string | null;
     })[]>;
     findOneOrThrow(user: AuthUser, id: string): Promise<{
@@ -169,7 +355,30 @@ export declare class CropProblemsService {
                 farmId: string;
             };
             id: string;
+            spraySchedules: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                deletedAt: Date | null;
+                status: import(".prisma/client").$Enums.SprayScheduleStatus;
+                notes: string | null;
+                cropCycleId: string;
+                recommendedProduct: string | null;
+                sprayType: import(".prisma/client").$Enums.SprayType | null;
+                scheduledDate: Date;
+                dosageInstructions: string | null;
+                alternativeOption: string | null;
+                alternativeOption2: string | null;
+                createdByAdvisorId: string;
+                completedSprayId: string | null;
+            }[];
+            notes: string | null;
             cropName: string;
+            variety: string | null;
+            sowingDate: Date | null;
+            stage: import(".prisma/client").$Enums.CropCycleStage;
+            fertilizerLogs: never;
+            irrigationLogs: never;
         };
         assignedAdvisor: {
             id: string;
@@ -197,6 +406,7 @@ export declare class CropProblemsService {
         description: string;
         title: string;
         status: import(".prisma/client").$Enums.CropProblemStatus;
+        cancelledAt: Date | null;
         cropCycleId: string;
         reportedById: string;
         severity: import(".prisma/client").$Enums.CropProblemSeverity | null;
@@ -208,9 +418,100 @@ export declare class CropProblemsService {
         forwardedToSeniorAt: Date | null;
         forwardedFromJuniorId: string | null;
         resolvedAt: Date | null;
+        isOneTimeAppointment: boolean;
+        appointmentFee: import("@prisma/client/runtime/library").Decimal | null;
+        paidViaWallet: boolean;
+        underReviewAt: Date | null;
+        lastReminderAt: Date | null;
+        reminderCount: number;
+        refundedAt: Date | null;
+        refundAmount: import("@prisma/client/runtime/library").Decimal | null;
+        closedAt: Date | null;
         assignedAdvisorId: string | null;
     }>;
     private pickSprayInsertDate;
+    startReview(user: AuthUser, id: string): Promise<{
+        cropCycle: {
+            plot: {
+                id: string;
+                name: string;
+                farmId: string;
+            };
+            id: string;
+            spraySchedules: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                deletedAt: Date | null;
+                status: import(".prisma/client").$Enums.SprayScheduleStatus;
+                notes: string | null;
+                cropCycleId: string;
+                recommendedProduct: string | null;
+                sprayType: import(".prisma/client").$Enums.SprayType | null;
+                scheduledDate: Date;
+                dosageInstructions: string | null;
+                alternativeOption: string | null;
+                alternativeOption2: string | null;
+                createdByAdvisorId: string;
+                completedSprayId: string | null;
+            }[];
+            notes: string | null;
+            cropName: string;
+            variety: string | null;
+            sowingDate: Date | null;
+            stage: import(".prisma/client").$Enums.CropCycleStage;
+            fertilizerLogs: never;
+            irrigationLogs: never;
+        };
+        assignedAdvisor: {
+            id: string;
+            mobile: string;
+            name: string;
+        } | null;
+        reportedBy: {
+            id: string;
+            mobile: string;
+            name: string;
+            sprayTankSizeL: number | null;
+        };
+        photos: {
+            id: string;
+            photoUrl: string;
+            caption: string | null;
+            uploadedAt: Date;
+            cropProblemId: string;
+        }[];
+    } & {
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        deletedAt: Date | null;
+        description: string;
+        title: string;
+        status: import(".prisma/client").$Enums.CropProblemStatus;
+        cancelledAt: Date | null;
+        cropCycleId: string;
+        reportedById: string;
+        severity: import(".prisma/client").$Enums.CropProblemSeverity | null;
+        advisorResponse: string | null;
+        recommendedProduct: string | null;
+        farmerRating: number | null;
+        farmerFeedback: string | null;
+        followUpDate: Date | null;
+        forwardedToSeniorAt: Date | null;
+        forwardedFromJuniorId: string | null;
+        resolvedAt: Date | null;
+        isOneTimeAppointment: boolean;
+        appointmentFee: import("@prisma/client/runtime/library").Decimal | null;
+        paidViaWallet: boolean;
+        underReviewAt: Date | null;
+        lastReminderAt: Date | null;
+        reminderCount: number;
+        refundedAt: Date | null;
+        refundAmount: import("@prisma/client/runtime/library").Decimal | null;
+        closedAt: Date | null;
+        assignedAdvisorId: string | null;
+    }>;
     respond(user: AuthUser, id: string, dto: RespondCropProblemDto): Promise<{
         insertedScheduleDate: Date | null;
         cropCycle: {
@@ -220,7 +521,30 @@ export declare class CropProblemsService {
                 farmId: string;
             };
             id: string;
+            spraySchedules: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                deletedAt: Date | null;
+                status: import(".prisma/client").$Enums.SprayScheduleStatus;
+                notes: string | null;
+                cropCycleId: string;
+                recommendedProduct: string | null;
+                sprayType: import(".prisma/client").$Enums.SprayType | null;
+                scheduledDate: Date;
+                dosageInstructions: string | null;
+                alternativeOption: string | null;
+                alternativeOption2: string | null;
+                createdByAdvisorId: string;
+                completedSprayId: string | null;
+            }[];
+            notes: string | null;
             cropName: string;
+            variety: string | null;
+            sowingDate: Date | null;
+            stage: import(".prisma/client").$Enums.CropCycleStage;
+            fertilizerLogs: never;
+            irrigationLogs: never;
         };
         assignedAdvisor: {
             id: string;
@@ -247,6 +571,7 @@ export declare class CropProblemsService {
         description: string;
         title: string;
         status: import(".prisma/client").$Enums.CropProblemStatus;
+        cancelledAt: Date | null;
         cropCycleId: string;
         reportedById: string;
         severity: import(".prisma/client").$Enums.CropProblemSeverity | null;
@@ -258,6 +583,15 @@ export declare class CropProblemsService {
         forwardedToSeniorAt: Date | null;
         forwardedFromJuniorId: string | null;
         resolvedAt: Date | null;
+        isOneTimeAppointment: boolean;
+        appointmentFee: import("@prisma/client/runtime/library").Decimal | null;
+        paidViaWallet: boolean;
+        underReviewAt: Date | null;
+        lastReminderAt: Date | null;
+        reminderCount: number;
+        refundedAt: Date | null;
+        refundAmount: import("@prisma/client/runtime/library").Decimal | null;
+        closedAt: Date | null;
         assignedAdvisorId: string | null;
     }>;
     updateStatus(user: AuthUser, id: string, dto: UpdateCropProblemStatusDto): Promise<{
@@ -268,7 +602,30 @@ export declare class CropProblemsService {
                 farmId: string;
             };
             id: string;
+            spraySchedules: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                deletedAt: Date | null;
+                status: import(".prisma/client").$Enums.SprayScheduleStatus;
+                notes: string | null;
+                cropCycleId: string;
+                recommendedProduct: string | null;
+                sprayType: import(".prisma/client").$Enums.SprayType | null;
+                scheduledDate: Date;
+                dosageInstructions: string | null;
+                alternativeOption: string | null;
+                alternativeOption2: string | null;
+                createdByAdvisorId: string;
+                completedSprayId: string | null;
+            }[];
+            notes: string | null;
             cropName: string;
+            variety: string | null;
+            sowingDate: Date | null;
+            stage: import(".prisma/client").$Enums.CropCycleStage;
+            fertilizerLogs: never;
+            irrigationLogs: never;
         };
         assignedAdvisor: {
             id: string;
@@ -296,6 +653,7 @@ export declare class CropProblemsService {
         description: string;
         title: string;
         status: import(".prisma/client").$Enums.CropProblemStatus;
+        cancelledAt: Date | null;
         cropCycleId: string;
         reportedById: string;
         severity: import(".prisma/client").$Enums.CropProblemSeverity | null;
@@ -307,6 +665,179 @@ export declare class CropProblemsService {
         forwardedToSeniorAt: Date | null;
         forwardedFromJuniorId: string | null;
         resolvedAt: Date | null;
+        isOneTimeAppointment: boolean;
+        appointmentFee: import("@prisma/client/runtime/library").Decimal | null;
+        paidViaWallet: boolean;
+        underReviewAt: Date | null;
+        lastReminderAt: Date | null;
+        reminderCount: number;
+        refundedAt: Date | null;
+        refundAmount: import("@prisma/client/runtime/library").Decimal | null;
+        closedAt: Date | null;
+        assignedAdvisorId: string | null;
+    }>;
+    sendReminder(user: AuthUser, id: string): Promise<{
+        cropCycle: {
+            plot: {
+                id: string;
+                name: string;
+                farmId: string;
+            };
+            id: string;
+            spraySchedules: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                deletedAt: Date | null;
+                status: import(".prisma/client").$Enums.SprayScheduleStatus;
+                notes: string | null;
+                cropCycleId: string;
+                recommendedProduct: string | null;
+                sprayType: import(".prisma/client").$Enums.SprayType | null;
+                scheduledDate: Date;
+                dosageInstructions: string | null;
+                alternativeOption: string | null;
+                alternativeOption2: string | null;
+                createdByAdvisorId: string;
+                completedSprayId: string | null;
+            }[];
+            notes: string | null;
+            cropName: string;
+            variety: string | null;
+            sowingDate: Date | null;
+            stage: import(".prisma/client").$Enums.CropCycleStage;
+            fertilizerLogs: never;
+            irrigationLogs: never;
+        };
+        assignedAdvisor: {
+            id: string;
+            mobile: string;
+            name: string;
+        } | null;
+        reportedBy: {
+            id: string;
+            mobile: string;
+            name: string;
+            sprayTankSizeL: number | null;
+        };
+        photos: {
+            id: string;
+            photoUrl: string;
+            caption: string | null;
+            uploadedAt: Date;
+            cropProblemId: string;
+        }[];
+    } & {
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        deletedAt: Date | null;
+        description: string;
+        title: string;
+        status: import(".prisma/client").$Enums.CropProblemStatus;
+        cancelledAt: Date | null;
+        cropCycleId: string;
+        reportedById: string;
+        severity: import(".prisma/client").$Enums.CropProblemSeverity | null;
+        advisorResponse: string | null;
+        recommendedProduct: string | null;
+        farmerRating: number | null;
+        farmerFeedback: string | null;
+        followUpDate: Date | null;
+        forwardedToSeniorAt: Date | null;
+        forwardedFromJuniorId: string | null;
+        resolvedAt: Date | null;
+        isOneTimeAppointment: boolean;
+        appointmentFee: import("@prisma/client/runtime/library").Decimal | null;
+        paidViaWallet: boolean;
+        underReviewAt: Date | null;
+        lastReminderAt: Date | null;
+        reminderCount: number;
+        refundedAt: Date | null;
+        refundAmount: import("@prisma/client/runtime/library").Decimal | null;
+        closedAt: Date | null;
+        assignedAdvisorId: string | null;
+    }>;
+    cancelAndRefund(user: AuthUser, id: string): Promise<{
+        cropCycle: {
+            plot: {
+                id: string;
+                name: string;
+                farmId: string;
+            };
+            id: string;
+            spraySchedules: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                deletedAt: Date | null;
+                status: import(".prisma/client").$Enums.SprayScheduleStatus;
+                notes: string | null;
+                cropCycleId: string;
+                recommendedProduct: string | null;
+                sprayType: import(".prisma/client").$Enums.SprayType | null;
+                scheduledDate: Date;
+                dosageInstructions: string | null;
+                alternativeOption: string | null;
+                alternativeOption2: string | null;
+                createdByAdvisorId: string;
+                completedSprayId: string | null;
+            }[];
+            notes: string | null;
+            cropName: string;
+            variety: string | null;
+            sowingDate: Date | null;
+            stage: import(".prisma/client").$Enums.CropCycleStage;
+            fertilizerLogs: never;
+            irrigationLogs: never;
+        };
+        assignedAdvisor: {
+            id: string;
+            mobile: string;
+            name: string;
+        } | null;
+        reportedBy: {
+            id: string;
+            mobile: string;
+            name: string;
+            sprayTankSizeL: number | null;
+        };
+        photos: {
+            id: string;
+            photoUrl: string;
+            caption: string | null;
+            uploadedAt: Date;
+            cropProblemId: string;
+        }[];
+    } & {
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        deletedAt: Date | null;
+        description: string;
+        title: string;
+        status: import(".prisma/client").$Enums.CropProblemStatus;
+        cancelledAt: Date | null;
+        cropCycleId: string;
+        reportedById: string;
+        severity: import(".prisma/client").$Enums.CropProblemSeverity | null;
+        advisorResponse: string | null;
+        recommendedProduct: string | null;
+        farmerRating: number | null;
+        farmerFeedback: string | null;
+        followUpDate: Date | null;
+        forwardedToSeniorAt: Date | null;
+        forwardedFromJuniorId: string | null;
+        resolvedAt: Date | null;
+        isOneTimeAppointment: boolean;
+        appointmentFee: import("@prisma/client/runtime/library").Decimal | null;
+        paidViaWallet: boolean;
+        underReviewAt: Date | null;
+        lastReminderAt: Date | null;
+        reminderCount: number;
+        refundedAt: Date | null;
+        refundAmount: import("@prisma/client/runtime/library").Decimal | null;
+        closedAt: Date | null;
         assignedAdvisorId: string | null;
     }>;
     rate(user: AuthUser, id: string, dto: {
@@ -320,7 +851,30 @@ export declare class CropProblemsService {
                 farmId: string;
             };
             id: string;
+            spraySchedules: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                deletedAt: Date | null;
+                status: import(".prisma/client").$Enums.SprayScheduleStatus;
+                notes: string | null;
+                cropCycleId: string;
+                recommendedProduct: string | null;
+                sprayType: import(".prisma/client").$Enums.SprayType | null;
+                scheduledDate: Date;
+                dosageInstructions: string | null;
+                alternativeOption: string | null;
+                alternativeOption2: string | null;
+                createdByAdvisorId: string;
+                completedSprayId: string | null;
+            }[];
+            notes: string | null;
             cropName: string;
+            variety: string | null;
+            sowingDate: Date | null;
+            stage: import(".prisma/client").$Enums.CropCycleStage;
+            fertilizerLogs: never;
+            irrigationLogs: never;
         };
         assignedAdvisor: {
             id: string;
@@ -348,6 +902,7 @@ export declare class CropProblemsService {
         description: string;
         title: string;
         status: import(".prisma/client").$Enums.CropProblemStatus;
+        cancelledAt: Date | null;
         cropCycleId: string;
         reportedById: string;
         severity: import(".prisma/client").$Enums.CropProblemSeverity | null;
@@ -359,6 +914,15 @@ export declare class CropProblemsService {
         forwardedToSeniorAt: Date | null;
         forwardedFromJuniorId: string | null;
         resolvedAt: Date | null;
+        isOneTimeAppointment: boolean;
+        appointmentFee: import("@prisma/client/runtime/library").Decimal | null;
+        paidViaWallet: boolean;
+        underReviewAt: Date | null;
+        lastReminderAt: Date | null;
+        reminderCount: number;
+        refundedAt: Date | null;
+        refundAmount: import("@prisma/client/runtime/library").Decimal | null;
+        closedAt: Date | null;
         assignedAdvisorId: string | null;
     }>;
     forwardToSeniorDoctor(user: AuthUser, id: string): Promise<{
@@ -369,7 +933,30 @@ export declare class CropProblemsService {
                 farmId: string;
             };
             id: string;
+            spraySchedules: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                deletedAt: Date | null;
+                status: import(".prisma/client").$Enums.SprayScheduleStatus;
+                notes: string | null;
+                cropCycleId: string;
+                recommendedProduct: string | null;
+                sprayType: import(".prisma/client").$Enums.SprayType | null;
+                scheduledDate: Date;
+                dosageInstructions: string | null;
+                alternativeOption: string | null;
+                alternativeOption2: string | null;
+                createdByAdvisorId: string;
+                completedSprayId: string | null;
+            }[];
+            notes: string | null;
             cropName: string;
+            variety: string | null;
+            sowingDate: Date | null;
+            stage: import(".prisma/client").$Enums.CropCycleStage;
+            fertilizerLogs: never;
+            irrigationLogs: never;
         };
         assignedAdvisor: {
             id: string;
@@ -397,6 +984,7 @@ export declare class CropProblemsService {
         description: string;
         title: string;
         status: import(".prisma/client").$Enums.CropProblemStatus;
+        cancelledAt: Date | null;
         cropCycleId: string;
         reportedById: string;
         severity: import(".prisma/client").$Enums.CropProblemSeverity | null;
@@ -408,6 +996,15 @@ export declare class CropProblemsService {
         forwardedToSeniorAt: Date | null;
         forwardedFromJuniorId: string | null;
         resolvedAt: Date | null;
+        isOneTimeAppointment: boolean;
+        appointmentFee: import("@prisma/client/runtime/library").Decimal | null;
+        paidViaWallet: boolean;
+        underReviewAt: Date | null;
+        lastReminderAt: Date | null;
+        reminderCount: number;
+        refundedAt: Date | null;
+        refundAmount: import("@prisma/client/runtime/library").Decimal | null;
+        closedAt: Date | null;
         assignedAdvisorId: string | null;
     }>;
 }

@@ -40,9 +40,37 @@ export class CropProblemsController {
   }
 
   @Roles(Role.ADVISOR)
+  @Patch(':id/start-review')
+  startReview(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.cropProblemsService.startReview(user, id);
+  }
+
+  @Roles(Role.ADVISOR)
   @Patch(':id/respond')
   respond(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: RespondCropProblemDto) {
     return this.cropProblemsService.respond(user, id, dto);
+  }
+
+  @Roles(Role.FARMER)
+  @Post(':id/remind')
+  sendReminder(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.cropProblemsService.sendReminder(user, id);
+  }
+
+  @Roles(Role.FARMER)
+  @Post(':id/cancel-refund')
+  cancelAndRefund(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.cropProblemsService.cancelAndRefund(user, id);
+  }
+
+  @Roles(Role.FARMER)
+  @Post(':id/submit-media')
+  submitMedia(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: { photoUrls?: string[]; videoUrl?: string },
+  ) {
+    return this.cropProblemsService.submitMediaAndSendToDoctor(user, id, dto);
   }
 
   @Roles(Role.FARMER, Role.ADVISOR)

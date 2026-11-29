@@ -12,6 +12,7 @@ export declare class CouponsService {
     create(user: AuthUser, dto: CreateCouponDto): Promise<{
         id: string;
         createdAt: Date;
+        isActive: boolean;
         code: string;
         businessPartnerId: string;
         commissionType: import(".prisma/client").$Enums.DiscountValueType;
@@ -25,7 +26,6 @@ export declare class CouponsService {
         expiresAt: Date;
         usageLimit: number;
         usedCount: number;
-        isActive: boolean;
         createdById: string;
     }>;
     listAll(): import(".prisma/client").Prisma.PrismaPromise<({
@@ -37,6 +37,7 @@ export declare class CouponsService {
     } & {
         id: string;
         createdAt: Date;
+        isActive: boolean;
         code: string;
         businessPartnerId: string;
         commissionType: import(".prisma/client").$Enums.DiscountValueType;
@@ -50,12 +51,12 @@ export declare class CouponsService {
         expiresAt: Date;
         usageLimit: number;
         usedCount: number;
-        isActive: boolean;
         createdById: string;
     })[]>;
     listMine(user: AuthUser): import(".prisma/client").Prisma.PrismaPromise<{
         id: string;
         createdAt: Date;
+        isActive: boolean;
         code: string;
         businessPartnerId: string;
         commissionType: import(".prisma/client").$Enums.DiscountValueType;
@@ -69,7 +70,6 @@ export declare class CouponsService {
         expiresAt: Date;
         usageLimit: number;
         usedCount: number;
-        isActive: boolean;
         createdById: string;
     }[]>;
     listAvailablePromotions(): Promise<{
@@ -87,6 +87,7 @@ export declare class CouponsService {
     update(id: string, dto: UpdateCouponDto): Promise<{
         id: string;
         createdAt: Date;
+        isActive: boolean;
         code: string;
         businessPartnerId: string;
         commissionType: import(".prisma/client").$Enums.DiscountValueType;
@@ -100,12 +101,12 @@ export declare class CouponsService {
         expiresAt: Date;
         usageLimit: number;
         usedCount: number;
-        isActive: boolean;
         createdById: string;
     }>;
     remove(id: string): Promise<{
         id: string;
         createdAt: Date;
+        isActive: boolean;
         code: string;
         businessPartnerId: string;
         commissionType: import(".prisma/client").$Enums.DiscountValueType;
@@ -119,7 +120,6 @@ export declare class CouponsService {
         expiresAt: Date;
         usageLimit: number;
         usedCount: number;
-        isActive: boolean;
         createdById: string;
     }>;
     getRedemptions(user: AuthUser, id: string): Promise<({
@@ -143,6 +143,7 @@ export declare class CouponsService {
         coupon: {
             id: string;
             createdAt: Date;
+            isActive: boolean;
             code: string;
             businessPartnerId: string;
             commissionType: import(".prisma/client").$Enums.DiscountValueType;
@@ -156,7 +157,6 @@ export declare class CouponsService {
             expiresAt: Date;
             usageLimit: number;
             usedCount: number;
-            isActive: boolean;
             createdById: string;
         };
         discountAmount: number;
@@ -188,6 +188,7 @@ export declare class CouponsService {
         coupons: {
             id: string;
             createdAt: Date;
+            isActive: boolean;
             code: string;
             businessPartnerId: string;
             commissionType: import(".prisma/client").$Enums.DiscountValueType;
@@ -201,7 +202,6 @@ export declare class CouponsService {
             expiresAt: Date;
             usageLimit: number;
             usedCount: number;
-            isActive: boolean;
             createdById: string;
         }[];
     }>;

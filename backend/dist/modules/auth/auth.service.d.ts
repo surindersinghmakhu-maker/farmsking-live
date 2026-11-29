@@ -2,6 +2,7 @@ import { JwtService } from '@nestjs/jwt';
 import { Role } from '@prisma/client';
 import { SmsService } from '../sms/sms.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { RegisterDto } from './dto/register.dto';
 import { RegisterTraderDto } from './dto/register-trader.dto';
 import { LoginDto } from './dto/login.dto';
@@ -30,6 +31,7 @@ export declare class AuthService {
     private readonly emailService;
     private readonly uploadsService?;
     private readonly smsService?;
+    private readonly notificationsService?;
     private readonly logger;
     private readonly otpStore;
     private readonly mobileLinkOtpStore;
@@ -40,7 +42,7 @@ export declare class AuthService {
     private readonly partnerSignupOtpStore;
     private readonly upiOtpStore;
     private readonly partnerVerifiedMap;
-    constructor(prisma: PrismaService, jwtService: JwtService, whatsappBotService: WhatsappBotService, whatsappGroupSyncService: WhatsAppGroupSyncService, appSettingsService: AppSettingsService, walletService: WalletService, userSessionService: UserSessionService, emailService: EmailService, uploadsService?: UploadsService | undefined, smsService?: SmsService | undefined);
+    constructor(prisma: PrismaService, jwtService: JwtService, whatsappBotService: WhatsappBotService, whatsappGroupSyncService: WhatsAppGroupSyncService, appSettingsService: AppSettingsService, walletService: WalletService, userSessionService: UserSessionService, emailService: EmailService, uploadsService?: UploadsService | undefined, smsService?: SmsService | undefined, notificationsService?: NotificationsService | undefined);
     sendWhatsAppOtp(mobile: string, otpCode: string): Promise<{
         success: import("../whatsapp/whatsapp.service").WhatsAppMessageResult;
         message: string;

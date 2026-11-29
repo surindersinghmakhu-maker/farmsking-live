@@ -139,7 +139,7 @@ export default function PartnersGovernanceScreen() {
       id: 'p-1',
       kingId: 'FK-DOC-701',
       name: 'Dr. Surinder Kumar',
-      mobile: '+91 98720 66901',
+      mobile: '+91 95776 22000',
       email: 'surinder.doc@farmsking.in',
       role: 'ADVISOR',
       advisorType: 'FARM',

@@ -39,8 +39,20 @@ let CropProblemsController = class CropProblemsController {
     findOne(user, id) {
         return this.cropProblemsService.findOneOrThrow(user, id);
     }
+    startReview(user, id) {
+        return this.cropProblemsService.startReview(user, id);
+    }
     respond(user, id, dto) {
         return this.cropProblemsService.respond(user, id, dto);
+    }
+    sendReminder(user, id) {
+        return this.cropProblemsService.sendReminder(user, id);
+    }
+    cancelAndRefund(user, id) {
+        return this.cropProblemsService.cancelAndRefund(user, id);
+    }
+    submitMedia(user, id, dto) {
+        return this.cropProblemsService.submitMediaAndSendToDoctor(user, id, dto);
     }
     updateStatus(user, id, dto) {
         return this.cropProblemsService.updateStatus(user, id, dto);
@@ -89,6 +101,15 @@ __decorate([
 ], CropProblemsController.prototype, "findOne", null);
 __decorate([
     (0, roles_decorator_1.Roles)(client_1.Role.ADVISOR),
+    (0, common_1.Patch)(':id/start-review'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", void 0)
+], CropProblemsController.prototype, "startReview", null);
+__decorate([
+    (0, roles_decorator_1.Roles)(client_1.Role.ADVISOR),
     (0, common_1.Patch)(':id/respond'),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Param)('id')),
@@ -97,6 +118,34 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, respond_crop_problem_dto_1.RespondCropProblemDto]),
     __metadata("design:returntype", void 0)
 ], CropProblemsController.prototype, "respond", null);
+__decorate([
+    (0, roles_decorator_1.Roles)(client_1.Role.FARMER),
+    (0, common_1.Post)(':id/remind'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", void 0)
+], CropProblemsController.prototype, "sendReminder", null);
+__decorate([
+    (0, roles_decorator_1.Roles)(client_1.Role.FARMER),
+    (0, common_1.Post)(':id/cancel-refund'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", void 0)
+], CropProblemsController.prototype, "cancelAndRefund", null);
+__decorate([
+    (0, roles_decorator_1.Roles)(client_1.Role.FARMER),
+    (0, common_1.Post)(':id/submit-media'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:returntype", void 0)
+], CropProblemsController.prototype, "submitMedia", null);
 __decorate([
     (0, roles_decorator_1.Roles)(client_1.Role.FARMER, client_1.Role.ADVISOR),
     (0, common_1.Patch)(':id/status'),

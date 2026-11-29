@@ -277,8 +277,8 @@ export declare class GardensService {
         diagnoses: {
             id: string;
             createdAt: Date;
-            gardenerId: string;
             category: string;
+            gardenerId: string;
             plantId: string | null;
             leafPhotoUrl: string;
             detectedIssue: string;
@@ -385,8 +385,8 @@ export declare class GardensService {
         diagnosis: {
             id: string;
             createdAt: Date;
-            gardenerId: string;
             category: string;
+            gardenerId: string;
             plantId: string | null;
             leafPhotoUrl: string;
             detectedIssue: string;
@@ -408,8 +408,8 @@ export declare class GardensService {
     recordPlantDiagnosis(user: AuthUser, dto: DiagnosePlantDto, aiResult: any): Promise<{
         id: string;
         createdAt: Date;
-        gardenerId: string;
         category: string;
+        gardenerId: string;
         plantId: string | null;
         leafPhotoUrl: string;
         detectedIssue: string;
@@ -428,8 +428,8 @@ export declare class GardensService {
     } & {
         id: string;
         createdAt: Date;
-        gardenerId: string;
         category: string;
+        gardenerId: string;
         plantId: string | null;
         leafPhotoUrl: string;
         detectedIssue: string;
@@ -532,8 +532,8 @@ export declare class GardensService {
                 diagnoses: {
                     id: string;
                     createdAt: Date;
-                    gardenerId: string;
                     category: string;
+                    gardenerId: string;
                     plantId: string | null;
                     leafPhotoUrl: string;
                     detectedIssue: string;
@@ -627,8 +627,8 @@ export declare class GardensService {
             diagnoses: {
                 id: string;
                 createdAt: Date;
-                gardenerId: string;
                 category: string;
+                gardenerId: string;
                 plantId: string | null;
                 leafPhotoUrl: string;
                 detectedIssue: string;
@@ -666,8 +666,8 @@ export declare class GardensService {
         } & {
             id: string;
             createdAt: Date;
-            gardenerId: string;
             category: string;
+            gardenerId: string;
             plantId: string | null;
             leafPhotoUrl: string;
             detectedIssue: string;
@@ -791,8 +791,8 @@ export declare class GardensService {
         } & {
             id: string;
             createdAt: Date;
-            gardenerId: string;
             category: string;
+            gardenerId: string;
             plantId: string | null;
             leafPhotoUrl: string;
             detectedIssue: string;

@@ -3,18 +3,20 @@ import { Alert, Platform } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as notificationsApi from '../api/notifications.api';
 
-export function useMyNotifications() {
+export function useMyNotifications(enabled = true) {
   return useQuery({
     queryKey: ['notifications', 'mine'],
     queryFn: notificationsApi.listMyNotifications,
+    enabled,
     refetchInterval: 30_000,
   });
 }
 
-export function useUnreadNotificationCount() {
+export function useUnreadNotificationCount(enabled = true) {
   return useQuery({
     queryKey: ['notifications', 'unread-count'],
     queryFn: notificationsApi.getUnreadCount,
+    enabled,
     refetchInterval: 30_000,
   });
 }
@@ -71,5 +73,88 @@ export function useReminderAlertOnLoad(enabled: boolean) {
       Alert.alert(reminder.title, reminder.body);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, notifications]);
+}
+
+/**
+ * Registers device push tokens (on native when expo-notifications is present) and surfaces
+ * real-time browser notifications on web whenever a new unread notification arrives.
+ */
+export function usePushNotifications(enabled: boolean) {
+  const { data: notifications } = useMyNotifications(enabled);
+  const seenIdsRef = useRef<Set<string>>(new Set());
+  const initializedRef = useRef(false);
+  const registeredNativeRef = useRef(false);
+
+  useEffect(() => {
+    if (!enabled) {
+      seenIdsRef.current.clear();
+      initializedRef.current = false;
+      registeredNativeRef.current = false;
+      return;
+    }
+
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && 'Notification' in window) {
+      if (window.Notification.permission === 'default') {
+        window.Notification.requestPermission().catch(() => {});
+      }
+      return;
+    }
+
+    if (Platform.OS !== 'web' && !registeredNativeRef.current) {
+      registeredNativeRef.current = true;
+      (async () => {
+        try {
+          // Dynamically resolve expo-notifications only if bundled in native runtime
+          const Notifications = require('expo-notifications');
+          if (!Notifications?.getPermissionsAsync) return;
+          const { status: existingStatus } = await Notifications.getPermissionsAsync();
+          let finalStatus = existingStatus;
+          if (existingStatus !== 'granted') {
+            const { status } = await Notifications.requestPermissionsAsync();
+            finalStatus = status;
+          }
+          if (finalStatus !== 'granted') return;
+          const tokenData = await Notifications.getExpoPushTokenAsync?.();
+          if (tokenData?.data) {
+            await notificationsApi.registerPushToken(tokenData.data, Platform.OS);
+          }
+        } catch {
+          // expo-notifications not installed in current client binary
+        }
+      })();
+    }
+  }, [enabled]);
+
+  useEffect(() => {
+    if (!enabled || !Array.isArray(notifications)) return;
+
+    if (!initializedRef.current) {
+      notifications.forEach((n) => {
+        if (n?.id) seenIdsRef.current.add(n.id);
+      });
+      initializedRef.current = true;
+      return;
+    }
+
+    const freshUnread = notifications.filter((n) => n?.id && !n.isRead && !seenIdsRef.current.has(n.id));
+    freshUnread.forEach((n) => {
+      seenIdsRef.current.add(n.id);
+      if (
+        Platform.OS === 'web' &&
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        window.Notification.permission === 'granted'
+      ) {
+        try {
+          new window.Notification(n.title, {
+            body: n.body,
+            icon: '/favicon.ico',
+          });
+        } catch {
+          // Ignore browser Notification constructor errors
+        }
+      }
+    });
   }, [enabled, notifications]);
 }

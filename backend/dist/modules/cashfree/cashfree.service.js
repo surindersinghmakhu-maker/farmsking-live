@@ -237,7 +237,7 @@ let CashfreeService = CashfreeService_1 = class CashfreeService {
             planId: `PLAN_${(dto.planName || 'VIP').toUpperCase().replace(/\s+/g, '_')}`,
             customerName: dto.customerName || 'FarmsKing Farmer',
             customerPhone: dto.customerPhone || '9999999999',
-            customerEmail: dto.customerEmail || 'support@farmsking.in',
+            customerEmail: dto.customerEmail || 'farmskingindia@gmail.com',
             authModes: ['UPI', 'ENACH', 'CARD'],
             amount: dto.amount,
             returnUrl: `https://farmsking.in/payment-status?sub_id={sub_id}`,

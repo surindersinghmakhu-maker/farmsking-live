@@ -307,7 +307,7 @@ export class AppController {
       lastUpdated: new Date().toISOString(),
       modules: DYNAMIC_SYSTEM_MODULES,
       deletionUrl: 'https://farmsking.in/account-deletion',
-      supportEmail: 'support@farmsking.in',
+      supportEmail: 'farmskingindia@gmail.com',
       helpline: '+91 95776-22000',
     };
   }

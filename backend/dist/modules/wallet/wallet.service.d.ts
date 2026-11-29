@@ -13,11 +13,11 @@ export declare class WalletService {
         id: string;
         createdAt: Date;
         type: import(".prisma/client").$Enums.WalletTransactionType;
+        userId: string;
         amount: import("@prisma/client/runtime/library").Decimal;
         reason: string;
         couponRedemptionId: string | null;
         withdrawalRequestId: string | null;
-        userId: string;
         relatedUserId: string | null;
     }, never, import("@prisma/client/runtime/library").DefaultArgs, import(".prisma/client").Prisma.PrismaClientOptions>;
     debit(userId: string, amount: number, reason: string, meta?: {
@@ -28,11 +28,11 @@ export declare class WalletService {
         id: string;
         createdAt: Date;
         type: import(".prisma/client").$Enums.WalletTransactionType;
+        userId: string;
         amount: import("@prisma/client/runtime/library").Decimal;
         reason: string;
         couponRedemptionId: string | null;
         withdrawalRequestId: string | null;
-        userId: string;
         relatedUserId: string | null;
     }, never, import("@prisma/client/runtime/library").DefaultArgs, import(".prisma/client").Prisma.PrismaClientOptions>;
     getBalance(userId: string): Promise<number>;
@@ -54,11 +54,11 @@ export declare class WalletService {
             id: string;
             createdAt: Date;
             type: import(".prisma/client").$Enums.WalletTransactionType;
+            userId: string;
             amount: import("@prisma/client/runtime/library").Decimal;
             reason: string;
             couponRedemptionId: string | null;
             withdrawalRequestId: string | null;
-            userId: string;
             relatedUserId: string | null;
         })[];
     }>;
@@ -78,11 +78,11 @@ export declare class WalletService {
             id: string;
             createdAt: Date;
             type: import(".prisma/client").$Enums.WalletTransactionType;
+            userId: string;
             amount: import("@prisma/client/runtime/library").Decimal;
             reason: string;
             couponRedemptionId: string | null;
             withdrawalRequestId: string | null;
-            userId: string;
             relatedUserId: string | null;
         })[];
     }>;
@@ -192,11 +192,11 @@ export declare class WalletService {
             id: string;
             createdAt: Date;
             type: import(".prisma/client").$Enums.WalletTransactionType;
+            userId: string;
             amount: import("@prisma/client/runtime/library").Decimal;
             reason: string;
             couponRedemptionId: string | null;
             withdrawalRequestId: string | null;
-            userId: string;
             relatedUserId: string | null;
         })[];
         inAppUsageTransactions: ({
@@ -211,11 +211,11 @@ export declare class WalletService {
             id: string;
             createdAt: Date;
             type: import(".prisma/client").$Enums.WalletTransactionType;
+            userId: string;
             amount: import("@prisma/client/runtime/library").Decimal;
             reason: string;
             couponRedemptionId: string | null;
             withdrawalRequestId: string | null;
-            userId: string;
             relatedUserId: string | null;
         })[];
     }>;
@@ -235,11 +235,11 @@ export declare class WalletService {
             id: string;
             createdAt: Date;
             type: import(".prisma/client").$Enums.WalletTransactionType;
+            userId: string;
             amount: import("@prisma/client/runtime/library").Decimal;
             reason: string;
             couponRedemptionId: string | null;
             withdrawalRequestId: string | null;
-            userId: string;
             relatedUserId: string | null;
         })[];
     }>;
@@ -259,11 +259,11 @@ export declare class WalletService {
             id: string;
             createdAt: Date;
             type: import(".prisma/client").$Enums.WalletTransactionType;
+            userId: string;
             amount: import("@prisma/client/runtime/library").Decimal;
             reason: string;
             couponRedemptionId: string | null;
             withdrawalRequestId: string | null;
-            userId: string;
             relatedUserId: string | null;
         })[];
     }>;

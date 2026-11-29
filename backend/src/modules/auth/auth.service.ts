@@ -5,6 +5,7 @@ import * as argon2 from 'argon2';
 import * as crypto from 'crypto';
 import { SmsService } from '../sms/sms.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { generateUniqueKingId } from '../../common/utils/king-id.util';
 import { provisionInviteCoupon } from '../../common/utils/invite-coupon.util';
 import { provisionPartnerReferralCoupon } from '../../common/utils/partner-coupon.util';
@@ -116,6 +117,7 @@ export class AuthService {
     private readonly emailService: EmailService,
     @Optional() private readonly uploadsService?: UploadsService,
     @Optional() private readonly smsService?: SmsService,
+    @Optional() private readonly notificationsService?: NotificationsService,
   ) {}
 
   async sendWhatsAppOtp(mobile: string, otpCode: string) {
@@ -1152,6 +1154,15 @@ export class AuthService {
           isEmailVerified: true,
         },
       });
+      void this.notificationsService
+        ?.create(
+          user.id,
+          NotificationType.SYSTEM,
+          'Welcome to FarmsKing!',
+          'Your account has been created successfully. Explore crop care, mandi rates, and farm tools.',
+          { event: 'ACCOUNT_CREATED' },
+        )
+        .catch(() => {});
     } else {
       if (user.isPermanentlyBlocked) {
         throw new UnauthorizedException('Your account has been permanently blocked. Please contact Admin Support.');
@@ -1743,6 +1754,16 @@ export class AuthService {
 
     await this.markVerifiedLeadCompleted(dto.mobile, createdAccount, VerifiedLeadStatus.COMPLETED_SELF);
 
+    void this.notificationsService
+      ?.create(
+        user.id,
+        NotificationType.SYSTEM,
+        'Welcome to FarmsKing!',
+        'Your account has been created successfully. Explore crop care, mandi rates, and farm tools.',
+        { event: 'ACCOUNT_CREATED' },
+      )
+      .catch(() => {});
+
     // Send WhatsApp Welcome & Registration message directly to mobile via WhatsApp Bot
     const userReferralLink = `https://farmsking.in/register?ref=${user.kingId}`;
     const welcomeMsg = `🌾 *Welcome to FarmsKing!* 🙏✨\n\n` +
@@ -2240,6 +2261,16 @@ export class AuthService {
     this.userSessionService.clearAllSessions(targetUserId);
     this.otpStore.delete(mobile);
 
+    void this.notificationsService
+      ?.create(
+        targetUserId,
+        NotificationType.SYSTEM,
+        'Password Updated',
+        'Your FarmsKing account password was changed successfully.',
+        { event: 'PASSWORD_CHANGED' },
+      )
+      .catch(() => {});
+
     return {
       success: true,
       message: 'Your password has been updated successfully! Please log in with your new password.',
@@ -2292,6 +2323,16 @@ export class AuthService {
     });
 
     this.userSessionService.clearAllSessions(user.id);
+
+    void this.notificationsService
+      ?.create(
+        user.id,
+        NotificationType.SYSTEM,
+        'Password Updated',
+        'Your FarmsKing account password was changed successfully.',
+        { event: 'PASSWORD_CHANGED' },
+      )
+      .catch(() => {});
 
     return {
       success: true,
@@ -2398,6 +2439,16 @@ export class AuthService {
         lockoutUntil: null,
       },
     });
+
+    void this.notificationsService
+      ?.create(
+        user.id,
+        NotificationType.SYSTEM,
+        'Password Updated',
+        'Your FarmsKing account password was changed successfully.',
+        { event: 'PASSWORD_CHANGED' },
+      )
+      .catch(() => {});
 
     return {
       success: true,
@@ -2841,6 +2892,15 @@ export class AuthService {
           gpsLocationName: dto.gpsLocationName?.trim() || (district && state ? `${district}, ${state}` : undefined),
         },
       });
+      void this.notificationsService
+        ?.create(
+          newUser.id,
+          NotificationType.SYSTEM,
+          'Welcome to FarmsKing!',
+          'Your account has been created successfully. Explore crop care, mandi rates, and farm tools.',
+          { event: 'ACCOUNT_CREATED' },
+        )
+        .catch(() => {});
     } catch (createErr: any) {
       if (createErr?.code === 'P2002') {
         const existing = await this.prisma.user.findFirst({

@@ -46,8 +46,8 @@ export declare class PartiesService {
         updatedAt: Date;
         deletedAt: Date | null;
         type: import(".prisma/client").$Enums.PartyType;
-        mandiName: string | null;
         userId: string | null;
+        mandiName: string | null;
         address: string | null;
         shopNumber: string | null;
         ownerFarmerId: string | null;
@@ -178,8 +178,8 @@ export declare class PartiesService {
         updatedAt: Date;
         deletedAt: Date | null;
         type: import(".prisma/client").$Enums.PartyType;
-        mandiName: string | null;
         userId: string | null;
+        mandiName: string | null;
         address: string | null;
         shopNumber: string | null;
         ownerFarmerId: string | null;
@@ -197,8 +197,8 @@ export declare class PartiesService {
         updatedAt: Date;
         deletedAt: Date | null;
         type: import(".prisma/client").$Enums.PartyType;
-        mandiName: string | null;
         userId: string | null;
+        mandiName: string | null;
         address: string | null;
         shopNumber: string | null;
         ownerFarmerId: string | null;
@@ -272,8 +272,8 @@ export declare class PartiesService {
             updatedAt: Date;
             deletedAt: Date | null;
             type: import(".prisma/client").$Enums.PartyType;
-            mandiName: string | null;
             userId: string | null;
+            mandiName: string | null;
             address: string | null;
             shopNumber: string | null;
             ownerFarmerId: string | null;

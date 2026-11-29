@@ -36,6 +36,12 @@ let NotificationsController = class NotificationsController {
     markAllRead(user) {
         return this.notificationsService.markAllRead(user);
     }
+    registerPushToken(user, dto) {
+        return this.notificationsService.registerPushToken(user, dto.pushToken, dto.platform);
+    }
+    unregisterPushToken(user) {
+        return this.notificationsService.unregisterPushToken(user);
+    }
     broadcastNotification(user, dto) {
         return this.notificationsService.broadcastNotification(user, dto);
     }
@@ -70,6 +76,21 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", void 0)
 ], NotificationsController.prototype, "markAllRead", null);
+__decorate([
+    (0, common_1.Post)('register-token'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", void 0)
+], NotificationsController.prototype, "registerPushToken", null);
+__decorate([
+    (0, common_1.Delete)('unregister-token'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], NotificationsController.prototype, "unregisterPushToken", null);
 __decorate([
     (0, common_1.Post)('admin/broadcast'),
     (0, common_1.UseGuards)(roles_guard_1.RolesGuard),

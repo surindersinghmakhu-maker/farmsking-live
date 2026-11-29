@@ -52,3 +52,8 @@
 - **2. Crop Care Plan (Doctor & Advisor Consultation)**:
   - Designed for professional agronomy guidance and plant pathology.
   - Certified Crop Doctors and Farm/Garden Advisors offer consultation plans where they charge their professional advisory fee to farmers and guide them throughout the crop cycle with spray schedules, disease diagnosis, and treatment recommendations.
+
+
+## 9. Strict Separation of Admin System from User/Mobile App (ਐਡਮਿਨ ਸਿਸਟਮ ਐਪ ਵਿੱਚ ਸ਼ਾਮਲ ਨਾ ਕਰਨ ਦਾ ਨਿਯਮ)
+- **Zero Admin System in App**: The Admin Portal / Admin Dashboard / internal administrative controls MUST NEVER be included, bundled, or exposed inside the FarmsKing mobile app or user-facing `frontend` application.
+- **Dedicated Admin Workspace Only**: All administrative operations, moderation, system settings, and admin dashboards remain strictly isolated in the separate `admin/` portal (`admin.farmsking.in` / `localhost:8082`).

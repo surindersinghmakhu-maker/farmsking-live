@@ -264,6 +264,16 @@ model CropProblem {
   forwardedToSeniorAt   DateTime?
   forwardedFromJuniorId String?
   resolvedAt            DateTime?
+  isOneTimeAppointment  Boolean              @default(false)
+  appointmentFee        Decimal?             @db.Decimal(10, 2)
+  paidViaWallet         Boolean              @default(false)
+  underReviewAt         DateTime?
+  lastReminderAt        DateTime?
+  reminderCount         Int                  @default(0)
+  cancelledAt           DateTime?
+  refundedAt            DateTime?
+  refundAmount          Decimal?             @db.Decimal(10, 2)
+  closedAt              DateTime?
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt
   deletedAt             DateTime?

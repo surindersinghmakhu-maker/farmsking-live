@@ -25,6 +25,12 @@ import { useInitiateFarmerPlanPayment, useSubmitFarmerPlanPayment } from '@/src/
 import { validateCropGalleryCompleteness } from '@/src/utils/crop-media';
 import { CropCycle } from '@/src/types/api';
 
+const FALLBACK_ADVISOR = {
+  name: 'Your Advisor',
+  specialization: 'Farm Advisor',
+  avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150',
+};
+
 interface CropDoctorAdoptionModalProps {
   visible: boolean;
   crop: CropCycle | null;
@@ -295,19 +301,8 @@ export function CropDoctorAdoptionModal({
     };
   }, [selectedDoctor, selectedPlanModel]);
 
-  // Gallery verification guard — ONLY enforced for ONE-TIME / PAY-PER-CONSULTATION / Second Opinion
-  const ensureGalleryComplete = (): boolean => {
-    const isOneTime = selectedPlanModel === 'PAY_PER_CONSULTATION' || isSecondOpinion;
-    if (!isOneTime) return true; // Continuous doctor adoption can be assigned without gallery completeness!
-
-    if (galleryCheckResult && !galleryCheckResult.isComplete) {
-      const msg = `⚠️ Crop Media Required: ${galleryCheckResult.missingItems.join(', ')}. Complete in Crop Gallery for one-time consultation.`;
-      if (Platform.OS === 'web') alert(msg);
-      else Alert.alert('Crop Gallery Incomplete', msg);
-      return false;
-    }
-    return true;
-  };
+  // Single SOS has no pre-booking gallery condition; photos/videos are uploaded after payment.
+  const ensureGalleryComplete = (): boolean => true;
 
   const handleStep1Next = () => {
     tap();
@@ -1241,12 +1236,12 @@ export function CropDoctorAdoptionModal({
                               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
                                 <View style={[styles.planBadgeAmber, { paddingVertical: 1, paddingHorizontal: 5 }]}>
                                   <Text style={[styles.planBadgeTextAmber, { fontSize: 8.5 }]}>
-                                    {runningPlanRank >= 1 ? 'CLOSED' : 'ONE-TIME SOS'}
+                                    {runningPlanRank >= 1 ? 'CLOSED' : 'SINGLE VISIT'}
                                   </Text>
                                 </View>
                                 <Ionicons name="flash" size={11} color="#f59e0b" />
                               </View>
-                              <Text style={[styles.planGridTitle, { fontSize: 12.5, lineHeight: 16 }]}>Single Visit / SOS</Text>
+                              <Text style={[styles.planGridTitle, { fontSize: 12.5, lineHeight: 16 }]}>Quick Consultation</Text>
                               <Text style={[styles.planGridDesc, { fontSize: 10, lineHeight: 13 }]} numberOfLines={2}>
                                 Instant leaf diagnosis & 1 prescription.
                               </Text>

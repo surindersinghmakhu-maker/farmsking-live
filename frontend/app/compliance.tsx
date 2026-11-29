@@ -603,7 +603,7 @@ export default function ComplianceScreen() {
                   { k: 'Principal Sector', v: 'Agri-Tech Digital Platforms, AI Crop Diagnostics & Farm Commerce' },
                   { k: 'Registered Office Address', v: 'C/o BALDEV SINGH, VILLAGE BOOH, Kapurthala, Kapurthala, Kapurthala - 144601, Punjab, India' },
                   { k: 'Corporate / Operations Office', v: 'Near Grain Market, Makhu, District Ferozepur, Punjab, India - 142044' },
-                  { k: 'Official Email Contact', v: 'farmskingindia@gmail.com / support@farmsking.in' },
+                  { k: 'Official Email Contact', v: 'farmskingindia@gmail.com' },
                   { k: 'Farmer Support Helpline', v: '+91 95776-22000 (Mon - Sat, 10:00 AM – 5:00 PM IST)' },
                 ].map((row, idx) => (
                   <View
@@ -934,7 +934,7 @@ export default function ComplianceScreen() {
                       isDay ? styles.officerDetailTextDay : styles.officerDetailTextNight,
                     ]}
                   >
-                    compliance@farmsking.in / grievance@farmsking.in
+                    farmskingindia@gmail.com
                   </Text>
                 </View>
 

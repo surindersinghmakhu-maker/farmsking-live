@@ -51,7 +51,7 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
             });
         }
         catch { }
-        const cleanMobile = (dbAdmin?.mobile || admin.mobile || '9872066901').replace(/\D/g, '').slice(-10);
+        const cleanMobile = (dbAdmin?.mobile || admin.mobile || '9577622000').replace(/\D/g, '').slice(-10);
         try {
             this.logger.warn(`[Admin Step-Up 2FA OTP for admin ${admin.id} (${cleanMobile})]: ${otpCode}`);
             if (cleanMobile && this.moduleRef) {
@@ -380,7 +380,7 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
         }
         const companyLegalName = pm.companyLegalName || 'FARMSKING TECHNOLOGIES PRIVATE LIMITED';
         const helplinePhone = pm.primaryMobile || settings?.adminMobile || '+91 95776-22000';
-        const supportEmail = pm.contactEmail || pm.supportEmail || email || 'support@farmsking.in';
+        const supportEmail = pm.contactEmail || pm.supportEmail || email || 'farmskingindia@gmail.com';
         const registeredAddress = pm.registeredAddress || 'C/o BALDEV SINGH, VILLAGE BOOH, Kapurthala, Kapurthala, Kapurthala - 144601, Punjab, India';
         const operationalHqAddress = pm.operationalHq || 'Main Market, Makhu, Tehsil Zira, District Ferozepur, Punjab - 142044, India';
         const appDownloadUrl = settings?.appDownloadUrl || pm?.appDownloadUrl || 'https://www.farmsking.in';
@@ -1559,7 +1559,7 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
             gpsPositioningPolicy: 'City/District Centroid (~15-25km non-intrusive geohash)',
             encryptionAudit: 'AES-256 Data-at-Rest & TLS 1.3 In-Transit Transmission',
             registeredEntity: 'FARMSKING TECHNOLOGIES PRIVATE LIMITED (CIN: U01100PB2026PTC063294)',
-            grievanceOfficerContact: 'grievance@farmsking.in / compliance@farmsking.in',
+            grievanceOfficerContact: 'farmskingindia@gmail.com',
         };
         if (!Array.isArray(stats.recentVisitors) || stats.recentVisitors.length === 0) {
             const now = Date.now();

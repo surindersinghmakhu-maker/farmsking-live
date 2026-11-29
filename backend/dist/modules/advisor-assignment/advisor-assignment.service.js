@@ -547,6 +547,11 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
                 where: { id: cropId, deletedAt: null, plot: { farm: { ownerId: farmerId, deletedAt: null } } },
             });
             if (selectedCrop) {
+                if (selectedCrop.assignedAdvisorId &&
+                    selectedCrop.assignedAdvisorId !== advisorId &&
+                    selectedCrop.advisorReviewStatus === 'ACCEPTED') {
+                    throw new common_1.BadRequestException('This crop is already under supervision of another Crop Doctor. Only one Crop Doctor can supervise a crop at a time.');
+                }
                 cropName = selectedCrop.cropName;
                 cropVariety = selectedCrop.variety || '';
             }
@@ -571,6 +576,17 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
         const farmer = await this.prisma.user.findFirst({ where: { id: farmerId, deletedAt: null } });
         if (!farmer) {
             throw new common_1.NotFoundException('User not found.');
+        }
+        const unassignedCropCount = await this.prisma.cropCycle.count({
+            where: {
+                plot: { farm: { ownerId: farmerId, deletedAt: null } },
+                assignedAdvisorId: null,
+                status: { notIn: [client_1.CropStatus.COMPLETED, client_1.CropStatus.DEACTIVE, client_1.CropStatus.FAILED] },
+                deletedAt: null,
+            },
+        });
+        if (unassignedCropCount === 0) {
+            throw new common_1.BadRequestException('You must have at least one active crop without an assigned doctor before booking or hiring a Crop Doctor.');
         }
         const currentActive = await this.prisma.advisorAssignment.findFirst({
             where: { farmerId, status: client_1.AdvisorAssignmentStatus.ACTIVE, deletedAt: null },

@@ -107,8 +107,8 @@ export declare class FarmerPlansController {
         } | null;
         activeRecord: ({
             coupon: {
-                code: string;
                 category: import(".prisma/client").$Enums.PlanCouponCategory;
+                code: string;
             } | null;
         } & {
             id: string;
@@ -128,8 +128,8 @@ export declare class FarmerPlansController {
         }) | undefined;
         sleepRecords: ({
             coupon: {
-                code: string;
                 category: import(".prisma/client").$Enums.PlanCouponCategory;
+                code: string;
             } | null;
         } & {
             id: string;
@@ -149,8 +149,8 @@ export declare class FarmerPlansController {
         })[];
         pastRecords: ({
             coupon: {
-                code: string;
                 category: import(".prisma/client").$Enums.PlanCouponCategory;
+                code: string;
             } | null;
         } & {
             id: string;
@@ -170,8 +170,8 @@ export declare class FarmerPlansController {
         })[];
         allHistory: ({
             coupon: {
-                code: string;
                 category: import(".prisma/client").$Enums.PlanCouponCategory;
+                code: string;
             } | null;
         } & {
             id: string;
@@ -235,13 +235,13 @@ export declare class FarmerPlansController {
     createCoupon(user: AuthUser, dto: CreateFarmerPlanCouponDto): Promise<{
         id: string;
         createdAt: Date;
+        category: import(".prisma/client").$Enums.PlanCouponCategory;
         code: string;
         expiresAt: Date | null;
         createdById: string;
         plan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
         daysGranted: number;
         assignedAdvisorId: string | null;
-        category: import(".prisma/client").$Enums.PlanCouponCategory;
         assignedFarmerId: string | null;
         assignedBusinessPartnerId: string | null;
         doctorFeeAmount: import("@prisma/client/runtime/library").Decimal | null;
@@ -263,13 +263,13 @@ export declare class FarmerPlansController {
     generateOwnCoupon(user: AuthUser, dto: GenerateAdvisorCouponDto): Promise<{
         id: string;
         createdAt: Date;
+        category: import(".prisma/client").$Enums.PlanCouponCategory;
         code: string;
         expiresAt: Date | null;
         createdById: string;
         plan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
         daysGranted: number;
         assignedAdvisorId: string | null;
-        category: import(".prisma/client").$Enums.PlanCouponCategory;
         assignedFarmerId: string | null;
         assignedBusinessPartnerId: string | null;
         doctorFeeAmount: import("@prisma/client/runtime/library").Decimal | null;
@@ -290,13 +290,13 @@ export declare class FarmerPlansController {
     } | {
         id: string;
         createdAt: Date;
+        category: import(".prisma/client").$Enums.PlanCouponCategory;
         code: string;
         expiresAt: Date | null;
         createdById: string;
         plan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
         daysGranted: number;
         assignedAdvisorId: string | null;
-        category: import(".prisma/client").$Enums.PlanCouponCategory;
         assignedFarmerId: string | null;
         assignedBusinessPartnerId: string | null;
         doctorFeeAmount: import("@prisma/client/runtime/library").Decimal | null;
@@ -318,13 +318,13 @@ export declare class FarmerPlansController {
     deactivateCoupon(id: string): Promise<{
         id: string;
         createdAt: Date;
+        category: import(".prisma/client").$Enums.PlanCouponCategory;
         code: string;
         expiresAt: Date | null;
         createdById: string;
         plan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
         daysGranted: number;
         assignedAdvisorId: string | null;
-        category: import(".prisma/client").$Enums.PlanCouponCategory;
         assignedFarmerId: string | null;
         assignedBusinessPartnerId: string | null;
         doctorFeeAmount: import("@prisma/client/runtime/library").Decimal | null;
@@ -372,13 +372,13 @@ export declare class FarmerPlansController {
     } & {
         id: string;
         createdAt: Date;
+        category: import(".prisma/client").$Enums.PlanCouponCategory;
         code: string;
         expiresAt: Date | null;
         createdById: string;
         plan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
         daysGranted: number;
         assignedAdvisorId: string | null;
-        category: import(".prisma/client").$Enums.PlanCouponCategory;
         assignedFarmerId: string | null;
         assignedBusinessPartnerId: string | null;
         doctorFeeAmount: import("@prisma/client/runtime/library").Decimal | null;
@@ -400,13 +400,13 @@ export declare class FarmerPlansController {
     listMineForBusinessPartner(user: AuthUser): import(".prisma/client").Prisma.PrismaPromise<{
         id: string;
         createdAt: Date;
+        category: import(".prisma/client").$Enums.PlanCouponCategory;
         code: string;
         expiresAt: Date | null;
         createdById: string;
         plan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
         daysGranted: number;
         assignedAdvisorId: string | null;
-        category: import(".prisma/client").$Enums.PlanCouponCategory;
         assignedFarmerId: string | null;
         assignedBusinessPartnerId: string | null;
         doctorFeeAmount: import("@prisma/client/runtime/library").Decimal | null;
@@ -540,13 +540,13 @@ export declare class FarmerPlansController {
     } & {
         id: string;
         createdAt: Date;
+        category: import(".prisma/client").$Enums.PlanCouponCategory;
         code: string;
         expiresAt: Date | null;
         createdById: string;
         plan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
         daysGranted: number;
         assignedAdvisorId: string | null;
-        category: import(".prisma/client").$Enums.PlanCouponCategory;
         assignedFarmerId: string | null;
         assignedBusinessPartnerId: string | null;
         doctorFeeAmount: import("@prisma/client/runtime/library").Decimal | null;

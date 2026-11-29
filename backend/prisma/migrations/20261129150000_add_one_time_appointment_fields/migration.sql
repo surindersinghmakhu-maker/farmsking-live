@@ -1,0 +1,14 @@
+-- AlterEnum
+ALTER TYPE "CropProblemStatus" ADD VALUE IF NOT EXISTS 'CANCELLED';
+
+-- AlterTable
+ALTER TABLE "crop_problems" ADD COLUMN IF NOT EXISTS "isOneTimeAppointment" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "crop_problems" ADD COLUMN IF NOT EXISTS "appointmentFee" DECIMAL(10,2);
+ALTER TABLE "crop_problems" ADD COLUMN IF NOT EXISTS "paidViaWallet" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "crop_problems" ADD COLUMN IF NOT EXISTS "underReviewAt" TIMESTAMP(3);
+ALTER TABLE "crop_problems" ADD COLUMN IF NOT EXISTS "lastReminderAt" TIMESTAMP(3);
+ALTER TABLE "crop_problems" ADD COLUMN IF NOT EXISTS "reminderCount" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "crop_problems" ADD COLUMN IF NOT EXISTS "cancelledAt" TIMESTAMP(3);
+ALTER TABLE "crop_problems" ADD COLUMN IF NOT EXISTS "refundedAt" TIMESTAMP(3);
+ALTER TABLE "crop_problems" ADD COLUMN IF NOT EXISTS "refundAmount" DECIMAL(10,2);
+ALTER TABLE "crop_problems" ADD COLUMN IF NOT EXISTS "closedAt" TIMESTAMP(3);

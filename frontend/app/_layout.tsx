@@ -25,6 +25,7 @@ import { ExecutiveThemeProvider } from '@/src/store/theme-context';
 import { SplashView } from '@/components/SplashView';
 import PublicBottomNav from '@/components/PublicBottomNav';
 import { AppFaviconGlobalizer } from '@/src/hooks/useAppSettings';
+import { usePushNotifications } from '@/src/hooks/useNotifications';
 import { WebKeyboardScrollGlobalizer } from '@/src/utils/webKeyboardScroll';
 import { StaffSessionGuardian } from '@/src/components/StaffSessionGuardian';
 
@@ -62,6 +63,7 @@ const STAFF_ROLES = [
 
 function RootNavigation() {
   const { user, loginPortal, isLoading } = useAuth();
+  usePushNotifications(Boolean(user));
   const segments = useSegments();
   const router = useRouter();
   const segmentsPath = segments.join('/');

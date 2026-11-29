@@ -7,6 +7,10 @@ export interface CreateCropProblemPayload {
   description: string;
   severity?: CropProblemSeverity;
   photoUrls?: string[];
+  advisorId?: string;
+  isOneTimeAppointment?: boolean;
+  payWithWallet?: boolean;
+  awaitingMedia?: boolean;
 }
 
 export interface RespondCropProblemPayload {
@@ -63,6 +67,29 @@ export async function rateCropProblem(id: string, payload: RateCropProblemPayloa
 
 export async function forwardCropProblemToSeniorDoctor(id: string): Promise<CropProblem> {
   const { data } = await apiClient.post<CropProblem>(`/crop-problems/${id}/forward-to-senior`);
+  return data;
+}
+
+export async function startReviewCropProblem(id: string): Promise<CropProblem> {
+  const { data } = await apiClient.patch<CropProblem>(`/crop-problems/${id}/start-review`);
+  return data;
+}
+
+export async function remindCropProblem(id: string): Promise<CropProblem> {
+  const { data } = await apiClient.post<CropProblem>(`/crop-problems/${id}/remind`);
+  return data;
+}
+
+export async function cancelRefundCropProblem(id: string): Promise<CropProblem> {
+  const { data } = await apiClient.post<CropProblem>(`/crop-problems/${id}/cancel-refund`);
+  return data;
+}
+
+export async function submitCropProblemMedia(
+  id: string,
+  payload: { photoUrls?: string[]; videoUrl?: string },
+): Promise<CropProblem> {
+  const { data } = await apiClient.post<CropProblem>(`/crop-problems/${id}/submit-media`, payload);
   return data;
 }
 

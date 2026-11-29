@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -30,6 +30,19 @@ export class NotificationsController {
   @Patch('read-all')
   markAllRead(@CurrentUser() user: AuthUser) {
     return this.notificationsService.markAllRead(user);
+  }
+
+  @Post('register-token')
+  registerPushToken(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: { pushToken: string; platform?: string },
+  ) {
+    return this.notificationsService.registerPushToken(user, dto.pushToken, dto.platform);
+  }
+
+  @Delete('unregister-token')
+  unregisterPushToken(@CurrentUser() user: AuthUser) {
+    return this.notificationsService.unregisterPushToken(user);
   }
 
   /** Admin: Broadcast notification to All Farmers, All Sellers, or All Users */

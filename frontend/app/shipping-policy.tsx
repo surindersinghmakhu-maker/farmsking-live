@@ -124,7 +124,7 @@ export default function ShippingPolicyScreen() {
               Entity: FARMSKING TECHNOLOGIES PRIVATE LIMITED (CIN: U62013PB2026PTC070389, PAN: AAHCF3566C){'\n'}
               Registered Office: C/o BALDEV SINGH, VILLAGE BOOH, Kapurthala, Kapurthala - 144601, Punjab, India{'\n'}
               Operational HQ: Main Market, Makhu, Tehsil Zira, Ferozepur, Punjab - 142044{'\n'}
-              Support Email: support@farmsking.in • Logistics Helpline: +91 95776-22000 (Mon–Sat, 10 AM – 6 PM IST)
+              Support Email: farmskingindia@gmail.com • Logistics Helpline: +91 95776-22000 (Mon–Sat, 10 AM – 6 PM IST)
             </Text>
           </View>
 

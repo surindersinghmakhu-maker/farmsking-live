@@ -195,7 +195,7 @@ let GoogleDriveBackupService = GoogleDriveBackupService_1 = class GoogleDriveBac
                 `💵 *Wallet Transactions:* ${walletTransactions.length}\n` +
                 `📄 *File:* \`${fileName}\` (${(stats.size / 1024).toFixed(1)} KB)\n\n` +
                 `Your database is safely backed up and synced to Google Drive folder! ✅`;
-            this.whatsappBotService.sendDirectTextMessage('9872066901', notifyText).catch(() => { });
+            this.whatsappBotService.sendDirectTextMessage('9577622000', notifyText).catch(() => { });
         }
         return {
             fileName,

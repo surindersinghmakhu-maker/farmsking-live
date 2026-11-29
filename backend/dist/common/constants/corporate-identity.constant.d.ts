@@ -7,8 +7,8 @@ export declare const FARMSKING_CORPORATE_IDENTITY: {
     readonly tan: "AMRF11527F";
     readonly registeredOffice: "C/o BALDEV SINGH, VILLAGE BOOH, Kapurthala, Kapurthala, Kapurthala - 144601, Punjab, India";
     readonly headquarters: "Main Market, Makhu, Tehsil Zira, District Ferozepur, Punjab - 142044, India";
-    readonly supportEmail: "support@farmsking.in";
-    readonly grievanceEmail: "grievance@farmsking.in";
+    readonly supportEmail: "farmskingindia@gmail.com";
+    readonly grievanceEmail: "farmskingindia@gmail.com";
     readonly nodalEmail: "nodal@farmsking.in";
     readonly helplinePhone: "+91 95776 22000";
     readonly whatsappHelpline: "+91 95776 22000";

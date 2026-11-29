@@ -195,7 +195,7 @@ export class EmailService {
       from: `"${senderName}" <${senderUser}>`,
       to: toEmail.trim(),
       subject: `🔒 Security Alert: Email Successfully Linked to Mobile ${maskedMobile}`,
-      text: `Hello ${userName}, Your email address (${toEmail}) has been successfully attached to FarmsKing account with Mobile Number: ${maskedMobile}. You can now sign in using this email or mobile OTP. If this was not you, please contact support@farmsking.com immediately.`,
+      text: `Hello ${userName}, Your email address (${toEmail}) has been successfully attached to FarmsKing account with Mobile Number: ${maskedMobile}. You can now sign in using this email or mobile OTP. If this was not you, please contact farmskingindia@gmail.com immediately.`,
       html: `
         <div style="font-family: Arial, sans-serif; background-color: #064E3B; padding: 26px; border-radius: 12px; color: #ffffff; max-width: 500px; margin: auto;">
           <h2 style="color: #34D399; margin-bottom: 6px; font-size: 20px;">🔒 Security Alert: Email Attached</h2>
@@ -214,7 +214,7 @@ export class EmailService {
             You can now sign in seamlessly to your account using Google Sign-In or your mobile number OTP.
           </p>
           <p style="font-size: 12.5px; color: #fbbf24; background: rgba(245, 158, 11, 0.1); padding: 10px; border-radius: 6px;">
-            ⚠️ If you did not perform or authorize this action, please contact our support desk immediately at support@farmsking.com.
+            ⚠️ If you did not perform or authorize this action, please contact our support desk immediately at farmskingindia@gmail.com.
           </p>
           <hr style="border-color: #065F46; margin-top: 22px;" />
           ${EMAIL_FOOTER_HTML}
@@ -250,7 +250,7 @@ export class EmailService {
       from: `"${senderName}" <${senderUser}>`,
       to: oldEmail.trim(),
       subject: `⚠️ Security Notice: Google / Email Disconnected from FarmsKing`,
-      text: `Hello ${userName}, Your email address (${oldEmail}) has been disconnected from your FarmsKing account (Mobile: ${maskedMobile}). If you authorized this change, no action is needed. If you did not make this change, please contact support@farmsking.com immediately.`,
+      text: `Hello ${userName}, Your email address (${oldEmail}) has been disconnected from your FarmsKing account (Mobile: ${maskedMobile}). If you authorized this change, no action is needed. If you did not make this change, please contact farmskingindia@gmail.com immediately.`,
       html: `
         <div style="font-family: Arial, sans-serif; background-color: #1e1b4b; padding: 26px; border-radius: 12px; color: #ffffff; max-width: 500px; margin: auto; border: 1px solid #4338ca;">
           <h2 style="color: #f87171; margin-bottom: 6px; font-size: 20px;">⚠️ Account Disconnected Notice</h2>
@@ -270,7 +270,7 @@ export class EmailService {
             If you requested this disconnection, you may safely disregard this message.
           </p>
           <div style="font-size: 12.5px; color: #fecaca; background: rgba(239, 68, 68, 0.15); padding: 12px; border-radius: 6px; border: 1px solid rgba(239, 68, 68, 0.3);">
-            🚨 <b>Did not authorize this change?</b> Please contact our security helpline immediately at <b>support@farmsking.com</b> to protect your account.
+            🚨 <b>Did not authorize this change?</b> Please contact our security helpline immediately at <b>farmskingindia@gmail.com</b> to protect your account.
           </div>
           <hr style="border-color: #312e81; margin-top: 22px;" />
           ${EMAIL_FOOTER_HTML}
@@ -361,7 +361,7 @@ export class EmailService {
       from: `"${senderName}" <${senderUser}>`,
       to: toEmail.trim(),
       subject: `🔒 Security Alert: FarmsKing Registered Mobile Number Updated`,
-      text: `Hello ${userName}, Your registered mobile number for FarmsKing has been updated from ${maskedOld} to ${maskedNew}. If you authorized this change, no action is needed. If you did NOT make this change, please contact support@farmsking.com immediately.`,
+      text: `Hello ${userName}, Your registered mobile number for FarmsKing has been updated from ${maskedOld} to ${maskedNew}. If you authorized this change, no action is needed. If you did NOT make this change, please contact farmskingindia@gmail.com immediately.`,
       html: `
         <div style="font-family: Arial, sans-serif; background-color: #064E3B; padding: 26px; border-radius: 12px; color: #ffffff; max-width: 500px; margin: auto;">
           <h2 style="color: #34D399; margin-bottom: 6px; font-size: 20px;">🔒 Security Alert: Mobile Number Updated</h2>
@@ -383,7 +383,7 @@ export class EmailService {
             Your future OTP logins, delivery alerts, and account communications will now be sent to your new mobile number.
           </p>
           <div style="font-size: 12.5px; color: #fbbf24; background: rgba(245, 158, 11, 0.12); padding: 12px; border-radius: 6px; border: 1px solid rgba(245, 158, 11, 0.3);">
-            ⚠️ <b>Did you not make this change?</b> Contact our support desk immediately at <b>support@farmsking.com</b> to lock your account and protect your data.
+            ⚠️ <b>Did you not make this change?</b> Contact our support desk immediately at <b>farmskingindia@gmail.com</b> to lock your account and protect your data.
           </div>
           <hr style="border-color: #065F46; margin-top: 22px;" />
           ${EMAIL_FOOTER_HTML}
@@ -460,7 +460,7 @@ export class EmailService {
           </div>
 
           <p style="font-size: 12px; color: #9CA3AF; line-height: 1.5;">
-            Need help? Contact our customer support helpline or email us at support@farmsking.com.
+            Need help? Contact our customer support helpline or email us at farmskingindia@gmail.com.
           </p>
 
           <hr style="border-color: #065F46; margin-top: 20px;" />

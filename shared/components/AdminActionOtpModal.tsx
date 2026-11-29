@@ -39,7 +39,7 @@ export function AdminActionOtpModal({
   const [requestingOtp, setRequestingOtp] = useState(false);
   const [firebaseSending, setFirebaseSending] = useState(false);
   const [devOtp, setDevOtp] = useState<string | null>(null);
-  const [adminMobile, setAdminMobile] = useState<string>('9872066901');
+  const [adminMobile, setAdminMobile] = useState<string>('9577622000');
   const [deliveredVia, setDeliveredVia] = useState<string[]>([]);
   const [countdown, setCountdown] = useState(60);
   const [error, setError] = useState<string | null>(null);
@@ -122,7 +122,7 @@ export function AdminActionOtpModal({
     setCountdown(60);
     setConfirmationResult(null);
 
-    let resolvedMobile = (user?.mobile || '9872066901').replace(/\D/g, '').slice(-10);
+    let resolvedMobile = (user?.mobile || '9577622000').replace(/\D/g, '').slice(-10);
 
     // 1. Backend session & fallback channels
     try {

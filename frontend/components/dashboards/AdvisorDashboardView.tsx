@@ -27,7 +27,7 @@ import {
 import { useAcceptCropByAdvisor, useRejectCropByAdvisor, usePendingCropsForAdvisor, useAcceptedCropsForAdvisor, useCompleteCropRequirement } from '@/src/hooks/useCrops';
 import { useMyCallRequests, useResolveCallRequest } from '@/src/hooks/useCallRequests';
 import { useAdvisorWeatherAlerts, useUserWeather } from '@/src/hooks/useWeather';
-import { useAssignedCropProblems, useRespondToCropProblem } from '@/src/hooks/useCropProblems';
+import { useAssignedCropProblems, useRespondToCropProblem, useStartReviewCropProblem } from '@/src/hooks/useCropProblems';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient, resolveMediaUrl } from '@/src/api/client';
 import type { CallRequest } from '@/src/api/callRequests.api';
@@ -240,6 +240,7 @@ export const AdvisorDashboardView: React.FC = () => {
   const acceptAssignment = useAcceptAssignment();
   const rejectAssignment = useRejectAssignment();
   const respondProblem = useRespondToCropProblem();
+  const startReviewProblem = useStartReviewCropProblem();
 
   const pendingFarmerRequests = pendingFarmersList ?? [];
   const pendingProblems = (assignedProblems ?? []).filter((p) => p.status === 'REPORTED' || p.status === 'UNDER_REVIEW');
@@ -259,6 +260,13 @@ export const AdvisorDashboardView: React.FC = () => {
   const [submissionSubFilter, setSubmissionSubFilter] = useState<'CROPS' | 'CALLS' | 'FARMERS' | 'PROBLEMS'>('CROPS');
   const [isProblemHistoryOpen, setIsProblemHistoryOpen] = useState(false);
   const [selectedProblemToRespond, setSelectedProblemToRespond] = useState<CropProblem | null>(null);
+
+  useEffect(() => {
+    if (selectedProblemToRespond && selectedProblemToRespond.status === 'REPORTED') {
+      startReviewProblem.mutate(selectedProblemToRespond.id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedProblemToRespond?.id]);
   const [selectedPreviewImage, setSelectedPreviewImage] = useState<string | null>(null);
   const [expandedProblemId, setExpandedProblemId] = useState<string | null>(null);
   const [expandedResolvedId, setExpandedResolvedId] = useState<string | null>(null);

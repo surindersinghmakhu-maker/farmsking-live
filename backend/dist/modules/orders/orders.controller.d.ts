@@ -14,6 +14,36 @@ export declare class OrdersController {
             name: string;
             state: string | null;
         };
+        subOrders: ({
+            sellerStore: {
+                id: string;
+                gstin: string | null;
+                storeName: string;
+                slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                commissionRate: import("@prisma/client/runtime/library").Decimal;
+                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
+                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
+            };
+        } & {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
+            sellerStoreId: string;
+            subtotal: import("@prisma/client/runtime/library").Decimal;
+            shiprocketOrderId: string | null;
+            shiprocketShipmentId: string | null;
+            cashfreeTransferId: string | null;
+            shippingFee: import("@prisma/client/runtime/library").Decimal;
+            rtoFee: import("@prisma/client/runtime/library").Decimal;
+            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
+            shiprocketAwbCode: string | null;
+            shippingLabelUrl: string | null;
+            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
+            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+        })[];
         items: ({
             product: {
                 id: string;
@@ -39,23 +69,22 @@ export declare class OrdersController {
                 bankIfsc: string | null;
                 createdAt: Date;
                 updatedAt: Date;
-                isActive: boolean;
-                storeName: string;
-                legalName: string | null;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                pickupAddress: string | null;
-                rejectionReason: string | null;
                 sellerId: string;
+                storeName: string;
                 slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                legalName: string | null;
                 isCompositionDealer: boolean;
                 gstEnrolmentId: string | null;
                 kycStatus: import(".prisma/client").$Enums.SellerKycStatus;
                 kycVerifiedById: string | null;
+                rejectionReason: string | null;
                 bankAccountNo: string | null;
                 bankBeneficiaryName: string | null;
                 cashfreeVendorId: string | null;
                 shiprocketPickupLocationId: string | null;
                 shiprocketPickupNickname: string | null;
+                pickupAddress: string | null;
                 pickupCity: string | null;
                 pickupState: string | null;
                 pickupPincode: string | null;
@@ -89,6 +118,7 @@ export declare class OrdersController {
                 rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
                 catalogApprovalMode: import(".prisma/client").$Enums.CatalogApprovalMode;
                 rating: number;
+                isActive: boolean;
                 isOfficialStore: boolean;
                 officialBadgeText: string | null;
                 invoicePrefix: string | null;
@@ -109,36 +139,6 @@ export declare class OrdersController {
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutId: string | null;
-        })[];
-        subOrders: ({
-            sellerStore: {
-                id: string;
-                gstin: string | null;
-                storeName: string;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                slug: string;
-                commissionRate: import("@prisma/client/runtime/library").Decimal;
-                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
-                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
-            };
-        } & {
-            id: string;
-            createdAt: Date;
-            updatedAt: Date;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
-            subtotal: import("@prisma/client/runtime/library").Decimal;
-            shiprocketOrderId: string | null;
-            shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
-            shippingFee: import("@prisma/client/runtime/library").Decimal;
-            rtoFee: import("@prisma/client/runtime/library").Decimal;
-            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
-            shiprocketAwbCode: string | null;
-            shippingLabelUrl: string | null;
-            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
-            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
         })[];
         packedBy: {
             id: string;
@@ -182,6 +182,36 @@ export declare class OrdersController {
             name: string;
             state: string | null;
         };
+        subOrders: ({
+            sellerStore: {
+                id: string;
+                gstin: string | null;
+                storeName: string;
+                slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                commissionRate: import("@prisma/client/runtime/library").Decimal;
+                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
+                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
+            };
+        } & {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
+            sellerStoreId: string;
+            subtotal: import("@prisma/client/runtime/library").Decimal;
+            shiprocketOrderId: string | null;
+            shiprocketShipmentId: string | null;
+            cashfreeTransferId: string | null;
+            shippingFee: import("@prisma/client/runtime/library").Decimal;
+            rtoFee: import("@prisma/client/runtime/library").Decimal;
+            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
+            shiprocketAwbCode: string | null;
+            shippingLabelUrl: string | null;
+            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
+            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+        })[];
         items: ({
             product: {
                 id: string;
@@ -207,23 +237,22 @@ export declare class OrdersController {
                 bankIfsc: string | null;
                 createdAt: Date;
                 updatedAt: Date;
-                isActive: boolean;
-                storeName: string;
-                legalName: string | null;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                pickupAddress: string | null;
-                rejectionReason: string | null;
                 sellerId: string;
+                storeName: string;
                 slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                legalName: string | null;
                 isCompositionDealer: boolean;
                 gstEnrolmentId: string | null;
                 kycStatus: import(".prisma/client").$Enums.SellerKycStatus;
                 kycVerifiedById: string | null;
+                rejectionReason: string | null;
                 bankAccountNo: string | null;
                 bankBeneficiaryName: string | null;
                 cashfreeVendorId: string | null;
                 shiprocketPickupLocationId: string | null;
                 shiprocketPickupNickname: string | null;
+                pickupAddress: string | null;
                 pickupCity: string | null;
                 pickupState: string | null;
                 pickupPincode: string | null;
@@ -257,6 +286,7 @@ export declare class OrdersController {
                 rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
                 catalogApprovalMode: import(".prisma/client").$Enums.CatalogApprovalMode;
                 rating: number;
+                isActive: boolean;
                 isOfficialStore: boolean;
                 officialBadgeText: string | null;
                 invoicePrefix: string | null;
@@ -277,36 +307,6 @@ export declare class OrdersController {
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutId: string | null;
-        })[];
-        subOrders: ({
-            sellerStore: {
-                id: string;
-                gstin: string | null;
-                storeName: string;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                slug: string;
-                commissionRate: import("@prisma/client/runtime/library").Decimal;
-                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
-                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
-            };
-        } & {
-            id: string;
-            createdAt: Date;
-            updatedAt: Date;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
-            subtotal: import("@prisma/client/runtime/library").Decimal;
-            shiprocketOrderId: string | null;
-            shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
-            shippingFee: import("@prisma/client/runtime/library").Decimal;
-            rtoFee: import("@prisma/client/runtime/library").Decimal;
-            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
-            shiprocketAwbCode: string | null;
-            shippingLabelUrl: string | null;
-            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
-            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
         })[];
         packedBy: {
             id: string;
@@ -350,6 +350,36 @@ export declare class OrdersController {
             name: string;
             state: string | null;
         };
+        subOrders: ({
+            sellerStore: {
+                id: string;
+                gstin: string | null;
+                storeName: string;
+                slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                commissionRate: import("@prisma/client/runtime/library").Decimal;
+                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
+                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
+            };
+        } & {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
+            sellerStoreId: string;
+            subtotal: import("@prisma/client/runtime/library").Decimal;
+            shiprocketOrderId: string | null;
+            shiprocketShipmentId: string | null;
+            cashfreeTransferId: string | null;
+            shippingFee: import("@prisma/client/runtime/library").Decimal;
+            rtoFee: import("@prisma/client/runtime/library").Decimal;
+            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
+            shiprocketAwbCode: string | null;
+            shippingLabelUrl: string | null;
+            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
+            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+        })[];
         items: ({
             product: {
                 id: string;
@@ -375,23 +405,22 @@ export declare class OrdersController {
                 bankIfsc: string | null;
                 createdAt: Date;
                 updatedAt: Date;
-                isActive: boolean;
-                storeName: string;
-                legalName: string | null;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                pickupAddress: string | null;
-                rejectionReason: string | null;
                 sellerId: string;
+                storeName: string;
                 slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                legalName: string | null;
                 isCompositionDealer: boolean;
                 gstEnrolmentId: string | null;
                 kycStatus: import(".prisma/client").$Enums.SellerKycStatus;
                 kycVerifiedById: string | null;
+                rejectionReason: string | null;
                 bankAccountNo: string | null;
                 bankBeneficiaryName: string | null;
                 cashfreeVendorId: string | null;
                 shiprocketPickupLocationId: string | null;
                 shiprocketPickupNickname: string | null;
+                pickupAddress: string | null;
                 pickupCity: string | null;
                 pickupState: string | null;
                 pickupPincode: string | null;
@@ -425,6 +454,7 @@ export declare class OrdersController {
                 rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
                 catalogApprovalMode: import(".prisma/client").$Enums.CatalogApprovalMode;
                 rating: number;
+                isActive: boolean;
                 isOfficialStore: boolean;
                 officialBadgeText: string | null;
                 invoicePrefix: string | null;
@@ -445,36 +475,6 @@ export declare class OrdersController {
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutId: string | null;
-        })[];
-        subOrders: ({
-            sellerStore: {
-                id: string;
-                gstin: string | null;
-                storeName: string;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                slug: string;
-                commissionRate: import("@prisma/client/runtime/library").Decimal;
-                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
-                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
-            };
-        } & {
-            id: string;
-            createdAt: Date;
-            updatedAt: Date;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
-            subtotal: import("@prisma/client/runtime/library").Decimal;
-            shiprocketOrderId: string | null;
-            shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
-            shippingFee: import("@prisma/client/runtime/library").Decimal;
-            rtoFee: import("@prisma/client/runtime/library").Decimal;
-            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
-            shiprocketAwbCode: string | null;
-            shippingLabelUrl: string | null;
-            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
-            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
         })[];
         packedBy: {
             id: string;
@@ -518,6 +518,36 @@ export declare class OrdersController {
             name: string;
             state: string | null;
         };
+        subOrders: ({
+            sellerStore: {
+                id: string;
+                gstin: string | null;
+                storeName: string;
+                slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                commissionRate: import("@prisma/client/runtime/library").Decimal;
+                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
+                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
+            };
+        } & {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
+            sellerStoreId: string;
+            subtotal: import("@prisma/client/runtime/library").Decimal;
+            shiprocketOrderId: string | null;
+            shiprocketShipmentId: string | null;
+            cashfreeTransferId: string | null;
+            shippingFee: import("@prisma/client/runtime/library").Decimal;
+            rtoFee: import("@prisma/client/runtime/library").Decimal;
+            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
+            shiprocketAwbCode: string | null;
+            shippingLabelUrl: string | null;
+            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
+            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+        })[];
         items: ({
             product: {
                 id: string;
@@ -543,23 +573,22 @@ export declare class OrdersController {
                 bankIfsc: string | null;
                 createdAt: Date;
                 updatedAt: Date;
-                isActive: boolean;
-                storeName: string;
-                legalName: string | null;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                pickupAddress: string | null;
-                rejectionReason: string | null;
                 sellerId: string;
+                storeName: string;
                 slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                legalName: string | null;
                 isCompositionDealer: boolean;
                 gstEnrolmentId: string | null;
                 kycStatus: import(".prisma/client").$Enums.SellerKycStatus;
                 kycVerifiedById: string | null;
+                rejectionReason: string | null;
                 bankAccountNo: string | null;
                 bankBeneficiaryName: string | null;
                 cashfreeVendorId: string | null;
                 shiprocketPickupLocationId: string | null;
                 shiprocketPickupNickname: string | null;
+                pickupAddress: string | null;
                 pickupCity: string | null;
                 pickupState: string | null;
                 pickupPincode: string | null;
@@ -593,6 +622,7 @@ export declare class OrdersController {
                 rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
                 catalogApprovalMode: import(".prisma/client").$Enums.CatalogApprovalMode;
                 rating: number;
+                isActive: boolean;
                 isOfficialStore: boolean;
                 officialBadgeText: string | null;
                 invoicePrefix: string | null;
@@ -613,36 +643,6 @@ export declare class OrdersController {
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutId: string | null;
-        })[];
-        subOrders: ({
-            sellerStore: {
-                id: string;
-                gstin: string | null;
-                storeName: string;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                slug: string;
-                commissionRate: import("@prisma/client/runtime/library").Decimal;
-                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
-                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
-            };
-        } & {
-            id: string;
-            createdAt: Date;
-            updatedAt: Date;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
-            subtotal: import("@prisma/client/runtime/library").Decimal;
-            shiprocketOrderId: string | null;
-            shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
-            shippingFee: import("@prisma/client/runtime/library").Decimal;
-            rtoFee: import("@prisma/client/runtime/library").Decimal;
-            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
-            shiprocketAwbCode: string | null;
-            shippingLabelUrl: string | null;
-            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
-            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
         })[];
         packedBy: {
             id: string;
@@ -686,6 +686,36 @@ export declare class OrdersController {
             name: string;
             state: string | null;
         };
+        subOrders: ({
+            sellerStore: {
+                id: string;
+                gstin: string | null;
+                storeName: string;
+                slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                commissionRate: import("@prisma/client/runtime/library").Decimal;
+                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
+                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
+            };
+        } & {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
+            sellerStoreId: string;
+            subtotal: import("@prisma/client/runtime/library").Decimal;
+            shiprocketOrderId: string | null;
+            shiprocketShipmentId: string | null;
+            cashfreeTransferId: string | null;
+            shippingFee: import("@prisma/client/runtime/library").Decimal;
+            rtoFee: import("@prisma/client/runtime/library").Decimal;
+            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
+            shiprocketAwbCode: string | null;
+            shippingLabelUrl: string | null;
+            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
+            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+        })[];
         items: ({
             product: {
                 id: string;
@@ -711,23 +741,22 @@ export declare class OrdersController {
                 bankIfsc: string | null;
                 createdAt: Date;
                 updatedAt: Date;
-                isActive: boolean;
-                storeName: string;
-                legalName: string | null;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                pickupAddress: string | null;
-                rejectionReason: string | null;
                 sellerId: string;
+                storeName: string;
                 slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                legalName: string | null;
                 isCompositionDealer: boolean;
                 gstEnrolmentId: string | null;
                 kycStatus: import(".prisma/client").$Enums.SellerKycStatus;
                 kycVerifiedById: string | null;
+                rejectionReason: string | null;
                 bankAccountNo: string | null;
                 bankBeneficiaryName: string | null;
                 cashfreeVendorId: string | null;
                 shiprocketPickupLocationId: string | null;
                 shiprocketPickupNickname: string | null;
+                pickupAddress: string | null;
                 pickupCity: string | null;
                 pickupState: string | null;
                 pickupPincode: string | null;
@@ -761,6 +790,7 @@ export declare class OrdersController {
                 rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
                 catalogApprovalMode: import(".prisma/client").$Enums.CatalogApprovalMode;
                 rating: number;
+                isActive: boolean;
                 isOfficialStore: boolean;
                 officialBadgeText: string | null;
                 invoicePrefix: string | null;
@@ -781,36 +811,6 @@ export declare class OrdersController {
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutId: string | null;
-        })[];
-        subOrders: ({
-            sellerStore: {
-                id: string;
-                gstin: string | null;
-                storeName: string;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                slug: string;
-                commissionRate: import("@prisma/client/runtime/library").Decimal;
-                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
-                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
-            };
-        } & {
-            id: string;
-            createdAt: Date;
-            updatedAt: Date;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
-            subtotal: import("@prisma/client/runtime/library").Decimal;
-            shiprocketOrderId: string | null;
-            shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
-            shippingFee: import("@prisma/client/runtime/library").Decimal;
-            rtoFee: import("@prisma/client/runtime/library").Decimal;
-            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
-            shiprocketAwbCode: string | null;
-            shippingLabelUrl: string | null;
-            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
-            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
         })[];
         packedBy: {
             id: string;
@@ -939,6 +939,36 @@ export declare class OrdersController {
             name: string;
             state: string | null;
         };
+        subOrders: ({
+            sellerStore: {
+                id: string;
+                gstin: string | null;
+                storeName: string;
+                slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                commissionRate: import("@prisma/client/runtime/library").Decimal;
+                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
+                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
+            };
+        } & {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
+            sellerStoreId: string;
+            subtotal: import("@prisma/client/runtime/library").Decimal;
+            shiprocketOrderId: string | null;
+            shiprocketShipmentId: string | null;
+            cashfreeTransferId: string | null;
+            shippingFee: import("@prisma/client/runtime/library").Decimal;
+            rtoFee: import("@prisma/client/runtime/library").Decimal;
+            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
+            shiprocketAwbCode: string | null;
+            shippingLabelUrl: string | null;
+            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
+            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+        })[];
         items: ({
             product: {
                 id: string;
@@ -964,23 +994,22 @@ export declare class OrdersController {
                 bankIfsc: string | null;
                 createdAt: Date;
                 updatedAt: Date;
-                isActive: boolean;
-                storeName: string;
-                legalName: string | null;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                pickupAddress: string | null;
-                rejectionReason: string | null;
                 sellerId: string;
+                storeName: string;
                 slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                legalName: string | null;
                 isCompositionDealer: boolean;
                 gstEnrolmentId: string | null;
                 kycStatus: import(".prisma/client").$Enums.SellerKycStatus;
                 kycVerifiedById: string | null;
+                rejectionReason: string | null;
                 bankAccountNo: string | null;
                 bankBeneficiaryName: string | null;
                 cashfreeVendorId: string | null;
                 shiprocketPickupLocationId: string | null;
                 shiprocketPickupNickname: string | null;
+                pickupAddress: string | null;
                 pickupCity: string | null;
                 pickupState: string | null;
                 pickupPincode: string | null;
@@ -1014,6 +1043,7 @@ export declare class OrdersController {
                 rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
                 catalogApprovalMode: import(".prisma/client").$Enums.CatalogApprovalMode;
                 rating: number;
+                isActive: boolean;
                 isOfficialStore: boolean;
                 officialBadgeText: string | null;
                 invoicePrefix: string | null;
@@ -1034,36 +1064,6 @@ export declare class OrdersController {
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutId: string | null;
-        })[];
-        subOrders: ({
-            sellerStore: {
-                id: string;
-                gstin: string | null;
-                storeName: string;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                slug: string;
-                commissionRate: import("@prisma/client/runtime/library").Decimal;
-                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
-                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
-            };
-        } & {
-            id: string;
-            createdAt: Date;
-            updatedAt: Date;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
-            subtotal: import("@prisma/client/runtime/library").Decimal;
-            shiprocketOrderId: string | null;
-            shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
-            shippingFee: import("@prisma/client/runtime/library").Decimal;
-            rtoFee: import("@prisma/client/runtime/library").Decimal;
-            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
-            shiprocketAwbCode: string | null;
-            shippingLabelUrl: string | null;
-            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
-            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
         })[];
         packedBy: {
             id: string;
@@ -1107,6 +1107,36 @@ export declare class OrdersController {
             name: string;
             state: string | null;
         };
+        subOrders: ({
+            sellerStore: {
+                id: string;
+                gstin: string | null;
+                storeName: string;
+                slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                commissionRate: import("@prisma/client/runtime/library").Decimal;
+                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
+                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
+            };
+        } & {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
+            sellerStoreId: string;
+            subtotal: import("@prisma/client/runtime/library").Decimal;
+            shiprocketOrderId: string | null;
+            shiprocketShipmentId: string | null;
+            cashfreeTransferId: string | null;
+            shippingFee: import("@prisma/client/runtime/library").Decimal;
+            rtoFee: import("@prisma/client/runtime/library").Decimal;
+            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
+            shiprocketAwbCode: string | null;
+            shippingLabelUrl: string | null;
+            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
+            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+        })[];
         items: ({
             product: {
                 id: string;
@@ -1132,23 +1162,22 @@ export declare class OrdersController {
                 bankIfsc: string | null;
                 createdAt: Date;
                 updatedAt: Date;
-                isActive: boolean;
-                storeName: string;
-                legalName: string | null;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                pickupAddress: string | null;
-                rejectionReason: string | null;
                 sellerId: string;
+                storeName: string;
                 slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                legalName: string | null;
                 isCompositionDealer: boolean;
                 gstEnrolmentId: string | null;
                 kycStatus: import(".prisma/client").$Enums.SellerKycStatus;
                 kycVerifiedById: string | null;
+                rejectionReason: string | null;
                 bankAccountNo: string | null;
                 bankBeneficiaryName: string | null;
                 cashfreeVendorId: string | null;
                 shiprocketPickupLocationId: string | null;
                 shiprocketPickupNickname: string | null;
+                pickupAddress: string | null;
                 pickupCity: string | null;
                 pickupState: string | null;
                 pickupPincode: string | null;
@@ -1182,6 +1211,7 @@ export declare class OrdersController {
                 rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
                 catalogApprovalMode: import(".prisma/client").$Enums.CatalogApprovalMode;
                 rating: number;
+                isActive: boolean;
                 isOfficialStore: boolean;
                 officialBadgeText: string | null;
                 invoicePrefix: string | null;
@@ -1202,36 +1232,6 @@ export declare class OrdersController {
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutId: string | null;
-        })[];
-        subOrders: ({
-            sellerStore: {
-                id: string;
-                gstin: string | null;
-                storeName: string;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                slug: string;
-                commissionRate: import("@prisma/client/runtime/library").Decimal;
-                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
-                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
-            };
-        } & {
-            id: string;
-            createdAt: Date;
-            updatedAt: Date;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
-            subtotal: import("@prisma/client/runtime/library").Decimal;
-            shiprocketOrderId: string | null;
-            shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
-            shippingFee: import("@prisma/client/runtime/library").Decimal;
-            rtoFee: import("@prisma/client/runtime/library").Decimal;
-            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
-            shiprocketAwbCode: string | null;
-            shippingLabelUrl: string | null;
-            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
-            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
         })[];
         packedBy: {
             id: string;
@@ -1275,6 +1275,36 @@ export declare class OrdersController {
             name: string;
             state: string | null;
         };
+        subOrders: ({
+            sellerStore: {
+                id: string;
+                gstin: string | null;
+                storeName: string;
+                slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                commissionRate: import("@prisma/client/runtime/library").Decimal;
+                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
+                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
+            };
+        } & {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
+            sellerStoreId: string;
+            subtotal: import("@prisma/client/runtime/library").Decimal;
+            shiprocketOrderId: string | null;
+            shiprocketShipmentId: string | null;
+            cashfreeTransferId: string | null;
+            shippingFee: import("@prisma/client/runtime/library").Decimal;
+            rtoFee: import("@prisma/client/runtime/library").Decimal;
+            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
+            shiprocketAwbCode: string | null;
+            shippingLabelUrl: string | null;
+            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
+            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+        })[];
         items: ({
             product: {
                 id: string;
@@ -1300,23 +1330,22 @@ export declare class OrdersController {
                 bankIfsc: string | null;
                 createdAt: Date;
                 updatedAt: Date;
-                isActive: boolean;
-                storeName: string;
-                legalName: string | null;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                pickupAddress: string | null;
-                rejectionReason: string | null;
                 sellerId: string;
+                storeName: string;
                 slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                legalName: string | null;
                 isCompositionDealer: boolean;
                 gstEnrolmentId: string | null;
                 kycStatus: import(".prisma/client").$Enums.SellerKycStatus;
                 kycVerifiedById: string | null;
+                rejectionReason: string | null;
                 bankAccountNo: string | null;
                 bankBeneficiaryName: string | null;
                 cashfreeVendorId: string | null;
                 shiprocketPickupLocationId: string | null;
                 shiprocketPickupNickname: string | null;
+                pickupAddress: string | null;
                 pickupCity: string | null;
                 pickupState: string | null;
                 pickupPincode: string | null;
@@ -1350,6 +1379,7 @@ export declare class OrdersController {
                 rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
                 catalogApprovalMode: import(".prisma/client").$Enums.CatalogApprovalMode;
                 rating: number;
+                isActive: boolean;
                 isOfficialStore: boolean;
                 officialBadgeText: string | null;
                 invoicePrefix: string | null;
@@ -1370,36 +1400,6 @@ export declare class OrdersController {
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutId: string | null;
-        })[];
-        subOrders: ({
-            sellerStore: {
-                id: string;
-                gstin: string | null;
-                storeName: string;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                slug: string;
-                commissionRate: import("@prisma/client/runtime/library").Decimal;
-                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
-                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
-            };
-        } & {
-            id: string;
-            createdAt: Date;
-            updatedAt: Date;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
-            subtotal: import("@prisma/client/runtime/library").Decimal;
-            shiprocketOrderId: string | null;
-            shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
-            shippingFee: import("@prisma/client/runtime/library").Decimal;
-            rtoFee: import("@prisma/client/runtime/library").Decimal;
-            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
-            shiprocketAwbCode: string | null;
-            shippingLabelUrl: string | null;
-            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
-            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
         })[];
         packedBy: {
             id: string;
@@ -1443,6 +1443,36 @@ export declare class OrdersController {
             name: string;
             state: string | null;
         };
+        subOrders: ({
+            sellerStore: {
+                id: string;
+                gstin: string | null;
+                storeName: string;
+                slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                commissionRate: import("@prisma/client/runtime/library").Decimal;
+                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
+                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
+            };
+        } & {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
+            sellerStoreId: string;
+            subtotal: import("@prisma/client/runtime/library").Decimal;
+            shiprocketOrderId: string | null;
+            shiprocketShipmentId: string | null;
+            cashfreeTransferId: string | null;
+            shippingFee: import("@prisma/client/runtime/library").Decimal;
+            rtoFee: import("@prisma/client/runtime/library").Decimal;
+            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
+            shiprocketAwbCode: string | null;
+            shippingLabelUrl: string | null;
+            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
+            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+        })[];
         items: ({
             product: {
                 id: string;
@@ -1468,23 +1498,22 @@ export declare class OrdersController {
                 bankIfsc: string | null;
                 createdAt: Date;
                 updatedAt: Date;
-                isActive: boolean;
-                storeName: string;
-                legalName: string | null;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                pickupAddress: string | null;
-                rejectionReason: string | null;
                 sellerId: string;
+                storeName: string;
                 slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                legalName: string | null;
                 isCompositionDealer: boolean;
                 gstEnrolmentId: string | null;
                 kycStatus: import(".prisma/client").$Enums.SellerKycStatus;
                 kycVerifiedById: string | null;
+                rejectionReason: string | null;
                 bankAccountNo: string | null;
                 bankBeneficiaryName: string | null;
                 cashfreeVendorId: string | null;
                 shiprocketPickupLocationId: string | null;
                 shiprocketPickupNickname: string | null;
+                pickupAddress: string | null;
                 pickupCity: string | null;
                 pickupState: string | null;
                 pickupPincode: string | null;
@@ -1518,6 +1547,7 @@ export declare class OrdersController {
                 rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
                 catalogApprovalMode: import(".prisma/client").$Enums.CatalogApprovalMode;
                 rating: number;
+                isActive: boolean;
                 isOfficialStore: boolean;
                 officialBadgeText: string | null;
                 invoicePrefix: string | null;
@@ -1538,36 +1568,6 @@ export declare class OrdersController {
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutId: string | null;
-        })[];
-        subOrders: ({
-            sellerStore: {
-                id: string;
-                gstin: string | null;
-                storeName: string;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                slug: string;
-                commissionRate: import("@prisma/client/runtime/library").Decimal;
-                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
-                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
-            };
-        } & {
-            id: string;
-            createdAt: Date;
-            updatedAt: Date;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
-            subtotal: import("@prisma/client/runtime/library").Decimal;
-            shiprocketOrderId: string | null;
-            shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
-            shippingFee: import("@prisma/client/runtime/library").Decimal;
-            rtoFee: import("@prisma/client/runtime/library").Decimal;
-            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
-            shiprocketAwbCode: string | null;
-            shippingLabelUrl: string | null;
-            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
-            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
         })[];
         packedBy: {
             id: string;
@@ -1611,6 +1611,36 @@ export declare class OrdersController {
             name: string;
             state: string | null;
         };
+        subOrders: ({
+            sellerStore: {
+                id: string;
+                gstin: string | null;
+                storeName: string;
+                slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                commissionRate: import("@prisma/client/runtime/library").Decimal;
+                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
+                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
+            };
+        } & {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
+            sellerStoreId: string;
+            subtotal: import("@prisma/client/runtime/library").Decimal;
+            shiprocketOrderId: string | null;
+            shiprocketShipmentId: string | null;
+            cashfreeTransferId: string | null;
+            shippingFee: import("@prisma/client/runtime/library").Decimal;
+            rtoFee: import("@prisma/client/runtime/library").Decimal;
+            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
+            shiprocketAwbCode: string | null;
+            shippingLabelUrl: string | null;
+            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
+            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+        })[];
         items: ({
             product: {
                 id: string;
@@ -1636,23 +1666,22 @@ export declare class OrdersController {
                 bankIfsc: string | null;
                 createdAt: Date;
                 updatedAt: Date;
-                isActive: boolean;
-                storeName: string;
-                legalName: string | null;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                pickupAddress: string | null;
-                rejectionReason: string | null;
                 sellerId: string;
+                storeName: string;
                 slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                legalName: string | null;
                 isCompositionDealer: boolean;
                 gstEnrolmentId: string | null;
                 kycStatus: import(".prisma/client").$Enums.SellerKycStatus;
                 kycVerifiedById: string | null;
+                rejectionReason: string | null;
                 bankAccountNo: string | null;
                 bankBeneficiaryName: string | null;
                 cashfreeVendorId: string | null;
                 shiprocketPickupLocationId: string | null;
                 shiprocketPickupNickname: string | null;
+                pickupAddress: string | null;
                 pickupCity: string | null;
                 pickupState: string | null;
                 pickupPincode: string | null;
@@ -1686,6 +1715,7 @@ export declare class OrdersController {
                 rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
                 catalogApprovalMode: import(".prisma/client").$Enums.CatalogApprovalMode;
                 rating: number;
+                isActive: boolean;
                 isOfficialStore: boolean;
                 officialBadgeText: string | null;
                 invoicePrefix: string | null;
@@ -1706,36 +1736,6 @@ export declare class OrdersController {
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutId: string | null;
-        })[];
-        subOrders: ({
-            sellerStore: {
-                id: string;
-                gstin: string | null;
-                storeName: string;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                slug: string;
-                commissionRate: import("@prisma/client/runtime/library").Decimal;
-                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
-                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
-            };
-        } & {
-            id: string;
-            createdAt: Date;
-            updatedAt: Date;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
-            subtotal: import("@prisma/client/runtime/library").Decimal;
-            shiprocketOrderId: string | null;
-            shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
-            shippingFee: import("@prisma/client/runtime/library").Decimal;
-            rtoFee: import("@prisma/client/runtime/library").Decimal;
-            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
-            shiprocketAwbCode: string | null;
-            shippingLabelUrl: string | null;
-            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
-            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
         })[];
         packedBy: {
             id: string;
@@ -1779,6 +1779,36 @@ export declare class OrdersController {
             name: string;
             state: string | null;
         };
+        subOrders: ({
+            sellerStore: {
+                id: string;
+                gstin: string | null;
+                storeName: string;
+                slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                commissionRate: import("@prisma/client/runtime/library").Decimal;
+                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
+                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
+            };
+        } & {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
+            sellerStoreId: string;
+            subtotal: import("@prisma/client/runtime/library").Decimal;
+            shiprocketOrderId: string | null;
+            shiprocketShipmentId: string | null;
+            cashfreeTransferId: string | null;
+            shippingFee: import("@prisma/client/runtime/library").Decimal;
+            rtoFee: import("@prisma/client/runtime/library").Decimal;
+            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
+            shiprocketAwbCode: string | null;
+            shippingLabelUrl: string | null;
+            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
+            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+        })[];
         items: ({
             product: {
                 id: string;
@@ -1804,23 +1834,22 @@ export declare class OrdersController {
                 bankIfsc: string | null;
                 createdAt: Date;
                 updatedAt: Date;
-                isActive: boolean;
-                storeName: string;
-                legalName: string | null;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                pickupAddress: string | null;
-                rejectionReason: string | null;
                 sellerId: string;
+                storeName: string;
                 slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                legalName: string | null;
                 isCompositionDealer: boolean;
                 gstEnrolmentId: string | null;
                 kycStatus: import(".prisma/client").$Enums.SellerKycStatus;
                 kycVerifiedById: string | null;
+                rejectionReason: string | null;
                 bankAccountNo: string | null;
                 bankBeneficiaryName: string | null;
                 cashfreeVendorId: string | null;
                 shiprocketPickupLocationId: string | null;
                 shiprocketPickupNickname: string | null;
+                pickupAddress: string | null;
                 pickupCity: string | null;
                 pickupState: string | null;
                 pickupPincode: string | null;
@@ -1854,6 +1883,7 @@ export declare class OrdersController {
                 rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
                 catalogApprovalMode: import(".prisma/client").$Enums.CatalogApprovalMode;
                 rating: number;
+                isActive: boolean;
                 isOfficialStore: boolean;
                 officialBadgeText: string | null;
                 invoicePrefix: string | null;
@@ -1874,36 +1904,6 @@ export declare class OrdersController {
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutId: string | null;
-        })[];
-        subOrders: ({
-            sellerStore: {
-                id: string;
-                gstin: string | null;
-                storeName: string;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                slug: string;
-                commissionRate: import("@prisma/client/runtime/library").Decimal;
-                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
-                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
-            };
-        } & {
-            id: string;
-            createdAt: Date;
-            updatedAt: Date;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
-            subtotal: import("@prisma/client/runtime/library").Decimal;
-            shiprocketOrderId: string | null;
-            shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
-            shippingFee: import("@prisma/client/runtime/library").Decimal;
-            rtoFee: import("@prisma/client/runtime/library").Decimal;
-            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
-            shiprocketAwbCode: string | null;
-            shippingLabelUrl: string | null;
-            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
-            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
         })[];
         packedBy: {
             id: string;
@@ -1947,6 +1947,36 @@ export declare class OrdersController {
             name: string;
             state: string | null;
         };
+        subOrders: ({
+            sellerStore: {
+                id: string;
+                gstin: string | null;
+                storeName: string;
+                slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                commissionRate: import("@prisma/client/runtime/library").Decimal;
+                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
+                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
+            };
+        } & {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
+            sellerStoreId: string;
+            subtotal: import("@prisma/client/runtime/library").Decimal;
+            shiprocketOrderId: string | null;
+            shiprocketShipmentId: string | null;
+            cashfreeTransferId: string | null;
+            shippingFee: import("@prisma/client/runtime/library").Decimal;
+            rtoFee: import("@prisma/client/runtime/library").Decimal;
+            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
+            shiprocketAwbCode: string | null;
+            shippingLabelUrl: string | null;
+            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
+            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+        })[];
         items: ({
             product: {
                 id: string;
@@ -1972,23 +2002,22 @@ export declare class OrdersController {
                 bankIfsc: string | null;
                 createdAt: Date;
                 updatedAt: Date;
-                isActive: boolean;
-                storeName: string;
-                legalName: string | null;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                pickupAddress: string | null;
-                rejectionReason: string | null;
                 sellerId: string;
+                storeName: string;
                 slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                legalName: string | null;
                 isCompositionDealer: boolean;
                 gstEnrolmentId: string | null;
                 kycStatus: import(".prisma/client").$Enums.SellerKycStatus;
                 kycVerifiedById: string | null;
+                rejectionReason: string | null;
                 bankAccountNo: string | null;
                 bankBeneficiaryName: string | null;
                 cashfreeVendorId: string | null;
                 shiprocketPickupLocationId: string | null;
                 shiprocketPickupNickname: string | null;
+                pickupAddress: string | null;
                 pickupCity: string | null;
                 pickupState: string | null;
                 pickupPincode: string | null;
@@ -2022,6 +2051,7 @@ export declare class OrdersController {
                 rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
                 catalogApprovalMode: import(".prisma/client").$Enums.CatalogApprovalMode;
                 rating: number;
+                isActive: boolean;
                 isOfficialStore: boolean;
                 officialBadgeText: string | null;
                 invoicePrefix: string | null;
@@ -2042,36 +2072,6 @@ export declare class OrdersController {
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutId: string | null;
-        })[];
-        subOrders: ({
-            sellerStore: {
-                id: string;
-                gstin: string | null;
-                storeName: string;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                slug: string;
-                commissionRate: import("@prisma/client/runtime/library").Decimal;
-                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
-                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
-            };
-        } & {
-            id: string;
-            createdAt: Date;
-            updatedAt: Date;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
-            subtotal: import("@prisma/client/runtime/library").Decimal;
-            shiprocketOrderId: string | null;
-            shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
-            shippingFee: import("@prisma/client/runtime/library").Decimal;
-            rtoFee: import("@prisma/client/runtime/library").Decimal;
-            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
-            shiprocketAwbCode: string | null;
-            shippingLabelUrl: string | null;
-            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
-            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
         })[];
         packedBy: {
             id: string;
@@ -2115,6 +2115,36 @@ export declare class OrdersController {
             name: string;
             state: string | null;
         };
+        subOrders: ({
+            sellerStore: {
+                id: string;
+                gstin: string | null;
+                storeName: string;
+                slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                commissionRate: import("@prisma/client/runtime/library").Decimal;
+                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
+                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
+            };
+        } & {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
+            sellerStoreId: string;
+            subtotal: import("@prisma/client/runtime/library").Decimal;
+            shiprocketOrderId: string | null;
+            shiprocketShipmentId: string | null;
+            cashfreeTransferId: string | null;
+            shippingFee: import("@prisma/client/runtime/library").Decimal;
+            rtoFee: import("@prisma/client/runtime/library").Decimal;
+            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
+            shiprocketAwbCode: string | null;
+            shippingLabelUrl: string | null;
+            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
+            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+        })[];
         items: ({
             product: {
                 id: string;
@@ -2140,23 +2170,22 @@ export declare class OrdersController {
                 bankIfsc: string | null;
                 createdAt: Date;
                 updatedAt: Date;
-                isActive: boolean;
-                storeName: string;
-                legalName: string | null;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                pickupAddress: string | null;
-                rejectionReason: string | null;
                 sellerId: string;
+                storeName: string;
                 slug: string;
+                sellerType: import(".prisma/client").$Enums.SellerType;
+                legalName: string | null;
                 isCompositionDealer: boolean;
                 gstEnrolmentId: string | null;
                 kycStatus: import(".prisma/client").$Enums.SellerKycStatus;
                 kycVerifiedById: string | null;
+                rejectionReason: string | null;
                 bankAccountNo: string | null;
                 bankBeneficiaryName: string | null;
                 cashfreeVendorId: string | null;
                 shiprocketPickupLocationId: string | null;
                 shiprocketPickupNickname: string | null;
+                pickupAddress: string | null;
                 pickupCity: string | null;
                 pickupState: string | null;
                 pickupPincode: string | null;
@@ -2190,6 +2219,7 @@ export declare class OrdersController {
                 rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
                 catalogApprovalMode: import(".prisma/client").$Enums.CatalogApprovalMode;
                 rating: number;
+                isActive: boolean;
                 isOfficialStore: boolean;
                 officialBadgeText: string | null;
                 invoicePrefix: string | null;
@@ -2210,36 +2240,6 @@ export declare class OrdersController {
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutId: string | null;
-        })[];
-        subOrders: ({
-            sellerStore: {
-                id: string;
-                gstin: string | null;
-                storeName: string;
-                sellerType: import(".prisma/client").$Enums.SellerType;
-                slug: string;
-                commissionRate: import("@prisma/client/runtime/library").Decimal;
-                rtoBearer: import(".prisma/client").$Enums.RtoBearer;
-                rtoSharedVendorRatio: import("@prisma/client/runtime/library").Decimal;
-            };
-        } & {
-            id: string;
-            createdAt: Date;
-            updatedAt: Date;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
-            subtotal: import("@prisma/client/runtime/library").Decimal;
-            shiprocketOrderId: string | null;
-            shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
-            shippingFee: import("@prisma/client/runtime/library").Decimal;
-            rtoFee: import("@prisma/client/runtime/library").Decimal;
-            vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
-            shiprocketAwbCode: string | null;
-            shippingLabelUrl: string | null;
-            orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
-            settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
         })[];
         packedBy: {
             id: string;
@@ -2283,6 +2283,13 @@ export declare class OrdersPublicController {
     trackOrder(orderNumber: string): Promise<{
         id: string;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
+        shippingLogs: {
+            updatedAt: Date;
+            status: import(".prisma/client").$Enums.ShipmentStatus;
+            courierName: string | null;
+            awbCode: string | null;
+            deliveredAt: Date | null;
+        }[];
         items: {
             id: string;
             quantity: number;
@@ -2299,12 +2306,5 @@ export declare class OrdersPublicController {
         trackingId: string | null;
         paymentMode: import(".prisma/client").$Enums.OrderPaymentMode;
         paymentStatus: import(".prisma/client").$Enums.OrderPaymentStatus;
-        shippingLogs: {
-            updatedAt: Date;
-            status: import(".prisma/client").$Enums.ShipmentStatus;
-            courierName: string | null;
-            awbCode: string | null;
-            deliveredAt: Date | null;
-        }[];
     }>;
 }

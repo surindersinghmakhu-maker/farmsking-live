@@ -596,7 +596,7 @@ export default function MoreScreen() {
                 In strict compliance with Google Play Developer Policy, you have full control over your personal data:{"\n"}
                 • In-App Instant Deletion: You can initiate complete account and personal data deletion directly using the "Delete Account & Purge Data" button at the bottom of this Privacy Policy.{"\n"}
                 • 3-Step Verification: For security, deletion requires King ID, Postal PIN Code & Security Captcha verification.{"\n"}
-                • Data Removal: Upon confirmation, your active profile, wallet records, and farm data are soft-deleted immediately and permanently purged from server nodes. You can also request deletion by emailing support@farmsking.in.
+                • Data Removal: Upon confirmation, your active profile, wallet records, and farm data are soft-deleted immediately and permanently purged from server nodes. You can also request deletion by emailing farmskingindia@gmail.com.
               </Text>
 
               <Text style={pModalStyles.pHead}>5. Third-Party Integrations</Text>
@@ -700,14 +700,14 @@ function ContactModal({ mode, onClose }: { mode: 'SUPPORT' | 'CONTACT' | null; o
               <TouchableOpacity
                 style={contactStyles.row}
                 activeOpacity={0.7}
-                onPress={() => Linking.openURL(`mailto:${contact.email || 'support@farmsking.in'}`)}
+                onPress={() => Linking.openURL(`mailto:${contact.email || 'farmskingindia@gmail.com'}`)}
               >
                 <View style={[contactStyles.rowIconBg, { backgroundColor: '#eff6ff' }]}>
                   <Ionicons name="mail" size={16} color="#2563eb" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 10, fontFamily: FONT.medium, color: '#64748b' }}>Email Address</Text>
-                  <Text style={contactStyles.rowText}>{contact.email || 'support@farmsking.in'}</Text>
+                  <Text style={contactStyles.rowText}>{contact.email || 'farmskingindia@gmail.com'}</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={16} color="#cbd5e1" />
               </TouchableOpacity>
@@ -1188,7 +1188,7 @@ export function AdminInfoModal({ visible, onClose }: { visible: boolean; onClose
       setFormUpiPayeeName(appSettings?.upiPayeeName || 'FARMSKING TECHNOLOGIES');
       setFormAdminName((appSettings as any)?.adminName || contact?.name || 'FarmsKing Super Admin');
       setFormAdminMobile((appSettings as any)?.adminMobile || contact?.mobile || user?.mobile || '9577622000');
-      setFormAdminEmail((appSettings as any)?.adminEmail || contact?.email || 'support@farmsking.in');
+      setFormAdminEmail((appSettings as any)?.adminEmail || contact?.email || 'farmskingindia@gmail.com');
       setSaveSuccess(false);
       // Default to editing mode for Admins so fields are immediately editable
       setIsEditing(isAdmin);
@@ -1415,7 +1415,7 @@ export function AdminInfoModal({ visible, onClose }: { visible: boolean; onClose
                       style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: RADIUS.md, paddingHorizontal: 10, paddingVertical: 6, fontSize: 13, fontFamily: FONT.bold, color: '#0f172a', backgroundColor: '#ffffff' }}
                       value={formAdminEmail}
                       onChangeText={setFormAdminEmail}
-                      placeholder="e.g. support@farmsking.in"
+                      placeholder="e.g. farmskingindia@gmail.com"
                       keyboardType="email-address"
                     />
                   </View>

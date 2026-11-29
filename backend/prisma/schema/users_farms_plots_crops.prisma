@@ -28,6 +28,8 @@ model User {
   securityAnswerHash      String?
   preferredLanguage       String       @default("en")
   notificationsEnabled    Boolean      @default(true)
+  pushToken               String?
+  pushPlatform            String?
   whatsappGroupEnabled    Boolean      @default(true)
   whatsappGroupJid        String?
   /// Self-service weather-alert thresholds (any role). Null threshold = that side of the check is off;

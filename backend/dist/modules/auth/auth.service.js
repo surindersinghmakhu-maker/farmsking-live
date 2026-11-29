@@ -54,6 +54,7 @@ const argon2 = __importStar(require("argon2"));
 const crypto = __importStar(require("crypto"));
 const sms_service_1 = require("../sms/sms.service");
 const prisma_service_1 = require("../prisma/prisma.service");
+const notifications_service_1 = require("../notifications/notifications.service");
 const king_id_util_1 = require("../../common/utils/king-id.util");
 const invite_coupon_util_1 = require("../../common/utils/invite-coupon.util");
 const referral_coupon_util_1 = require("../../common/utils/referral-coupon.util");
@@ -103,7 +104,7 @@ const user_session_service_1 = require("./user-session.service");
 const email_service_1 = require("../email/email.service");
 const uploads_service_1 = require("../uploads/uploads.service");
 let AuthService = AuthService_1 = class AuthService {
-    constructor(prisma, jwtService, whatsappBotService, whatsappGroupSyncService, appSettingsService, walletService, userSessionService, emailService, uploadsService, smsService) {
+    constructor(prisma, jwtService, whatsappBotService, whatsappGroupSyncService, appSettingsService, walletService, userSessionService, emailService, uploadsService, smsService, notificationsService) {
         this.prisma = prisma;
         this.jwtService = jwtService;
         this.whatsappBotService = whatsappBotService;
@@ -114,6 +115,7 @@ let AuthService = AuthService_1 = class AuthService {
         this.emailService = emailService;
         this.uploadsService = uploadsService;
         this.smsService = smsService;
+        this.notificationsService = notificationsService;
         this.logger = new common_1.Logger(AuthService_1.name);
         this.otpStore = new Map();
         this.mobileLinkOtpStore = new Map();
@@ -996,6 +998,9 @@ let AuthService = AuthService_1 = class AuthService {
                     isEmailVerified: true,
                 },
             });
+            void this.notificationsService
+                ?.create(user.id, client_1.NotificationType.SYSTEM, 'Welcome to FarmsKing!', 'Your account has been created successfully. Explore crop care, mandi rates, and farm tools.', { event: 'ACCOUNT_CREATED' })
+                .catch(() => { });
         }
         else {
             if (user.isPermanentlyBlocked) {
@@ -1458,6 +1463,9 @@ let AuthService = AuthService_1 = class AuthService {
         const finalUser = await this.applyAccountType(user.id, dto.accountType);
         const createdAccount = (finalUser ?? user);
         await this.markVerifiedLeadCompleted(dto.mobile, createdAccount, client_1.VerifiedLeadStatus.COMPLETED_SELF);
+        void this.notificationsService
+            ?.create(user.id, client_1.NotificationType.SYSTEM, 'Welcome to FarmsKing!', 'Your account has been created successfully. Explore crop care, mandi rates, and farm tools.', { event: 'ACCOUNT_CREATED' })
+            .catch(() => { });
         const userReferralLink = `https://farmsking.in/register?ref=${user.kingId}`;
         const welcomeMsg = `🌾 *Welcome to FarmsKing!* 🙏✨\n\n` +
             `Hello *${dto.name || user.name}* ji,\n` +
@@ -1857,6 +1865,9 @@ let AuthService = AuthService_1 = class AuthService {
         });
         this.userSessionService.clearAllSessions(targetUserId);
         this.otpStore.delete(mobile);
+        void this.notificationsService
+            ?.create(targetUserId, client_1.NotificationType.SYSTEM, 'Password Updated', 'Your FarmsKing account password was changed successfully.', { event: 'PASSWORD_CHANGED' })
+            .catch(() => { });
         return {
             success: true,
             message: 'Your password has been updated successfully! Please log in with your new password.',
@@ -1902,6 +1913,9 @@ let AuthService = AuthService_1 = class AuthService {
             },
         });
         this.userSessionService.clearAllSessions(user.id);
+        void this.notificationsService
+            ?.create(user.id, client_1.NotificationType.SYSTEM, 'Password Updated', 'Your FarmsKing account password was changed successfully.', { event: 'PASSWORD_CHANGED' })
+            .catch(() => { });
         return {
             success: true,
             message: 'Your password has been updated successfully! Please log in with your new password.',
@@ -1996,6 +2010,9 @@ let AuthService = AuthService_1 = class AuthService {
                 lockoutUntil: null,
             },
         });
+        void this.notificationsService
+            ?.create(user.id, client_1.NotificationType.SYSTEM, 'Password Updated', 'Your FarmsKing account password was changed successfully.', { event: 'PASSWORD_CHANGED' })
+            .catch(() => { });
         return {
             success: true,
             message: 'Password updated successfully! You can now log in using your new password.',
@@ -2346,6 +2363,9 @@ let AuthService = AuthService_1 = class AuthService {
                     gpsLocationName: dto.gpsLocationName?.trim() || (district && state ? `${district}, ${state}` : undefined),
                 },
             });
+            void this.notificationsService
+                ?.create(newUser.id, client_1.NotificationType.SYSTEM, 'Welcome to FarmsKing!', 'Your account has been created successfully. Explore crop care, mandi rates, and farm tools.', { event: 'ACCOUNT_CREATED' })
+                .catch(() => { });
         }
         catch (createErr) {
             if (createErr?.code === 'P2002') {
@@ -2618,6 +2638,7 @@ exports.AuthService = AuthService = AuthService_1 = __decorate([
     (0, common_1.Injectable)(),
     __param(8, (0, common_1.Optional)()),
     __param(9, (0, common_1.Optional)()),
+    __param(10, (0, common_1.Optional)()),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
         jwt_1.JwtService,
         whatsapp_service_1.WhatsappBotService,
@@ -2627,6 +2648,7 @@ exports.AuthService = AuthService = AuthService_1 = __decorate([
         user_session_service_1.UserSessionService,
         email_service_1.EmailService,
         uploads_service_1.UploadsService,
-        sms_service_1.SmsService])
+        sms_service_1.SmsService,
+        notifications_service_1.NotificationsService])
 ], AuthService);
 //# sourceMappingURL=auth.service.js.map

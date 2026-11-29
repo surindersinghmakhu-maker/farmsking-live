@@ -100,8 +100,8 @@ export declare class GardensController {
         } & {
             id: string;
             createdAt: Date;
-            gardenerId: string;
             category: string;
+            gardenerId: string;
             plantId: string | null;
             leafPhotoUrl: string;
             detectedIssue: string;
@@ -160,8 +160,8 @@ export declare class GardensController {
                 diagnoses: {
                     id: string;
                     createdAt: Date;
-                    gardenerId: string;
                     category: string;
+                    gardenerId: string;
                     plantId: string | null;
                     leafPhotoUrl: string;
                     detectedIssue: string;
@@ -255,8 +255,8 @@ export declare class GardensController {
             diagnoses: {
                 id: string;
                 createdAt: Date;
-                gardenerId: string;
                 category: string;
+                gardenerId: string;
                 plantId: string | null;
                 leafPhotoUrl: string;
                 detectedIssue: string;
@@ -294,8 +294,8 @@ export declare class GardensController {
         } & {
             id: string;
             createdAt: Date;
-            gardenerId: string;
             category: string;
+            gardenerId: string;
             plantId: string | null;
             leafPhotoUrl: string;
             detectedIssue: string;
@@ -500,8 +500,8 @@ export declare class GardensController {
         diagnoses: {
             id: string;
             createdAt: Date;
-            gardenerId: string;
             category: string;
+            gardenerId: string;
             plantId: string | null;
             leafPhotoUrl: string;
             detectedIssue: string;
@@ -606,8 +606,8 @@ export declare class GardensController {
         diagnosis: {
             id: string;
             createdAt: Date;
-            gardenerId: string;
             category: string;
+            gardenerId: string;
             plantId: string | null;
             leafPhotoUrl: string;
             detectedIssue: string;
@@ -635,8 +635,8 @@ export declare class GardensController {
     } & {
         id: string;
         createdAt: Date;
-        gardenerId: string;
         category: string;
+        gardenerId: string;
         plantId: string | null;
         leafPhotoUrl: string;
         detectedIssue: string;

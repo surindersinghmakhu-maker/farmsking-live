@@ -345,47 +345,56 @@ export class CropsService {
 
       // Auto-pause Sleep Mode check if this doctor has 0 active crops remaining for this farmer
       if (cropCycle.assignedAdvisorId) {
-        const remainingActiveCrops = await this.prisma.cropCycle.count({
-          where: {
-            plot: { farm: { ownerId: user.id, deletedAt: null } },
-            assignedAdvisorId: cropCycle.assignedAdvisorId,
-            status: { notIn: [CropStatus.COMPLETED, CropStatus.DEACTIVE, CropStatus.FAILED] },
-            deletedAt: null,
-            id: { not: id },
-          },
-        });
-        if (remainingActiveCrops === 0) {
-          const activeSub = await this.prisma.advisorSubscription.findFirst({
-            where: {
-              farmerId: user.id,
-              status: SubscriptionPlanStatus.ACTIVE,
-              endDate: { gt: new Date() },
-              advisorAssignment: { advisorId: cropCycle.assignedAdvisorId },
-            },
-          });
-          if (activeSub && activeSub.endDate) {
-            const now = new Date();
-            const remainingDays = Math.max(0, Math.ceil((activeSub.endDate.getTime() - now.getTime()) / (24 * 60 * 60 * 1000)));
-            const pauseTag = `\n[SLEEP_MODE:${now.toISOString()}|${remainingDays}]`;
-            await this.prisma.advisorSubscription.update({
-              where: { id: activeSub.id },
-              data: {
-                notes: (activeSub.notes || '') + pauseTag,
-              },
-            });
-            await this.notificationsService.create(
-              user.id,
-              NotificationType.SYSTEM,
-              'Doctor Care Paused (Sleep Mode)',
-              `All crops completed! Your ${remainingDays} remaining doctor care days are paused. Add your next crop within 15 days to resume.`,
-              { subscriptionId: activeSub.id },
-            );
-          }
-        }
+        await this.checkAndAutoPauseDoctorPlan(user.id, cropCycle.assignedAdvisorId, id);
       }
     }
 
     return updated;
+  }
+
+  /**
+   * Auto-pauses the farmer's active Doctor Care subscription ONLY when the doctor has
+   * zero active assigned crops left for this farmer (e.g. after completion or withdrawal).
+   * Adding normal/unassigned crops does not affect this state.
+   */
+  private async checkAndAutoPauseDoctorPlan(farmerId: string, advisorId: string, excludeCropId?: string) {
+    const remainingActiveCrops = await this.prisma.cropCycle.count({
+      where: {
+        plot: { farm: { ownerId: farmerId, deletedAt: null } },
+        assignedAdvisorId: advisorId,
+        status: { notIn: [CropStatus.COMPLETED, CropStatus.DEACTIVE, CropStatus.FAILED] },
+        deletedAt: null,
+        ...(excludeCropId ? { id: { not: excludeCropId } } : {}),
+      },
+    });
+    if (remainingActiveCrops > 0) return;
+
+    const activeSub = await this.prisma.advisorSubscription.findFirst({
+      where: {
+        farmerId,
+        status: SubscriptionPlanStatus.ACTIVE,
+        endDate: { gt: new Date() },
+        advisorAssignment: { advisorId },
+      },
+    });
+    if (activeSub && activeSub.endDate && !activeSub.notes?.includes('[SLEEP_MODE:')) {
+      const now = new Date();
+      const remainingDays = Math.max(0, Math.ceil((activeSub.endDate.getTime() - now.getTime()) / (24 * 60 * 60 * 1000)));
+      const pauseTag = `\n[SLEEP_MODE:${now.toISOString()}|${remainingDays}]`;
+      await this.prisma.advisorSubscription.update({
+        where: { id: activeSub.id },
+        data: {
+          notes: (activeSub.notes || '') + pauseTag,
+        },
+      });
+      await this.notificationsService.create(
+        farmerId,
+        NotificationType.SYSTEM,
+        'Doctor Care Paused (Sleep Mode)',
+        `No active crops remain under doctor care. Your ${remainingDays} remaining doctor care days are paused until you assign a crop.`,
+        { subscriptionId: activeSub.id },
+      );
+    }
   }
 
   /**
@@ -463,12 +472,19 @@ export class CropsService {
       throw new BadRequestException('Please select a certified Crop Doctor to adopt and supervise this crop.');
     }
 
-    // Verify if this crop is already supervised by this same doctor
+    // Verify if this crop is already supervised by a Crop Doctor (strictly 1 doctor per crop)
     if (
-      cropCycle.assignedAdvisorId === targetAdvisorId &&
+      cropCycle.assignedAdvisorId &&
       cropCycle.advisorReviewStatus === CropAdvisorReviewStatus.ACCEPTED
     ) {
-      throw new BadRequestException('This crop is already under professional supervision of this Crop Doctor. You cannot adopt the same doctor again for this crop.');
+      if (cropCycle.assignedAdvisorId === targetAdvisorId) {
+        throw new BadRequestException(
+          'This crop is already under professional supervision of this Crop Doctor. You cannot adopt the same doctor again for this crop.',
+        );
+      }
+      throw new BadRequestException(
+        'This crop is already under supervision of another Crop Doctor. Only one Crop Doctor can supervise a crop at a time.',
+      );
     }
 
     // Verify advisor exists and is active
@@ -496,45 +512,8 @@ export class CropsService {
 
     const farmerComment = dto?.notes?.trim();
 
-    // ── Crop Gallery Completeness Validation ──
-    // Minimum mandatory requirements for current cycle:
-    // Only enforced for one-time / pay-per-consultation hiring!
-    // For continuous/dedicated doctor hiring (PER_CROP / MONTHLY_SUBSCRIPTION), gallery check is bypassed.
-    const isOneTimeHiring =
-      dto?.hiringModel === HiringModelType.PAY_PER_CONSULTATION ||
-      cropCycle.hiringModel === HiringModelType.PAY_PER_CONSULTATION;
-
-    if (isOneTimeHiring) {
-      const activeMedia = await this.prisma.mediaStore.findMany({
-        where: {
-          cropId: id,
-          isArchived: false,
-          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-        },
-        select: { mediaType: true },
-      });
-
-      const photoCount = activeMedia.filter((m) => m.mediaType === 'IMAGE').length;
-      const hasVideo = activeMedia.some((m) => m.mediaType === 'VIDEO');
-      const hasAudio = activeMedia.some((m) => m.mediaType === 'AUDIO');
-
-      const remark = await this.prisma.cropRemark.findUnique({
-        where: { cropId: id },
-        select: { remarksText: true },
-      });
-      const hasVoiceOrNotes = hasAudio || Boolean(remark?.remarksText?.trim()) || Boolean(farmerComment) || Boolean(cropCycle.notes?.trim());
-
-      if (photoCount < 3 || !hasVideo || !hasVoiceOrNotes) {
-        const missingList: string[] = [];
-        if (photoCount < 3) missingList.push(`At least 3 field photos (current: ${photoCount}/3)`);
-        if (!hasVideo) missingList.push('At least 1 crop field video (current: 0/1)');
-        if (!hasVoiceOrNotes) missingList.push('A voice note or crop description/farmer comment');
-
-        throw new BadRequestException(
-          `Crop Gallery incomplete! For one-time consultation, your crop must have the complete current cycle media records:\n• ${missingList.join('\n• ')}\nPlease upload missing media in Crop Gallery first.`,
-        );
-      }
-    }
+    // Note: Single SOS / Pay-Per-Consultation has no pre-booking crop photo requirement;
+    // photos and videos are uploaded by the farmer after booking/payment before sending to the doctor.
 
     // ── Check permanent withdrawal blacklist for this same doctor ──
     if (cropCycle.notes?.includes(`[WITHDRAWN_FROM_DOCTOR:${targetAdvisorId}]`)) {
@@ -729,6 +708,8 @@ export class CropsService {
       { cropCycleId: id, farmerId: user.id },
     );
 
+    await this.checkAndAutoPauseDoctorPlan(user.id, previousAdvisorId, id);
+
     return updated;
   }
 
@@ -838,9 +819,9 @@ export class CropsService {
     await this.notificationsService.create(
       farmerId,
       NotificationType.SYSTEM,
-      '👨‍⚕️ Doctor Working on Request',
-      `Dr. ${user.name} has accepted your request for "${cropCycle.cropName}". The doctor is actively analyzing your crop details and working on your treatment plan.`,
-      { cropCycleId: updated.id, advisorId: user.id, status: 'WORKING' },
+      'Crop Accepted by Doctor',
+      `Your crop "${cropCycle.cropName}" is accepted by Dr. ${user.name}. Doctor Care is now active.`,
+      { cropCycleId: updated.id, advisorId: user.id, status: 'ACCEPTED' },
     );
 
     return updated;

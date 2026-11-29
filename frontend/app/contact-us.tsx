@@ -29,7 +29,7 @@ export default function ContactUsPage() {
 
   const phone = '9577622000';
   const displayPhone = '95776-22000';
-  const email = support?.email || 'support@farmsking.in';
+  const email = support?.email || 'farmskingindia@gmail.com';
   const registeredAddress = 'FARMSKING TECHNOLOGIES PRIVATE LIMITED\nC/o BALDEV SINGH, VILLAGE BOOH\nKapurthala, Punjab, India - 144601';
   const corporateAddress = 'FARMSKING TECHNOLOGIES PRIVATE LIMITED\nMakhu, Ferozepur\nPunjab, India - 142044';
 
@@ -331,10 +331,10 @@ export default function ContactUsPage() {
                 <View style={styles.grievanceContactRow}>
                   <TouchableOpacity
                     style={styles.grievanceContactPill}
-                    onPress={() => Linking.openURL('mailto:compliance@farmsking.in?subject=Statutory%20Grievance%20Filing')}
+                    onPress={() => Linking.openURL('mailto:farmskingindia@gmail.com?subject=Statutory%20Grievance%20Filing')}
                   >
                     <Ionicons name="mail-outline" size={14} color="#059669" />
-                    <Text style={styles.grievanceContactText}>compliance@farmsking.in</Text>
+                    <Text style={styles.grievanceContactText}>farmskingindia@gmail.com</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.grievanceContactPill}

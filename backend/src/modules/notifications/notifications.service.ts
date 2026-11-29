@@ -1,19 +1,170 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { NotificationType, Prisma, Role } from '@prisma/client';
+import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { getMessaging } from 'firebase-admin/messaging';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../../common/types/auth-user.type';
 
+if (!getApps().length) {
+  const projectId = process.env.FIREBASE_PROJECT_ID || 'farmsking-510606';
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
+  const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n');
+
+  if (clientEmail && privateKey) {
+    initializeApp({
+      credential: cert({ projectId, clientEmail, privateKey }),
+      projectId,
+    });
+  } else {
+    initializeApp({ projectId });
+  }
+}
+
 @Injectable()
 export class NotificationsService {
+  private readonly logger = new Logger(NotificationsService.name);
+
   constructor(private readonly prisma: PrismaService) {}
+
+  async registerPushToken(user: AuthUser, pushToken: string, platform?: string) {
+    const trimmed = typeof pushToken === 'string' ? pushToken.trim() : '';
+    if (!trimmed) {
+      return { success: false, message: 'Push token is required.' };
+    }
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        pushToken: trimmed,
+        pushPlatform: platform ? platform.trim().slice(0, 32) : null,
+      },
+    });
+    return { success: true };
+  }
+
+  async unregisterPushToken(user: AuthUser) {
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { pushToken: null, pushPlatform: null },
+    });
+    return { success: true };
+  }
+
+  private stringifyPushData(data?: unknown): Record<string, string> {
+    if (!data || typeof data !== 'object') return {};
+    const out: Record<string, string> = {};
+    for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
+      if (value === undefined || value === null) continue;
+      out[key] = typeof value === 'string' ? value : JSON.stringify(value);
+    }
+    return out;
+  }
+
+  private async sendPushToTokens(tokens: string[], title: string, body: string, data?: unknown): Promise<void> {
+    const uniqueTokens = Array.from(new Set(tokens.map((t) => t.trim()).filter(Boolean)));
+    if (uniqueTokens.length === 0) return;
+
+    const expoTokens = uniqueTokens.filter(
+      (t) => t.startsWith('ExponentPushToken[') || t.startsWith('ExpoPushToken['),
+    );
+    const fcmTokens = uniqueTokens.filter(
+      (t) => !t.startsWith('ExponentPushToken[') && !t.startsWith('ExpoPushToken['),
+    );
+
+    if (expoTokens.length > 0) {
+      for (let i = 0; i < expoTokens.length; i += 100) {
+        const chunk = expoTokens.slice(i, i + 100);
+        try {
+          const messages = chunk.map((to) => ({
+            to,
+            sound: 'default',
+            title,
+            body,
+            data: data && typeof data === 'object' ? data : {},
+          }));
+          const res = await fetch('https://exp.host/--/api/v2/push/send', {
+            method: 'POST',
+            headers: {
+              Accept: 'application/json',
+              'Accept-Encoding': 'gzip, deflate',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(messages),
+          });
+          if (!res.ok) {
+            this.logger.warn(`Expo push HTTP ${res.status}: ${await res.text()}`);
+          }
+        } catch (err) {
+          this.logger.warn(`Expo push dispatch failed: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
+    }
+
+    if (fcmTokens.length > 0) {
+      const stringData = this.stringifyPushData(data);
+      for (let i = 0; i < fcmTokens.length; i += 500) {
+        const chunk = fcmTokens.slice(i, i + 500);
+        try {
+          const response = await getMessaging().sendEachForMulticast({
+            tokens: chunk,
+            notification: { title, body },
+            data: stringData,
+            android: {
+              priority: 'high',
+              notification: { sound: 'default', channelId: 'default' },
+            },
+            apns: {
+              payload: {
+                aps: { sound: 'default' },
+              },
+            },
+          });
+          if (response.failureCount > 0) {
+            const invalidTokens: string[] = [];
+            response.responses.forEach((resp, idx) => {
+              if (!resp.success) {
+                const code = resp.error?.code;
+                if (
+                  code === 'messaging/registration-token-not-registered' ||
+                  code === 'messaging/invalid-registration-token'
+                ) {
+                  invalidTokens.push(chunk[idx]);
+                }
+              }
+            });
+            if (invalidTokens.length > 0) {
+              await this.prisma.user
+                .updateMany({
+                  where: { pushToken: { in: invalidTokens } },
+                  data: { pushToken: null, pushPlatform: null },
+                })
+                .catch(() => {});
+            }
+          }
+        } catch (err) {
+          this.logger.warn(`FCM push dispatch skipped/failed: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
+    }
+  }
 
   /** Fire-and-forget style creator used by other services when an action should alert a user. Skips silently if the user has notifications turned off. */
   async create(userId: string, type: NotificationType, title: string, body: string, data?: Prisma.InputJsonValue) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { notificationsEnabled: true } });
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { notificationsEnabled: true, pushToken: true },
+    });
     if (user && !user.notificationsEnabled) {
       return null;
     }
-    return this.prisma.notification.create({ data: { userId, type, title, body, data } });
+    const created = await this.prisma.notification.create({ data: { userId, type, title, body, data } });
+    if (user?.pushToken) {
+      void this.sendPushToTokens([user.pushToken], title, body, {
+        notificationId: created.id,
+        type,
+        ...(data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>) : {}),
+      });
+    }
+    return created;
   }
 
   listMine(user: AuthUser) {
@@ -82,7 +233,7 @@ export class NotificationsService {
 
     const recipients = await this.prisma.user.findMany({
       where: whereClause,
-      select: { id: true, mobile: true, name: true },
+      select: { id: true, mobile: true, name: true, notificationsEnabled: true, pushToken: true },
     });
 
     if (recipients.length === 0) {
@@ -105,6 +256,18 @@ export class NotificationsService {
     await this.prisma.notification.createMany({
       data,
     });
+
+    const pushTokens = recipients
+      .filter((r) => r.notificationsEnabled && r.pushToken)
+      .map((r) => r.pushToken as string);
+
+    if (pushTokens.length > 0) {
+      void this.sendPushToTokens(pushTokens, dto.title, dto.body, {
+        category: dto.category || 'BROADCAST',
+        schemeUrl: dto.schemeUrl || '',
+        targetGroup: dto.targetGroup,
+      });
+    }
 
     return {
       success: true,

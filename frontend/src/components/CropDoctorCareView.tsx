@@ -26,13 +26,14 @@ import { SOIL_TYPE_OPTIONS, WATER_TYPE_OPTIONS, SPRAY_TANK_SIZE_OPTIONS } from '
 import { useSubscriptionStatus } from '@/src/hooks/useSubscriptionStatus';
 import { useMyAdvisor, useAvailableAdvisors, useMyPendingRequest, useCancelPendingRequest } from '@/src/hooks/useAdvisorAssignments';
 import { useMyCrops, useSubmitCropToAdvisor, useCancelCropSubmission, useRateCropAdvisor, useWithdrawCropFromAdvisor, useResumeCropCare } from '@/src/hooks/useCrops';
-import { useCreateCropProblem, useMyCropProblems, useRateCropProblem } from '@/src/hooks/useCropProblems';
+import { useCreateCropProblem, useMyCropProblems, useRateCropProblem, useRemindCropProblem, useCancelRefundCropProblem } from '@/src/hooks/useCropProblems';
 import { uploadPhoto } from '@/src/api/uploads.api';
 import { RenewModal } from '@/src/components/RenewPlanCard';
 import { useFarmerPlan, useChooseAdvisor } from '@/src/hooks/useFarmerPlan';
 import { FarmerPlanUpgradeModal } from '@/src/components/FarmerPlanUpgradeModal';
 import { CropCarePlanModal } from '@/src/components/CropCarePlanModal';
 import { CropDoctorAdoptionModal } from '@/src/components/CropDoctorAdoptionModal';
+import { OneTimeAppointmentModal } from '@/src/components/OneTimeAppointmentModal';
 import { resolveMediaUrl } from '@/src/api/client';
 import { AvailableAdvisor, CropProblem, SprayScheduleItem } from '@/src/types/api';
 import { useChatUnreadCount } from '@/src/hooks/useChat';
@@ -82,7 +83,6 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
   const [isCropCareModalOpen, setIsCropCareModalOpen] = useState(false);
   const [isReviewSectionExpanded, setIsReviewSectionExpanded] = useState(false);
   const [adoptionTargetCrop, setAdoptionTargetCrop] = useState<any | null>(null);
-  const [isSecondOpinionMode, setIsSecondOpinionMode] = useState<boolean>(false);
 
   const handleCancelHireRequest = async () => {
     tap();
@@ -275,6 +275,13 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
   const createCropProblem = useCreateCropProblem();
   const { data: myCropProblems } = useMyCropProblems();
   const rateCropProblem = useRateCropProblem();
+  const remindCropProblem = useRemindCropProblem();
+  const cancelRefundCropProblem = useCancelRefundCropProblem();
+  const [oneTimeTargetCrop, setOneTimeTargetCrop] = useState<any | null>(null);
+  const oneTimeAppointments = useMemo(
+    () => (myCropProblems ?? []).filter((p: any) => Boolean(p?.isOneTimeAppointment)),
+    [myCropProblems],
+  );
   const rateAdvisorMutation = useRateCropAdvisor();
   const [ratingCrop, setRatingCrop] = useState<any | null>(null);
   const [reviewStars, setReviewStars] = useState<number>(5);
@@ -401,12 +408,15 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
     }
     setSubmittingCropId(cropId);
     try {
-      await submitCropToAdvisor.mutateAsync({
+      const res: any = await submitCropToAdvisor.mutateAsync({
         id: cropId,
         payload: targetAdvisorId ? { advisorId: targetAdvisorId } : undefined,
       });
-      const message = `${label} added to Doctor Care successfully!`;
-      Platform.OS === 'web' ? alert(`🤝 ${message}`) : Alert.alert('Request Sent 🤝', message);
+      const isAccepted = res?.advisorReviewStatus === 'ACCEPTED';
+      const message = isAccepted
+        ? `Your crop ${label} has been accepted by the doctor!`
+        : `Request sent to the doctor for ${label}. You will be notified once the doctor accepts your crop.`;
+      Platform.OS === 'web' ? alert(message) : Alert.alert(isAccepted ? 'Crop Accepted' : 'Request Sent', message);
     } catch (err: any) {
       const message = err?.response?.data?.message ?? 'Could not send this request. Please try again.';
       Platform.OS === 'web' ? alert(message) : Alert.alert('Error', message);
@@ -1728,7 +1738,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                           }}
                         />
 
-                        {/* Doctor Badge & Second Opinion Option */}
+                        {/* Doctor Badge */}
                         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0', flexWrap: 'wrap', gap: 8 }}>
                           {crop.assignedAdvisor ? (
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -1745,31 +1755,6 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                               </Text>
                             </View>
                           )}
-
-                          <TouchableOpacity
-                            style={{
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                              gap: 5,
-                              backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : '#f0f9ff',
-                              paddingHorizontal: 10,
-                              paddingVertical: 5,
-                              borderRadius: RADIUS.md,
-                              borderWidth: 1,
-                              borderColor: isDark ? 'rgba(56, 189, 248, 0.3)' : '#bae6fd',
-                            }}
-                            activeOpacity={0.8}
-                            onPress={() => {
-                              tap();
-                              setAdoptionTargetCrop(crop);
-                              setIsSecondOpinionMode(true);
-                            }}
-                          >
-                            <Ionicons name="search" size={13} color={isDark ? '#38bdf8' : '#0284c7'} />
-                            <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#38bdf8' : '#0284c7' }}>
-                              Get Second Opinion
-                            </Text>
-                          </TouchableOpacity>
                         </View>
                       </View>
                     );
@@ -1902,7 +1887,6 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                                   onPress={() => {
                                     tap();
                                     setAdoptionTargetCrop(crop);
-                                    setIsSecondOpinionMode(false);
                                   }}
                                 >
                                   <Ionicons
@@ -1940,12 +1924,11 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                                   activeOpacity={0.8}
                                   onPress={() => {
                                     tap();
-                                    setAdoptionTargetCrop(crop);
-                                    setIsSecondOpinionMode(true);
+                                    setOneTimeTargetCrop(crop);
                                   }}
                                 >
                                   <Ionicons name="medkit-outline" size={14} color={isDark ? '#38bdf8' : '#0284c7'} />
-                                  <Text style={[styles.shareBtnText, { color: isDark ? '#38bdf8' : '#0284c7' }]}>Instant SOS</Text>
+                                  <Text style={[styles.shareBtnText, { color: isDark ? '#38bdf8' : '#0284c7' }]}>Quick Consultation</Text>
                                 </TouchableOpacity>
                               </View>
                             )}
@@ -2049,6 +2032,180 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                   </View>
                 )}
               </View>
+
+              {oneTimeAppointments.length > 0 && (
+                <View style={[styles.sectionCard, { marginTop: 14 }]}>
+                  <View style={styles.sectionHeader}>
+                    <View style={styles.sectionIconBadge}>
+                      <Ionicons name="medkit-outline" size={16} color="#38bdf8" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.sectionTitle}>Quick Consultations</Text>
+                      <Text style={styles.sectionSubtitle}>
+                        Single consultations without permanently assigning your crop
+                      </Text>
+                    </View>
+                  </View>
+
+                  {oneTimeAppointments.map((appt: any) => {
+                    const isOpen = appt.status === 'REPORTED' || appt.status === 'UNDER_REVIEW';
+                    const isUnderReview = appt.status === 'UNDER_REVIEW';
+                    const isClosed = appt.status === 'CLOSED' || appt.status === 'ADVISOR_RESPONDED' || appt.status === 'RESOLVED';
+                    const isCancelled = appt.status === 'CANCELLED';
+
+                    const baseRemindMs = new Date(appt.lastReminderAt || appt.createdAt).getTime();
+                    const twoHoursMs = 2 * 60 * 60 * 1000;
+                    const canRemind = isOpen && Date.now() - baseRemindMs >= twoHoursMs;
+
+                    const twentyFourHoursMs = 24 * 60 * 60 * 1000;
+                    const canCancelRefund = isOpen && Date.now() - new Date(appt.createdAt).getTime() >= twentyFourHoursMs;
+
+                    const statusLabel = isUnderReview
+                      ? 'Request Under Review'
+                      : isClosed
+                        ? 'Prescription Sent • Closed'
+                        : isCancelled
+                          ? 'Cancelled & Refunded'
+                          : 'Waiting for Doctor';
+
+                    const statusColor = isUnderReview
+                      ? '#38bdf8'
+                      : isClosed
+                        ? '#10b981'
+                        : isCancelled
+                          ? '#f87171'
+                          : '#f59e0b';
+
+                    return (
+                      <View
+                        key={appt.id}
+                        style={{
+                          marginTop: 10,
+                          padding: 12,
+                          borderRadius: RADIUS.lg,
+                          backgroundColor: isDark ? 'rgba(15, 23, 42, 0.7)' : '#f8fafc',
+                          borderWidth: 1,
+                          borderColor: isDark ? 'rgba(148, 163, 184, 0.2)' : '#e2e8f0',
+                        }}
+                      >
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                          <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: isDark ? '#f8fafc' : '#0f172a', flex: 1 }}>
+                            {appt.cropCycle?.cropName ? `${appt.cropCycle.cropName} — ` : ''}{appt.title}
+                          </Text>
+                          <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: RADIUS.pill, backgroundColor: `${statusColor}22` }}>
+                            <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: statusColor }}>{statusLabel}</Text>
+                          </View>
+                        </View>
+
+                        <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: isDark ? '#94a3b8' : '#475569', marginTop: 4 }}>
+                          Doctor: Dr. {appt.assignedAdvisor?.name || 'Assigned Doctor'}
+                        </Text>
+
+                        {appt.advisorResponse ? (
+                          <View style={{ marginTop: 8, padding: 8, borderRadius: RADIUS.md, backgroundColor: isDark ? 'rgba(16, 185, 129, 0.1)' : '#ecfdf5' }}>
+                            <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#10b981' }}>Prescription & Remedy:</Text>
+                            <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: isDark ? '#e2e8f0' : '#0f172a', marginTop: 2 }}>
+                              {appt.advisorResponse}
+                            </Text>
+                            {appt.recommendedProduct ? (
+                              <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#38bdf8' : '#0284c7', marginTop: 4 }}>
+                                Recommended Dose/Product: {appt.recommendedProduct}
+                              </Text>
+                            ) : null}
+                          </View>
+                        ) : null}
+
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+                          {isOpen && (
+                            <TouchableOpacity
+                              style={{
+                                paddingHorizontal: 10,
+                                paddingVertical: 6,
+                                borderRadius: RADIUS.md,
+                                backgroundColor: canRemind ? 'rgba(245, 158, 11, 0.16)' : 'rgba(148, 163, 184, 0.12)',
+                                borderWidth: 1,
+                                borderColor: canRemind ? '#f59e0b' : 'rgba(148, 163, 184, 0.25)',
+                              }}
+                              disabled={remindCropProblem.isPending}
+                              onPress={async () => {
+                                tap();
+                                try {
+                                  await remindCropProblem.mutateAsync(appt.id);
+                                  const msg = 'Urgent reminder sent to the doctor.';
+                                  Platform.OS === 'web' ? alert(msg) : Alert.alert('Reminder Sent', msg);
+                                } catch (err: any) {
+                                  const msg = err?.response?.data?.message || err?.message || 'Reminder available after 2 hours.';
+                                  Platform.OS === 'web' ? alert(msg) : Alert.alert('Reminder', msg);
+                                }
+                              }}
+                            >
+                              <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: canRemind ? '#f59e0b' : '#94a3b8' }}>
+                                {canRemind ? 'Send Urgent Reminder' : 'Reminder (After 2h)'}
+                              </Text>
+                            </TouchableOpacity>
+                          )}
+
+                          {isOpen && (
+                            <TouchableOpacity
+                              style={{
+                                paddingHorizontal: 10,
+                                paddingVertical: 6,
+                                borderRadius: RADIUS.md,
+                                backgroundColor: canCancelRefund ? 'rgba(239, 68, 68, 0.16)' : 'rgba(148, 163, 184, 0.12)',
+                                borderWidth: 1,
+                                borderColor: canCancelRefund ? '#ef4444' : 'rgba(148, 163, 184, 0.25)',
+                              }}
+                              disabled={cancelRefundCropProblem.isPending}
+                              onPress={async () => {
+                                tap();
+                                try {
+                                  await cancelRefundCropProblem.mutateAsync(appt.id);
+                                  const msg = 'Appointment cancelled and refund processed to your wallet.';
+                                  Platform.OS === 'web' ? alert(msg) : Alert.alert('Cancelled & Refunded', msg);
+                                } catch (err: any) {
+                                  const msg = err?.response?.data?.message || err?.message || 'Cancel & Refund available after 24 hours.';
+                                  Platform.OS === 'web' ? alert(msg) : Alert.alert('Cancel & Refund', msg);
+                                }
+                              }}
+                            >
+                              <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: canCancelRefund ? '#ef4444' : '#94a3b8' }}>
+                                {canCancelRefund ? 'Cancel & Refund' : 'Cancel & Refund (After 24h)'}
+                              </Text>
+                            </TouchableOpacity>
+                          )}
+
+                          {isClosed && !appt.farmerRating && (
+                            <TouchableOpacity
+                              style={{
+                                paddingHorizontal: 10,
+                                paddingVertical: 6,
+                                borderRadius: RADIUS.md,
+                                backgroundColor: '#10b981',
+                              }}
+                              onPress={() => {
+                                tap();
+                                setViewingProblem(appt);
+                                setFarmerRatingVal(5);
+                                setFarmerFeedbackVal('');
+                              }}
+                            >
+                              <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#ffffff' }}>
+                                Rate Doctor
+                              </Text>
+                            </TouchableOpacity>
+                          )}
+
+                          {appt.farmerRating ? (
+                            <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#f59e0b', alignSelf: 'center' }}>
+                              Rated {appt.farmerRating}/5 ★
+                            </Text>
+                          ) : null}
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+              )}
             </>
           )}
 
@@ -2538,15 +2695,18 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
       <CropDoctorAdoptionModal
         visible={!!adoptionTargetCrop}
         crop={adoptionTargetCrop}
-        isSecondOpinion={isSecondOpinionMode}
         onClose={() => {
           setAdoptionTargetCrop(null);
-          setIsSecondOpinionMode(false);
         }}
         onUpgradePlan={() => {
           setAdoptionTargetCrop(null);
           setIsCropCareModalOpen(true);
         }}
+      />
+      <OneTimeAppointmentModal
+        visible={!!oneTimeTargetCrop}
+        crop={oneTimeTargetCrop}
+        onClose={() => setOneTimeTargetCrop(null)}
       />
 
       {/* FARMER REQUIREMENT REVIEW & CONFIRMATION MODAL */}

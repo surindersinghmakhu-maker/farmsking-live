@@ -610,7 +610,7 @@ function AboutSettingsSection({
               label="Customer Support Email"
               value={data.supportEmail}
               onChangeText={(val) => onChange({ ...data, supportEmail: val })}
-              placeholder="support@farmsking.in"
+              placeholder="farmskingindia@gmail.com"
               keyboardType="email-address"
             />
           </View>
@@ -657,7 +657,7 @@ function AboutSettingsSection({
               label="Grievance Officer Email"
               value={data.grievanceOfficerEmail}
               onChangeText={(val) => onChange({ ...data, grievanceOfficerEmail: val })}
-              placeholder="grievance@farmsking.in"
+              placeholder="farmskingindia@gmail.com"
               keyboardType="email-address"
             />
           </View>

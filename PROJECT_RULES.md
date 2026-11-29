@@ -416,3 +416,12 @@ Every developer, designer, and AI agent working on FarmsKing MUST strictly uphol
      - Customized spray schedules, chemical/organic remedy dosages, and pathogen diagnostics calibrated to ICAR standards.
      - Direct voice/video calls, scheduled field visits, and structured disease inspection follow-ups.
      - Advisors earn transparent consultation fees and performance-linked incentives while protecting the farmer's crop yield.
+
+
+---
+
+## 15. Strict Separation of Admin System from User/Mobile App (ਐਡਮਿਨ ਸਿਸਟਮ ਐਪ ਵਿੱਚ ਸ਼ਾਮਲ ਨਾ ਕਰਨ ਦਾ ਨਿਯਮ)
+> **ਐਪ (Mobile / User Frontend) ਵਿੱਚ Admin System ਬਿਲਕੁਲ ਸ਼ਾਮਲ ਨਹੀਂ ਕੀਤਾ ਜਾਵੇਗਾ।**
+
+- **Zero Admin UI or Routes in `frontend/`**: The FarmsKing mobile app (Android/iOS) and user-facing `frontend` portal must NEVER contain, bundle, or expose Admin dashboards, internal admin management screens, or admin login portals.
+- **Isolated `admin/` Portal Only**: All administrative features remain strictly separated in the standalone `admin/` application (`admin.farmsking.in` / `localhost:8082`).

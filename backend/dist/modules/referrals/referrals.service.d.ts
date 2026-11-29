@@ -19,13 +19,13 @@ export declare class ReferralsService {
     checkAndRewardMilestoneFreeCoupon(referrerId: string, planTier?: FarmerSubscriptionPlan): Promise<{
         id: string;
         createdAt: Date;
+        category: import(".prisma/client").$Enums.PlanCouponCategory;
         code: string;
         expiresAt: Date | null;
         createdById: string;
         plan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
         daysGranted: number;
         assignedAdvisorId: string | null;
-        category: import(".prisma/client").$Enums.PlanCouponCategory;
         assignedFarmerId: string | null;
         assignedBusinessPartnerId: string | null;
         doctorFeeAmount: import("@prisma/client/runtime/library").Decimal | null;
@@ -93,8 +93,8 @@ export declare class ReferralsService {
         } & {
             id: string;
             createdAt: Date;
-            amount: import("@prisma/client/runtime/library").Decimal;
             userId: string;
+            amount: import("@prisma/client/runtime/library").Decimal;
             sourceUserId: string;
             royaltyType: string;
             referenceCode: string | null;

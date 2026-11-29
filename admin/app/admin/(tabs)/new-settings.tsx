@@ -524,10 +524,10 @@ export default function NewSettingsScreen() {
 
                   <TouchableOpacity
                     style={[styles.compactContactChip, { backgroundColor: isLight ? '#f8fafc' : '#020617', borderColor: cardBorder }]}
-                    onPress={() => handleCopy('Support Email', masterData.supportEmail || 'support@farmsking.in')}
+                    onPress={() => handleCopy('Support Email', masterData.supportEmail || 'farmskingindia@gmail.com')}
                   >
                     <Ionicons name="mail-outline" size={13} color="#10b981" />
-                    <Text style={[styles.compactContactVal, { color: textColor }]}>{masterData.supportEmail || 'support@farmsking.in'}</Text>
+                    <Text style={[styles.compactContactVal, { color: textColor }]}>{masterData.supportEmail || 'farmskingindia@gmail.com'}</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity

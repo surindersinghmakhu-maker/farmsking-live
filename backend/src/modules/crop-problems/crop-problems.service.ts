@@ -1,10 +1,11 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { CropProblemStatus, NotificationType, Role } from '@prisma/client';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { CropAdvisorReviewStatus, CropProblemStatus, NotificationType, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CropsService } from '../crops/crops.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ChatService } from '../chat/chat.service';
 import { ChatGateway, userRoom } from '../chat/chat.gateway';
+import { WalletService } from '../wallet/wallet.service';
 import { AuthUser } from '../../common/types/auth-user.type';
 import { CreateCropProblemDto } from './dto/create-crop-problem.dto';
 import { RespondCropProblemDto } from './dto/respond-crop-problem.dto';
@@ -14,7 +15,20 @@ const DETAIL_INCLUDE = {
   photos: true,
   reportedBy: { select: { id: true, name: true, mobile: true, sprayTankSizeL: true } },
   assignedAdvisor: { select: { id: true, name: true, mobile: true } },
-  cropCycle: { select: { id: true, cropName: true, plot: { select: { id: true, name: true, farmId: true } } } },
+  cropCycle: {
+    select: {
+      id: true,
+      cropName: true,
+      variety: true,
+      stage: true,
+      sowingDate: true,
+      notes: true,
+      plot: { select: { id: true, name: true, farmId: true } },
+      spraySchedules: { orderBy: { scheduledDate: 'desc' }, take: 5 },
+      fertilizerLogs: { orderBy: { appliedDate: 'desc' }, take: 5 },
+      irrigationLogs: { orderBy: { irrigatedDate: 'desc' }, take: 5 },
+    },
+  },
 } as const;
 
 @Injectable()
@@ -25,40 +39,123 @@ export class CropProblemsService {
     private readonly notificationsService: NotificationsService,
     private readonly chatService: ChatService,
     private readonly chatGateway: ChatGateway,
+    @Optional() private readonly walletService?: WalletService,
   ) {}
 
   async create(user: AuthUser, dto: CreateCropProblemDto) {
     const cropCycle = await this.cropsService.findOneOrThrow(user, dto.cropCycleId);
 
-    const activeAssignment = await this.prisma.advisorAssignment.findFirst({
-      where: { farmerId: user.id, status: { in: ['ACTIVE', 'PENDING'] }, deletedAt: null },
-      orderBy: { startDate: 'desc' },
-    });
+    const isOneTime = Boolean(dto.isOneTimeAppointment);
+    let targetAdvisorId: string | null = null;
+    let appointmentFee = 0;
+    let paidViaWallet = false;
 
-    const targetAdvisorId = cropCycle.assignedAdvisorId || activeAssignment?.advisorId || null;
+    if (isOneTime) {
+      if (cropCycle.assignedAdvisorId && cropCycle.advisorReviewStatus === CropAdvisorReviewStatus.ACCEPTED) {
+        throw new BadRequestException(
+          'This crop already has an assigned Crop Doctor. One-time appointments are only for unassigned crops.',
+        );
+      }
+      if (!dto.advisorId) {
+        throw new BadRequestException('Please select a Crop Doctor for the one-time appointment.');
+      }
+      const doctor = await this.prisma.user.findFirst({
+        where: { id: dto.advisorId, deletedAt: null },
+        select: { id: true, name: true, feePerConsultation: true },
+      });
+      if (!doctor) {
+        throw new NotFoundException('Selected Crop Doctor not found.');
+      }
+      targetAdvisorId = doctor.id;
+      appointmentFee = Number(doctor.feePerConsultation ?? 0);
 
-    const { photoUrls, ...rest } = dto;
+      if (dto.payWithWallet && appointmentFee > 0 && this.walletService) {
+        const balance = await this.walletService.getBalance(user.id);
+        if (balance < appointmentFee) {
+          throw new BadRequestException(
+            `Insufficient wallet balance. Required: ₹${appointmentFee}, Available: ₹${balance}.`,
+          );
+        }
+        await this.walletService.debit(
+          user.id,
+          appointmentFee,
+          `One-time appointment fee for ${cropCycle.cropName} with Dr. ${doctor.name}`,
+          { relatedUserId: doctor.id },
+        );
+        paidViaWallet = true;
+      }
+    } else {
+      const activeAssignment = await this.prisma.advisorAssignment.findFirst({
+        where: { farmerId: user.id, status: { in: ['ACTIVE', 'PENDING'] }, deletedAt: null },
+        orderBy: { startDate: 'desc' },
+      });
+      targetAdvisorId = cropCycle.assignedAdvisorId || activeAssignment?.advisorId || null;
+    }
+
+    const { photoUrls, advisorId: _advId, isOneTimeAppointment: _oneTime, payWithWallet: _payWallet, awaitingMedia, ...rest } = dto;
     const problem = await this.prisma.cropProblem.create({
       data: {
         ...rest,
         reportedById: user.id,
         assignedAdvisorId: targetAdvisorId,
+        isOneTimeAppointment: isOneTime,
+        appointmentFee: isOneTime ? appointmentFee : null,
+        paidViaWallet,
         photos: photoUrls?.length ? { create: photoUrls.map((photoUrl) => ({ photoUrl })) } : undefined,
       },
       include: DETAIL_INCLUDE,
     });
 
-    if (targetAdvisorId) {
+    const shouldNotifyNow = Boolean(targetAdvisorId) && !(isOneTime && awaitingMedia && (!photoUrls || photoUrls.length === 0));
+    if (shouldNotifyNow && targetAdvisorId) {
       await this.notificationsService.create(
         targetAdvisorId,
         NotificationType.CROP_PROBLEM_UPDATE,
-        '⚡ Instant SOS Alert Received',
-        `${user.name} reported an Instant SOS problem on adopted crop "${cropCycle.cropName}": "${dto.title}". Priority diagnosis requested.`,
-        { cropProblemId: problem.id, cropCycleId: dto.cropCycleId, isEmergencySos: true },
+        isOneTime ? 'New One-Time Appointment Request' : '⚡ Instant SOS Alert Received',
+        isOneTime
+          ? `${user.name} booked a one-time appointment for "${cropCycle.cropName}": "${dto.title}". Please review crop history and send prescription.`
+          : `${user.name} reported an Instant SOS problem on adopted crop "${cropCycle.cropName}": "${dto.title}". Priority diagnosis requested.`,
+        { cropProblemId: problem.id, cropCycleId: dto.cropCycleId, isOneTimeAppointment: isOneTime },
       );
     }
 
     return problem;
+  }
+
+  async submitMediaAndSendToDoctor(
+    user: AuthUser,
+    id: string,
+    dto: { photoUrls?: string[]; videoUrl?: string },
+  ) {
+    const problem = await this.findOneOrThrow(user, id);
+    if (problem.reportedById !== user.id) {
+      throw new NotFoundException('Crop problem not found.');
+    }
+    const cleanPhotos = (dto.photoUrls ?? []).map((u) => u.trim()).filter(Boolean);
+    const cleanVideo = dto.videoUrl?.trim() || '';
+
+    if (cleanPhotos.length > 0) {
+      await this.prisma.cropProblemPhoto.createMany({
+        data: cleanPhotos.map((photoUrl) => ({ cropProblemId: id, photoUrl })),
+      });
+    }
+    if (cleanVideo) {
+      await this.prisma.cropProblemPhoto.create({
+        data: { cropProblemId: id, photoUrl: cleanVideo, caption: 'Crop Video' },
+      });
+    }
+
+    const updated = await this.findOneOrThrow(user, id);
+    if (problem.assignedAdvisorId) {
+      await this.notificationsService.create(
+        problem.assignedAdvisorId,
+        NotificationType.CROP_PROBLEM_UPDATE,
+        'New One-Time Appointment Request',
+        `${user.name} uploaded crop photos/video for "${problem.title}". Please review crop history and send prescription.`,
+        { cropProblemId: id, cropCycleId: problem.cropCycleId, isOneTimeAppointment: true },
+      );
+    }
+    return updated;
   }
 
   findAllForFarmer(user: AuthUser) {
@@ -137,6 +234,39 @@ export class CropProblemsService {
     return tomorrow;
   }
 
+  async startReview(user: AuthUser, id: string) {
+    const problem = await this.findOneOrThrow(user, id);
+    if (problem.assignedAdvisorId !== user.id) {
+      throw new NotFoundException('Crop problem not found.');
+    }
+    if (problem.status !== CropProblemStatus.REPORTED) {
+      return problem;
+    }
+
+    const updated = await this.prisma.cropProblem.update({
+      where: { id },
+      data: {
+        status: CropProblemStatus.UNDER_REVIEW,
+        underReviewAt: new Date(),
+      },
+      include: DETAIL_INCLUDE,
+    });
+
+    await this.notificationsService.create(
+      problem.reportedById,
+      NotificationType.CROP_PROBLEM_UPDATE,
+      'Request Under Review',
+      `Dr. ${user.name} is reviewing your request "${problem.title}".`,
+      { cropProblemId: id, status: CropProblemStatus.UNDER_REVIEW },
+    );
+
+    this.chatGateway.server
+      .to(userRoom(problem.reportedById))
+      .emit('crop_problem_updated', { farmerId: problem.reportedById, cropProblemId: id, status: CropProblemStatus.UNDER_REVIEW });
+
+    return updated;
+  }
+
   async respond(user: AuthUser, id: string, dto: RespondCropProblemDto) {
     const problem = await this.findOneOrThrow(user, id);
     if (problem.assignedAdvisorId !== user.id) {
@@ -144,7 +274,8 @@ export class CropProblemsService {
     }
 
     const { followUpDate, status, ...rest } = dto;
-    const nextStatus = status ?? CropProblemStatus.ADVISOR_RESPONDED;
+    const isOneTime = Boolean((problem as any).isOneTimeAppointment);
+    const nextStatus = isOneTime ? CropProblemStatus.CLOSED : (status ?? CropProblemStatus.ADVISOR_RESPONDED);
 
     const updated = await this.prisma.cropProblem.update({
       where: { id },
@@ -152,7 +283,8 @@ export class CropProblemsService {
         ...rest,
         status: nextStatus,
         followUpDate: followUpDate ? new Date(followUpDate) : undefined,
-        resolvedAt: nextStatus === CropProblemStatus.RESOLVED ? new Date() : undefined,
+        resolvedAt: nextStatus === CropProblemStatus.RESOLVED || nextStatus === CropProblemStatus.CLOSED ? new Date() : undefined,
+        closedAt: nextStatus === CropProblemStatus.CLOSED ? new Date() : undefined,
       },
       include: DETAIL_INCLUDE,
     });
@@ -181,9 +313,11 @@ export class CropProblemsService {
     await this.notificationsService.create(
       problem.reportedById,
       NotificationType.CROP_PROBLEM_UPDATE,
-      '✅ Requirement Completed!',
-      `Dr. ${user.name} has completed your requirement for "${problem.title}". Remedy: ${dto.advisorResponse ?? 'Check app for details'}. Please review and confirm your experience.`,
-      { cropProblemId: id, action: 'CONFIRM_REVIEW' },
+      isOneTime ? 'Prescription Ready - Request Closed' : '✅ Requirement Completed!',
+      isOneTime
+        ? `Dr. ${user.name} sent your prescription for "${problem.title}". Remedy: ${dto.advisorResponse ?? 'Check app for details'}. This request is now closed and you can rate the doctor.`
+        : `Dr. ${user.name} has completed your requirement for "${problem.title}". Remedy: ${dto.advisorResponse ?? 'Check app for details'}. Please review and confirm your experience.`,
+      { cropProblemId: id, action: 'CONFIRM_REVIEW', status: nextStatus },
     );
 
     const chatText = dateLabel
@@ -258,10 +392,121 @@ export class CropProblemsService {
     return updated;
   }
 
+  async sendReminder(user: AuthUser, id: string) {
+    const problem = await this.findOneOrThrow(user, id);
+    if (problem.reportedById !== user.id) {
+      throw new NotFoundException('Crop problem not found.');
+    }
+    if (problem.status !== CropProblemStatus.REPORTED && problem.status !== CropProblemStatus.UNDER_REVIEW) {
+      throw new BadRequestException('Reminder can only be sent while the request is awaiting doctor response.');
+    }
+    if (!problem.assignedAdvisorId) {
+      throw new BadRequestException('No Crop Doctor is assigned to this request.');
+    }
+
+    const twoHoursMs = 2 * 60 * 60 * 1000;
+    const baseTime = ((problem as any).lastReminderAt ? new Date((problem as any).lastReminderAt) : new Date(problem.createdAt)).getTime();
+    const elapsedMs = Date.now() - baseTime;
+    if (elapsedMs < twoHoursMs) {
+      const minutesLeft = Math.ceil((twoHoursMs - elapsedMs) / 60000);
+      throw new BadRequestException(`You can send an urgent reminder after 2 hours. Please wait ${minutesLeft} more minutes.`);
+    }
+
+    const updated = await this.prisma.cropProblem.update({
+      where: { id },
+      data: {
+        lastReminderAt: new Date(),
+        reminderCount: { increment: 1 },
+      },
+      include: DETAIL_INCLUDE,
+    });
+
+    await this.notificationsService.create(
+      problem.assignedAdvisorId,
+      NotificationType.CROP_PROBLEM_UPDATE,
+      'Urgent Appointment Reminder',
+      `${user.name} sent an urgent reminder for "${problem.title}". Please review and send your solution soon.`,
+      { cropProblemId: id, isReminder: true },
+    );
+
+    return updated;
+  }
+
+  async cancelAndRefund(user: AuthUser, id: string) {
+    const problem = await this.findOneOrThrow(user, id);
+    if (problem.reportedById !== user.id) {
+      throw new NotFoundException('Crop problem not found.');
+    }
+    if (problem.status !== CropProblemStatus.REPORTED && problem.status !== CropProblemStatus.UNDER_REVIEW) {
+      throw new BadRequestException('Only unanswered requests can be cancelled.');
+    }
+
+    const twentyFourHoursMs = 24 * 60 * 60 * 1000;
+    const elapsedMs = Date.now() - new Date(problem.createdAt).getTime();
+    if (elapsedMs < twentyFourHoursMs) {
+      const hoursLeft = Math.ceil((twentyFourHoursMs - elapsedMs) / (60 * 60 * 1000));
+      throw new BadRequestException(
+        `Cancel and refund is available if the doctor does not reply within 24 hours. Please wait ${hoursLeft} more hour(s).`,
+      );
+    }
+
+    const fee = Number((problem as any).appointmentFee ?? 0);
+    const shouldRefund = Boolean((problem as any).paidViaWallet) && fee > 0 && !(problem as any).refundedAt && Boolean(this.walletService);
+
+    if (shouldRefund && this.walletService) {
+      await this.walletService.credit(
+        user.id,
+        fee,
+        `Refund for cancelled one-time appointment "${problem.title}" (no reply within 24h)`,
+        { relatedUserId: problem.assignedAdvisorId ?? undefined },
+      );
+    }
+
+    const updated = await this.prisma.cropProblem.update({
+      where: { id },
+      data: {
+        status: CropProblemStatus.CANCELLED,
+        cancelledAt: new Date(),
+        closedAt: new Date(),
+        ...(shouldRefund ? { refundedAt: new Date(), refundAmount: fee } : {}),
+      },
+      include: DETAIL_INCLUDE,
+    });
+
+    await this.notificationsService.create(
+      user.id,
+      NotificationType.CROP_PROBLEM_UPDATE,
+      'Appointment Cancelled & Refunded',
+      shouldRefund
+        ? `Your appointment "${problem.title}" was cancelled and ₹${fee} has been refunded to your wallet.`
+        : `Your appointment "${problem.title}" was cancelled after 24 hours without a reply.`,
+      { cropProblemId: id, status: CropProblemStatus.CANCELLED, refundAmount: shouldRefund ? fee : 0 },
+    );
+
+    if (problem.assignedAdvisorId) {
+      await this.notificationsService.create(
+        problem.assignedAdvisorId,
+        NotificationType.CROP_PROBLEM_UPDATE,
+        'Appointment Cancelled (24h Timeout)',
+        `${user.name} cancelled "${problem.title}" because no reply was sent within 24 hours.`,
+        { cropProblemId: id, status: CropProblemStatus.CANCELLED },
+      );
+    }
+
+    return updated;
+  }
+
   async rate(user: AuthUser, id: string, dto: { rating: number; feedback?: string }) {
     const problem = await this.findOneOrThrow(user, id);
     if (problem.reportedById !== user.id) {
       throw new NotFoundException('Crop problem not found.');
+    }
+    if (
+      problem.status !== CropProblemStatus.ADVISOR_RESPONDED &&
+      problem.status !== CropProblemStatus.RESOLVED &&
+      problem.status !== CropProblemStatus.CLOSED
+    ) {
+      throw new BadRequestException('You can rate the doctor only after they send a solution.');
     }
 
     const updated = await this.prisma.cropProblem.update({
@@ -269,8 +514,8 @@ export class CropProblemsService {
       data: {
         farmerRating: dto.rating,
         farmerFeedback: dto.feedback?.trim() || null,
-        status: CropProblemStatus.RESOLVED,
-        resolvedAt: new Date(),
+        status: (problem as any).isOneTimeAppointment ? CropProblemStatus.CLOSED : CropProblemStatus.RESOLVED,
+        resolvedAt: problem.resolvedAt ?? new Date(),
       },
       include: DETAIL_INCLUDE,
     });

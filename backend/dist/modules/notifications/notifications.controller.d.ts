@@ -8,11 +8,11 @@ export declare class NotificationsController {
         createdAt: Date;
         data: import("@prisma/client/runtime/library").JsonValue | null;
         body: string;
-        type: import(".prisma/client").$Enums.NotificationType;
         title: string;
-        userId: string;
+        type: import(".prisma/client").$Enums.NotificationType;
         isRead: boolean;
         readAt: Date | null;
+        userId: string;
     }[]>;
     getUnreadCount(user: AuthUser): Promise<{
         count: number;
@@ -22,13 +22,26 @@ export declare class NotificationsController {
         createdAt: Date;
         data: import("@prisma/client/runtime/library").JsonValue | null;
         body: string;
-        type: import(".prisma/client").$Enums.NotificationType;
         title: string;
-        userId: string;
+        type: import(".prisma/client").$Enums.NotificationType;
         isRead: boolean;
         readAt: Date | null;
+        userId: string;
     }>;
     markAllRead(user: AuthUser): Promise<{
+        success: boolean;
+    }>;
+    registerPushToken(user: AuthUser, dto: {
+        pushToken: string;
+        platform?: string;
+    }): Promise<{
+        success: boolean;
+        message: string;
+    } | {
+        success: boolean;
+        message?: undefined;
+    }>;
+    unregisterPushToken(user: AuthUser): Promise<{
         success: boolean;
     }>;
     broadcastNotification(user: AuthUser, dto: {

@@ -12,6 +12,7 @@ const crops_module_1 = require("../crops/crops.module");
 const notifications_module_1 = require("../notifications/notifications.module");
 const spray_schedules_module_1 = require("../spray-schedules/spray-schedules.module");
 const chat_module_1 = require("../chat/chat.module");
+const wallet_module_1 = require("../wallet/wallet.module");
 const crop_problems_controller_1 = require("./crop-problems.controller");
 const crop_problems_service_1 = require("./crop-problems.service");
 let CropProblemsModule = class CropProblemsModule {
@@ -19,7 +20,7 @@ let CropProblemsModule = class CropProblemsModule {
 exports.CropProblemsModule = CropProblemsModule;
 exports.CropProblemsModule = CropProblemsModule = __decorate([
     (0, common_1.Module)({
-        imports: [crops_module_1.CropsModule, notifications_module_1.NotificationsModule, spray_schedules_module_1.SprayScheduleModule, chat_module_1.ChatModule],
+        imports: [crops_module_1.CropsModule, notifications_module_1.NotificationsModule, spray_schedules_module_1.SprayScheduleModule, chat_module_1.ChatModule, wallet_module_1.WalletModule],
         controllers: [crop_problems_controller_1.CropProblemsController],
         providers: [crop_problems_service_1.CropProblemsService],
         exports: [crop_problems_service_1.CropProblemsService],

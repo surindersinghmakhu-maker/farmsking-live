@@ -113,7 +113,7 @@ export default function AdminSellersScreen() {
       console.log('Error fetching seller stores for admin:', err?.response?.data || err.message);
       const status = err?.response?.status;
       if (status === 401 || status === 403) {
-        setFetchError('⚠️ Admin Access Required. Please log in with an Admin account (Mobile: 9872066901) to view and approve seller applications.');
+        setFetchError('⚠️ Admin Access Required. Please log in with an Admin account to view and approve seller applications.');
       } else {
         setFetchError(err?.response?.data?.message || err?.message || 'Failed to connect to backend server.');
       }

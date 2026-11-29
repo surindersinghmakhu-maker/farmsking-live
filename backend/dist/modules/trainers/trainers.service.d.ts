@@ -13,9 +13,9 @@ export declare class TrainersService {
         state: string;
         createdAt: Date;
         updatedAt: Date;
+        rating: number | null;
         status: import(".prisma/client").$Enums.TrainingStatus;
         farmerId: string;
-        rating: number | null;
         payoutAmount: number;
         trainerId: string;
         isCallRequested: boolean;
@@ -49,9 +49,9 @@ export declare class TrainersService {
         state: string;
         createdAt: Date;
         updatedAt: Date;
+        rating: number | null;
         status: import(".prisma/client").$Enums.TrainingStatus;
         farmerId: string;
-        rating: number | null;
         payoutAmount: number;
         trainerId: string;
         isCallRequested: boolean;
@@ -80,9 +80,9 @@ export declare class TrainersService {
             state: string;
             createdAt: Date;
             updatedAt: Date;
+            rating: number | null;
             status: import(".prisma/client").$Enums.TrainingStatus;
             farmerId: string;
-            rating: number | null;
             payoutAmount: number;
             trainerId: string;
             isCallRequested: boolean;
@@ -113,9 +113,9 @@ export declare class TrainersService {
             state: string;
             createdAt: Date;
             updatedAt: Date;
+            rating: number | null;
             status: import(".prisma/client").$Enums.TrainingStatus;
             farmerId: string;
-            rating: number | null;
             payoutAmount: number;
             trainerId: string;
             isCallRequested: boolean;
@@ -195,9 +195,9 @@ export declare class TrainersService {
             state: string;
             createdAt: Date;
             updatedAt: Date;
+            rating: number | null;
             status: import(".prisma/client").$Enums.TrainingStatus;
             farmerId: string;
-            rating: number | null;
             payoutAmount: number;
             trainerId: string;
             isCallRequested: boolean;
@@ -222,9 +222,9 @@ export declare class TrainersService {
             state: string;
             createdAt: Date;
             updatedAt: Date;
+            rating: number | null;
             status: import(".prisma/client").$Enums.TrainingStatus;
             farmerId: string;
-            rating: number | null;
             payoutAmount: number;
             trainerId: string;
             isCallRequested: boolean;
@@ -288,9 +288,9 @@ export declare class TrainersService {
             state: string;
             createdAt: Date;
             updatedAt: Date;
+            rating: number | null;
             status: import(".prisma/client").$Enums.TrainingStatus;
             farmerId: string;
-            rating: number | null;
             payoutAmount: number;
             trainerId: string;
             isCallRequested: boolean;

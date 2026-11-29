@@ -51,3 +51,45 @@ export function useRateCropProblem() {
     },
   });
 }
+
+export function useStartReviewCropProblem() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: api.startReviewCropProblem,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['crop-problems'] });
+    },
+  });
+}
+
+export function useRemindCropProblem() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: api.remindCropProblem,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['crop-problems'] });
+    },
+  });
+}
+
+export function useCancelRefundCropProblem() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: api.cancelRefundCropProblem,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['crop-problems'] });
+      queryClient.invalidateQueries({ queryKey: ['wallet'] });
+    },
+  });
+}
+
+export function useSubmitCropProblemMedia() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: { photoUrls?: string[]; videoUrl?: string } }) =>
+      api.submitCropProblemMedia(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['crop-problems'] });
+    },
+  });
+}

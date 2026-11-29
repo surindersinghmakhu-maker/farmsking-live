@@ -262,7 +262,7 @@ export function LegalPoliciesModal({
                   <Text style={styles.bodyText}>
                     You maintain complete ownership of your personal data:{'\n'}
                     • You may trigger complete account deletion directly in the app via <Text style={styles.boldText}>Account Settings ➔ Delete Account</Text>.{'\n'}
-                    • Upon confirmed deletion, your profile records, stored farm photos, and active ledgers are permanently purged from active production servers. You may also contact privacy@farmsking.in for data access or erasure requests.
+                    • Upon confirmed deletion, your profile records, stored farm photos, and active ledgers are permanently purged from active production servers. You may also contact farmskingindia@gmail.com for data access or erasure requests.
                   </Text>
                 </View>
               </View>
@@ -323,7 +323,7 @@ export function LegalPoliciesModal({
                 <View style={styles.sectionBlock}>
                   <Text style={styles.head}>3. Delivery Inquiries & Support</Text>
                   <Text style={styles.bodyText}>
-                    For any delivery delays or transit inquiries, contact FarmsKing Support via WhatsApp or email at support@farmsking.in quoting your Order ID.
+                    For any delivery delays or transit inquiries, contact FarmsKing Support via WhatsApp or email at farmskingindia@gmail.com quoting your Order ID.
                   </Text>
                 </View>
               </View>

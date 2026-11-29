@@ -232,7 +232,7 @@ export async function getSupportContact(): Promise<SupportContact> {
         mobile: '95776-22000',
         email: 'farmskingindia@gmail.com',
         helplinePhone: '95776-22000',
-        supportEmail: 'support@farmsking.in',
+        supportEmail: 'farmskingindia@gmail.com',
         appDownloadUrl: 'https://www.farmsking.in',
       };
     }

@@ -11,6 +11,7 @@ import { WhatsappBotModule } from '../whatsapp/whatsapp.module';
 import { AppSettingsModule } from '../app-settings/app-settings.module';
 import { WalletModule } from '../wallet/wallet.module';
 import { UploadsModule } from '../uploads/uploads.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 import { UserSessionService } from './user-session.service';
 
@@ -21,6 +22,7 @@ import { UserSessionService } from './user-session.service';
     AppSettingsModule,
     WalletModule,
     UploadsModule,
+    NotificationsModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

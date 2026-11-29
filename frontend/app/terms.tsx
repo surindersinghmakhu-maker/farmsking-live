@@ -290,7 +290,7 @@ export default function TermsOfServiceScreen() {
                 FARMSKING TECHNOLOGIES PRIVATE LIMITED • CIN: U62013PB2026PTC070389 • PAN: AAHCF3566C • TAN: AMRF11527F
               </Text>
               <Text style={[styles.officerDetail, isDay ? styles.officerDetailDay : styles.officerDetailNight]}>
-                Email: farmskingindia@gmail.com / compliance@farmsking.in / support@farmsking.in
+                Email: farmskingindia@gmail.com
               </Text>
               <Text style={[styles.officerDetail, isDay ? styles.officerDetailDay : styles.officerDetailNight]}>
                 Helpline: +91 95776-22000 (Farmer Support Desk • Mon–Sat 10:00 AM – 6:00 PM IST)

@@ -55,8 +55,8 @@ export declare class ReferralsController {
         } & {
             id: string;
             createdAt: Date;
-            amount: import("@prisma/client/runtime/library").Decimal;
             userId: string;
+            amount: import("@prisma/client/runtime/library").Decimal;
             sourceUserId: string;
             royaltyType: string;
             referenceCode: string | null;

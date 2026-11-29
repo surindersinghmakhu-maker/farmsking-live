@@ -130,6 +130,7 @@ enum CropProblemStatus {
   ADVISOR_RESPONDED
   RESOLVED
   CLOSED
+  CANCELLED
 }
 
 enum InventoryItemType {

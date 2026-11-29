@@ -5,4 +5,8 @@ export declare class CreateCropProblemDto {
     description: string;
     severity?: CropProblemSeverity;
     photoUrls?: string[];
+    advisorId?: string;
+    isOneTimeAppointment?: boolean;
+    payWithWallet?: boolean;
+    awaitingMedia?: boolean;
 }

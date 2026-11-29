@@ -645,6 +645,15 @@ export class AdvisorAssignmentService implements OnApplicationBootstrap {
         where: { id: cropId, deletedAt: null, plot: { farm: { ownerId: farmerId, deletedAt: null } } },
       });
       if (selectedCrop) {
+        if (
+          selectedCrop.assignedAdvisorId &&
+          selectedCrop.assignedAdvisorId !== advisorId &&
+          selectedCrop.advisorReviewStatus === 'ACCEPTED'
+        ) {
+          throw new BadRequestException(
+            'This crop is already under supervision of another Crop Doctor. Only one Crop Doctor can supervise a crop at a time.',
+          );
+        }
         cropName = selectedCrop.cropName;
         cropVariety = selectedCrop.variety || '';
       }
@@ -671,6 +680,21 @@ export class AdvisorAssignmentService implements OnApplicationBootstrap {
     const farmer = await this.prisma.user.findFirst({ where: { id: farmerId, deletedAt: null } });
     if (!farmer) {
       throw new NotFoundException('User not found.');
+    }
+
+    // Rule: Farmer must have at least 1 active unassigned ("No Doctor") crop to use any doctor service plan
+    const unassignedCropCount = await this.prisma.cropCycle.count({
+      where: {
+        plot: { farm: { ownerId: farmerId, deletedAt: null } },
+        assignedAdvisorId: null,
+        status: { notIn: [CropStatus.COMPLETED, CropStatus.DEACTIVE, CropStatus.FAILED] },
+        deletedAt: null,
+      },
+    });
+    if (unassignedCropCount === 0) {
+      throw new BadRequestException(
+        'You must have at least one active crop without an assigned doctor before booking or hiring a Crop Doctor.',
+      );
     }
 
     // Check if farmer currently has an active advisor assignment with another doctor

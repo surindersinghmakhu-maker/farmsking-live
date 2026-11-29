@@ -179,9 +179,9 @@ export declare class ComplianceService {
             updatedAt: Date;
             updatedById: string | null;
             title: string;
+            category: string;
             status: string;
             notes: string | null;
-            category: string;
             dueDate: Date | null;
             authority: string | null;
             referenceNo: string | null;
@@ -198,9 +198,9 @@ export declare class ComplianceService {
         updatedAt: Date;
         updatedById: string | null;
         title: string;
+        category: string;
         status: string;
         notes: string | null;
-        category: string;
         dueDate: Date | null;
         authority: string | null;
         referenceNo: string | null;
@@ -214,9 +214,9 @@ export declare class ComplianceService {
         updatedAt: Date;
         updatedById: string | null;
         title: string;
+        category: string;
         status: string;
         notes: string | null;
-        category: string;
         dueDate: Date | null;
         authority: string | null;
         referenceNo: string | null;
@@ -230,9 +230,9 @@ export declare class ComplianceService {
         updatedAt: Date;
         updatedById: string | null;
         title: string;
+        category: string;
         status: string;
         notes: string | null;
-        category: string;
         dueDate: Date | null;
         authority: string | null;
         referenceNo: string | null;

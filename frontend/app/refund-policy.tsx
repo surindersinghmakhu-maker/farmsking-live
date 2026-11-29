@@ -321,7 +321,7 @@ export default function RefundPolicyScreen() {
                 📞 Farmer Helpline: +91 95776-22000 (Mon–Sat, 10:00 AM – 6:00 PM IST)
               </Text>
               <Text style={[styles.officerDetail, isDay ? styles.officerDetailDay : styles.officerDetailNight]}>
-                ✉️ Support Email: support@farmsking.in / grievance@farmsking.in
+                ✉️ Support Email: farmskingindia@gmail.com
               </Text>
               <Text style={[styles.officerDetail, isDay ? styles.officerDetailDay : styles.officerDetailNight]}>
                 📍 Regd. Office: C/o BALDEV SINGH, VILLAGE BOOH, Kapurthala, Punjab - 144601 • Operational HQ: Main Market, Makhu, Ferozepur, Punjab - 142044

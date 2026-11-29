@@ -1,5 +1,5 @@
 import { CropProblemSeverity } from '@prisma/client';
-import { ArrayMaxSize, IsArray, IsEnum, IsOptional, IsString, IsUUID, MinLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsOptional, IsString, IsUUID, MinLength } from 'class-validator';
 
 export class CreateCropProblemDto {
   @IsUUID()
@@ -22,4 +22,20 @@ export class CreateCropProblemDto {
   @ArrayMaxSize(6)
   @IsString({ each: true })
   photoUrls?: string[];
+
+  @IsOptional()
+  @IsUUID()
+  advisorId?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isOneTimeAppointment?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  payWithWallet?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  awaitingMedia?: boolean;
 }

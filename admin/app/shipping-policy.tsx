@@ -26,7 +26,7 @@ export default function AdminShippingPolicyScreen() {
               • Dispatch Window: Orders verified before 2:00 PM IST are packed and dispatched within 24–48 business hours.{'\n\n'}
               • Delivery Timelines: 2–5 business days across Punjab/North India and 4–7 business days Pan-India via Shiprocket/Delhivery/BlueDart/Xpressbees/India Post.{'\n\n'}
               • Shipping & Heavy Inputs: Free delivery applies over ₹499 where eligible; heavy bags (25 kg+) and liquid sprays require prepaid checkout (Cashfree, Razorpay, PhonePe, UPI).{'\n\n'}
-              • Support: support@farmsking.in • +91 95776-22000 • Regd. Office: C/o BALDEV SINGH, VILLAGE BOOH, Kapurthala, Punjab - 144601 • HQ: Makhu, Ferozepur, Punjab - 142044.
+              • Support: farmskingindia@gmail.com • +91 95776-22000 • Regd. Office: C/o BALDEV SINGH, VILLAGE BOOH, Kapurthala, Punjab - 144601 • HQ: Makhu, Ferozepur, Punjab - 142044.
             </Text>
           </View>
         </View>

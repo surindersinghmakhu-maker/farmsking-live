@@ -446,6 +446,30 @@ export declare class FarmerPlansService implements OnModuleInit {
         plan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
         endDate: Date | null;
     }>;
+    lookupFarmerForPlan(query: string): Promise<{
+        address: string;
+        id: string;
+        kingId: string | null;
+        mobile: string;
+        name: string;
+        village: string | null;
+        district: string | null;
+        state: string | null;
+        pincode: string | null;
+    }>;
+    advisorAssignPlanDirect(user: AuthUser, dto: {
+        farmerIdOrKingId: string;
+        plan: string;
+        daysGranted: number;
+        category?: string;
+    }): Promise<{
+        plan: any;
+        daysGranted: number;
+        newEndDate: any;
+        extended: boolean;
+        advisorHired: boolean;
+        sleptPlanCreated: boolean;
+    }>;
     applyCouponToFarmerDirectly(user: AuthUser, dto: ApplyCouponToFarmerDto): Promise<{
         plan: any;
         daysGranted: number;

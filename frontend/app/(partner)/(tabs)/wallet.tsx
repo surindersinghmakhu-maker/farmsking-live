@@ -13,6 +13,7 @@ import { useCreateWithdrawal, useMyWithdrawals } from '@/src/hooks/useWithdrawal
 import { useCouponRedemptions, useMyCoupons } from '@/src/hooks/useCoupons';
 import { useMineFarmerPlanCoupons, useMinePartnerFarmerPlanCoupons, useFarmerPlanPricing } from '@/src/hooks/useFarmerPlan';
 import { useFarmersList } from '@/src/hooks/useAdvisorAssignments';
+import { AdvisorDirectPlanCard } from '@/src/components/AdvisorDirectPlanCard';
 import { useSearchBusinessPartners } from '@/src/hooks/useUsersAdmin';
 import type { FarmerPlanPricing, FarmerPlanType } from '@/src/api/farmerPlans.api';
 import type { RefereeStatementItem } from '@/src/api/wallet.api';
@@ -542,7 +543,8 @@ export default function WalletScreen() {
             {/* Detailed Referral & Bonus Statement Table */}
             <ReferralStatementTable theme={theme} />
 
-            {/* Unified Plan Coupons Hub for Advisors & Agents */}
+            {/* Direct Plan Assignment & Unified Plan Coupons Hub for Advisors & Agents */}
+            {isAdvisor ? <AdvisorDirectPlanCard theme={theme} /> : null}
             {isAdvisorOrPartner ? <MyUnifiedPlanCouponsSection theme={theme} /> : null}
 
             {/* Unified Wallet & Referral History Table */}

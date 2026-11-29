@@ -123,19 +123,25 @@ export class FarmerPlanPaymentsService {
 
     let amount = Math.max(0, Math.round((baseAmount - proratedCredit) * 100) / 100);
 
-    // Wallet Points Redemption Checkbox (1 Point = ₹1 INR)
+    // Wallet Points Redemption: ONLY allowed on Farmer Plan (not Doctor/Advisor Care) and capped at 10% of total bill
     let walletPointsUsed = 0;
     if (dto.useWalletPoints) {
+      if (dto.selectedDoctorId || dto.selectedAdvisorId) {
+        throw new BadRequestException('Wallet balance can only be used for Shopping and Farmer Plan.');
+      }
       const currentWalletPoints = await this.walletService.getBalance(targetFarmerId);
-      if (currentWalletPoints > 0) {
-        walletPointsUsed = Math.min(currentWalletPoints, amount);
-        amount = Math.max(0, Math.round((amount - walletPointsUsed) * 100) / 100);
-        await this.walletService.debit(
-          targetFarmerId,
-          walletPointsUsed,
-          `Redeemed ${walletPointsUsed} FarmsKing Points for ${dto.targetPlan} Plan subscription`,
-          { relatedUserId: targetFarmerId },
-        );
+      if (currentWalletPoints > 0 && amount > 0) {
+        const maxTenPercent = Math.round(amount * 0.10 * 100) / 100;
+        walletPointsUsed = Math.min(currentWalletPoints, maxTenPercent);
+        if (walletPointsUsed > 0) {
+          amount = Math.max(0, Math.round((amount - walletPointsUsed) * 100) / 100);
+          await this.walletService.debit(
+            targetFarmerId,
+            walletPointsUsed,
+            `Redeemed ${walletPointsUsed} FarmsKing Points (max 10% of bill) for ${dto.targetPlan} Plan subscription`,
+            { relatedUserId: targetFarmerId },
+          );
+        }
       }
     }
 

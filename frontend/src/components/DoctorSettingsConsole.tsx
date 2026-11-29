@@ -593,6 +593,49 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
               </View>
             </View>
 
+            {/* Compact 3-Plan Master ON/OFF Selector */}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4, marginBottom: 6 }}>
+              {[
+                { key: 'monthlyPlanEnabled' as const, title: '1. Monthly Care', sub: '30-Day + Bulk Packs', color: '#3b82f6' },
+                { key: 'cropSeasonPlanEnabled' as const, title: '2. Crop Season Care', sub: 'Full Season Supervision', color: '#ea580c' },
+                { key: 'singleConsultationPlanEnabled' as const, title: '3. Quick Consultation', sub: 'Single Visit & Remedy', color: '#7c3aed' },
+              ].map((opt) => {
+                const isOn = form[opt.key] !== false;
+                return (
+                  <View
+                    key={opt.key}
+                    style={{
+                      flex: 1,
+                      minWidth: 160,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: 10,
+                      borderRadius: RADIUS.md,
+                      borderWidth: 1.5,
+                      borderColor: isOn ? opt.color : (isLight ? '#e2e8f0' : '#334155'),
+                      backgroundColor: isOn ? `${opt.color}12` : (isLight ? '#f8fafc' : '#0f172a'),
+                    }}
+                  >
+                    <View style={{ flex: 1, paddingRight: 6 }}>
+                      <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isOn ? opt.color : subTextColor }} numberOfLines={1}>
+                        {opt.title}
+                      </Text>
+                      <Text style={{ fontSize: 10, fontFamily: FONT.medium, color: subTextColor }} numberOfLines={1}>
+                        {opt.sub}
+                      </Text>
+                    </View>
+                    <Switch
+                      value={isOn}
+                      onValueChange={() => handleToggle(opt.key)}
+                      trackColor={{ false: '#64748b', true: opt.color }}
+                      thumbColor="#ffffff"
+                    />
+                  </View>
+                );
+              })}
+            </View>
+
             {/* 1. Monthly Retainer Consultation (3 Distinct Tier Plans) */}
             <View style={{ gap: 10, marginTop: 4 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
@@ -915,6 +958,84 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                     <View style={[styles.planDurationBadge, { backgroundColor: 'rgba(16, 185, 129, 0.12)' }]}>
                       <Text style={[styles.planDurationText, { color: '#10b981' }]}>Automated Price Formula</Text>
                     </View>
+                  </View>
+
+                  {/* Compact One-Screen Bulk Packs Bar (3-Mo, 6-Mo, 12-Mo) */}
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 }}>
+                    {[
+                      {
+                        enabledKey: 'plan3MonthsEnabled' as const,
+                        discountKey: 'discount3Months' as const,
+                        months: 3,
+                        title: '3-Month Bulk',
+                        defaultDisc: 10,
+                        color: '#10b981',
+                      },
+                      {
+                        enabledKey: 'plan6MonthsEnabled' as const,
+                        discountKey: 'discount6Months' as const,
+                        months: 6,
+                        title: '6-Month Bulk',
+                        defaultDisc: 15,
+                        color: '#ec4899',
+                      },
+                      {
+                        enabledKey: 'plan12MonthsEnabled' as const,
+                        discountKey: 'discount12Months' as const,
+                        months: 12,
+                        title: '12-Month Bulk',
+                        defaultDisc: 25,
+                        color: '#f97316',
+                      },
+                    ].map((bulk) => {
+                      const isOn = form[bulk.enabledKey] !== false;
+                      const disc = Number(form[bulk.discountKey] ?? bulk.defaultDisc);
+                      const base = Number(form.monthlyPlan1Fee ?? form.monthlyFee ?? 299);
+                      const finalPrice = Math.round(base * bulk.months * (1 - disc / 100));
+                      return (
+                        <View
+                          key={bulk.enabledKey}
+                          style={{
+                            flex: 1,
+                            minWidth: 165,
+                            padding: 10,
+                            borderRadius: RADIUS.md,
+                            borderWidth: 1,
+                            borderColor: isOn ? bulk.color : (isLight ? '#e2e8f0' : '#334155'),
+                            backgroundColor: isLight ? '#f8fafc' : '#070f1a',
+                            gap: 6,
+                          }}
+                        >
+                          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isOn ? bulk.color : subTextColor }}>
+                              {bulk.title}
+                            </Text>
+                            <Switch
+                              value={isOn}
+                              onValueChange={() => handleToggle(bulk.enabledKey)}
+                              trackColor={{ false: '#64748b', true: bulk.color }}
+                              thumbColor="#ffffff"
+                            />
+                          </View>
+                          {isOn && (
+                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                                <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>Disc %:</Text>
+                                <TextInput
+                                  style={[styles.priceInput, { width: 48, paddingVertical: 4, textAlign: 'center', color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
+                                  keyboardType="numeric"
+                                  value={String(disc)}
+                                  onChangeText={(v) => setForm((prev) => ({ ...prev, [bulk.discountKey]: Number(v) || 0 }))}
+                                />
+                              </View>
+                              <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: textColor }}>
+                                ₹{finalPrice}
+                              </Text>
+                            </View>
+                          )}
+                        </View>
+                      );
+                    })}
                   </View>
 
                   <View style={styles.pricingGrid}>

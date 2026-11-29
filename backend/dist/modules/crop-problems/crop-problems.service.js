@@ -70,14 +70,12 @@ let CropProblemsService = class CropProblemsService {
                 throw new common_1.NotFoundException('Selected Crop Doctor not found.');
             }
             targetAdvisorId = doctor.id;
-            appointmentFee = Number(doctor.feePerConsultation ?? 0);
-            if (dto.payWithWallet && appointmentFee > 0 && this.walletService) {
-                const balance = await this.walletService.getBalance(user.id);
-                if (balance < appointmentFee) {
-                    throw new common_1.BadRequestException(`Insufficient wallet balance. Required: ₹${appointmentFee}, Available: ₹${balance}.`);
-                }
-                await this.walletService.debit(user.id, appointmentFee, `One-time appointment fee for ${cropCycle.cropName} with Dr. ${doctor.name}`, { relatedUserId: doctor.id });
-                paidViaWallet = true;
+            appointmentFee =
+                doctor.feePerConsultation !== null && doctor.feePerConsultation !== undefined
+                    ? Number(doctor.feePerConsultation)
+                    : 150;
+            if (dto.payWithWallet) {
+                throw new common_1.BadRequestException('Wallet balance can only be used for Shopping and Farmer Plan.');
             }
         }
         else {
@@ -220,6 +218,7 @@ let CropProblemsService = class CropProblemsService {
         }
         const { followUpDate, status, ...rest } = dto;
         const isOneTime = Boolean(problem.isOneTimeAppointment);
+        const wasUnanswered = problem.status === client_1.CropProblemStatus.REPORTED || problem.status === client_1.CropProblemStatus.UNDER_REVIEW;
         const nextStatus = isOneTime ? client_1.CropProblemStatus.CLOSED : (status ?? client_1.CropProblemStatus.ADVISOR_RESPONDED);
         const updated = await this.prisma.cropProblem.update({
             where: { id },
@@ -232,6 +231,10 @@ let CropProblemsService = class CropProblemsService {
             },
             include: DETAIL_INCLUDE,
         });
+        const fee = Number(problem.appointmentFee ?? 0);
+        if (isOneTime && wasUnanswered && Boolean(problem.paidViaWallet) && fee > 0 && this.walletService) {
+            await this.walletService.credit(user.id, fee, `Quick Consultation fee for "${problem.title}"`, { relatedUserId: problem.reportedById });
+        }
         let insertedScheduleDate = null;
         if (dto.recommendedProduct?.trim()) {
             insertedScheduleDate = await this.pickSprayInsertDate(problem.cropCycleId);
@@ -350,10 +353,7 @@ let CropProblemsService = class CropProblemsService {
             throw new common_1.BadRequestException(`Cancel and refund is available if the doctor does not reply within 24 hours. Please wait ${hoursLeft} more hour(s).`);
         }
         const fee = Number(problem.appointmentFee ?? 0);
-        const shouldRefund = Boolean(problem.paidViaWallet) && fee > 0 && !problem.refundedAt && Boolean(this.walletService);
-        if (shouldRefund && this.walletService) {
-            await this.walletService.credit(user.id, fee, `Refund for cancelled one-time appointment "${problem.title}" (no reply within 24h)`, { relatedUserId: problem.assignedAdvisorId ?? undefined });
-        }
+        const shouldRefund = fee > 0 && !problem.refundedAt;
         const updated = await this.prisma.cropProblem.update({
             where: { id },
             data: {
@@ -364,8 +364,8 @@ let CropProblemsService = class CropProblemsService {
             },
             include: DETAIL_INCLUDE,
         });
-        await this.notificationsService.create(user.id, client_1.NotificationType.CROP_PROBLEM_UPDATE, 'Appointment Cancelled & Refunded', shouldRefund
-            ? `Your appointment "${problem.title}" was cancelled and ₹${fee} has been refunded to your wallet.`
+        await this.notificationsService.create(user.id, client_1.NotificationType.CROP_PROBLEM_UPDATE, 'Appointment Cancelled & Refund Initiated', shouldRefund
+            ? `Your appointment "${problem.title}" was cancelled. Real-money payment of ₹${fee} will be refunded to your original payment account.`
             : `Your appointment "${problem.title}" was cancelled after 24 hours without a reply.`, { cropProblemId: id, status: client_1.CropProblemStatus.CANCELLED, refundAmount: shouldRefund ? fee : 0 });
         if (problem.assignedAdvisorId) {
             await this.notificationsService.create(problem.assignedAdvisorId, client_1.NotificationType.CROP_PROBLEM_UPDATE, 'Appointment Cancelled (24h Timeout)', `${user.name} cancelled "${problem.title}" because no reply was sent within 24 hours.`, { cropProblemId: id, status: client_1.CropProblemStatus.CANCELLED });

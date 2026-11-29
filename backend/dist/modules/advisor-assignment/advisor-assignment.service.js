@@ -1166,8 +1166,9 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
             userUpdate.feePerConsultation = dto.singleConsultationFee;
         if (dto.cropSeasonFee !== undefined)
             userUpdate.feePerCropSeason = dto.cropSeasonFee;
-        if (dto.monthlyFee !== undefined)
-            userUpdate.feeVipMonthly = dto.monthlyFee;
+        if (dto.monthlyPlan1Fee !== undefined || dto.monthlyFee !== undefined) {
+            userUpdate.feeVipMonthly = dto.monthlyPlan1Fee ?? dto.monthlyFee;
+        }
         if (dto.specializedCrops !== undefined)
             userUpdate.specializedCrops = dto.specializedCrops;
         if (dto.qualificationTitle !== undefined)

@@ -235,6 +235,29 @@ export async function applyCouponToFarmerDirectly(code: string, farmerId: string
   return data;
 }
 
+export interface FarmerLookupResult {
+  id: string;
+  kingId: string | null;
+  name: string;
+  mobile: string;
+  address: string;
+}
+
+export async function lookupFarmerForPlan(query: string): Promise<FarmerLookupResult> {
+  const { data } = await apiClient.get<FarmerLookupResult>('/farmer-plans/lookup-farmer', { params: { query } });
+  return data;
+}
+
+export async function advisorAssignPlanDirect(payload: {
+  farmerIdOrKingId: string;
+  plan: string;
+  daysGranted: number;
+  category?: string;
+}): Promise<FarmerPlanCouponRedeemResult> {
+  const { data } = await apiClient.post<FarmerPlanCouponRedeemResult>('/farmer-plans/advisor-assign-direct', payload);
+  return data;
+}
+
 export async function listMinePartnerFarmerPlanCoupons(): Promise<FarmerPlanCoupon[]> {
   const { data } = await apiClient.get<FarmerPlanCoupon[]>('/farmer-plans/coupons/mine-partner');
   return data;

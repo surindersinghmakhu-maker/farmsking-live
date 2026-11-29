@@ -677,7 +677,8 @@ export default function ShopScreen() {
   const discountAmount = appliedDiscount?.amount ?? 0;
   const deliveryFeeAmount = (subtotal || 0) >= 999 ? 0 : 100;
   const grossPayable = Math.max((subtotal || 0) - discountAmount + deliveryFeeAmount, 0);
-  const walletDeduction = useWalletBalance ? Math.min(myWalletBal, grossPayable) : 0;
+  const maxWalletForBill = Math.round(grossPayable * 0.10 * 100) / 100;
+  const walletDeduction = useWalletBalance ? Math.min(myWalletBal, maxWalletForBill) : 0;
   const finalPayableAmount = Math.max(grossPayable - walletDeduction, 0);
 
   const composeAddress = (addr: (typeof savedAddresses)[number]) => {
@@ -3303,10 +3304,10 @@ Payment: ${paymentMethod}${utrSubmitted ? ` (UTR: ${utrSubmitted})` : ''}`;
                         />
                         <View style={{ flex: 1 }}>
                           <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: useWalletBalance ? '#5b21b6' : '#0f172a' }}>
-                            💜 Use Wallet Balance
+                            Use Wallet Balance (Max 10% of Bill)
                           </Text>
                           <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#64748b', marginTop: 1 }}>
-                            Available: ₹{myWalletBal.toLocaleString('en-IN')} — will be auto-deducted
+                            Available: ₹{myWalletBal.toLocaleString('en-IN')} • Only up to 10% (₹{maxWalletForBill.toLocaleString('en-IN')}) can be used in a single billing
                           </Text>
                         </View>
                       </TouchableOpacity>

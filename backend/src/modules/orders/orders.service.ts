@@ -253,8 +253,9 @@ export class OrdersService {
 
           const costMultiplier = 1 + feeRate + feeRate * gstRate;
           const maxUsableForOrder = Math.floor((walletBalance / costMultiplier) * 100) / 100;
+          const tenPercentCap = Number((postCouponAmount * 0.10).toFixed(2));
 
-          walletDeduction = Number(Math.min(postCouponAmount, maxUsableForOrder).toFixed(2));
+          walletDeduction = Number(Math.min(tenPercentCap, maxUsableForOrder).toFixed(2));
           walletPlatformFee = Number((walletDeduction * feeRate).toFixed(2));
           walletGstAmount = Number((walletPlatformFee * gstRate).toFixed(2));
           totalWalletDeduction = Number((walletDeduction + walletPlatformFee + walletGstAmount).toFixed(2));
@@ -1030,32 +1031,7 @@ export class OrdersService {
         }
       }
 
-      if (Number(order.walletUsedAmount || 0) > 0) {
-        const debitTx = await tx.walletTransaction.findFirst({
-          where: {
-            userId: order.customerId,
-            type: WalletTransactionType.DEBIT,
-            reason: { contains: `Order #${order.orderNumber}` },
-          },
-        });
-        const alreadyRefunded = await tx.walletTransaction.findFirst({
-          where: {
-            userId: order.customerId,
-            type: WalletTransactionType.CREDIT,
-            reason: { contains: `Refund for Cancelled Order #${order.orderNumber}` },
-          },
-        });
-        if (debitTx && !alreadyRefunded) {
-          await tx.walletTransaction.create({
-            data: {
-              userId: order.customerId,
-              type: WalletTransactionType.CREDIT,
-              amount: Number(debitTx.amount),
-              reason: `Refund for Cancelled Order #${order.orderNumber}`,
-            },
-          });
-        }
-      }
+      // Wallet points used on an order are forfeited upon cancellation; only real money paid is eligible for refund.
 
       return result;
     });

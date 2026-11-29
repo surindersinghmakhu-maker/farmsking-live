@@ -200,11 +200,28 @@ export class FarmerPlansController {
     return this.farmerPlansService.listAllFarmerPlans();
   }
 
+  /** Advisor/Admin/Agent: look up a farmer by King ID or mobile to verify Name, Mobile & Address before assigning a plan */
+  @Roles(Role.ADVISOR, Role.ADMIN, Role.SUPER_ADMIN, Role.AGENT)
+  @Get('lookup-farmer')
+  lookupFarmer(@Query('query') query: string) {
+    return this.farmerPlansService.lookupFarmerForPlan(query);
+  }
+
   /** Advisor/Admin/Agent: apply any generated coupon directly to a target farmer without requiring manual entry */
   @Roles(Role.ADVISOR, Role.ADMIN, Role.SUPER_ADMIN, Role.AGENT)
   @Post('apply-direct')
   applyCouponToFarmerDirectly(@CurrentUser() user: AuthUser, @Body() dto: ApplyCouponToFarmerDto) {
     return this.farmerPlansService.applyCouponToFarmerDirectly(user, dto);
+  }
+
+  /** Advisor: directly assign their plan to a farmer by King ID, debiting FarmsKing share from advisor wallet and crediting FarmsKing wallet */
+  @Roles(Role.ADVISOR, Role.ADMIN, Role.SUPER_ADMIN)
+  @Post('advisor-assign-direct')
+  advisorAssignDirect(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: { farmerIdOrKingId: string; plan: string; daysGranted: number; category?: string },
+  ) {
+    return this.farmerPlansService.advisorAssignPlanDirect(user, dto);
   }
 
   /** Admin/Super Admin: activate or extend a farmer's plan directly, optionally selecting an advisor to credit share */

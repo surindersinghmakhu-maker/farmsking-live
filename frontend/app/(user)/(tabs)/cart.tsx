@@ -102,7 +102,8 @@ export default function CartScreen() {
   const deliveryFeeAmount = subtotal >= 999 || items.length === 0 ? 0 : 100;
   const discountAmount = appliedDiscount?.amount || 0;
   const billTotalBeforeWallet = Math.max(0, subtotal + deliveryFeeAmount - discountAmount);
-  const walletDeduction = useWalletBalance ? Math.min(walletBalance, billTotalBeforeWallet) : 0;
+  const maxWalletForBill = Math.round(billTotalBeforeWallet * 0.10 * 100) / 100;
+  const walletDeduction = useWalletBalance ? Math.min(walletBalance, maxWalletForBill) : 0;
   const finalPayableAmount = Math.max(0, billTotalBeforeWallet - walletDeduction);
 
   const handleApplyCoupon = async () => {
@@ -556,8 +557,8 @@ export default function CartScreen() {
                         color={useWalletBalance ? '#15803d' : '#64748b'}
                       />
                       <View style={{ flex: 1 }}>
-                        <Text style={styles.walletTitle}>Redeem FarmsKing Points (1 Point = ₹1)</Text>
-                        <Text style={styles.walletSub}>Available Balance: {walletBalance.toLocaleString('en-IN')} Points (= ₹{walletBalance.toLocaleString('en-IN')})</Text>
+                        <Text style={styles.walletTitle}>Redeem FarmsKing Points (Max 10% of Bill)</Text>
+                        <Text style={styles.walletSub}>Available: ₹{walletBalance.toLocaleString('en-IN')} • Only up to 10% (₹{maxWalletForBill.toLocaleString('en-IN')}) can be used in a single billing</Text>
                       </View>
                       <Text style={styles.walletDeduct}>-{walletDeduction.toLocaleString('en-IN')} Points</Text>
                     </TouchableOpacity>

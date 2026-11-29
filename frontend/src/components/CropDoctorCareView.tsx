@@ -1660,7 +1660,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                                       unratedSolvedProb && styles.problemReportChipTextSolved,
                                     ]}
                                   >
-                                    {activeProb ? 'Waiting Solution ⏳' : unratedSolvedProb ? '✅ Solved (Click to Rate)' : 'Instant SOS ⚡'}
+                                    {activeProb ? 'Waiting Solution ⏳' : unratedSolvedProb ? '✅ Solved (Click to Rate)' : 'Free Emergency SOS ⚡'}
                                   </Text>
                                 </TouchableOpacity>
                               );

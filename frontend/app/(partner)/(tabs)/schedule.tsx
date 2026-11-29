@@ -389,6 +389,7 @@ export interface AdvisoryTemplate {
   id: string;
   templateName: string;
   targetCrop: string;
+  description?: string;
   tasks: TemplateDayTask[];
 }
 
@@ -402,9 +403,11 @@ export interface PlotScheduleItem {
 
 const defaultSchedules = [
   {
+    id: 'wheat-schedule',
     templateId: 'wheat-schedule',
     templateName: 'Wheat Master Schedule',
     targetCrop: 'Wheat',
+    description: 'Complete 90-day wheat nutrition, irrigation, weed control, and flag-leaf protection schedule.',
     tasks: [
       { id: 'dt1', dayNumber: 1, taskTitle: 'Sowing & Root Initial Fertigation' },
       { id: 'dt2', dayNumber: 5, taskTitle: 'First Watering & DAP Application' },
@@ -416,9 +419,11 @@ const defaultSchedules = [
     ],
   },
   {
+    id: 'rose-schedule',
     templateId: 'rose-schedule',
     templateName: 'Rose Floriculture Plan',
     targetCrop: 'Rose',
+    description: '25-day floriculture care plan covering pruning, NPK fertigation, thrips/mites control, and bud enhancement.',
     tasks: [
       { id: 'rt1', dayNumber: 1, taskTitle: 'Pruning & Plantation Root Treatment' },
       { id: 'rt2', dayNumber: 5, taskTitle: 'Organic NPK Fertigation (19:19:19)' },
@@ -431,6 +436,7 @@ const defaultSchedules = [
     id: 't3',
     templateName: 'Vegetable Crop Protection Package',
     targetCrop: 'Vegetables',
+    description: '20-day vegetable protection package for transplanting, bio-stimulants, sucking pests, and blossom rot control.',
     tasks: [
       { id: 'vt1', dayNumber: 1, taskTitle: 'Transplanting & Drenching Treatment' },
       { id: 'vt2', dayNumber: 5, taskTitle: 'Humic Acid & Bio-Stimulant Spray' },
@@ -507,6 +513,7 @@ export function ScheduleScreen() {
   const [selectedFarm, setSelectedFarm] = useState<RegisteredCropField | null>(null);
   const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
   const [selectedTemplateForAssign, setSelectedTemplateForAssign] = useState<AdvisoryTemplate | null>(null);
+  const [isTemplateDropdownOpen, setIsTemplateDropdownOpen] = useState(false);
 
   // Interactive Daywise Schedule Entries State (Edit, Add, Remove entries)
   const [editingScheduleItems, setEditingScheduleItems] = useState<PlotScheduleItem[]>([]);
@@ -535,6 +542,7 @@ export function ScheduleScreen() {
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null);
   const [newTemplateName, setNewTemplateName] = useState('');
   const [newTemplateCrop, setNewTemplateCrop] = useState('');
+  const [newTemplateDescription, setNewTemplateDescription] = useState('');
   const [newTemplateTasks, setNewTemplateTasks] = useState<{ dayNumber: string; taskType?: string; taskTitle: string; items: string[] }[]>([
     { dayNumber: '1', taskType: 'Fertilizer', taskTitle: 'Plantation / Sowing Check & Root Treatment', items: [] },
     { dayNumber: '5', taskType: 'Irrigation', taskTitle: 'First Water & DAP Fertigation', items: [] },
@@ -716,6 +724,7 @@ export function ScheduleScreen() {
     setEditingTemplateId(tpl.id);
     setNewTemplateName(tpl.templateName);
     setNewTemplateCrop(tpl.targetCrop);
+    setNewTemplateDescription(tpl.description || '');
     setNewTemplateTasks(
       tpl.tasks.map((t) => ({ dayNumber: t.dayNumber.toString(), taskType: t.taskType || 'Spray', taskTitle: t.taskTitle, items: [] }))
     );
@@ -749,6 +758,7 @@ export function ScheduleScreen() {
     setEditingTemplateId(null);
     setNewTemplateName('');
     setNewTemplateCrop('');
+    setNewTemplateDescription('');
     setNewTemplateTasks([
       { dayNumber: '1', taskType: 'Fertilizer', taskTitle: 'Plantation / Sowing Check & Root Treatment', items: [] },
       { dayNumber: '5', taskType: 'Irrigation', taskTitle: 'First Water & DAP Fertigation', items: [] },
@@ -783,7 +793,13 @@ export function ScheduleScreen() {
       setTemplates((prev) =>
         prev.map((t) =>
           t.id === editingTemplateId
-            ? { ...t, templateName: newTemplateName.trim(), targetCrop: newTemplateCrop.trim() || 'General Crop', tasks: parsedTasks }
+            ? {
+                ...t,
+                templateName: newTemplateName.trim(),
+                targetCrop: newTemplateCrop.trim() || 'General Crop',
+                description: newTemplateDescription.trim() || undefined,
+                tasks: parsedTasks,
+              }
             : t
         )
       );
@@ -791,6 +807,7 @@ export function ScheduleScreen() {
       setEditingTemplateId(null);
       setNewTemplateName('');
       setNewTemplateCrop('');
+      setNewTemplateDescription('');
 
       if (Platform.OS === 'web') {
         alert(`✅ Template "${newTemplateName.trim()}" updated successfully!`);
@@ -803,6 +820,7 @@ export function ScheduleScreen() {
         id: Date.now().toString(),
         templateName: newTemplateName.trim(),
         targetCrop: newTemplateCrop.trim() || 'General Crop',
+        description: newTemplateDescription.trim() || undefined,
         tasks: parsedTasks,
       };
 
@@ -810,6 +828,7 @@ export function ScheduleScreen() {
       setIsMakeTemplateModalOpen(false);
       setNewTemplateName('');
       setNewTemplateCrop('');
+      setNewTemplateDescription('');
 
       if (Platform.OS === 'web') {
         alert(`🎉 New Schedule Template "${created.templateName}" Created Successfully!`);
@@ -1099,33 +1118,103 @@ export function ScheduleScreen() {
                 </Text>
               </View>
 
-              {/* Quick Template Picker Grid */}
+              {/* Assign Template Dropdown */}
               <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: textColor }}>
-                Load Template to Auto-Populate (Optional):
+                Assign Template:
               </Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {templates.map((tpl) => (
-                  <TouchableOpacity
-                    key={tpl.id}
-                    style={[
-                      styles.templateChipQuick,
-                      { backgroundColor: isLight ? '#f1f5f9' : innerBg, borderColor: isLight ? '#e2e8f0' : cardBorder },
-                      selectedTemplateForAssign?.id === tpl.id && { backgroundColor: theme.primary, borderColor: theme.primary },
-                    ]}
-                    onPress={() => handlePickTemplateToPopulate(tpl)}
+              <View style={{ position: 'relative', zIndex: 20 }}>
+                <TouchableOpacity
+                  style={[
+                    styles.singleLineInput,
+                    {
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      backgroundColor: isLight ? '#f8fafc' : innerBg,
+                      borderColor: selectedTemplateForAssign ? theme.primary : (isLight ? '#cbd5e1' : cardBorder),
+                    },
+                  ]}
+                  activeOpacity={0.85}
+                  onPress={() => setIsTemplateDropdownOpen((prev) => !prev)}
+                >
+                  <Text style={{ fontSize: 13, fontFamily: FONT.semiBold, color: selectedTemplateForAssign ? textColor : subTextColor, flex: 1 }} numberOfLines={1}>
+                    {selectedTemplateForAssign
+                      ? `${selectedTemplateForAssign.templateName}${selectedTemplateForAssign.targetCrop ? ` (${selectedTemplateForAssign.targetCrop})` : ''}`
+                      : 'Select a schedule template...'}
+                  </Text>
+                  <Ionicons name={isTemplateDropdownOpen ? 'chevron-up' : 'chevron-down'} size={18} color={subTextColor} />
+                </TouchableOpacity>
+
+                {isTemplateDropdownOpen && (
+                  <View
+                    style={{
+                      marginTop: 4,
+                      borderRadius: RADIUS.md,
+                      borderWidth: 1,
+                      borderColor: isLight ? '#cbd5e1' : cardBorder,
+                      backgroundColor: isLight ? '#ffffff' : cardBg,
+                      maxHeight: 200,
+                      overflow: 'hidden',
+                    }}
                   >
-                    <Text
-                      style={[
-                        styles.templateChipQuickText,
-                        { color: textColor },
-                        selectedTemplateForAssign?.id === tpl.id && { color: '#ffffff' },
-                      ]}
-                    >
-                      ⚡ {tpl.templateName}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+                    <ScrollView nestedScrollEnabled showsVerticalScrollIndicator>
+                      {templates.map((tpl) => {
+                        const isSelected = selectedTemplateForAssign?.id === tpl.id;
+                        return (
+                          <TouchableOpacity
+                            key={tpl.id}
+                            style={{
+                              paddingHorizontal: 12,
+                              paddingVertical: 10,
+                              borderBottomWidth: 1,
+                              borderBottomColor: isLight ? '#f1f5f9' : 'rgba(255,255,255,0.06)',
+                              backgroundColor: isSelected ? `${theme.primary}18` : 'transparent',
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                            }}
+                            onPress={() => {
+                              handlePickTemplateToPopulate(tpl);
+                              setIsTemplateDropdownOpen(false);
+                            }}
+                          >
+                            <View style={{ flex: 1 }}>
+                              <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: isSelected ? theme.primary : textColor }}>
+                                {tpl.templateName}
+                              </Text>
+                              {tpl.targetCrop ? (
+                                <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>
+                                  Crop: {tpl.targetCrop} • {tpl.tasks.length} steps
+                                </Text>
+                              ) : null}
+                            </View>
+                            {isSelected && <Ionicons name="checkmark-circle" size={16} color={theme.primary} />}
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </ScrollView>
+                  </View>
+                )}
               </View>
+
+              {selectedTemplateForAssign && (
+                <View
+                  style={{
+                    padding: 10,
+                    borderRadius: RADIUS.md,
+                    backgroundColor: isLight ? '#f0fdf4' : 'rgba(16, 185, 129, 0.1)',
+                    borderWidth: 1,
+                    borderColor: isLight ? '#bbf7d0' : 'rgba(16, 185, 129, 0.3)',
+                  }}
+                >
+                  <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isLight ? '#15803d' : '#34d399', marginBottom: 2 }}>
+                    Template Description:
+                  </Text>
+                  <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: isLight ? '#334155' : '#e2e8f0', lineHeight: 17 }}>
+                    {selectedTemplateForAssign.description || 'No description added for this template.'}
+                  </Text>
+                </View>
+              )}
 
               {/* Daywise Schedule Entries List with Edit, Add & Remove Controls */}
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
@@ -1150,7 +1239,14 @@ export function ScheduleScreen() {
                 const calcDateStr = formatDateStr(taskDateObj);
                 const query = item.taskTitle.trim().toLowerCase();
                 const doseSuggestions = query
-                  ? (itemTemplatesForSearch ?? []).filter((t) => t.item.toLowerCase().includes(query)).slice(0, 6)
+                  ? (itemTemplatesForSearch ?? [])
+                      .filter(
+                        (t) =>
+                          t.item.toLowerCase().includes(query) ||
+                          (t.alternative1 || '').toLowerCase().includes(query) ||
+                          (t.alternative2 || '').toLowerCase().includes(query),
+                      )
+                      .slice(0, 6)
                   : [];
 
                 return (
@@ -1316,6 +1412,18 @@ export function ScheduleScreen() {
                 placeholderTextColor={subTextColor}
               />
 
+              <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: textColor }}>
+                Template Description
+              </Text>
+              <TextInput
+                style={[styles.singleLineInput, { minHeight: 68, textAlignVertical: 'top', backgroundColor: isLight ? '#f8fafc' : innerBg, borderColor: isLight ? '#cbd5e1' : cardBorder, color: textColor }]}
+                value={newTemplateDescription}
+                onChangeText={setNewTemplateDescription}
+                multiline
+                placeholder="Describe when and how to use this schedule template..."
+                placeholderTextColor={subTextColor}
+              />
+
 
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
                 <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: textColor }}>
@@ -1330,7 +1438,14 @@ export function ScheduleScreen() {
               {newTemplateTasks.map((taskRow, idx) => {
                 const query = taskRow.taskTitle.trim().toLowerCase();
                 const suggestions = query
-                  ? (itemTemplatesForSearch ?? []).filter((t) => t.item.toLowerCase().includes(query)).slice(0, 6)
+                  ? (itemTemplatesForSearch ?? [])
+                      .filter(
+                        (t) =>
+                          t.item.toLowerCase().includes(query) ||
+                          (t.alternative1 || '').toLowerCase().includes(query) ||
+                          (t.alternative2 || '').toLowerCase().includes(query),
+                      )
+                      .slice(0, 6)
                   : [];
                 return (
                   <View key={idx} style={[styles.entryRowCard, { backgroundColor: isLight ? '#ffffff' : innerBg, borderColor: isLight ? '#e2e8f0' : cardBorder }]}>

@@ -65,7 +65,7 @@ function getPlanLabel(plan: SelectedPlanType): string {
     case 'MONTHLY_SUBSCRIPTION':
       return 'Monthly Care Retainer';
     case 'PAY_PER_CONSULTATION':
-      return 'Single Prescription / Second Opinion';
+      return 'Quick Consultation';
     default:
       return 'Consultation Plan';
   }
@@ -270,9 +270,9 @@ export function CropDoctorAdoptionModal({
     } else if (selectedPlanModel === 'PER_CROP') {
       baseAdvisorFee = parsePlanFee(selectedDoctor.feePerCropSeason, 499);
     } else if (selectedPlanModel === 'MONTHLY_SUBSCRIPTION') {
-      baseAdvisorFee = parsePlanFee(selectedDoctor.feeVipMonthly, 1999);
+      baseAdvisorFee = parsePlanFee(selectedDoctor.feeVipMonthly, 299);
     } else if (selectedPlanModel === 'PAY_PER_CONSULTATION') {
-      baseAdvisorFee = parsePlanFee(selectedDoctor.feePerConsultation, 99);
+      baseAdvisorFee = parsePlanFee(selectedDoctor.feePerConsultation, 150);
     }
 
     if (baseAdvisorFee === 0) {
@@ -492,7 +492,7 @@ export function CropDoctorAdoptionModal({
               <View style={styles.headerTextCol}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <Text style={styles.headerTitle}>
-                    {isSecondOpinion ? 'Get Second Opinion' : 'Add Crop to Care'}
+                    {isSecondOpinion ? 'Quick Consultation' : 'Add Crop to Care'}
                   </Text>
                   {isSecondOpinion ? (
                     <View style={styles.secondOpinionPill}>
@@ -981,7 +981,7 @@ export function CropDoctorAdoptionModal({
                                   {advisor.singleConsultationPlanEnabled !== false && (
                                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(245, 158, 11, 0.1)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, borderWidth: 1, borderColor: 'rgba(245, 158, 11, 0.25)' }}>
                                       <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#fbbf24' }}>
-                                        ⚡ SOS: ₹{parsePlanFee(advisor.feePerConsultation, 99)}
+                                        ⚡ Quick: ₹{parsePlanFee(advisor.feePerConsultation, 150)}
                                       </Text>
                                     </View>
                                   )}
@@ -995,7 +995,7 @@ export function CropDoctorAdoptionModal({
                                   {advisor.monthlyPlanEnabled !== false && (
                                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(168, 85, 247, 0.1)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, borderWidth: 1, borderColor: 'rgba(168, 85, 247, 0.25)' }}>
                                       <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#c084fc' }}>
-                                        👑 Month: ₹{parsePlanFee(advisor.feeVipMonthly, 1999)}
+                                        👑 Month: ₹{parsePlanFee(advisor.feeVipMonthly, 299)}
                                       </Text>
                                     </View>
                                   )}
@@ -1183,7 +1183,7 @@ export function CropDoctorAdoptionModal({
                               </Text>
                               <View style={{ marginTop: 'auto', paddingTop: 4 }}>
                                 <Text style={styles.planGridPrice}>
-                                  {isExplicitlyFree(selectedDoctor.feeVipMonthly) ? '₹0 (FREE)' : `₹${parsePlanFee(selectedDoctor.feeVipMonthly, 1999)}`}
+                                  {isExplicitlyFree(selectedDoctor.feeVipMonthly) ? '₹0 (FREE)' : `₹${parsePlanFee(selectedDoctor.feeVipMonthly, 299)}`}
                                 </Text>
                                 <Text style={styles.planGridSub}>per month · 30 days</Text>
                               </View>
@@ -1247,7 +1247,7 @@ export function CropDoctorAdoptionModal({
                               </Text>
                               <View style={{ marginTop: 'auto', paddingTop: 2 }}>
                                 <Text style={[styles.planGridPrice, { fontSize: 13.5 }]}>
-                                  {isExplicitlyFree(selectedDoctor.feePerConsultation) ? '₹0 (FREE)' : `₹${parsePlanFee(selectedDoctor.feePerConsultation, 99)}`}
+                                  {isExplicitlyFree(selectedDoctor.feePerConsultation) ? '₹0 (FREE)' : `₹${parsePlanFee(selectedDoctor.feePerConsultation, 150)}`}
                                 </Text>
                                 <Text style={[styles.planGridSub, { fontSize: 9.5 }]}>1 consultation</Text>
                               </View>
@@ -1269,9 +1269,9 @@ export function CropDoctorAdoptionModal({
                             <View style={styles.planCardLeft}>
                               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                                 <View style={[styles.planBadgeAmber, { paddingVertical: 1, paddingHorizontal: 5 }]}>
-                                  <Text style={[styles.planBadgeTextAmber, { fontSize: 8.5 }]}>SECOND OPINION SOS</Text>
+                                  <Text style={[styles.planBadgeTextAmber, { fontSize: 8.5 }]}>SINGLE VISIT</Text>
                                 </View>
-                                <Text style={[styles.planName, { fontSize: 13 }]}>Single Prescription / Second Opinion</Text>
+                                <Text style={[styles.planName, { fontSize: 13 }]}>Quick Consultation</Text>
                               </View>
                               <Text style={[styles.planDesc, { fontSize: 11, lineHeight: 15, marginTop: 2 }]} numberOfLines={2}>
                                 Instant diagnosis, prescription & VOIP call consultation.
@@ -1279,7 +1279,7 @@ export function CropDoctorAdoptionModal({
                             </View>
                             <View style={[styles.planPriceBox, { paddingLeft: 8 }]}>
                               <Text style={[styles.planPriceVal, { fontSize: 15 }]}>
-                                {isExplicitlyFree(selectedDoctor.feePerConsultation) ? '₹0 (FREE)' : `₹${parsePlanFee(selectedDoctor.feePerConsultation, 99)}`}
+                                {isExplicitlyFree(selectedDoctor.feePerConsultation) ? '₹0 (FREE)' : `₹${parsePlanFee(selectedDoctor.feePerConsultation, 150)}`}
                               </Text>
                               <Text style={[styles.planPriceSub, { fontSize: 9.5 }]}>one-time</Text>
                             </View>
@@ -1355,7 +1355,7 @@ export function CropDoctorAdoptionModal({
                       <View style={styles.statutoryRow}>
                         <View style={{ flex: 1, paddingRight: 10 }}>
                           <Text style={styles.statutoryLabel}>
-                            {isSecondOpinion ? 'Doctor Second Opinion Consultation Fee' : 'Certified Doctor Agronomy Fee'}
+                            {isSecondOpinion ? 'Quick Consultation Fee' : 'Certified Doctor Agronomy Fee'}
                           </Text>
                           <Text style={styles.statutorySub}>
                             Professional advisory fee decided by Dr. {selectedDoctor.name}

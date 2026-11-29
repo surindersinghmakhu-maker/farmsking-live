@@ -596,7 +596,31 @@ export declare class FarmerPlansController {
         expiredAt: Date | null;
         couponId: string | null;
     })[]>;
+    lookupFarmer(query: string): Promise<{
+        address: string;
+        id: string;
+        kingId: string | null;
+        mobile: string;
+        name: string;
+        village: string | null;
+        district: string | null;
+        state: string | null;
+        pincode: string | null;
+    }>;
     applyCouponToFarmerDirectly(user: AuthUser, dto: ApplyCouponToFarmerDto): Promise<{
+        plan: any;
+        daysGranted: number;
+        newEndDate: any;
+        extended: boolean;
+        advisorHired: boolean;
+        sleptPlanCreated: boolean;
+    }>;
+    advisorAssignDirect(user: AuthUser, dto: {
+        farmerIdOrKingId: string;
+        plan: string;
+        daysGranted: number;
+        category?: string;
+    }): Promise<{
         plan: any;
         daysGranted: number;
         newEndDate: any;

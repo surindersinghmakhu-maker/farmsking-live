@@ -41,7 +41,6 @@ export function OneTimeAppointmentModal({ visible, crop, onClose }: OneTimeAppoi
   const [selectedDoctorId, setSelectedDoctorId] = useState<string>('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [payWithWallet, setPayWithWallet] = useState(true);
 
   const [bookedProblemId, setBookedProblemId] = useState<string | null>(null);
   const [uploadedPhotos, setUploadedPhotos] = useState<string[]>([]);
@@ -58,7 +57,10 @@ export function OneTimeAppointmentModal({ visible, crop, onClose }: OneTimeAppoi
     [doctors, selectedDoctorId],
   );
 
-  const consultationFee = Number(selectedDoctor?.feePerConsultation ?? 0);
+  const consultationFee =
+    selectedDoctor?.feePerConsultation !== undefined && selectedDoctor?.feePerConsultation !== null
+      ? Number(selectedDoctor.feePerConsultation)
+      : 150;
 
   const resetAndClose = () => {
     setBookedProblemId(null);
@@ -88,7 +90,7 @@ export function OneTimeAppointmentModal({ visible, crop, onClose }: OneTimeAppoi
         title: title.trim(),
         description: description.trim(),
         isOneTimeAppointment: true,
-        payWithWallet: consultationFee > 0 ? payWithWallet : false,
+        payWithWallet: false,
         awaitingMedia: true,
       });
       setBookedProblemId(created.id);
@@ -220,7 +222,10 @@ export function OneTimeAppointmentModal({ visible, crop, onClose }: OneTimeAppoi
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
                     {doctors.map((doc: any) => {
                       const isSelected = selectedDoctor?.id === doc.id;
-                      const fee = Number(doc.feePerConsultation ?? 0);
+                      const fee =
+                        doc.feePerConsultation !== undefined && doc.feePerConsultation !== null
+                          ? Number(doc.feePerConsultation)
+                          : 150;
                       return (
                         <TouchableOpacity
                           key={doc.id}
@@ -268,10 +273,9 @@ export function OneTimeAppointmentModal({ visible, crop, onClose }: OneTimeAppoi
                 {consultationFee > 0 && (
                   <View style={styles.walletRow}>
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.walletTitle}>Pay ₹{consultationFee} via Wallet</Text>
-                      <Text style={styles.walletSub}>Auto-refunded to wallet if no reply within 24 hours</Text>
+                      <Text style={styles.walletTitle}>Consultation Fee: ₹{consultationFee}</Text>
+                      <Text style={styles.walletSub}>Real-money payment only (wallet balance applies only to Shopping & Farmer Plan). Full refund if no reply within 24 hours.</Text>
                     </View>
-                    <Switch value={payWithWallet} onValueChange={setPayWithWallet} trackColor={{ true: '#059669' }} />
                   </View>
                 )}
               </ScrollView>
@@ -289,7 +293,7 @@ export function OneTimeAppointmentModal({ visible, crop, onClose }: OneTimeAppoi
                     <ActivityIndicator color="#052e16" size="small" />
                   ) : (
                     <Text style={styles.submitText}>
-                      {consultationFee > 0 && payWithWallet
+                      {consultationFee > 0
                         ? `Pay ₹${consultationFee} & Continue`
                         : 'Continue to Add Photos'}
                     </Text>

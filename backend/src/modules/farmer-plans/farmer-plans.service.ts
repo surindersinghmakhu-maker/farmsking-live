@@ -1301,6 +1301,62 @@ export class FarmerPlansService implements OnModuleInit {
   }
 
 
+  /** Advisor / Admin: look up a farmer by King ID or mobile to verify Name, Mobile & Address before assigning a plan */
+  async lookupFarmerForPlan(query: string) {
+    const clean = (query || '').trim();
+    if (!clean) {
+      throw new BadRequestException('Please enter a Farmer King ID or mobile number.');
+    }
+    const cleanDigits = clean.replace(/\D/g, '').slice(-10);
+    const farmer = await this.prisma.user.findFirst({
+      where: {
+        deletedAt: null,
+        OR: [
+          { kingId: { equals: clean, mode: 'insensitive' } },
+          ...(cleanDigits.length === 10 ? [{ mobile: cleanDigits }, { mobile: `+91${cleanDigits}` }] : []),
+        ],
+      },
+      select: {
+        id: true,
+        kingId: true,
+        name: true,
+        mobile: true,
+        village: true,
+        district: true,
+        state: true,
+        pincode: true,
+      },
+    });
+    if (!farmer) {
+      throw new NotFoundException(`No farmer found for "${clean}".`);
+    }
+    const addressParts = [farmer.village, farmer.district, farmer.state, farmer.pincode].filter(Boolean);
+    return {
+      ...farmer,
+      address: addressParts.length > 0 ? addressParts.join(', ') : 'Address not added yet',
+    };
+  }
+
+  /** Advisor: directly assign their plan to a farmer by King ID, debiting FarmsKing share from advisor wallet & crediting FarmsKing wallet */
+  async advisorAssignPlanDirect(
+    user: AuthUser,
+    dto: { farmerIdOrKingId: string; plan: string; daysGranted: number; category?: string },
+  ) {
+    const farmer = await this.lookupFarmerForPlan(dto.farmerIdOrKingId);
+    const coupon = await this.generateOwnCoupon(user, {
+      plan: dto.plan as FarmerSubscriptionPlan,
+      daysGranted: Number(dto.daysGranted) || 30,
+      quantity: 1,
+      assignedFarmerId: farmer.id,
+      category: (dto.category as PlanCouponCategory) || PlanCouponCategory.ADVISOR_PLAN,
+    });
+    const createdCoupon = Array.isArray(coupon) ? coupon[0] : coupon;
+    return this.applyCouponToFarmerDirectly(user, {
+      code: createdCoupon.code,
+      farmerId: farmer.id,
+    });
+  }
+
   /** Advisor / Admin: apply any generated coupon code directly to a target farmer. */
   async applyCouponToFarmerDirectly(user: AuthUser, dto: ApplyCouponToFarmerDto) {
     const { coupon, targetFarmerId } = await this.resolveCouponAndFarmer(user, dto.code, dto.farmerId);
@@ -1566,7 +1622,7 @@ export class FarmerPlansService implements OnModuleInit {
         const balance = Number(credits._sum.amount ?? 0) - Number(debits._sum.amount ?? 0);
         if (balance < totalDebit) {
           throw new BadRequestException(
-            `Insufficient Wallet Balance — Generating ${quantity} coupon(s) costs ₹${totalDebit.toLocaleString('en-IN')} (₹${debitAmount} x ${quantity}), but your wallet balance is ₹${balance.toLocaleString('en-IN')}. Please top up your wallet.`,
+            `Insufficient Wallet Balance — You need ₹${totalDebit.toLocaleString('en-IN')} (Total Plan minus your fee) to cover FarmsKing's platform & commission share, but your wallet balance is ₹${balance.toLocaleString('en-IN')}. Please ask Admin to add funds to your wallet.`,
           );
         }
       }
@@ -1614,6 +1670,23 @@ export class FarmerPlansService implements OnModuleInit {
               reason: debitReason,
             },
           });
+
+          const companyAccount = await tx.user.findFirst({
+            where: { role: Role.SUPER_ADMIN, deletedAt: null, id: { not: user.id } },
+            orderBy: { createdAt: 'asc' },
+            select: { id: true },
+          });
+          if (companyAccount) {
+            await tx.walletTransaction.create({
+              data: {
+                userId: companyAccount.id,
+                type: 'CREDIT',
+                amount: debitAmount,
+                reason: `FarmsKing share from ${user.name} (${coupon.code})`,
+                relatedUserId: user.id,
+              },
+            });
+          }
         }
 
         items.push(coupon);

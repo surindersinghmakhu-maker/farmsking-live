@@ -67,22 +67,13 @@ export class CropProblemsService {
         throw new NotFoundException('Selected Crop Doctor not found.');
       }
       targetAdvisorId = doctor.id;
-      appointmentFee = Number(doctor.feePerConsultation ?? 0);
+      appointmentFee =
+        doctor.feePerConsultation !== null && doctor.feePerConsultation !== undefined
+          ? Number(doctor.feePerConsultation)
+          : 150;
 
-      if (dto.payWithWallet && appointmentFee > 0 && this.walletService) {
-        const balance = await this.walletService.getBalance(user.id);
-        if (balance < appointmentFee) {
-          throw new BadRequestException(
-            `Insufficient wallet balance. Required: ₹${appointmentFee}, Available: ₹${balance}.`,
-          );
-        }
-        await this.walletService.debit(
-          user.id,
-          appointmentFee,
-          `One-time appointment fee for ${cropCycle.cropName} with Dr. ${doctor.name}`,
-          { relatedUserId: doctor.id },
-        );
-        paidViaWallet = true;
+      if (dto.payWithWallet) {
+        throw new BadRequestException('Wallet balance can only be used for Shopping and Farmer Plan.');
       }
     } else {
       const activeAssignment = await this.prisma.advisorAssignment.findFirst({
@@ -275,6 +266,8 @@ export class CropProblemsService {
 
     const { followUpDate, status, ...rest } = dto;
     const isOneTime = Boolean((problem as any).isOneTimeAppointment);
+    const wasUnanswered =
+      problem.status === CropProblemStatus.REPORTED || problem.status === CropProblemStatus.UNDER_REVIEW;
     const nextStatus = isOneTime ? CropProblemStatus.CLOSED : (status ?? CropProblemStatus.ADVISOR_RESPONDED);
 
     const updated = await this.prisma.cropProblem.update({
@@ -288,6 +281,17 @@ export class CropProblemsService {
       },
       include: DETAIL_INCLUDE,
     });
+
+    // Credit doctor's wallet for paid Quick Consultation once prescription is delivered
+    const fee = Number((problem as any).appointmentFee ?? 0);
+    if (isOneTime && wasUnanswered && Boolean((problem as any).paidViaWallet) && fee > 0 && this.walletService) {
+      await this.walletService.credit(
+        user.id,
+        fee,
+        `Quick Consultation fee for "${problem.title}"`,
+        { relatedUserId: problem.reportedById },
+      );
+    }
 
     // Auto-insert the recommended product into the farmer's spray schedule, so responding to a problem
     // doesn't just leave advice in a chat thread — it shows up as an actionable task on their calendar.
@@ -451,16 +455,8 @@ export class CropProblemsService {
     }
 
     const fee = Number((problem as any).appointmentFee ?? 0);
-    const shouldRefund = Boolean((problem as any).paidViaWallet) && fee > 0 && !(problem as any).refundedAt && Boolean(this.walletService);
-
-    if (shouldRefund && this.walletService) {
-      await this.walletService.credit(
-        user.id,
-        fee,
-        `Refund for cancelled one-time appointment "${problem.title}" (no reply within 24h)`,
-        { relatedUserId: problem.assignedAdvisorId ?? undefined },
-      );
-    }
+    // Refund applies only to real-money payments made from the farmer's account (never wallet points).
+    const shouldRefund = fee > 0 && !(problem as any).refundedAt;
 
     const updated = await this.prisma.cropProblem.update({
       where: { id },
@@ -476,9 +472,9 @@ export class CropProblemsService {
     await this.notificationsService.create(
       user.id,
       NotificationType.CROP_PROBLEM_UPDATE,
-      'Appointment Cancelled & Refunded',
+      'Appointment Cancelled & Refund Initiated',
       shouldRefund
-        ? `Your appointment "${problem.title}" was cancelled and ₹${fee} has been refunded to your wallet.`
+        ? `Your appointment "${problem.title}" was cancelled. Real-money payment of ₹${fee} will be refunded to your original payment account.`
         : `Your appointment "${problem.title}" was cancelled after 24 hours without a reply.`,
       { cropProblemId: id, status: CropProblemStatus.CANCELLED, refundAmount: shouldRefund ? fee : 0 },
     );

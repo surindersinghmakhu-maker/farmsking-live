@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, ScrollView, StyleSheet, Text, TouchableOpacity, View, Platform } from 'react-native';
+import { ActivityIndicator, Alert, Animated, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View, Platform } from 'react-native';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useCancelOrder, useMyOrders, useInitiateCashfreePayment } from '@/src/hooks/useOrders';
+import { openPaymentGateway } from '@/src/utils/openPaymentGateway';
 import { CustomerOrder, OrderStatus } from '@/src/types/api';
 
 const theme = RoleThemes.CUSTOMER;
@@ -26,6 +28,7 @@ const STATUS_META: Record<OrderStatus, { label: string; bg: string; color: strin
 
 export default function OrdersScreen() {
   const { data: orders, isLoading } = useMyOrders();
+  const { refreshing, onRefresh } = usePullToRefresh();
   const [filter, setFilter] = useState<'ALL' | 'ACTIVE' | 'DELIVERED' | 'CANCELLED'>('ALL');
   const slideAnim = useRef(new Animated.Value(0)).current;
 
@@ -131,7 +134,18 @@ export default function OrdersScreen() {
       {isLoading ? (
         <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} />
       ) : (
-        <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={styles.list}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor="#16a34a"
+              colors={['#16a34a', '#10b981']}
+            />
+          }
+        >
           {displayedOrders.length === 0 ? (
             <View style={styles.emptyCenter}>
               <Ionicons name="receipt-outline" size={40} color="#cbd5e1" />
@@ -164,13 +178,7 @@ function OrderCard({ order }: { order: CustomerOrder }) {
       const res = await initiateCashfree.mutateAsync({ id: order.id });
       const checkoutUrl = (res as any)?.paymentLink || (res?.paymentSessionId ? `https://payments.cashfree.com/order/#${res.paymentSessionId}` : null);
       if (checkoutUrl) {
-        if (Platform.OS === 'web') {
-          window.location.href = checkoutUrl;
-        } else {
-          import('react-native').then(({ Linking }) => {
-            Linking.openURL(checkoutUrl);
-          });
-        }
+        await openPaymentGateway(checkoutUrl);
       }
     } catch (err: any) {
       if (Platform.OS === 'web') alert('Payment initiation failed.');

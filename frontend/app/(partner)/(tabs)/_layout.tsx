@@ -1,6 +1,7 @@
 import { Tabs, useRouter, usePathname } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Platform, View, StyleSheet, Text, TouchableOpacity, useWindowDimensions, ScrollView, Animated, LayoutChangeEvent } from 'react-native';
+import { Platform, View, StyleSheet, Text, TouchableOpacity, useWindowDimensions, ScrollView, Animated, LayoutChangeEvent, StatusBar as RNStatusBar } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { HapticTab } from '@/components/HapticTab';
@@ -134,6 +135,8 @@ export default function TabLayout() {
   const pathname = usePathname();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 768; // Desktop breakpoint
+  const insets = useSafeAreaInsets();
+  const mobileTopInset = Platform.OS === 'web' ? 0 : Math.max(insets.top, Platform.OS === 'android' ? (RNStatusBar.currentHeight ?? 24) : 0);
 
   const { role } = useRole();
   const { t, language, setLanguage } = useLanguage();
@@ -429,7 +432,7 @@ export default function TabLayout() {
 
       {/* 📱 MOBILE TOP HEADER BAR */}
       {!isDesktop && (
-        <View style={[desktopStyles.headerBar, { height: 52, paddingHorizontal: 12, backgroundColor: colors.headerBg, borderBottomColor: colors.cardBorder, borderBottomWidth: 1 }]}>
+        <View style={[desktopStyles.headerBar, { height: 52 + mobileTopInset, paddingTop: mobileTopInset, paddingHorizontal: 12, backgroundColor: colors.headerBg, borderBottomColor: colors.cardBorder, borderBottomWidth: 1 }]}>
           <View style={desktopStyles.headerLeft}>
             <TouchableOpacity style={desktopStyles.brandLogoBox} activeOpacity={0.8} onPress={() => router.push('/(partner)/(tabs)' as any)}>
               <BrandLogo size={32} useFavicon={true} useFastBundledOnly={true} dark={colors.isDark} resizeMode="contain" />

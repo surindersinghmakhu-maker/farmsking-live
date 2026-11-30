@@ -1,5 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, Platform, View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { ActivityIndicator, Platform, View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -66,9 +67,21 @@ export const PartnerDashboardView: React.FC = () => {
       user.roles.includes('SELLER') &&
       !(Array.isArray((user as any)?.deactivatedRoles) && (user as any).deactivatedRoles.includes('SELLER'))) ||
     Boolean((user as any)?.sellerStore);
+  const { refreshing, onRefresh } = usePullToRefresh();
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: tConfig.bg }]} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: tConfig.bg }]}
+      showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor="#16a34a"
+          colors={['#16a34a', '#10b981']}
+        />
+      }
+    >
       {/* Header */}
       <RoleHeader
         currentRole="AGENT"

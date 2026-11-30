@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Platform, Alert, TextInput, Modal, Linking, Image, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, ActivityIndicator, Platform, Alert, TextInput, Modal, Linking, Image, useWindowDimensions } from 'react-native';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
@@ -596,10 +597,23 @@ export const AdvisorDashboardView: React.FC = () => {
   };
 
   const activeMeta = TAB_META[activeTab];
+  const { refreshing, onRefresh } = usePullToRefresh();
 
   return (
     <View style={{ flex: 1, backgroundColor: isLight ? '#f1f5f9' : (tConfig.bg || '#020d06') }}>
-      <ScrollView style={[styles.container, { backgroundColor: isLight ? '#f1f5f9' : (tConfig.bg || '#020d06') }]} contentContainerStyle={{ flexGrow: 1, paddingBottom: isDesktop ? 32 : 115 }} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={[styles.container, { backgroundColor: isLight ? '#f1f5f9' : (tConfig.bg || '#020d06') }]}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: isDesktop ? 32 : 115 }}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor="#16a34a"
+            colors={['#16a34a', '#10b981']}
+          />
+        }
+      >
         <RoleHeader
           currentRole="FARM_ADVISOR"
           profileName={user?.name || 'Advisor'}

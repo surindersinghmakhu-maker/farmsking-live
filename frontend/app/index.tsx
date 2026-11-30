@@ -13,7 +13,7 @@ import {
   Animated as RNAnimated,
   LayoutChangeEvent,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, {
   useSharedValue,
@@ -951,6 +951,9 @@ const AiCropDoctorDemoBox = React.memo(function AiCropDoctorDemoBox({
 });
 
 export default function PublicLandingPage() {
+  if (Platform.OS !== 'web') {
+    return <Redirect href="/(auth)/login" />;
+  }
   const router = useRouter();
   const { user, isLoading } = useAuth();
 

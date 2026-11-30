@@ -30,6 +30,7 @@ import { useAuth } from '@/src/store/auth-context';
 import { useRole } from '@/src/store/role-context';
 import { ENABLE_COUPON_SYSTEM } from '@/src/constants/featureFlags';
 import { resolveMediaUrl } from '@/src/api/client';
+import { openPaymentGateway } from '@/src/utils/openPaymentGateway';
 import { useCreateProduct, useProducts, useProductReviews, useRemoveProduct, useUpdateProduct } from '@/src/hooks/useProducts';
 import PublicHeader from '@/components/PublicHeader';
 import {
@@ -1450,12 +1451,8 @@ export default function ShopScreen() {
           const res = await initiateCashfree.mutateAsync({ id: order.id });
           const checkoutUrl = (res as any)?.paymentLink || (res?.paymentSessionId ? `https://payments.cashfree.com/order/#${res.paymentSessionId}` : null);
           if (checkoutUrl) {
-            if (Platform.OS === 'web') {
-              window.location.href = checkoutUrl;
-              return;
-            } else {
-              await Linking.openURL(checkoutUrl);
-            }
+            await openPaymentGateway(checkoutUrl);
+            if (Platform.OS === 'web') return;
           }
         } catch (e: any) {
           console.warn('Cashfree initiation failed:', e);

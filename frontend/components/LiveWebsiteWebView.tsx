@@ -24,6 +24,13 @@ export const LiveWebsiteWebView: React.FC<LiveWebsiteWebViewProps> = ({
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
 
+  // Auto-clear loading overlay after 8s safety timeout so it never stays stuck
+  useEffect(() => {
+    if (!isLoading) return;
+    const timer = setTimeout(() => setIsLoading(false), 8000);
+    return () => clearTimeout(timer);
+  }, [isLoading]);
+
   // Handle Android hardware back button
   useEffect(() => {
     if (Platform.OS !== 'android') return;
@@ -73,7 +80,11 @@ export const LiveWebsiteWebView: React.FC<LiveWebsiteWebViewProps> = ({
             style={styles.webView}
             javaScriptEnabled={true}
             domStorageEnabled={true}
-            startInLoadingState={true}
+            sharedCookiesEnabled={true}
+            thirdPartyCookiesEnabled={true}
+            mixedContentMode="compatibility"
+            setSupportMultipleWindows={false}
+            startInLoadingState={false}
             scalesPageToFit={true}
             allowsInlineMediaPlayback={true}
             mediaPlaybackRequiresUserAction={false}
@@ -81,19 +92,23 @@ export const LiveWebsiteWebView: React.FC<LiveWebsiteWebViewProps> = ({
               setCanGoBack(navState.canGoBack);
             }}
             onLoadStart={() => setIsLoading(true)}
+            onLoad={() => setIsLoading(false)}
             onLoadEnd={() => setIsLoading(false)}
             onError={() => {
               setIsLoading(false);
               setHasError(true);
             }}
-            renderLoading={() => (
-              <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color="#15803d" />
-                <Text style={styles.loadingText}>Loading FarmsKing Live...</Text>
-              </View>
-            )}
+            onHttpError={() => {
+              setIsLoading(false);
+            }}
           />
         )}
+        {isLoading && !hasError && Platform.OS !== 'web' ? (
+          <View style={styles.loadingContainer} pointerEvents="none">
+            <ActivityIndicator size="large" color="#15803d" />
+            <Text style={styles.loadingText}>Loading FarmsKing Live...</Text>
+          </View>
+        ) : null}
       </View>
     </SafeAreaView>
   );

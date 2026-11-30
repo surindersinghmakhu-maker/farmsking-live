@@ -379,6 +379,20 @@ export function CropDoctorAdoptionModal({
           return;
         }
 
+        if ((res as any)?.upiLink && Platform.OS !== 'web') {
+          await Linking.openURL((res as any).upiLink);
+          setIsProcessing(false);
+          return;
+        }
+
+        if ((res as any)?.payeeVpa) {
+          setErrorMessage(
+            `Please pay ₹${(res as any).amount ?? pricingBreakdown.totalPayable} to UPI ID: ${(res as any).payeeVpa} (${(res as any).payeeName || 'FarmsKing Technologies'}) and share the UTR reference with support.`,
+          );
+          setIsProcessing(false);
+          return;
+        }
+
         setErrorMessage('Online payment gateway is currently unavailable. Please try again.');
         setIsProcessing(false);
         return;

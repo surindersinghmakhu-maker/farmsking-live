@@ -1,5 +1,5 @@
 import { apiClient } from '../api/client';
-import { Platform, Linking } from 'react-native';
+import { openPaymentGateway } from '../utils/openPaymentGateway';
 
 export interface CashfreeOrderParams {
   orderId: string;
@@ -45,10 +45,5 @@ export const verifyCashfreePayment = async (orderId: string) => {
 export const launchCashfreeCheckout = async (sessionId: string, orderId: string) => {
   const env = 'sandbox'; // or 'production' depending on configuration
   const checkoutUrl = `https://${env}.cashfree.com/pg/orders/${orderId}/payment-session/${sessionId}`;
-  
-  if (Platform.OS === 'web') {
-    window.location.href = checkoutUrl;
-  } else {
-    await Linking.openURL(checkoutUrl);
-  }
+  await openPaymentGateway(checkoutUrl);
 };

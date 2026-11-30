@@ -200,6 +200,40 @@ function UpiPaymentFlow({ farmerId, onDone }: { farmerId?: string; onDone: () =>
           >
             <Text style={styles.submitBtnText}>Pay ₹{request.amount} via Online Gateway</Text>
           </TouchableOpacity>
+        ) : request.upiLink ? (
+          <View style={{ gap: 10 }}>
+            {Platform.OS !== 'web' ? (
+              <TouchableOpacity style={styles.submitBtn} onPress={handleOpenUpiApp}>
+                <Text style={styles.submitBtnText}>Pay ₹{request.amount} via UPI App</Text>
+              </TouchableOpacity>
+            ) : null}
+            <View style={{ alignItems: 'center', padding: 10, backgroundColor: '#ffffff', borderRadius: 10 }}>
+              <QRCode value={request.upiLink} size={140} />
+              <Text style={{ fontSize: 12, color: '#334155', marginTop: 8 }}>
+                UPI ID: {request.payeeVpa}
+              </Text>
+              <TouchableOpacity onPress={() => handleCopyVpa(request.payeeVpa)} style={{ marginTop: 4 }}>
+                <Text style={{ fontSize: 12, color: '#16a34a', fontWeight: '700' }}>
+                  {copiedVpa ? 'Copied UPI ID!' : 'Copy UPI ID'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+            <TextInput
+              style={styles.input}
+              value={utr}
+              onChangeText={setUtr}
+              placeholder="Enter 12-digit UPI UTR / Reference No."
+              placeholderTextColor="#94a3b8"
+            />
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+            <TouchableOpacity style={styles.submitBtn} disabled={submit.isPending} onPress={handleSubmit}>
+              {submit.isPending ? (
+                <ActivityIndicator color="#ffffff" />
+              ) : (
+                <Text style={styles.submitBtnText}>Submit UTR for Verification</Text>
+              )}
+            </TouchableOpacity>
+          </View>
         ) : (
           <Text style={styles.errorText}>Online payment gateway is temporarily unavailable. Please try again.</Text>
         )}

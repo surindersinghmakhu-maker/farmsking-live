@@ -5,6 +5,7 @@ import {
   Image,
   Linking,
   Platform,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -18,9 +19,11 @@ import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useAuth } from '@/src/store/auth-context';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { useCart } from '@/src/store/cart-context';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { useCreateOrder, useInitiateCashfreePayment } from '@/src/hooks/useOrders';
+import { openPaymentGateway } from '@/src/utils/openPaymentGateway';
 import { useCouponPreview } from '@/src/hooks/useCoupons';
 import { ENABLE_COUPON_SYSTEM } from '@/src/constants/featureFlags';
 import { useMyWallet } from '@/src/hooks/useWallet';
@@ -160,12 +163,8 @@ export default function CartScreen() {
           const res = await initiateCashfree.mutateAsync({ id: order.id });
           const checkoutUrl = (res as any)?.paymentLink || (res?.paymentSessionId ? `https://payments.cashfree.com/order/#${res.paymentSessionId}` : null);
           if (checkoutUrl) {
-            if (Platform.OS === 'web') {
-              window.location.href = checkoutUrl;
-              return;
-            } else {
-              await Linking.openURL(checkoutUrl);
-            }
+            await openPaymentGateway(checkoutUrl);
+            if (Platform.OS === 'web') return;
           }
         } catch (e: any) {
           console.warn('Cashfree payment failed to initiate:', e);
@@ -202,12 +201,21 @@ export default function CartScreen() {
       setIsPlacingOrder(false);
     }
   };
+  const { refreshing, onRefresh } = usePullToRefresh();
 
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: tConfig.bg }]}
       contentContainerStyle={styles.contentContainer}
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor="#16a34a"
+          colors={['#16a34a', '#10b981']}
+        />
+      }
     >
       {/* 🌾 Hero Header */}
       <LinearGradient colors={['#0a2417', '#0f3923', '#15803d']} style={styles.heroBanner}>

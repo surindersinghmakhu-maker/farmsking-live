@@ -621,6 +621,22 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
         return;
       }
 
+      // 2. Fallback to Direct UPI QR / UPI App + UTR Verification
+      if ((res as any)?.upiLink || (res as any)?.payeeVpa) {
+        setUpiCheckoutData({
+          id: res.id,
+          amount: Number((res as any).amount ?? pricingData.totalPayable),
+          upiLink: (res as any).upiLink || '',
+          payeeVpa: (res as any).payeeVpa || '',
+          payeeName: (res as any).payeeName || 'FarmsKing Technologies',
+          doctorName: selectedAdv.name || 'Crop Doctor',
+          planName: selectedCropPackage || consultationType,
+          cropName: (selectedCrop as any)?.name,
+        });
+        setStatusMessage(null);
+        return;
+      }
+
       setStatusMessage('❌ Online payment gateway is currently unavailable. Please try again.');
     } catch (err: any) {
       setStatusMessage(`❌ ${err?.response?.data?.message || 'Could not initiate payment gateway.'}`);

@@ -12,7 +12,8 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { AppState, Platform, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -21,7 +22,7 @@ import { RoleProvider } from '@/src/store/role-context';
 import { CropsProvider } from '@/src/store/crops-context';
 import { CartProvider } from '@/src/store/cart-context';
 import { LanguageProvider } from '@/src/store/language-context';
-import { ExecutiveThemeProvider } from '@/src/store/theme-context';
+import { ExecutiveThemeProvider, useExecutiveTheme } from '@/src/store/theme-context';
 import { SplashView } from '@/components/SplashView';
 import PublicBottomNav from '@/components/PublicBottomNav';
 import { AppFaviconGlobalizer } from '@/src/hooks/useAppSettings';
@@ -73,7 +74,7 @@ function RootNavigation() {
     const currentGroup = segments[0] as string;
     const inAuthGroup = currentGroup === '(auth)';
     const isAtRootOrIndex = !currentGroup || currentGroup === '' || currentGroup === 'index';
-    const isPublicRoute = isAtRootOrIndex || [
+    const isPublicRoute = (Platform.OS === 'web' && isAtRootOrIndex) || [
       'seo',
       'support',
       'contact-us',
@@ -87,6 +88,9 @@ function RootNavigation() {
       'terms',
       'refund-policy',
       'order-tracking',
+      'order-status',
+      'payment-status',
+      'orders',
       'account-deletion',
     ].includes(currentGroup);
     const isStaffSetupRoute = segmentsPath === 'staff-profile-setup';
@@ -204,6 +208,9 @@ function RootNavigation() {
         <Stack.Screen name="terms" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
         <Stack.Screen name="refund-policy" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
         <Stack.Screen name="order-tracking" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
+        <Stack.Screen name="order-status" options={{ headerShown: false, title: 'FarmsKing - Order Status' }} />
+        <Stack.Screen name="payment-status" options={{ headerShown: false, title: 'FarmsKing - Payment Status' }} />
+        <Stack.Screen name="orders" options={{ headerShown: false, title: 'FarmsKing - Orders' }} />
         <Stack.Screen name="account-deletion" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
         <Stack.Screen name="+not-found" options={{ title: 'FarmsKing - Smart Farming' }} />
       </Stack>
@@ -287,6 +294,11 @@ function GlobalVisitorTelemetryRecorder() {
   return null;
 }
 
+function ThemedStatusBar() {
+  const { isDark } = useExecutiveTheme();
+  return <StatusBar style={isDark ? 'light' : 'dark'} translucent />;
+}
+
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   const [loaded, fontError] = useFonts({
@@ -298,10 +310,20 @@ export default function RootLayout() {
     Manrope_800ExtraBold,
   });
 
-  // Native mobile splash dismissal
+  // Native mobile splash dismissal + refresh active payment/order state when returning from external UPI/browser apps
   useEffect(() => {
     if (Platform.OS !== 'web') {
       SplashScreen.hideAsync().catch(() => {});
+      const sub = AppState.addEventListener('change', (nextState) => {
+        if (nextState === 'active') {
+          queryClient.invalidateQueries({ queryKey: ['my-orders'] });
+          queryClient.invalidateQueries({ queryKey: ['farmer-plan-payments'] });
+          queryClient.invalidateQueries({ queryKey: ['plan-payments'] });
+          queryClient.invalidateQueries({ queryKey: ['subscription-status'] });
+          queryClient.invalidateQueries({ queryKey: ['wallet'] });
+        }
+      });
+      return () => sub.remove();
     }
   }, []);
 
@@ -321,29 +343,31 @@ export default function RootLayout() {
   }
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <AppFaviconGlobalizer />
-      <WebKeyboardScrollGlobalizer />
-      <GlobalVisitorTelemetryRecorder />
-      <LanguageProvider>
-        <ExecutiveThemeProvider>
-          <AuthProvider>
-            <RoleProvider>
-              <CropsProvider>
-                <CartProvider>
-                  <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-                    <MobileAppShell>
-                      <RootNavigation />
-                      <StatusBar style="auto" />
-                    </MobileAppShell>
-                  </ThemeProvider>
-                </CartProvider>
-              </CropsProvider>
-            </RoleProvider>
-          </AuthProvider>
-        </ExecutiveThemeProvider>
-      </LanguageProvider>
-    </QueryClientProvider>
+    <SafeAreaProvider>
+      <QueryClientProvider client={queryClient}>
+        <AppFaviconGlobalizer />
+        <WebKeyboardScrollGlobalizer />
+        <GlobalVisitorTelemetryRecorder />
+        <LanguageProvider>
+          <ExecutiveThemeProvider>
+            <AuthProvider>
+              <RoleProvider>
+                <CropsProvider>
+                  <CartProvider>
+                    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+                      <MobileAppShell>
+                        <RootNavigation />
+                        <ThemedStatusBar />
+                      </MobileAppShell>
+                    </ThemeProvider>
+                  </CartProvider>
+                </CropsProvider>
+              </RoleProvider>
+            </AuthProvider>
+          </ExecutiveThemeProvider>
+        </LanguageProvider>
+      </QueryClientProvider>
+    </SafeAreaProvider>
   );
 }
 

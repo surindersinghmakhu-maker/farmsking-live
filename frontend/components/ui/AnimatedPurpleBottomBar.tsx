@@ -10,6 +10,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { usePathname } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
@@ -32,6 +33,7 @@ export function AnimatedPurpleBottomBar({
   const { width: windowWidth } = useWindowDimensions();
   const isDesktop = windowWidth >= 768;
   const pathname = usePathname();
+  const insets = useSafeAreaInsets();
 
   const getTranslatedLabel = (name: string, rawLabel: string) => {
     switch (name) {
@@ -166,6 +168,7 @@ export function AnimatedPurpleBottomBar({
         style={[
           styles.barContainer,
           isDark ? styles.barContainerDark : styles.barContainerLight,
+          Platform.OS !== 'web' ? { paddingBottom: Math.max(insets.bottom, Platform.OS === 'ios' ? 14 : 6) } : null,
         ]}
       >
         {/* Continuous 4D Smooth Gliding Pill placed with 100% pixel precision on EXACT active tab */}

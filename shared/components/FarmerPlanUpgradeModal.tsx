@@ -312,6 +312,19 @@ export function FarmerPlanUpgradeModal({
         return;
       }
 
+      // 3. Fallback to Direct UPI QR / UPI App + UTR Verification
+      if (res?.upiLink || res?.payeeVpa) {
+        setUpiCheckoutData({
+          id: res.id,
+          amount: Number(res.amount ?? finalPayable),
+          upiLink: res.upiLink || '',
+          payeeVpa: res.payeeVpa || '',
+          payeeName: res.payeeName || 'FarmsKing Technologies',
+          planName: pickedPlan,
+        });
+        return;
+      }
+
       setError('Online payment gateway is currently unavailable. Please try again.');
     } catch (err: any) {
       setError(err?.response?.data?.message || 'Could not initiate payment gateway.');

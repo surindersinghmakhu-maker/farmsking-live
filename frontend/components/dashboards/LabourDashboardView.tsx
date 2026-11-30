@@ -4,12 +4,14 @@ import {
   Image,
   Linking,
   ScrollView,
+  RefreshControl,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { RoleHeader } from './RoleHeader';
@@ -111,9 +113,21 @@ export const LabourDashboardView: React.FC = () => {
       Linking.openURL(`tel:${farmer.mobile}`);
     }
   };
+  const { refreshing, onRefresh } = usePullToRefresh();
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: tConfig.bg }]} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: tConfig.bg }]}
+      showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor="#16a34a"
+          colors={['#16a34a', '#10b981']}
+        />
+      }
+    >
       {/* Header */}
       <RoleHeader
         currentRole="LABOUR"

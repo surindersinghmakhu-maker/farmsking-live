@@ -114,7 +114,14 @@ export async function updateDoctorSettings(
   dto: Partial<DoctorSettingsResponse>,
   advisorId?: string,
 ): Promise<DoctorSettingsResponse> {
-  const { data } = await apiClient.patch<DoctorSettingsResponse>('/advisor-assignments/doctor-settings', dto, {
+  const {
+    advisorId: _advisorId,
+    advisorName: _advisorName,
+    advisorMobile: _advisorMobile,
+    advisorKingId: _advisorKingId,
+    ...cleanDto
+  } = dto;
+  const { data } = await apiClient.patch<DoctorSettingsResponse>('/advisor-assignments/doctor-settings', cleanDto, {
     params: advisorId ? { advisorId } : {},
   });
   return data;

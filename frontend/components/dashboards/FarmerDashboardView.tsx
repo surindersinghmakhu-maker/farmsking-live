@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
-import { ActivityIndicator, View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Platform, Alert, Modal, SafeAreaView, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, View, Text, StyleSheet, ScrollView, RefreshControl, TextInput, TouchableOpacity, Platform, Alert, Modal, SafeAreaView, useWindowDimensions } from 'react-native';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
@@ -209,6 +210,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
   const planActionLabel = 'VIP Pass';
 
   const [modalInitialMode, setModalInitialMode] = useState<'GET_COUPON' | 'REDEEM_CODE'>('GET_COUPON');
+  const { refreshing, onRefresh } = usePullToRefresh();
 
   return (
     <ScrollView
@@ -219,6 +221,14 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
         { paddingBottom: isDesktop ? 32 : 115 },
       ]}
       showsVerticalScrollIndicator={Platform.OS === 'web' ? true : false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor="#16a34a"
+          colors={['#16a34a', '#10b981']}
+        />
+      }
     >
       {/* Header */}
       <RoleHeader

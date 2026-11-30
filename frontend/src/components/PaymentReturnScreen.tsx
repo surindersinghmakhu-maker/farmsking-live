@@ -1,0 +1,209 @@
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Platform, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { useQueryClient } from '@tanstack/react-query';
+import { verifyCashfreePayment } from '@/src/services/cashfree-payment';
+import { useAuth } from '@/src/store/auth-context';
+import { FONT, RADIUS } from '@/constants/theme';
+
+export function PaymentReturnScreen({ title = 'Payment Status' }: { title?: string }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { user, refreshUser } = useAuth();
+  const params = useLocalSearchParams<{
+    order_id?: string;
+    plan_payment_id?: string;
+    status?: string;
+  }>();
+
+  const [checking, setChecking] = useState(true);
+  const [statusLabel, setStatusLabel] = useState<'SUCCESS' | 'PENDING' | 'FAILED'>('PENDING');
+  const [message, setMessage] = useState('Confirming your payment status...');
+
+  useEffect(() => {
+    let active = true;
+    async function verify() {
+      try {
+        if (params.order_id) {
+          const res = await verifyCashfreePayment(String(params.order_id));
+          if (!active) return;
+          const st = String(res?.orderStatus || res?.status || '').toUpperCase();
+          if (st === 'PAID' || st === 'SUCCESS' || st === 'COMPLETED') {
+            setStatusLabel('SUCCESS');
+            setMessage('Your payment has been confirmed successfully.');
+          } else if (st === 'FAILED' || st === 'CANCELLED') {
+            setStatusLabel('FAILED');
+            setMessage('Payment was not completed. You can retry from your Orders page.');
+          } else {
+            setStatusLabel('PENDING');
+            setMessage('Your payment is being processed. Please check your Orders or Plan status.');
+          }
+        } else if (params.plan_payment_id || params.status === 'success') {
+          setStatusLabel('SUCCESS');
+          setMessage('Payment return received. Your plan or order status is updating.');
+        } else {
+          setStatusLabel('PENDING');
+          setMessage('Returned from payment gateway. You can continue to your dashboard.');
+        }
+
+        await Promise.allSettled([
+          queryClient.invalidateQueries({ queryKey: ['my-orders'] }),
+          queryClient.invalidateQueries({ queryKey: ['farmer-plan-payments'] }),
+          queryClient.invalidateQueries({ queryKey: ['plan-payments'] }),
+          queryClient.invalidateQueries({ queryKey: ['subscription-status'] }),
+          queryClient.invalidateQueries({ queryKey: ['wallet'] }),
+          refreshUser?.(),
+        ]);
+      } catch {
+        if (!active) return;
+        setStatusLabel('PENDING');
+        setMessage('Returned from payment gateway. Please check your Orders or Dashboard for live status.');
+      } finally {
+        if (active) setChecking(false);
+      }
+    }
+    verify();
+    return () => {
+      active = false;
+    };
+  }, [params.order_id, params.plan_payment_id, params.status]);
+
+  const handleGoHome = () => {
+    if (user) {
+      const roles = [user.role, ...(user.roles || [])];
+      const isPartner = roles.some((r) => ['AGENT', 'ADVISOR', 'FARM_ADVISOR', 'GARDEN_ADVISOR'].includes(r));
+      router.replace((isPartner ? '/(partner)/(tabs)' : '/(user)/(tabs)') as any);
+    } else {
+      router.replace('/' as any);
+    }
+  };
+
+  const handleGoOrders = () => {
+    if (user) {
+      router.replace('/(user)/(tabs)/orders' as any);
+    } else {
+      router.replace('/order-tracking' as any);
+    }
+  };
+
+  const iconName =
+    statusLabel === 'SUCCESS'
+      ? 'checkmark-circle'
+      : statusLabel === 'FAILED'
+      ? 'close-circle'
+      : 'time';
+  const iconColor =
+    statusLabel === 'SUCCESS'
+      ? '#16a34a'
+      : statusLabel === 'FAILED'
+      ? '#dc2626'
+      : '#d97706';
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.container}>
+        <View style={styles.card}>
+          {checking ? (
+            <ActivityIndicator size="large" color="#16a34a" style={{ marginBottom: 16 }} />
+          ) : (
+            <Ionicons name={iconName} size={56} color={iconColor} style={{ marginBottom: 12 }} />
+          )}
+
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.message}>{message}</Text>
+
+          {params.order_id ? (
+            <Text style={styles.meta}>Order Ref: {params.order_id}</Text>
+          ) : null}
+
+          <View style={styles.actions}>
+            <TouchableOpacity style={styles.primaryBtn} onPress={handleGoHome} activeOpacity={0.85}>
+              <Text style={styles.primaryBtnText}>Back to Dashboard</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity style={styles.secondaryBtn} onPress={handleGoOrders} activeOpacity={0.85}>
+              <Text style={styles.secondaryBtnText}>View Orders</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#070c18',
+  },
+  container: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  card: {
+    width: '100%',
+    maxWidth: 420,
+    backgroundColor: '#0f172a',
+    borderRadius: RADIUS.xl,
+    borderWidth: 1,
+    borderColor: '#1e293b',
+    padding: 24,
+    alignItems: 'center',
+    ...(Platform.OS === 'web' ? ({ boxShadow: '0 20px 50px rgba(0,0,0,0.45)' } as any) : {}),
+  },
+  title: {
+    fontSize: 20,
+    fontFamily: FONT.bold,
+    color: '#f8fafc',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  message: {
+    fontSize: 13.5,
+    fontFamily: FONT.medium,
+    color: '#cbd5e1',
+    textAlign: 'center',
+    lineHeight: 20,
+    marginBottom: 12,
+  },
+  meta: {
+    fontSize: 12,
+    fontFamily: FONT.semiBold,
+    color: '#94a3b8',
+    marginBottom: 16,
+  },
+  actions: {
+    width: '100%',
+    gap: 10,
+    marginTop: 8,
+  },
+  primaryBtn: {
+    width: '100%',
+    backgroundColor: '#16a34a',
+    paddingVertical: 13,
+    borderRadius: RADIUS.md,
+    alignItems: 'center',
+  },
+  primaryBtnText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontFamily: FONT.bold,
+  },
+  secondaryBtn: {
+    width: '100%',
+    backgroundColor: '#1e293b',
+    paddingVertical: 12,
+    borderRadius: RADIUS.md,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#334155',
+  },
+  secondaryBtnText: {
+    color: '#e2e8f0',
+    fontSize: 13.5,
+    fontFamily: FONT.semiBold,
+  },
+});

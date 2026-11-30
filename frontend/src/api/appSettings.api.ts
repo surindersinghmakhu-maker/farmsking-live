@@ -33,6 +33,8 @@ export interface AppSettings {
   partnerOfferPaidPlanBonus?: number;
   appDownloadUrl?: string | null;
   latestAppVersion?: string | null;
+  minAppVersion?: string | null;
+  forceAppUpdate?: boolean;
   storefrontMaintenanceMode?: boolean;
   agriMaintenanceMode?: boolean;
   gardenMaintenanceMode?: boolean;

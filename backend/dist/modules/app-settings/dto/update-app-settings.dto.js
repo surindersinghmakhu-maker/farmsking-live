@@ -205,6 +205,16 @@ __decorate([
 ], UpdateAppSettingsDto.prototype, "latestAppVersion", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], UpdateAppSettingsDto.prototype, "minAppVersion", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsBoolean)(),
+    __metadata("design:type", Boolean)
+], UpdateAppSettingsDto.prototype, "forceAppUpdate", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsBoolean)(),
     __metadata("design:type", Boolean)
 ], UpdateAppSettingsDto.prototype, "storefrontMaintenanceMode", void 0);

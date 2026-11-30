@@ -29,6 +29,7 @@ import { AppFaviconGlobalizer } from '@/src/hooks/useAppSettings';
 import { usePushNotifications } from '@/src/hooks/useNotifications';
 import { WebKeyboardScrollGlobalizer } from '@/src/utils/webKeyboardScroll';
 import { StaffSessionGuardian } from '@/src/components/StaffSessionGuardian';
+import { AppForceUpdateGate } from '@/src/components/AppForceUpdateGate';
 
 // Auto-canonicalize www.farmsking.in to farmsking.in so Firebase Auth and reCAPTCHA domain matches 100%
 if (Platform.OS === 'web' && typeof window !== 'undefined') {
@@ -356,6 +357,7 @@ export default function RootLayout() {
                   <CartProvider>
                     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
                       <MobileAppShell>
+                        <AppForceUpdateGate />
                         <RootNavigation />
                         <ThemedStatusBar />
                       </MobileAppShell>

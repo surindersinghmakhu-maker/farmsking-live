@@ -151,6 +151,14 @@ export class UpdateAppSettingsDto {
   latestAppVersion?: string;
 
   @IsOptional()
+  @IsString()
+  minAppVersion?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  forceAppUpdate?: boolean;
+
+  @IsOptional()
   @IsBoolean()
   storefrontMaintenanceMode?: boolean;
 

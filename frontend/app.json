@@ -2,7 +2,7 @@
   "expo": {
     "name": "FarmsKing",
     "slug": "farmsking",
-    "version": "2.0.33",
+    "version": "2.0.35",
     "platforms": [
       "ios",
       "android",
@@ -25,7 +25,7 @@
     "android": {
       "jsEngine": "hermes",
       "package": "com.farmsking.app",
-      "versionCode": 3,
+      "versionCode": 5,
       "targetSdkVersion": 35,
       "compileSdkVersion": 35,
       "adaptiveIcon": {

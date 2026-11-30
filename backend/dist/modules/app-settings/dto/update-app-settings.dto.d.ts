@@ -40,6 +40,8 @@ export declare class UpdateAppSettingsDto {
     partnerOfferPaidPlanBonus?: number;
     appDownloadUrl?: string;
     latestAppVersion?: string;
+    minAppVersion?: string;
+    forceAppUpdate?: boolean;
     storefrontMaintenanceMode?: boolean;
     agriMaintenanceMode?: boolean;
     gardenMaintenanceMode?: boolean;

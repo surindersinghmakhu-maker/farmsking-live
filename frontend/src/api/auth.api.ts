@@ -122,7 +122,7 @@ export async function sendUpiUpdateOtpApi(): Promise<{ success: boolean; message
   return data;
 }
 
-export async function verifyUpiUpdateOtpApi(payload: { otp: string; upiId: string }): Promise<{ success: boolean; message: string; upiId?: string; user?: any }> {
+export async function verifyUpiUpdateOtpApi(payload: { otp?: string; firebaseIdToken?: string; upiId: string }): Promise<{ success: boolean; message: string; upiId?: string; user?: any }> {
   const { data } = await apiClient.post<{ success: boolean; message: string; upiId?: string; user?: any }>('/auth/upi-otp/verify', payload);
   return data;
 }

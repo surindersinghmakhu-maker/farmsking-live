@@ -69,7 +69,7 @@ let AuthController = class AuthController {
         return this.authService.sendUpiUpdateOtp(user.id);
     }
     verifyUpiUpdateOtp(user, body) {
-        return this.authService.verifyUpiUpdateOtp(user.id, body.otp, body.upiId);
+        return this.authService.verifyUpiUpdateOtp(user.id, body.otp, body.upiId, body.firebaseIdToken);
     }
     sendPartnerSignupOtp(body) {
         return this.authService.sendPartnerSignupOtp(body.mobile);

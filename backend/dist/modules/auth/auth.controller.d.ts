@@ -62,7 +62,8 @@ export declare class AuthController {
         expiresInSeconds: number;
     }>;
     verifyUpiUpdateOtp(user: AuthUser, body: {
-        otp: string;
+        otp?: string;
+        firebaseIdToken?: string;
         upiId: string;
     }): Promise<{
         success: boolean;

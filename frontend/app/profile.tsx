@@ -27,6 +27,7 @@ import { useRole } from '@/src/store/role-context';
 import { useUpdateMyAddress } from '@/src/hooks/useAdvisorProfile';
 import { useMyAddresses, useCreateAddress, useUpdateAddress, useDeleteAddress, useSetDefaultAddress } from '@/src/hooks/useAddresses';
 import { verifyAccountPassword, sendEmailVerificationApi, sendUpiUpdateOtpApi, verifyUpiUpdateOtpApi, changePasswordApi, forgotPasswordStart } from '@/src/api/auth.api';
+import { useFirebasePhoneAuth, formatFirebasePhoneAuthError } from '@/src/hooks/useFirebasePhoneAuth';
 import type { CustomerAddress } from '@/src/api/addresses.api';
 import { lookupPincode, PincodeOffice } from '@/src/api/pincode.api';
 import { uploadPhoto } from '@/src/api/uploads.api';
@@ -245,64 +246,109 @@ export default function ProfileScreen() {
   };
 
   const handleInitiateUpiUpdate = async () => {
+    setUpiError(null);
+    setUpiOtpError(null);
     const cleanUpi = upiId.trim();
     if (cleanUpi && (!cleanUpi.includes('@') || cleanUpi.length < 5)) {
-      Alert.alert('Invalid UPI ID', 'Please enter a valid UPI ID (e.g. yourname@oksbi or 9876543210@paytm).');
+      const msg = 'Please enter a valid UPI ID (e.g. yourname@oksbi or 9876543210@paytm).';
+      setUpiError(msg);
+      if (Platform.OS !== 'web') Alert.alert('Invalid UPI ID', msg);
       return;
     }
     if (cleanUpi === (user?.upiId || '').trim()) {
-      Alert.alert('Notice', 'This is already your current registered UPI ID.');
+      const msg = 'This is already your current registered UPI ID.';
+      setUpiError(msg);
+      if (Platform.OS !== 'web') Alert.alert('Notice', msg);
       setIsEditingUpi(false);
       return;
     }
 
+    const cleanRegisteredMobile = getCleanMobile(user?.mobile).replace(/\D/g, '').slice(-10);
+    if (!/^[6-9]\d{9}$/.test(cleanRegisteredMobile)) {
+      const msg = 'No registered 10-digit mobile number found. Please link and verify your mobile number above first.';
+      setUpiError(msg);
+      if (Platform.OS !== 'web') Alert.alert('Mobile Required', msg);
+      return;
+    }
+
     setIsSendingUpiOtp(true);
+    setUpiDevOtp(null);
     try {
-      const res = await sendUpiUpdateOtpApi();
-      const isLocalhostEnv =
-        typeof window !== 'undefined' &&
-        (window.location.hostname === 'localhost' ||
-          window.location.hostname === '127.0.0.1' ||
-          window.location.hostname.includes('192.168.'));
-      if (res?.devOtp && isLocalhostEnv) {
-        setUpiDevOtp(res.devOtp);
-        setUpiOtpCode(String(res.devOtp));
-      } else {
-        setUpiOtpCode('');
+      const sendRes = await upiPhoneAuth.sendOtp(cleanRegisteredMobile);
+      if (!sendRes?.success) {
+        const msg = formatFirebasePhoneAuthError(sendRes?.error);
+        setUpiError(msg);
+        setUpiOtpError(msg);
+        if (Platform.OS !== 'web') Alert.alert('Error', msg);
+        return;
       }
-      setUpiMaskedMobile(res?.mobileMasked || (user?.mobile ? `+91 ${getCleanMobile(user.mobile).slice(0, 2)}******${getCleanMobile(user.mobile).slice(-2)}` : 'registered mobile'));
+
+      setUpiMaskedMobile(`+91 ${cleanRegisteredMobile.slice(0, 2)}******${cleanRegisteredMobile.slice(-2)}`);
       setIsUpiOtpModalOpen(true);
-      Alert.alert('📲 OTP Sent', res?.message || 'Verification code sent to your registered mobile number.');
+      if (Platform.OS !== 'web') {
+        Alert.alert('📲 OTP Sent', `Verification code sent to +91 ${cleanRegisteredMobile.slice(0, 2)}******${cleanRegisteredMobile.slice(-2)}.`);
+      }
     } catch (err: any) {
-      Alert.alert('Error', err?.response?.data?.message || err?.message || 'Failed to send OTP to registered mobile.');
+      const msg = err?.response?.data?.message || err?.message || 'Failed to send OTP to registered mobile.';
+      setUpiError(msg);
+      setUpiOtpError(msg);
+      if (Platform.OS !== 'web') Alert.alert('Error', msg);
     } finally {
       setIsSendingUpiOtp(false);
     }
   };
 
   const handleConfirmUpiOtp = async () => {
-    if (!upiOtpCode.trim() || upiOtpCode.trim().length !== 6) {
-      Alert.alert('Invalid Code', 'Please enter the 6-digit OTP code received on your registered mobile.');
+    setUpiOtpError(null);
+    const code = upiOtpCode.trim();
+    if (!code || code.length !== 6) {
+      const msg = 'Please enter the 6-digit OTP code received on your registered mobile.';
+      setUpiOtpError(msg);
+      if (Platform.OS !== 'web') Alert.alert('Invalid Code', msg);
       return;
     }
     setIsVerifyingUpiOtp(true);
     try {
-      const res = await verifyUpiUpdateOtpApi({
-        otp: upiOtpCode.trim(),
-        upiId: upiId.trim(),
-      });
+      let res: { success: boolean; message: string; upiId?: string; user?: any };
+      if (!upiPhoneAuth.isFallback && upiPhoneAuth.confirmationResult) {
+        const fbVerified = await upiPhoneAuth.verifyOtp(code);
+        if (!fbVerified?.idToken) {
+          const msg = upiPhoneAuth.error || 'Incorrect OTP code. Please try again.';
+          setUpiOtpError(msg);
+          if (Platform.OS !== 'web') Alert.alert('Verification Failed', msg);
+          return;
+        }
+        res = await verifyUpiUpdateOtpApi({
+          firebaseIdToken: fbVerified.idToken,
+          upiId: upiId.trim(),
+        });
+      } else {
+        res = await verifyUpiUpdateOtpApi({
+          otp: code,
+          upiId: upiId.trim(),
+        });
+      }
+
       if (res.success) {
         setIsUpiOtpModalOpen(false);
         setIsEditingUpi(false);
         setUpiOtpCode('');
         setUpiDevOtp(null);
-        Alert.alert('✅ UPI ID Updated', 'Your UPI ID has been verified and updated successfully. Future sale bills will now use this UPI QR code.');
+        setUpiError(null);
+        setUpiOtpError(null);
+        if (Platform.OS !== 'web') {
+          Alert.alert('✅ UPI ID Updated', 'Your UPI ID has been verified and updated successfully. Future sale bills will now use this UPI QR code.');
+        }
         await refreshUser();
       } else {
-        Alert.alert('Verification Failed', res.message || 'Incorrect OTP code.');
+        const msg = res.message || 'Incorrect OTP code.';
+        setUpiOtpError(msg);
+        if (Platform.OS !== 'web') Alert.alert('Verification Failed', msg);
       }
     } catch (err: any) {
-      Alert.alert('Verification Error', err?.response?.data?.message || err?.message || 'Failed to verify OTP.');
+      const msg = err?.response?.data?.message || err?.message || 'Failed to verify OTP.';
+      setUpiOtpError(msg);
+      if (Platform.OS !== 'web') Alert.alert('Verification Error', msg);
     } finally {
       setIsVerifyingUpiOtp(false);
     }
@@ -479,6 +525,28 @@ export default function ProfileScreen() {
   const [upiOtpCode, setUpiOtpCode] = useState('');
   const [upiDevOtp, setUpiDevOtp] = useState<string | null>(null);
   const [upiMaskedMobile, setUpiMaskedMobile] = useState<string>('');
+  const [upiError, setUpiError] = useState<string | null>(null);
+  const [upiOtpError, setUpiOtpError] = useState<string | null>(null);
+
+  const upiPhoneAuth = useFirebasePhoneAuth({
+    hostId: 'fk-recaptcha-upi-host',
+    verifierGlobalKey: 'recaptchaVerifierUpi',
+    fallbackSendOtp: async () => {
+      const res = await sendUpiUpdateOtpApi();
+      const isLocalhostEnv =
+        typeof window !== 'undefined' &&
+        (window.location.hostname === 'localhost' ||
+          window.location.hostname === '127.0.0.1' ||
+          window.location.hostname.includes('192.168.'));
+      if (res?.devOtp && isLocalhostEnv) {
+        setUpiDevOtp(res.devOtp);
+        setUpiOtpCode(String(res.devOtp));
+      } else {
+        setUpiOtpCode('');
+      }
+      return res;
+    },
+  });
   const [photoUrl, setPhotoUrl] = useState<string | null>(user?.photoUrl ?? null);
 
   const [whatsappGroupEnabled, setWhatsappGroupEnabled] = useState<boolean>(user?.whatsappGroupEnabled ?? true);
@@ -1236,7 +1304,10 @@ export default function ProfileScreen() {
                     {!isEditingUpi ? (
                       <TouchableOpacity
                         style={{ backgroundColor: '#f1f5f9', paddingHorizontal: 12, height: 40, borderRadius: RADIUS.md, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#cbd5e1' }}
-                        onPress={() => setIsEditingUpi(true)}
+                        onPress={() => {
+                          setUpiError(null);
+                          setIsEditingUpi(true);
+                        }}
                       >
                         <Text style={{ color: '#475569', fontSize: 11.5, fontFamily: FONT.bold }}>Update</Text>
                       </TouchableOpacity>
@@ -1257,6 +1328,7 @@ export default function ProfileScreen() {
                           style={{ backgroundColor: '#f1f5f9', paddingHorizontal: 10, height: 40, borderRadius: RADIUS.md, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#cbd5e1' }}
                           onPress={() => {
                             setUpiId(user?.upiId || '');
+                            setUpiError(null);
                             setIsEditingUpi(false);
                           }}
                         >
@@ -1265,6 +1337,11 @@ export default function ProfileScreen() {
                       </View>
                     )}
                   </View>
+                  {upiError ? (
+                    <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#dc2626', marginTop: 6 }}>
+                      {upiError}
+                    </Text>
+                  ) : null}
                   <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: '#64748b', marginTop: 4, lineHeight: 14 }}>
                     Your sale bill QR code is generated directly from this UPI ID for buyers to scan and pay you. If left blank, bills display a blank box.
                   </Text>
@@ -1565,7 +1642,10 @@ export default function ProfileScreen() {
                 <TextInput
                   style={[styles.modalInput, { fontSize: 18, fontFamily: FONT.bold, letterSpacing: 4, textAlign: 'center' }]}
                   value={upiOtpCode}
-                  onChangeText={setUpiOtpCode}
+                  onChangeText={(val) => {
+                    setUpiOtpCode(val);
+                    if (upiOtpError) setUpiOtpError(null);
+                  }}
                   placeholder="123456"
                   placeholderTextColor="#cbd5e1"
                   keyboardType="number-pad"
@@ -1573,6 +1653,12 @@ export default function ProfileScreen() {
                   autoComplete="one-time-code"
                   maxLength={6}
                 />
+
+                {upiOtpError ? (
+                  <Text style={{ color: '#dc2626', fontSize: 12, fontFamily: FONT.bold, marginTop: 8 }}>
+                    {upiOtpError}
+                  </Text>
+                ) : null}
 
                 <TouchableOpacity
                   style={[styles.modalSubmitBtn, { backgroundColor: '#16a34a', marginTop: 14 }]}
@@ -1589,10 +1675,14 @@ export default function ProfileScreen() {
                 <TouchableOpacity
                   style={{ marginTop: 12, alignItems: 'center' }}
                   onPress={handleInitiateUpiUpdate}
-                  disabled={isSendingUpiOtp}
+                  disabled={isSendingUpiOtp || upiPhoneAuth.resendTimer > 0}
                 >
-                  <Text style={{ color: '#0284c7', fontSize: 12, fontFamily: FONT.bold }}>
-                    {isSendingUpiOtp ? 'Resending...' : "Didn't receive OTP? Resend via SMS"}
+                  <Text style={{ color: upiPhoneAuth.resendTimer > 0 ? '#94a3b8' : '#0284c7', fontSize: 12, fontFamily: FONT.bold }}>
+                    {isSendingUpiOtp
+                      ? 'Resending...'
+                      : upiPhoneAuth.resendTimer > 0
+                      ? `Resend OTP in ${upiPhoneAuth.resendTimer}s`
+                      : "Didn't receive OTP? Resend via SMS"}
                   </Text>
                 </TouchableOpacity>
               </View>

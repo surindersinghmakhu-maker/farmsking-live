@@ -114,7 +114,7 @@ export declare class AuthService {
         devOtp: string | undefined;
         expiresInSeconds: number;
     }>;
-    verifyUpiUpdateOtp(userId: string, otp: string, upiId: string): Promise<{
+    verifyUpiUpdateOtp(userId: string, otp: string | undefined, upiId: string, firebaseIdToken?: string): Promise<{
         success: boolean;
         message: string;
         upiId: string | null;

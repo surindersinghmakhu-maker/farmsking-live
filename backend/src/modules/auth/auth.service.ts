@@ -473,8 +473,39 @@ export class AuthService {
     };
   }
 
-  async verifyUpiUpdateOtp(userId: string, otp: string, upiId: string) {
-    this.verifyMobileOtpChallenge(this.upiOtpStore, `upi:${userId}`, otp);
+  async verifyUpiUpdateOtp(
+    userId: string,
+    otp: string | undefined,
+    upiId: string,
+    firebaseIdToken?: string,
+  ) {
+    if (firebaseIdToken) {
+      let decodedToken: any;
+      try {
+        decodedToken = await getAuth().verifyIdToken(firebaseIdToken);
+      } catch (err: any) {
+        throw new UnauthorizedException('Invalid or expired Firebase verification token: ' + (err?.message || 'Verification failed.'));
+      }
+      const phone = decodedToken?.phone_number;
+      if (!phone) {
+        throw new UnauthorizedException('No verified phone number attached to this Firebase credential.');
+      }
+      const tokenMobile = this.normalizeIndianMobile(String(phone));
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { id: true, mobile: true },
+      });
+      if (!user || !user.mobile) {
+        throw new BadRequestException('No registered mobile number found for this account.');
+      }
+      const userMobile = this.normalizeIndianMobile(user.mobile);
+      if (tokenMobile !== userMobile) {
+        throw new UnauthorizedException('Verified phone number does not match your registered account mobile number.');
+      }
+    } else {
+      this.verifyMobileOtpChallenge(this.upiOtpStore, `upi:${userId}`, otp || '');
+    }
+
     const cleanUpi = (upiId || '').trim();
     const updatedUser = await this.prisma.user.update({
       where: { id: userId },

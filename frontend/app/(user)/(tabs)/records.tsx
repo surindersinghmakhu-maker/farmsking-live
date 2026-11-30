@@ -1113,7 +1113,7 @@ export default function RecordsScreen() {
   const fetchPaymentReceipt = useFetchPaymentReceipt();
 
   // Bill preview (re-share from Sales list) + JPG capture/share
-  const { billShotRef, isSharingBill, shareInvoiceAsJpg: shareInvoiceAsJpgRaw, shareInvoiceAsPdf: shareInvoiceAsPdfRaw } = useShareBillAsJpg();
+  const { billShotRef, isSharingBill, shareInvoiceAsJpg: shareInvoiceAsJpgRaw, shareInvoiceAsPdf: shareInvoiceAsPdfRaw, shareInvoiceDirect: shareInvoiceDirectRaw } = useShareBillAsJpg();
   const [billPreviewInvoice, setBillPreviewInvoice] = useState<SavedSaleInvoice | null>(null);
   const [billPreviewVisible, setBillPreviewVisible] = useState(false);
   const [isLoadingBillPreview, setIsLoadingBillPreview] = useState(false);
@@ -1158,6 +1158,18 @@ export default function RecordsScreen() {
       }
     }
     await shareInvoiceAsPdfRaw(inv, fileName);
+  };
+
+  const shareInvoiceDirect = async (inv: SavedSaleInvoice | null | undefined, fileName?: string) => {
+    if (!inv) return;
+    if (isFreePlan) {
+      const count = billCountData?.count ?? 0;
+      if (count >= FREE_SHARE_LIMIT) {
+        showUpgradePrompt('bill');
+        return;
+      }
+    }
+    await shareInvoiceDirectRaw(inv, fileName);
   };
 
   const loadBillPreviewById = async (billId: string): Promise<boolean> => {
@@ -3416,6 +3428,18 @@ export default function RecordsScreen() {
                             </TouchableOpacity>
                           </View>
 
+                          <TouchableOpacity
+                            style={{ width: '100%', marginTop: 8 }}
+                            onPress={() => shareInvoiceDirect(savedInvoice, `Bill-${savedInvoice?.billNo}`)}
+                            disabled={isSharingBill}
+                            activeOpacity={0.8}
+                          >
+                            <View style={[styles.primaryButton, { backgroundColor: '#7c3aed', paddingVertical: 11, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 }]}>
+                              <Ionicons name="share-social" size={16} color="#ffffff" />
+                              <Text style={styles.primaryButtonText}>Share Bill</Text>
+                            </View>
+                          </TouchableOpacity>
+
                           {/* Action row: New Sale + Close */}
                           <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, width: '100%' }}>
                             <TouchableOpacity
@@ -3507,6 +3531,18 @@ export default function RecordsScreen() {
                               </View>
                             </TouchableOpacity>
                           </View>
+
+                          <TouchableOpacity
+                            style={{ width: '100%', marginTop: 8 }}
+                            onPress={() => shareInvoiceDirect(billPreviewInvoice, `Bill-${billPreviewInvoice?.billNo}`)}
+                            disabled={isSharingBill}
+                            activeOpacity={0.8}
+                          >
+                            <View style={[styles.primaryButton, { backgroundColor: '#7c3aed', paddingVertical: 11, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 }]}>
+                              <Ionicons name="share-social" size={16} color="#ffffff" />
+                              <Text style={styles.primaryButtonText}>Share Bill</Text>
+                            </View>
+                          </TouchableOpacity>
                         </View>
                       )}
                     </ScrollView>
@@ -3816,8 +3852,8 @@ export default function RecordsScreen() {
                           {isExpenseCategoryDropdownOpen && (
                             <View
                               style={{
-                                position: 'absolute',
-                                top: 62,
+                                position: Platform.OS === 'web' ? 'absolute' : 'relative',
+                                top: Platform.OS === 'web' ? 62 : 4,
                                 left: 0,
                                 right: 0,
                                 zIndex: 9999,

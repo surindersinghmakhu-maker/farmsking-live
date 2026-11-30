@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, SafeAreaView, StatusBar } from 'react-native';
+import { View, StyleSheet, StatusBar } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect } from 'expo-router';
 import { RoleThemes } from '@/constants/Colors';
 import { useRole } from '@/src/store/role-context';
@@ -93,7 +94,7 @@ export default function HomeScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.bg }]}>
+    <SafeAreaView edges={['left', 'right']} style={[styles.safeArea, { backgroundColor: colors.bg }]}>
       <StatusBar barStyle={colors.statusBarStyle === 'light' ? 'light-content' : 'dark-content'} backgroundColor={colors.headerBg} />
       <View style={[styles.container, { backgroundColor: colors.bg }]}>
         {renderDashboardView()}
@@ -120,6 +121,5 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     width: '100%',
-    overflow: 'hidden',
   },
 });

@@ -393,7 +393,16 @@ const itemTplStyles = StyleSheet.create({
   dropdownItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1 },
   tableHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, marginTop: 6, borderBottomWidth: 1 },
   tableColHeader: { fontSize: 10.5, fontFamily: FONT.bold, textTransform: 'uppercase' },
-  unitMenu: { position: 'absolute', top: 42, left: 0, right: 0, borderRadius: RADIUS.md, borderWidth: 1.5, zIndex: 100, overflow: 'hidden' },
+  unitMenu: {
+    position: Platform.OS === 'web' ? 'absolute' : 'relative',
+    top: Platform.OS === 'web' ? 42 : 4,
+    left: 0,
+    right: 0,
+    borderRadius: RADIUS.md,
+    borderWidth: 1.5,
+    zIndex: 100,
+    overflow: 'hidden',
+  },
   unitMenuItem: { paddingVertical: 8, paddingHorizontal: 8 },
   compactList: { marginTop: 4, borderWidth: 1, borderColor: '#e2e8f0', borderRadius: RADIUS.md, overflow: 'hidden' },
   compactRow: {

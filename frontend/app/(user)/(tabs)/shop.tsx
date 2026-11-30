@@ -3693,8 +3693,8 @@ Payment: ${paymentMethod}${utrSubmitted ? ` (UTR: ${utrSubmitted})` : ''}`;
                         {isPrimaryCategoryDropdownOpen && (
                           <View
                             style={{
-                              position: 'absolute',
-                              top: 48,
+                              position: Platform.OS === 'web' ? 'absolute' : 'relative',
+                              top: Platform.OS === 'web' ? 48 : 4,
                               left: 0,
                               right: 0,
                               backgroundColor: '#ffffff',
@@ -3783,8 +3783,8 @@ Payment: ${paymentMethod}${utrSubmitted ? ` (UTR: ${utrSubmitted})` : ''}`;
                   {isSubCategoryDropdownOpen && (
                     <View
                       style={{
-                        position: 'absolute',
-                        top: 48,
+                        position: Platform.OS === 'web' ? 'absolute' : 'relative',
+                        top: Platform.OS === 'web' ? 48 : 4,
                         left: 0,
                         right: 0,
                         backgroundColor: '#ffffff',
@@ -3973,8 +3973,8 @@ Payment: ${paymentMethod}${utrSubmitted ? ` (UTR: ${utrSubmitted})` : ''}`;
                   {isBrandDropdownOpen && (
                     <View
                       style={{
-                        position: 'absolute',
-                        top: 60,
+                        position: Platform.OS === 'web' ? 'absolute' : 'relative',
+                        top: Platform.OS === 'web' ? 60 : 4,
                         left: 0,
                         right: 0,
                         backgroundColor: '#ffffff',

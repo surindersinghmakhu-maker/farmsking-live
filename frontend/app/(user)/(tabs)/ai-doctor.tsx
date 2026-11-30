@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, StyleSheet, SafeAreaView, StatusBar, Text } from 'react-native';
+import { View, StyleSheet, StatusBar, Text } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { AgriAiChatbot } from '@/src/components/AgriAiChatbot';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { FONT, RADIUS } from '@/constants/theme';
@@ -9,7 +10,7 @@ export default function AiDoctorScreen() {
   const { colors } = useExecutiveTheme();
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.bg }]}>
+    <SafeAreaView edges={['left', 'right']} style={[styles.safeArea, { backgroundColor: colors.bg }]}>
       <StatusBar
         barStyle={colors.statusBarStyle === 'light' ? 'light-content' : 'dark-content'}
         backgroundColor={colors.headerBg}

@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Linking, Platform, Share } from 'react-native';
 import { apiClient, resolveMediaUrl } from '@/src/api/client';
 
 export const MAX_REMARK_CHARS = 150;
@@ -1039,11 +1039,13 @@ export async function downloadCropPhoto(
     }
   } else {
     try {
-      if (typeof window !== 'undefined' && window.open) {
-        window.open(resolved, '_blank');
-      }
+      await Share.share({
+        title: filename,
+        message: `${filename}\n${resolved}`,
+        url: resolved,
+      });
     } catch {
-      // ignore
+      Linking.openURL(resolved).catch(() => {});
     }
   }
 }

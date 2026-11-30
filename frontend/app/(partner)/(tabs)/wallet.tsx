@@ -239,7 +239,10 @@ export function downloadJpgCouponCard({
         renderAndDownload();
       }
     } else {
-      alert('Invite Code (King ID): ' + safeKingId + '\nJoin FarmsKing Platform using this ID!');
+      Share.share({
+        title: 'FarmsKing Invite Card',
+        message: `🌾 Join FarmsKing Smart Farming!\n\nUse my Invite Code (King ID): ${safeKingId}\nRegister here: ${inviteLink}`,
+      }).catch(() => {});
     }
   } catch {
     alert('Could not generate JPG coupon.');

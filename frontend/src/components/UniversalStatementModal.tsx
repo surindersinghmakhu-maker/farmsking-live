@@ -91,7 +91,7 @@ export function UniversalStatementModal({
   const { data: settings } = useAppSettings();
 
   const appName = settings?.appName || 'FarmsKing';
-  const tagline = settings?.tagline || 'Smart Farming, Better Future';
+  const tagline = 'Smart Farming';
   const farmerName = propFarmerName || user?.farmName || user?.name || 'Farmer';
   const farmerPhone = propFarmerPhone || user?.farmMobile || user?.mobile || '';
   const farmerVillage = propFarmerVillage || user?.farmAddress || user?.village || '';

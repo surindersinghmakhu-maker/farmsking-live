@@ -71,7 +71,7 @@ export function UniversalVoucherSlipModal({ visible, data, onClose }: UniversalV
   if (!visible || !data) return null;
 
   const appName = settings?.appName || 'FarmsKing';
-  const tagline = settings?.tagline || 'Smart Farming, Better Future';
+  const tagline = 'Smart Farming';
   const farmerName = data.farmerName || user?.farmName || user?.name || 'Farmer';
   const farmerPhone = data.farmerPhone || user?.farmMobile || user?.mobile || '';
   const farmerVillage = data.farmerVillage || user?.farmAddress || user?.village || '';

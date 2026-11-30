@@ -12,6 +12,7 @@ import * as Haptics from 'expo-haptics';
 import * as Sharing from 'expo-sharing';
 import * as Print from 'expo-print';
 import ViewShot, { captureRef } from 'react-native-view-shot';
+import { shareOrDownloadFile } from '@/src/utils/shareOrDownload';
 import { formatInr } from '@/src/utils/formatInr';
 import { formatDateDDMMYYYY } from '@/src/utils/formatDate';
 import { FONT, RADIUS } from '@/constants/theme';
@@ -86,10 +87,14 @@ function BillBrand() {
   const { data: settings } = useAppSettings();
   return (
     <View style={billStyles.billBrandInlineRow}>
-      <BillLogo size={32} />
+      <BillLogo size={26} />
       <View style={billStyles.billBrandTextGroup}>
-        <Text style={billStyles.billBrandTitle}>{settings?.appName || 'FarmsKing'}</Text>
-        <Text style={billStyles.billBrandTagline}>{settings?.tagline || 'Smart Farming, Better Future'}</Text>
+        <Text style={billStyles.billBrandTitle} numberOfLines={1}>
+          {settings?.appName || 'FarmsKing'}
+        </Text>
+        <Text style={billStyles.billBrandTagline} numberOfLines={1}>
+          Smart Farming
+        </Text>
       </View>
     </View>
   );
@@ -474,8 +479,11 @@ export function BillPreview({ inv }: { inv: SavedSaleInvoice }) {
           </Text>
         </View>
         <View style={billStyles.signatoryBox}>
+          <Text style={billStyles.signatorySignature} numberOfLines={1}>
+            {inv.farmerName || user?.name || 'Farmer'}
+          </Text>
           <View style={billStyles.signatoryLine} />
-          <Text style={billStyles.signatoryText}>Authorised Signatory / Farmer</Text>
+          <Text style={billStyles.signatoryText}>Farmer</Text>
         </View>
       </View>
     </View>
@@ -589,14 +597,7 @@ export function useShareBillAsJpg() {
       const rawName = fileName || 'bill';
       const cleanFileName = rawName.toLowerCase().endsWith('.jpg') ? rawName : `${rawName}.jpg`;
 
-      if (Platform.OS === 'web') {
-        const link = document.createElement('a');
-        link.href = uri;
-        link.download = cleanFileName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      }
+      await shareOrDownloadFile(uri, cleanFileName, 'image/jpeg', `Share / Save ${cleanFileName}`);
     } catch {
       Alert.alert('Bill Not Shared', 'Could not generate the HD bill image. Please try again.');
     } finally {
@@ -618,7 +619,53 @@ export function useShareBillAsJpg() {
     }
   };
 
-  return { billShotRef, isSharingBill, tempCachedUri, autoSaveTempPreview, shareInvoiceAsJpg, shareInvoiceAsPdf };
+  const shareInvoiceDirect = async (inv?: SavedSaleInvoice, fileName?: string) => {
+    if (!billShotRef.current) return;
+    tap();
+    setIsSharingBill(true);
+    try {
+      const uri = await captureRef(billShotRef, {
+        format: 'jpg',
+        quality: 1.0,
+        result: Platform.OS === 'web' ? 'data-uri' : 'tmpfile',
+      });
+      setTempCachedUri(uri);
+
+      const rawName = fileName || (inv?.billNo ? `Bill-${inv.billNo}` : 'bill');
+      const cleanFileName = rawName.toLowerCase().endsWith('.jpg') ? rawName : `${rawName}.jpg`;
+      const summaryText = inv
+        ? `FarmsKing Sale Bill #${inv.billNo}\nBuyer: ${inv.buyerName || '-'}\nCrop: ${inv.cropName || '-'}\nNet Amount: Rs ${Number(inv.netBalance || inv.totalAmount || 0).toLocaleString('en-IN')}`
+        : `FarmsKing Sale Bill (${cleanFileName})`;
+
+      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && (navigator as any).share) {
+        try {
+          const resp = await fetch(uri);
+          const blob = await resp.blob();
+          const file = new File([blob], cleanFileName, { type: 'image/jpeg' });
+          if ((navigator as any).canShare && (navigator as any).canShare({ files: [file] })) {
+            await (navigator as any).share({
+              title: cleanFileName,
+              text: summaryText,
+              files: [file],
+            });
+            return;
+          }
+          await (navigator as any).share({ title: cleanFileName, text: summaryText });
+          return;
+        } catch (webShareErr: any) {
+          if (webShareErr?.name === 'AbortError') return;
+        }
+      }
+
+      await shareOrDownloadFile(uri, cleanFileName, 'image/jpeg', `Share ${cleanFileName}`);
+    } catch {
+      Alert.alert('Bill Not Shared', 'Could not share the bill right now. Please try again.');
+    } finally {
+      setIsSharingBill(false);
+    }
+  };
+
+  return { billShotRef, isSharingBill, tempCachedUri, autoSaveTempPreview, shareInvoiceAsJpg, shareInvoiceAsPdf, shareInvoiceDirect };
 }
 
 async function fetchAsBase64DataUri(url?: string | null): Promise<string | null> {
@@ -650,7 +697,7 @@ export async function exportBillAsPdf(inv: SavedSaleInvoice, fileName?: string, 
   const deliveryVal = Number(inv.deliveryCharge) || 0;
   const rawSubtotal = (inv.items || []).reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const appName = appSettings?.appName || 'FarmsKing';
-  const tagline = appSettings?.tagline || 'Agricultural & Farm Management Platform';
+  const tagline = 'Smart Farming';
   const logoUrl = appSettings?.logoUrl || user?.photoUrl;
   const resolvedLogoUrl = logoUrl ? resolveMediaUrl(logoUrl) : null;
   const logoBase64 = await fetchAsBase64DataUri(resolvedLogoUrl);
@@ -932,9 +979,15 @@ export async function exportBillAsPdf(inv: SavedSaleInvoice, fileName?: string, 
             <strong>AMOUNT IN WORDS:</strong> ${amountToWords(inv.isCash ? inv.totalAmount : (inv.netReceivable ? Number(inv.netReceivable) : inv.totalAmount))}
           </div>
 
-          <div class="footer">
-            🌾 Thank you for your business! 🌾<br/>
-            Computer Generated Bill · FarmsKing Application
+          <div class="footer" style="display: flex; justify-content: space-between; align-items: flex-end; text-align: left;">
+            <div>
+              🌾 Thank you for your business! 🌾<br/>
+              Computer Generated Bill · FarmsKing Application
+            </div>
+            <div style="text-align: center; min-width: 130px;">
+              <div style="font-family: 'Georgia', 'Times New Roman', serif; font-style: italic; font-weight: 700; font-size: 14px; color: #0f172a; margin-bottom: 2px;">${inv.farmerName || user?.name || 'Farmer'}</div>
+              <div style="border-top: 1px solid #64748b; padding-top: 3px; font-size: 9px; font-weight: 700; color: #475569;">Farmer</div>
+            </div>
           </div>
         </div>
       </body>
@@ -979,6 +1032,7 @@ export const billStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 6,
     borderBottomWidth: 1.5,
     borderBottomColor: '#e2e8f0',
     paddingTop: 4,
@@ -986,16 +1040,17 @@ export const billStyles = StyleSheet.create({
     marginBottom: 8,
   },
   headerMetaLeft: {
-    flex: 1.1,
+    flexShrink: 0,
     alignItems: 'flex-start',
   },
   headerCenterBrand: {
-    flex: 2,
+    flex: 1,
+    minWidth: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerMetaRight: {
-    flex: 1.1,
+    flexShrink: 0,
     alignItems: 'flex-end',
   },
   metaBadgePill: {
@@ -1010,16 +1065,18 @@ export const billStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 6,
+    maxWidth: '100%',
   },
   billBrandTextGroup: {
     alignItems: 'flex-start',
     justifyContent: 'center',
+    flexShrink: 1,
   },
-  billLogoCircle: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#16a34a', alignItems: 'center', justifyContent: 'center' },
-  billLogoImage: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'transparent' },
-  billBrandTitle: { fontSize: 15, fontFamily: FONT.extraBold, color: '#15803d', letterSpacing: -0.2 },
-  billBrandTagline: { fontSize: 8.5, fontFamily: FONT.medium, color: '#64748b', marginTop: 0 },
+  billLogoCircle: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#16a34a', alignItems: 'center', justifyContent: 'center' },
+  billLogoImage: { width: 28, height: 28, borderRadius: 14, backgroundColor: 'transparent' },
+  billBrandTitle: { fontSize: 13.5, fontFamily: FONT.extraBold, color: '#15803d', letterSpacing: -0.2 },
+  billBrandTagline: { fontSize: 8.5, fontFamily: FONT.semiBold, color: '#64748b', marginTop: 0 },
   billMetaLabel: { fontSize: 8, fontFamily: FONT.bold, color: '#94a3b8', letterSpacing: 0.3 },
   billMetaValue: { fontSize: 10.5, fontFamily: FONT.bold, color: '#0f172a' },
   billTitleBanner: {
@@ -1101,7 +1158,17 @@ export const billStyles = StyleSheet.create({
   billFooterRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingTop: 2 },
   billFooterThanks: { fontSize: 10.5, fontFamily: FONT.bold, color: '#15803d' },
   billFooterTerms: { fontSize: 8, fontFamily: FONT.medium, color: '#94a3b8', lineHeight: 11 },
-  signatoryBox: { alignItems: 'center', width: 110 },
+  signatoryBox: { alignItems: 'center', minWidth: 115, maxWidth: 145 },
+  signatorySignature: {
+    fontSize: 12.5,
+    fontStyle: 'italic',
+    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+    fontWeight: '700',
+    color: '#0f172a',
+    marginBottom: 2,
+    letterSpacing: 0.3,
+    textAlign: 'center',
+  },
   signatoryLine: { width: '100%', height: 1, backgroundColor: '#64748b', marginBottom: 3 },
-  signatoryText: { fontSize: 7.5, fontFamily: FONT.bold, color: '#475569', textAlign: 'center' },
+  signatoryText: { fontSize: 8, fontFamily: FONT.bold, color: '#475569', textAlign: 'center' },
 });

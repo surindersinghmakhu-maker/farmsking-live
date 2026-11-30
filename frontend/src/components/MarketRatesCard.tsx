@@ -133,7 +133,9 @@ export function MarketRatesCard() {
     if (Platform.OS === 'web') {
       window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
     } else {
-      Linking.openURL(url).catch(() => Share.share({ message: text }));
+      Share.share({ message: text, title: 'FarmsKing Live Mandi Price Widget' }).catch(() => {
+        Linking.openURL(url).catch(() => {});
+      });
     }
   };
 
@@ -385,16 +387,14 @@ export function MarketRatesCard() {
       `🌐 *VISIT NOW & REGISTER:* visit www.farmsking.in`;
 
     try {
-      const whatsappUrl = `whatsapp://send?text=${encodeURIComponent(textMessage)}`;
-      const canOpen = await Linking.canOpenURL(whatsappUrl);
-      if (canOpen) {
-        await Linking.openURL(whatsappUrl);
-      } else {
-        await Share.share({ message: textMessage });
-      }
+      await Share.share({
+        message: textMessage,
+        title: `${crop.displayTitle} Live Mandi Price Card`,
+      });
     } catch (err) {
-      console.warn('Share text failed, fallback to system share:', err);
-      await Share.share({ message: textMessage });
+      console.warn('Share text failed, fallback to WhatsApp:', err);
+      const whatsappUrl = `whatsapp://send?text=${encodeURIComponent(textMessage)}`;
+      Linking.openURL(whatsappUrl).catch(() => {});
     }
   };
 

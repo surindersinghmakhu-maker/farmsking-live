@@ -119,6 +119,25 @@ export class AuthController {
     return this.authService.verifyUpiUpdateOtp(user.id, body.otp, body.upiId, body.firebaseIdToken);
   }
 
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @HttpCode(HttpStatus.OK)
+  @Post('email-otp/send')
+  sendEmailUpdateOtp(@CurrentUser() user: AuthUser) {
+    return this.authService.sendEmailUpdateOtp(user.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @HttpCode(HttpStatus.OK)
+  @Post('email-otp/verify')
+  verifyEmailUpdateOtp(
+    @CurrentUser() user: AuthUser,
+    @Body() body: { otp?: string; firebaseIdToken?: string; email: string },
+  ) {
+    return this.authService.verifyEmailUpdateOtp(user.id, body.otp, body.email, body.firebaseIdToken);
+  }
+
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   @Post('partner-otp/send')

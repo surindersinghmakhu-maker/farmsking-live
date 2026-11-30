@@ -17,6 +17,10 @@
     "production": {
       "android": {
         "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://farmsking.in/api/v1",
+        "EXPO_PUBLIC_LIVE_SITE_URL": "https://farmsking.in"
       }
     }
   },

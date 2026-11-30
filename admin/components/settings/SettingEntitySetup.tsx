@@ -960,7 +960,7 @@ export default function SettingEntitySetup() {
                         handleUpdateMasterField('officialEmail', txt);
                         handleUpdateMasterField('supportEmail', txt);
                       }}
-                      placeholder="support@farmsking.in"
+                      placeholder="farmskingindia@gmail.com"
                       placeholderTextColor={subTextColor}
                     />
                   </View>
@@ -1520,7 +1520,7 @@ export default function SettingEntitySetup() {
 
                   <View style={[styles.previewEmailFooter, { borderTopColor: cardBorder }]}>
                     <Text style={{ fontSize: 10, color: subTextColor }}>
-                      {masterData.companyLegalName || 'FARMSKING TECHNOLOGIES PRIVATE LIMITED'} • {masterData.officialEmail || 'support@farmsking.in'}
+                      {masterData.companyLegalName || 'FARMSKING TECHNOLOGIES PRIVATE LIMITED'} • {masterData.officialEmail || 'farmskingindia@gmail.com'}
                     </Text>
                   </View>
                 </View>

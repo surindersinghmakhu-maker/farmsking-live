@@ -125,6 +125,7 @@ let AuthService = AuthService_1 = class AuthService {
         this.partyOtpStore = new Map();
         this.partnerSignupOtpStore = new Map();
         this.upiOtpStore = new Map();
+        this.emailOtpStore = new Map();
         this.partnerVerifiedMap = new Map();
     }
     async sendWhatsAppOtp(mobile, otpCode) {
@@ -391,19 +392,7 @@ let AuthService = AuthService_1 = class AuthService {
                 : 'Mobile number verified via server OTP.',
         };
     }
-    async sendUpiUpdateOtp(userId) {
-        const user = await this.prisma.user.findUnique({ where: { id: userId } });
-        if (!user || !user.mobile) {
-            throw new common_1.BadRequestException('No registered mobile number found for this account.');
-        }
-        const cleanMobile = this.normalizeIndianMobile(user.mobile);
-        const challenge = await this.issueMobileOtpChallenge(this.upiOtpStore, `upi:${userId}`, cleanMobile, 10 * 60 * 1000, 6);
-        return {
-            ...challenge,
-            mobileMasked: `+91 ${cleanMobile.slice(0, 2)}******${cleanMobile.slice(-2)}`,
-        };
-    }
-    async verifyUpiUpdateOtp(userId, otp, upiId, firebaseIdToken) {
+    async verifyRegisteredMobileChallenge(userId, store, key, otp, firebaseIdToken) {
         if (firebaseIdToken) {
             let decodedToken;
             try {
@@ -430,8 +419,23 @@ let AuthService = AuthService_1 = class AuthService {
             }
         }
         else {
-            this.verifyMobileOtpChallenge(this.upiOtpStore, `upi:${userId}`, otp || '');
+            this.verifyMobileOtpChallenge(store, key, otp || '');
         }
+    }
+    async sendUpiUpdateOtp(userId) {
+        const user = await this.prisma.user.findUnique({ where: { id: userId } });
+        if (!user || !user.mobile) {
+            throw new common_1.BadRequestException('No registered mobile number found for this account.');
+        }
+        const cleanMobile = this.normalizeIndianMobile(user.mobile);
+        const challenge = await this.issueMobileOtpChallenge(this.upiOtpStore, `upi:${userId}`, cleanMobile, 10 * 60 * 1000, 6);
+        return {
+            ...challenge,
+            mobileMasked: `+91 ${cleanMobile.slice(0, 2)}******${cleanMobile.slice(-2)}`,
+        };
+    }
+    async verifyUpiUpdateOtp(userId, otp, upiId, firebaseIdToken) {
+        await this.verifyRegisteredMobileChallenge(userId, this.upiOtpStore, `upi:${userId}`, otp, firebaseIdToken);
         const cleanUpi = (upiId || '').trim();
         const updatedUser = await this.prisma.user.update({
             where: { id: userId },
@@ -442,6 +446,47 @@ let AuthService = AuthService_1 = class AuthService {
             success: true,
             message: 'UPI ID verified and updated successfully.',
             upiId: updatedUser.upiId,
+            user: updatedUser,
+        };
+    }
+    async sendEmailUpdateOtp(userId) {
+        const user = await this.prisma.user.findUnique({ where: { id: userId } });
+        if (!user || !user.mobile) {
+            throw new common_1.BadRequestException('No registered mobile number found for this account.');
+        }
+        const cleanMobile = this.normalizeIndianMobile(user.mobile);
+        const challenge = await this.issueMobileOtpChallenge(this.emailOtpStore, `email:${userId}`, cleanMobile, 10 * 60 * 1000, 6);
+        return {
+            ...challenge,
+            mobileMasked: `+91 ${cleanMobile.slice(0, 2)}******${cleanMobile.slice(-2)}`,
+        };
+    }
+    async verifyEmailUpdateOtp(userId, otp, email, firebaseIdToken) {
+        const cleanEmail = (email || '').trim().toLowerCase();
+        if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+            throw new common_1.BadRequestException('Please enter a valid email address.');
+        }
+        const existing = await this.prisma.user.findFirst({
+            where: { email: cleanEmail, id: { not: userId } },
+            select: { id: true },
+        });
+        if (existing) {
+            throw new common_1.ConflictException('This email address is already linked to another account.');
+        }
+        await this.verifyRegisteredMobileChallenge(userId, this.emailOtpStore, `email:${userId}`, otp, firebaseIdToken);
+        const updatedUser = await this.prisma.user.update({
+            where: { id: userId },
+            data: {
+                email: cleanEmail,
+                isEmailVerified: true,
+                pendingEmail: null,
+            },
+            select: SAFE_USER_SELECT,
+        });
+        return {
+            success: true,
+            message: 'Email address verified and updated successfully.',
+            email: updatedUser.email,
             user: updatedUser,
         };
     }

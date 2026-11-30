@@ -26,7 +26,7 @@ import { useAuth } from '@/src/store/auth-context';
 import { useRole } from '@/src/store/role-context';
 import { useUpdateMyAddress } from '@/src/hooks/useAdvisorProfile';
 import { useMyAddresses, useCreateAddress, useUpdateAddress, useDeleteAddress, useSetDefaultAddress } from '@/src/hooks/useAddresses';
-import { verifyAccountPassword, sendEmailVerificationApi, sendUpiUpdateOtpApi, verifyUpiUpdateOtpApi, changePasswordApi, forgotPasswordStart } from '@/src/api/auth.api';
+import { verifyAccountPassword, sendEmailVerificationApi, sendEmailUpdateOtpApi, verifyEmailUpdateOtpApi, sendUpiUpdateOtpApi, verifyUpiUpdateOtpApi, changePasswordApi, forgotPasswordStart } from '@/src/api/auth.api';
 import { useFirebasePhoneAuth, formatFirebasePhoneAuthError } from '@/src/hooks/useFirebasePhoneAuth';
 import type { CustomerAddress } from '@/src/api/addresses.api';
 import { lookupPincode, PincodeOffice } from '@/src/api/pincode.api';
@@ -242,6 +242,117 @@ export default function ProfileScreen() {
       setOtpError(err?.response?.data?.message || err?.message || 'Failed to verify OTP.');
     } finally {
       setIsVerifyingOtp(false);
+    }
+  };
+
+  const handleInitiateEmailUpdate = async (targetEmail?: string) => {
+    setEmailError(null);
+    setEmailOtpError(null);
+    const cleanEmail = (targetEmail ?? email).trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      const msg = 'Please enter a valid email address.';
+      setEmailError(msg);
+      if (Platform.OS !== 'web') Alert.alert('Invalid Email', msg);
+      return;
+    }
+    const alreadyVerified = Boolean(user?.isEmailVerified || (user?.googleId && user?.email));
+    if (alreadyVerified && cleanEmail === (user?.email || '').trim().toLowerCase()) {
+      const msg = 'This is already your current verified email address.';
+      setEmailError(msg);
+      if (Platform.OS !== 'web') Alert.alert('Notice', msg);
+      setIsEditingEmail(false);
+      return;
+    }
+
+    const cleanRegisteredMobile = getCleanMobile(user?.mobile).replace(/\D/g, '').slice(-10);
+    if (!/^[6-9]\d{9}$/.test(cleanRegisteredMobile)) {
+      const msg = 'No registered 10-digit mobile number found. Please link and verify your mobile number above first.';
+      setEmailError(msg);
+      if (Platform.OS !== 'web') Alert.alert('Mobile Required', msg);
+      return;
+    }
+
+    setEmail(cleanEmail);
+    setIsSendingEmailOtp(true);
+    setEmailDevOtp(null);
+    try {
+      const sendRes = await emailPhoneAuth.sendOtp(cleanRegisteredMobile);
+      if (!sendRes?.success) {
+        const msg = formatFirebasePhoneAuthError(sendRes?.error);
+        setEmailError(msg);
+        setEmailOtpError(msg);
+        if (Platform.OS !== 'web') Alert.alert('Error', msg);
+        return;
+      }
+
+      setEmailMaskedMobile(`+91 ${cleanRegisteredMobile.slice(0, 2)}******${cleanRegisteredMobile.slice(-2)}`);
+      setIsEmailOtpModalOpen(true);
+      if (Platform.OS !== 'web') {
+        Alert.alert('📲 OTP Sent', `Verification code sent to +91 ${cleanRegisteredMobile.slice(0, 2)}******${cleanRegisteredMobile.slice(-2)}.`);
+      }
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || err?.message || 'Failed to send OTP to registered mobile.';
+      setEmailError(msg);
+      setEmailOtpError(msg);
+      if (Platform.OS !== 'web') Alert.alert('Error', msg);
+    } finally {
+      setIsSendingEmailOtp(false);
+    }
+  };
+
+  const handleConfirmEmailOtp = async () => {
+    setEmailOtpError(null);
+    const code = emailOtpCode.trim();
+    if (!code || code.length !== 6) {
+      const msg = 'Please enter the 6-digit OTP code received on your registered mobile.';
+      setEmailOtpError(msg);
+      if (Platform.OS !== 'web') Alert.alert('Invalid Code', msg);
+      return;
+    }
+    setIsVerifyingEmailOtp(true);
+    try {
+      let res: { success: boolean; message: string; email?: string; user?: any };
+      if (!emailPhoneAuth.isFallback && emailPhoneAuth.confirmationResult) {
+        const fbVerified = await emailPhoneAuth.verifyOtp(code);
+        if (!fbVerified?.idToken) {
+          const msg = emailPhoneAuth.error || 'Incorrect OTP code. Please try again.';
+          setEmailOtpError(msg);
+          if (Platform.OS !== 'web') Alert.alert('Verification Failed', msg);
+          return;
+        }
+        res = await verifyEmailUpdateOtpApi({
+          firebaseIdToken: fbVerified.idToken,
+          email: email.trim().toLowerCase(),
+        });
+      } else {
+        res = await verifyEmailUpdateOtpApi({
+          otp: code,
+          email: email.trim().toLowerCase(),
+        });
+      }
+
+      if (res.success) {
+        setIsEmailOtpModalOpen(false);
+        setIsEditingEmail(false);
+        setEmailOtpCode('');
+        setEmailDevOtp(null);
+        setEmailError(null);
+        setEmailOtpError(null);
+        if (Platform.OS !== 'web') {
+          Alert.alert('✅ Email Updated', 'Your email address has been verified and updated successfully.');
+        }
+        await refreshUser();
+      } else {
+        const msg = res.message || 'Incorrect OTP code.';
+        setEmailOtpError(msg);
+        if (Platform.OS !== 'web') Alert.alert('Verification Failed', msg);
+      }
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || err?.message || 'Failed to verify OTP.';
+      setEmailOtpError(msg);
+      if (Platform.OS !== 'web') Alert.alert('Verification Error', msg);
+    } finally {
+      setIsVerifyingEmailOtp(false);
     }
   };
 
@@ -527,6 +638,34 @@ export default function ProfileScreen() {
   const [upiMaskedMobile, setUpiMaskedMobile] = useState<string>('');
   const [upiError, setUpiError] = useState<string | null>(null);
   const [upiOtpError, setUpiOtpError] = useState<string | null>(null);
+  const [isEmailOtpModalOpen, setIsEmailOtpModalOpen] = useState(false);
+  const [isSendingEmailOtp, setIsSendingEmailOtp] = useState(false);
+  const [isVerifyingEmailOtp, setIsVerifyingEmailOtp] = useState(false);
+  const [emailOtpCode, setEmailOtpCode] = useState('');
+  const [emailDevOtp, setEmailDevOtp] = useState<string | null>(null);
+  const [emailMaskedMobile, setEmailMaskedMobile] = useState<string>('');
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [emailOtpError, setEmailOtpError] = useState<string | null>(null);
+
+  const emailPhoneAuth = useFirebasePhoneAuth({
+    hostId: 'fk-recaptcha-email-host',
+    verifierGlobalKey: 'recaptchaVerifierEmail',
+    fallbackSendOtp: async () => {
+      const res = await sendEmailUpdateOtpApi();
+      const isLocalhostEnv =
+        typeof window !== 'undefined' &&
+        (window.location.hostname === 'localhost' ||
+          window.location.hostname === '127.0.0.1' ||
+          window.location.hostname.includes('192.168.'));
+      if (res?.devOtp && isLocalhostEnv) {
+        setEmailDevOtp(res.devOtp);
+        setEmailOtpCode(String(res.devOtp));
+      } else {
+        setEmailOtpCode('');
+      }
+      return res;
+    },
+  });
 
   const upiPhoneAuth = useFirebasePhoneAuth({
     hostId: 'fk-recaptcha-upi-host',
@@ -1194,17 +1333,20 @@ export default function ProfileScreen() {
                           <View style={{ flexDirection: 'row', gap: 4 }}>
                             <TouchableOpacity
                               style={{ backgroundColor: '#f1f5f9', paddingHorizontal: 12, height: 40, borderRadius: RADIUS.md, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#cbd5e1' }}
-                              onPress={() => setIsEditingEmail(true)}
+                              onPress={() => {
+                                setEmailError(null);
+                                setIsEditingEmail(true);
+                              }}
                             >
                               <Text style={{ color: '#475569', fontSize: 11.5, fontFamily: FONT.bold }}>Update</Text>
                             </TouchableOpacity>
                             {!isEmailVerified && email ? (
                               <TouchableOpacity
                                 style={{ backgroundColor: '#16a34a', paddingHorizontal: 10, height: 40, borderRadius: RADIUS.md, justifyContent: 'center', alignItems: 'center' }}
-                                onPress={() => handleSendEmailVerification(email)}
-                                disabled={isSendingEmailVerification}
+                                onPress={() => handleInitiateEmailUpdate(email)}
+                                disabled={isSendingEmailOtp}
                               >
-                                {isSendingEmailVerification ? (
+                                {isSendingEmailOtp ? (
                                   <ActivityIndicator size="small" color="#ffffff" />
                                 ) : (
                                   <Text style={{ color: '#ffffff', fontSize: 11, fontFamily: FONT.bold }}>Verify</Text>
@@ -1216,19 +1358,20 @@ export default function ProfileScreen() {
                           <View style={{ flexDirection: 'row', gap: 4 }}>
                             <TouchableOpacity
                               style={{ backgroundColor: '#16a34a', paddingHorizontal: 12, height: 40, borderRadius: RADIUS.md, justifyContent: 'center', alignItems: 'center' }}
-                              onPress={() => handleSendEmailVerification(email)}
-                              disabled={isSendingEmailVerification}
+                              onPress={() => handleInitiateEmailUpdate(email)}
+                              disabled={isSendingEmailOtp}
                             >
-                              {isSendingEmailVerification ? (
+                              {isSendingEmailOtp ? (
                                 <ActivityIndicator size="small" color="#ffffff" />
                               ) : (
-                                <Text style={{ color: '#ffffff', fontSize: 11.5, fontFamily: FONT.bold }}>Send Link</Text>
+                                <Text style={{ color: '#ffffff', fontSize: 11.5, fontFamily: FONT.bold }}>Save Email</Text>
                               )}
                             </TouchableOpacity>
                             <TouchableOpacity
                               style={{ backgroundColor: '#f1f5f9', paddingHorizontal: 10, height: 40, borderRadius: RADIUS.md, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#cbd5e1' }}
                               onPress={() => {
                                 setEmail(user?.email || '');
+                                setEmailError(null);
                                 setIsEditingEmail(false);
                               }}
                             >
@@ -1237,6 +1380,11 @@ export default function ProfileScreen() {
                           </View>
                         )}
                       </View>
+                      {emailError ? (
+                        <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#dc2626', marginTop: 6 }}>
+                          {emailError}
+                        </Text>
+                      ) : null}
 
                       {/* Pending Email Verification Notice */}
                       {user?.pendingEmail ? (
@@ -1590,6 +1738,96 @@ export default function ProfileScreen() {
                 >
                   <Text style={{ color: '#0284c7', fontSize: 12, fontFamily: FONT.bold }}>
                     {isSendingOtp ? 'Resending...' : 'Didn\'t receive OTP? Resend via SMS'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </Modal>
+
+          {/* 📲 Email Address OTP Verification Modal */}
+          <Modal
+            visible={isEmailOtpModalOpen}
+            animationType="fade"
+            transparent
+            onRequestClose={() => {
+              setIsEmailOtpModalOpen(false);
+              setEmailOtpCode('');
+            }}
+          >
+            <View style={styles.modalOverlay}>
+              <View style={styles.modalContent}>
+                <View style={styles.modalHeader}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Ionicons name="shield-checkmark" size={20} color="#16a34a" />
+                    <Text style={styles.modalTitle}>Confirm Email Update</Text>
+                  </View>
+                  <TouchableOpacity onPress={() => setIsEmailOtpModalOpen(false)}>
+                    <Ionicons name="close" size={20} color="#64748b" />
+                  </TouchableOpacity>
+                </View>
+
+                <Text style={{ fontSize: 12.5, fontFamily: FONT.medium, color: '#475569', marginBottom: 6 }}>
+                  Enter the 6-digit OTP code sent to your registered mobile:{' '}
+                  <Text style={{ fontFamily: FONT.bold, color: '#0f172a' }}>{emailMaskedMobile || 'registered mobile'}</Text>
+                </Text>
+
+                <View style={{ backgroundColor: '#f0fdf4', borderWidth: 1, borderColor: '#bbf7d0', borderRadius: RADIUS.md, padding: 8, marginBottom: 10 }}>
+                  <Text style={{ fontSize: 11, fontFamily: FONT.semiBold, color: '#166534' }}>
+                    New Email: <Text style={{ fontFamily: FONT.bold }}>{email.trim().toLowerCase()}</Text>
+                  </Text>
+                </View>
+
+                {emailDevOtp ? (
+                  <View style={{ backgroundColor: '#eff6ff', borderWidth: 1, borderColor: '#bfdbfe', borderRadius: RADIUS.sm, padding: 6, marginBottom: 8 }}>
+                    <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#1d4ed8' }}>Dev Test OTP: {emailDevOtp}</Text>
+                  </View>
+                ) : null}
+
+                <Text style={[styles.inputLabel, { fontSize: 11.5, color: '#334155' }]}>6-Digit OTP Code *</Text>
+                <TextInput
+                  style={[styles.modalInput, { fontSize: 18, fontFamily: FONT.bold, letterSpacing: 4, textAlign: 'center' }]}
+                  value={emailOtpCode}
+                  onChangeText={(val) => {
+                    setEmailOtpCode(val);
+                    if (emailOtpError) setEmailOtpError(null);
+                  }}
+                  placeholder="123456"
+                  placeholderTextColor="#cbd5e1"
+                  keyboardType="number-pad"
+                  textContentType="oneTimeCode"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                />
+
+                {emailOtpError ? (
+                  <Text style={{ color: '#dc2626', fontSize: 12, fontFamily: FONT.bold, marginTop: 8 }}>
+                    {emailOtpError}
+                  </Text>
+                ) : null}
+
+                <TouchableOpacity
+                  style={[styles.modalSubmitBtn, { backgroundColor: '#16a34a', marginTop: 14 }]}
+                  onPress={handleConfirmEmailOtp}
+                  disabled={isVerifyingEmailOtp}
+                >
+                  {isVerifyingEmailOtp ? (
+                    <ActivityIndicator color="#ffffff" />
+                  ) : (
+                    <Text style={styles.modalSubmitText}>Confirm & Update Email</Text>
+                  )}
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={{ marginTop: 12, alignItems: 'center' }}
+                  onPress={() => handleInitiateEmailUpdate(email)}
+                  disabled={isSendingEmailOtp || emailPhoneAuth.resendTimer > 0}
+                >
+                  <Text style={{ color: emailPhoneAuth.resendTimer > 0 ? '#94a3b8' : '#0284c7', fontSize: 12, fontFamily: FONT.bold }}>
+                    {isSendingEmailOtp
+                      ? 'Resending...'
+                      : emailPhoneAuth.resendTimer > 0
+                      ? `Resend OTP in ${emailPhoneAuth.resendTimer}s`
+                      : "Didn't receive OTP? Resend via SMS"}
                   </Text>
                 </TouchableOpacity>
               </View>

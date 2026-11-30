@@ -104,6 +104,7 @@ export class AuthService {
   private readonly partyOtpStore = new Map<string, { otp: string; expiresAt: number; attempts: number }>();
   private readonly partnerSignupOtpStore = new Map<string, { otp: string; expiresAt: number; attempts: number }>();
   private readonly upiOtpStore = new Map<string, { otp: string; expiresAt: number; attempts: number }>();
+  private readonly emailOtpStore = new Map<string, { otp: string; expiresAt: number; attempts: number }>();
   private readonly partnerVerifiedMap = new Map<string, number>();
 
   constructor(
@@ -454,29 +455,11 @@ export class AuthService {
     };
   }
 
-  async sendUpiUpdateOtp(userId: string) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user || !user.mobile) {
-      throw new BadRequestException('No registered mobile number found for this account.');
-    }
-    const cleanMobile = this.normalizeIndianMobile(user.mobile);
-    const challenge = await this.issueMobileOtpChallenge(
-      this.upiOtpStore,
-      `upi:${userId}`,
-      cleanMobile,
-      10 * 60 * 1000,
-      6,
-    );
-    return {
-      ...challenge,
-      mobileMasked: `+91 ${cleanMobile.slice(0, 2)}******${cleanMobile.slice(-2)}`,
-    };
-  }
-
-  async verifyUpiUpdateOtp(
+  private async verifyRegisteredMobileChallenge(
     userId: string,
+    store: Map<string, { otp: string; expiresAt: number; attempts: number }>,
+    key: string,
     otp: string | undefined,
-    upiId: string,
     firebaseIdToken?: string,
   ) {
     if (firebaseIdToken) {
@@ -503,8 +486,36 @@ export class AuthService {
         throw new UnauthorizedException('Verified phone number does not match your registered account mobile number.');
       }
     } else {
-      this.verifyMobileOtpChallenge(this.upiOtpStore, `upi:${userId}`, otp || '');
+      this.verifyMobileOtpChallenge(store, key, otp || '');
     }
+  }
+
+  async sendUpiUpdateOtp(userId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user || !user.mobile) {
+      throw new BadRequestException('No registered mobile number found for this account.');
+    }
+    const cleanMobile = this.normalizeIndianMobile(user.mobile);
+    const challenge = await this.issueMobileOtpChallenge(
+      this.upiOtpStore,
+      `upi:${userId}`,
+      cleanMobile,
+      10 * 60 * 1000,
+      6,
+    );
+    return {
+      ...challenge,
+      mobileMasked: `+91 ${cleanMobile.slice(0, 2)}******${cleanMobile.slice(-2)}`,
+    };
+  }
+
+  async verifyUpiUpdateOtp(
+    userId: string,
+    otp: string | undefined,
+    upiId: string,
+    firebaseIdToken?: string,
+  ) {
+    await this.verifyRegisteredMobileChallenge(userId, this.upiOtpStore, `upi:${userId}`, otp, firebaseIdToken);
 
     const cleanUpi = (upiId || '').trim();
     const updatedUser = await this.prisma.user.update({
@@ -516,6 +527,63 @@ export class AuthService {
       success: true,
       message: 'UPI ID verified and updated successfully.',
       upiId: updatedUser.upiId,
+      user: updatedUser,
+    };
+  }
+
+  async sendEmailUpdateOtp(userId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user || !user.mobile) {
+      throw new BadRequestException('No registered mobile number found for this account.');
+    }
+    const cleanMobile = this.normalizeIndianMobile(user.mobile);
+    const challenge = await this.issueMobileOtpChallenge(
+      this.emailOtpStore,
+      `email:${userId}`,
+      cleanMobile,
+      10 * 60 * 1000,
+      6,
+    );
+    return {
+      ...challenge,
+      mobileMasked: `+91 ${cleanMobile.slice(0, 2)}******${cleanMobile.slice(-2)}`,
+    };
+  }
+
+  async verifyEmailUpdateOtp(
+    userId: string,
+    otp: string | undefined,
+    email: string,
+    firebaseIdToken?: string,
+  ) {
+    const cleanEmail = (email || '').trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      throw new BadRequestException('Please enter a valid email address.');
+    }
+
+    const existing = await this.prisma.user.findFirst({
+      where: { email: cleanEmail, id: { not: userId } },
+      select: { id: true },
+    });
+    if (existing) {
+      throw new ConflictException('This email address is already linked to another account.');
+    }
+
+    await this.verifyRegisteredMobileChallenge(userId, this.emailOtpStore, `email:${userId}`, otp, firebaseIdToken);
+
+    const updatedUser = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        email: cleanEmail,
+        isEmailVerified: true,
+        pendingEmail: null,
+      },
+      select: SAFE_USER_SELECT,
+    });
+    return {
+      success: true,
+      message: 'Email address verified and updated successfully.',
+      email: updatedUser.email,
       user: updatedUser,
     };
   }

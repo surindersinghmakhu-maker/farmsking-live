@@ -8,3 +8,7 @@ backend
 docs
 android
 ios
+components/dashboards/AdminDashboardView.tsx
+components/dashboards/SuperAdminStubs.tsx
+assets/images/google-play-*.png
+assets/images/google-play-*.jpg

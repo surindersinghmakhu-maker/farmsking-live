@@ -71,6 +71,12 @@ let AuthController = class AuthController {
     verifyUpiUpdateOtp(user, body) {
         return this.authService.verifyUpiUpdateOtp(user.id, body.otp, body.upiId, body.firebaseIdToken);
     }
+    sendEmailUpdateOtp(user) {
+        return this.authService.sendEmailUpdateOtp(user.id);
+    }
+    verifyEmailUpdateOtp(user, body) {
+        return this.authService.verifyEmailUpdateOtp(user.id, body.otp, body.email, body.firebaseIdToken);
+    }
     sendPartnerSignupOtp(body) {
         return this.authService.sendPartnerSignupOtp(body.mobile);
     }
@@ -237,6 +243,27 @@ __decorate([
     __metadata("design:paramtypes", [Object, Object]),
     __metadata("design:returntype", void 0)
 ], AuthController.prototype, "verifyUpiUpdateOtp", null);
+__decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    (0, throttler_1.Throttle)({ default: { limit: 5, ttl: 60_000 } }),
+    (0, common_1.HttpCode)(common_1.HttpStatus.OK),
+    (0, common_1.Post)('email-otp/send'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], AuthController.prototype, "sendEmailUpdateOtp", null);
+__decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    (0, throttler_1.Throttle)({ default: { limit: 10, ttl: 60_000 } }),
+    (0, common_1.HttpCode)(common_1.HttpStatus.OK),
+    (0, common_1.Post)('email-otp/verify'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", void 0)
+], AuthController.prototype, "verifyEmailUpdateOtp", null);
 __decorate([
     (0, throttler_1.Throttle)({ default: { limit: 5, ttl: 60_000 } }),
     (0, common_1.HttpCode)(common_1.HttpStatus.OK),

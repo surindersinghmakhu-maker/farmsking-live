@@ -866,7 +866,7 @@ export class OrdersService {
               integrations?.projectMasterData?.supportEmail ||
               integrations?.projectMasterData?.contactEmail ||
               process.env.ADMIN_EMAIL ||
-              'farmskingapp@gmail.com';
+              'farmskingindia@gmail.com';
 
             if (adminEmail && !adminEmail.includes('placeholder')) {
               this.emailService

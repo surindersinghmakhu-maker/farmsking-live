@@ -127,6 +127,16 @@ export async function verifyUpiUpdateOtpApi(payload: { otp?: string; firebaseIdT
   return data;
 }
 
+export async function sendEmailUpdateOtpApi(): Promise<{ success: boolean; message: string; mobileMasked?: string; devOtp?: string }> {
+  const { data } = await apiClient.post<{ success: boolean; message: string; mobileMasked?: string; devOtp?: string }>('/auth/email-otp/send');
+  return data;
+}
+
+export async function verifyEmailUpdateOtpApi(payload: { otp?: string; firebaseIdToken?: string; email: string }): Promise<{ success: boolean; message: string; email?: string; user?: any }> {
+  const { data } = await apiClient.post<{ success: boolean; message: string; email?: string; user?: any }>('/auth/email-otp/verify', payload);
+  return data;
+}
+
 export async function verifyMobileLinkOtpApi(payload: { mobile: string; otp: string; password?: string }): Promise<{ success: boolean; message: string; isMerged?: boolean; user: any; accessToken?: string }> {
   const { data } = await apiClient.post<{ success: boolean; message: string; isMerged?: boolean; user: any; accessToken?: string }>('/auth/verify-mobile-link-otp', payload);
   return data;

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { ActivityIndicator, Platform, View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -95,28 +95,30 @@ export const PartnerDashboardView: React.FC = () => {
           </TouchableOpacity>
         ) : null}
 
-        {/* Nursery Coordination Hub Shortcut for Agents */}
-        <TouchableOpacity
-          style={styles.nurseryShortcutCard}
-          activeOpacity={0.85}
-          onPress={() => router.push('/nursery' as any)}
-        >
-          <View style={styles.nurseryShortcutIcon}>
-            <Ionicons name="leaf" size={20} color="#22c55e" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <View style={styles.nurseryHeaderRow}>
-              <Text style={styles.nurseryShortcutTitle}>Nursery Seedling Hub</Text>
-              <View style={styles.commissionBadge}>
-                <Text style={styles.commissionBadgeText}>2% AGENT COMM</Text>
-              </View>
+        {/* Nursery Coordination Hub Shortcut for Agents (Web only; excluded from Play Store mobile build) */}
+        {Platform.OS === 'web' ? (
+          <TouchableOpacity
+            style={styles.nurseryShortcutCard}
+            activeOpacity={0.85}
+            onPress={() => router.push('/nursery' as any)}
+          >
+            <View style={styles.nurseryShortcutIcon}>
+              <Ionicons name="leaf" size={20} color="#22c55e" />
             </View>
-            <Text style={styles.nurseryShortcutSub}>
-              Direct flower & vegetable seedling bookings, dispatch tracking & 2% partner commission
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color="#22c55e" />
-        </TouchableOpacity>
+            <View style={{ flex: 1 }}>
+              <View style={styles.nurseryHeaderRow}>
+                <Text style={styles.nurseryShortcutTitle}>Nursery Seedling Hub</Text>
+                <View style={styles.commissionBadge}>
+                  <Text style={styles.commissionBadgeText}>2% AGENT COMM</Text>
+                </View>
+              </View>
+              <Text style={styles.nurseryShortcutSub}>
+                Direct flower & vegetable seedling bookings, dispatch tracking & 2% partner commission
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#22c55e" />
+          </TouchableOpacity>
+        ) : null}
 
         {/* Earnings Card */}
         <LinearGradient colors={theme.heroGradient} style={[styles.earningsCard, premiumShadow(theme.primary, 'md')]}>

@@ -25,7 +25,7 @@
     "android": {
       "jsEngine": "hermes",
       "package": "com.farmsking.app",
-      "versionCode": 2,
+      "versionCode": 3,
       "targetSdkVersion": 35,
       "compileSdkVersion": 35,
       "adaptiveIcon": {
@@ -34,14 +34,16 @@
       },
       "permissions": [
         "CAMERA",
-        "READ_EXTERNAL_STORAGE",
-        "WRITE_EXTERNAL_STORAGE",
-        "READ_MEDIA_IMAGES",
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
         "RECORD_AUDIO"
       ]
     },
+    "assetBundlePatterns": [
+      "assets/images/icon.png",
+      "assets/images/adaptive-icon.png",
+      "assets/images/favicon.png"
+    ],
     "web": {
       "bundler": "metro",
       "output": "single",

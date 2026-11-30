@@ -294,10 +294,37 @@ export class CropsService {
     return cropCycle;
   }
 
+  private async assertWithinCropWindow(cropCycle: { createdAt: Date }, action: 'edit' | 'delete') {
+    const settings = await this.appSettingsService.get();
+    const windowDays = Number(settings.cropDeletionWindowDays ?? 7);
+    const windowMs = windowDays * 24 * 60 * 60 * 1000;
+    const createdAtMs = new Date(cropCycle.createdAt).getTime();
+    const elapsedMs = Date.now() - createdAtMs;
+
+    if (elapsedMs > windowMs) {
+      const verb = action === 'edit' ? 'edited' : 'deleted';
+      throw new ForbiddenException(
+        `Crops can only be ${verb} within ${windowDays} days of registration. This crop was registered on ${new Date(cropCycle.createdAt).toLocaleDateString('en-IN')}. Please contact support or complete the crop instead.`,
+      );
+    }
+  }
+
   async update(user: AuthUser, id: string, dto: UpdateCropDto) {
     const cropCycle = await this.findOneOrThrow(user, id);
     if (cropCycle.status === CropStatus.COMPLETED) {
       throw new ForbiddenException('This crop is completed and locked — no further changes allowed.');
+    }
+
+    const isGlobalAdmin = user.role === Role.ADMIN || user.role === Role.SUPER_ADMIN;
+    const isCoreEdit =
+      dto.cropName !== undefined ||
+      dto.variety !== undefined ||
+      dto.area !== undefined ||
+      dto.sowingDate !== undefined ||
+      dto.transplantDate !== undefined ||
+      dto.expectedHarvestDate !== undefined;
+    if (!isGlobalAdmin && isCoreEdit) {
+      await this.assertWithinCropWindow(cropCycle, 'edit');
     }
 
     if (user.role === Role.FARMER) {
@@ -438,17 +465,7 @@ export class CropsService {
 
     const isGlobalAdmin = user.role === Role.ADMIN || user.role === Role.SUPER_ADMIN;
     if (!isGlobalAdmin) {
-      const settings = await this.appSettingsService.get();
-      const windowDays = Number(settings.cropDeletionWindowDays ?? 7);
-      const windowMs = windowDays * 24 * 60 * 60 * 1000;
-      const createdAtMs = new Date(cropCycle.createdAt).getTime();
-      const elapsedMs = Date.now() - createdAtMs;
-
-      if (elapsedMs > windowMs) {
-        throw new ForbiddenException(
-          `Crops can only be deleted within ${windowDays} days of registration. This crop was registered on ${new Date(cropCycle.createdAt).toLocaleDateString('en-IN')}. Please contact support or complete the crop instead.`
-        );
-      }
+      await this.assertWithinCropWindow(cropCycle, 'delete');
     }
 
     return this.prisma.cropCycle.update({ where: { id }, data: { deletedAt: new Date() } });

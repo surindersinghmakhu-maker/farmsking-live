@@ -1037,8 +1037,9 @@ export default function FarmListScreen() {
           }
           renderItem={({ item }) => {
             const isHarvestingReady = item.stage === 'HARVESTING';
-            const isPlantationStage = item.stage === 'PLANTATION' || item.stage === 'SOWING';
-            const isEditableStage = isPlantationStage || isAdminOrSuperAdmin;
+            const daysRemaining = getDaysRemainingForDeletion(item);
+            const isWithin7DayWindow = daysRemaining > 0;
+            const canEditOrDelete = isWithin7DayWindow || isAdminOrSuperAdmin;
             const isAdvisorHired = item.advisorStatus === 'ACCEPTED' || (activeAdvisor && item.advisorStatus !== 'NONE');
             const advisorName = (item.advisorStatus === 'ACCEPTED' ? activeAdvisor?.name : null) || (isAdvisorHired ? activeAdvisor?.name || 'Assigned Doctor' : null);
 
@@ -1119,7 +1120,7 @@ export default function FarmListScreen() {
                       </View>
                     )}
 
-                    {isPlantationStage ? (
+                    {canEditOrDelete ? (
                       <TouchableOpacity
                         style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: isDark ? 'rgba(2, 132, 199, 0.18)' : '#f0f9ff', paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: isDark ? 'rgba(2, 132, 199, 0.35)' : '#bae6fd' }}
                         activeOpacity={0.8}
@@ -1130,11 +1131,13 @@ export default function FarmListScreen() {
                         }}
                       >
                         <Ionicons name="pencil" size={11} color="#0284c7" />
-                        <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#0284c7' }}>Edit</Text>
+                        <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#0284c7' }}>
+                          {isWithin7DayWindow ? `Edit (${daysRemaining}d)` : 'Edit'}
+                        </Text>
                       </TouchableOpacity>
                     ) : null}
 
-                    {getDaysRemainingForDeletion(item) > 0 ? (
+                    {canEditOrDelete ? (
                       <TouchableOpacity
                         style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: isDark ? 'rgba(220, 38, 38, 0.15)' : '#fef2f2', paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: isDark ? 'rgba(220, 38, 38, 0.3)' : '#fecaca' }}
                         activeOpacity={0.8}
@@ -1142,7 +1145,7 @@ export default function FarmListScreen() {
                       >
                         <Ionicons name="trash-outline" size={11} color="#dc2626" />
                         <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#dc2626' }}>
-                          Delete ({getDaysRemainingForDeletion(item)}d)
+                          {isWithin7DayWindow ? `Delete (${daysRemaining}d)` : 'Delete'}
                         </Text>
                       </TouchableOpacity>
                     ) : null}

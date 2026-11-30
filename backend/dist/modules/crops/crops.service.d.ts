@@ -326,6 +326,7 @@ export declare class CropsService {
         submittedToAdvisorAt: Date | null;
         advisorAcceptedAt: Date | null;
     }>;
+    private assertWithinCropWindow;
     update(user: AuthUser, id: string, dto: UpdateCropDto): Promise<{
         id: string;
         createdAt: Date;

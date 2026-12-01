@@ -12,7 +12,9 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { AppState, Platform, View } from 'react-native';
+import { AppState, Dimensions, PixelRatio, Platform, View } from 'react-native';
+import Constants from 'expo-constants';
+import { apiClient } from '@/src/api/client';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-reanimated';
 
@@ -224,10 +226,40 @@ function RootNavigation() {
 import { MobileAppShell } from '@/components/MobileAppShell';
 import { LiveWebsiteWebView } from '@/components/LiveWebsiteWebView';
 
+let nativeVisitRecorded = false;
+
 function GlobalVisitorTelemetryRecorder() {
   useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     try {
+      const timeZone =
+        typeof Intl !== 'undefined'
+          ? Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata'
+          : 'Asia/Kolkata';
+
+      if (Platform.OS !== 'web') {
+        if (nativeVisitRecorded) return;
+        nativeVisitRecorded = true;
+        const winDim = Dimensions.get('window');
+        const dpr = PixelRatio.get();
+        const appVer = Constants.expoConfig?.version || '2.0.37';
+        const isAndroid = Platform.OS === 'android';
+        apiClient
+          .post('/app-settings/record-visit', {
+            device: 'mobile',
+            path: '/mobile-app',
+            os: isAndroid ? 'Android' : 'iOS',
+            browser: `FarmsKing App v${appVer}`,
+            timezone: timeZone,
+            screen: `${Math.round(winDim.width)} × ${Math.round(winDim.height)} (${dpr}x DPR)`,
+            orientation: winDim.width > winDim.height ? 'Landscape' : 'Portrait',
+            referrer: isAndroid ? 'Android Mobile App' : 'iOS Mobile App',
+            language: 'en-IN',
+          })
+          .catch(() => {});
+        return;
+      }
+
+      if (typeof window === 'undefined') return;
       if (sessionStorage.getItem('farmsking_session_visit_recorded')) return;
       sessionStorage.setItem('farmsking_session_visit_recorded', '1');
       const isMobile = window.innerWidth < 768;
@@ -243,8 +275,6 @@ function GlobalVisitorTelemetryRecorder() {
       if (/Firefox/i.test(ua)) browser = 'Firefox';
       else if (/Safari/i.test(ua) && !/Chrome/i.test(ua)) browser = 'Safari';
       else if (/Edg/i.test(ua)) browser = 'Edge';
-
-      const timeZone = typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata' : 'Asia/Kolkata';
 
       const nav: any = typeof navigator !== 'undefined' ? navigator : {};
       const win: any = typeof window !== 'undefined' ? window : {};

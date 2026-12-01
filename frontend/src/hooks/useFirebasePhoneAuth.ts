@@ -3,6 +3,7 @@ import { Platform, TextInput } from 'react-native';
 import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
 import { auth } from '@/src/lib/firebase';
 import { getFreshDetachedRecaptchaHost, clearDetachedRecaptchaHost } from '@/src/utils/recaptchaHost';
+import { sendNativeFirebaseOtp, confirmNativeFirebaseOtp } from '@/src/components/FirebaseRecaptchaBridge';
 
 export interface UseFirebasePhoneAuthOptions {
   hostId?: string;
@@ -154,19 +155,21 @@ export function useFirebasePhoneAuth(options?: UseFirebasePhoneAuthOptions) {
           setTimeout(() => otpCellRefs[0]?.current?.focus(), 300);
           return { success: true, confirmation, isFallback: false };
         } else {
-          // Native platform fallback
-          if (options?.fallbackSendOtp) {
-            await options.fallbackSendOtp(targetClean, options.portal);
-            setIsFallback(true);
-            setConfirmationResult(null);
-            setOtpSent(true);
-            setOtpDigits(['', '', '', '', '', '']);
-            setResendTimer(60);
-            autoSubmittedCodeRef.current = null;
-            setTimeout(() => otpCellRefs[0]?.current?.focus(), 300);
-            return { success: true, isFallback: true };
-          }
-          return { success: false, error: new Error('NATIVE_AUTH_REQUIRED') };
+          // Native Android/iOS: send real Firebase SMS OTP via Recaptcha WebView bridge
+          await sendNativeFirebaseOtp(`${countryCode}${targetClean}`);
+          setIsFallback(false);
+          setConfirmationResult({
+            confirm: async (otpCode: string) => {
+              const res = await confirmNativeFirebaseOtp(otpCode);
+              return { user: { getIdToken: async () => res.idToken } };
+            },
+          } as any);
+          setOtpSent(true);
+          setOtpDigits(['', '', '', '', '', '']);
+          setResendTimer(60);
+          autoSubmittedCodeRef.current = null;
+          setTimeout(() => otpCellRefs[0]?.current?.focus(), 300);
+          return { success: true, isFallback: false };
         }
       } catch (err: any) {
         console.warn('[useFirebasePhoneAuth sendOtp error]:', err?.code, err?.message);

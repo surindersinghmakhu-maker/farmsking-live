@@ -8,12 +8,13 @@ import {
   TouchableOpacity,
   useWindowDimensions,
   Platform,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useRouter } from 'expo-router';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 import PublicHeader from '@/components/PublicHeader';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 type ComplianceTab = 'corporate' | 'roc' | 'standards' | 'grievance';
 
@@ -31,6 +32,7 @@ const COMPLIANCE_TABS: TabItemConfig[] = [
 ];
 
 export default function ComplianceScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isMobile = width <= 768;
@@ -95,7 +97,7 @@ export default function ComplianceScreen() {
       {/* Unified Public Floating Header */}
       <PublicHeader themeMode={themeMode} onThemeToggle={toggleTheme} />
 
-      <ScrollView
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerStyle={[
           styles.scrollContent,
           isMobile && styles.scrollContentMobile,

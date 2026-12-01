@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { Platform } from 'react-native';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
@@ -11,6 +11,7 @@ import { useCart } from '@/src/store/cart-context';
 import { Product } from '@/src/types/api';
 
 import { BrandLogo } from '@/src/components/BrandLogo';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const theme = RoleThemes.CUSTOMER;
 
@@ -19,6 +20,7 @@ const tap = () => {
 };
 
 export default function CategoriesScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const { data: products, isLoading } = useProducts();
   const { addItem, items } = useCart();
   const [activeCategory, setActiveCategory] = useState('All');
@@ -57,7 +59,7 @@ export default function CategoriesScreen() {
       {isLoading ? (
         <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} />
       ) : (
-        <ScrollView contentContainerStyle={styles.grid} showsVerticalScrollIndicator={false}>
+        <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.grid} showsVerticalScrollIndicator={false}>
           {filteredProducts.length === 0 ? (
             <View style={styles.emptyCenter}>
               <Ionicons name="storefront-outline" size={40} color="#cbd5e1" />

@@ -11,7 +11,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { useAuth } from '@/src/store/auth-context';
 import { useCreateAddress, useUpdateAddress } from '@/src/hooks/useAddresses';
 import { CustomerAddress, CreateAddressPayload } from '@/src/api/addresses.api';

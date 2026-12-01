@@ -319,6 +319,9 @@ export declare class AppSettingsService {
         downlinkSpeed?: string;
         language?: string;
         touchSupport?: string;
+        platform?: 'APP' | 'WEB';
+        sessionId?: string;
+        isHeartbeat?: boolean;
     }, meta?: {
         ip?: string;
         cfCity?: string;

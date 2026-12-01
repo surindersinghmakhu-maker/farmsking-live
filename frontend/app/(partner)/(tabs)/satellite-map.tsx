@@ -9,13 +9,14 @@ import {
   Modal,
   Alert,
   Image,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { FarmLocationPickerModal } from '@/components/FarmLocationPickerModal';
 import { useRole } from '@/src/store/role-context';
 import { useCrops } from '@/src/store/crops-context';
 import { useExecutiveTheme } from '@/src/store/theme-context';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 interface SavedPlot {
   id: string;
@@ -39,6 +40,7 @@ interface SatelliteZone {
 }
 
 export default function SatelliteMapScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { colors: tConfig, isLight, cardBg, cardBorder, textColor, subTextColor, innerBg } = useExecutiveTheme();
   const params = useLocalSearchParams<{
@@ -187,7 +189,7 @@ export default function SatelliteMapScreen() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scrollContent}>
         {/* Sync Banner */}
         <View style={[
           styles.bannerCard,

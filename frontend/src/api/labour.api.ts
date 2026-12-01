@@ -76,6 +76,11 @@ export async function createWorkEntry(payload: CreateWorkEntryPayload): Promise<
   return data;
 }
 
+export async function updateWorkEntry(id: string, payload: Partial<CreateWorkEntryPayload>): Promise<LabourWorkEntry> {
+  const { data } = await apiClient.patch<LabourWorkEntry>(`/labour/work-entries/${id}`, payload);
+  return data;
+}
+
 export async function getWorkEntries(workerId?: string): Promise<LabourWorkEntry[]> {
   const { data } = await apiClient.get<LabourWorkEntry[]>('/labour/work-entries', {
     params: { workerId },
@@ -85,6 +90,11 @@ export async function getWorkEntries(workerId?: string): Promise<LabourWorkEntry
 
 export async function createLabourPayment(payload: CreateLabourPaymentPayload): Promise<LabourPayment> {
   const { data } = await apiClient.post<LabourPayment>('/labour/payments', payload);
+  return data;
+}
+
+export async function updateLabourPayment(id: string, payload: Partial<CreateLabourPaymentPayload>): Promise<LabourPayment> {
+  const { data } = await apiClient.patch<LabourPayment>(`/labour/payments/${id}`, payload);
   return data;
 }
 

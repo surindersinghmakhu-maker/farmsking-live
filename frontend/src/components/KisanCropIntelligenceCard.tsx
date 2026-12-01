@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useLanguage } from '@/src/store/language-context';
 
@@ -37,7 +37,7 @@ export const LANG_LIST: LanguageItem[] = [
   { code: 'gu', nativeName: 'ગુજરાતી (Gujarati)' },
   { code: 'ta', nativeName: 'தமிழ் (Tamil)' },
   { code: 'te', nativeName: 'తెలుగు (Telugu)' },
-  { code: 'kn', nativeName: 'ਕನ್ನಡ (Kannada)' },
+  { code: 'kn', nativeName: 'ಕನ್ನಡ (Kannada)' },
   { code: 'ml', nativeName: 'മലയാളം (Malayalam)' },
 ];
 

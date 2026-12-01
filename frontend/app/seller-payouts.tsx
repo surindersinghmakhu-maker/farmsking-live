@@ -8,12 +8,14 @@ import {
   ActivityIndicator,
   SafeAreaView,
   StatusBar,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons, FontAwesome5, MaterialCommunityIcons } from '@expo/vector-icons';
 import { apiClient } from '@/src/api/client';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 export default function SellerPayoutsScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [payouts, setPayouts] = useState<any[]>([]);
@@ -81,7 +83,7 @@ export default function SellerPayoutsScreen() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scrollContent}>
         {/* Summary Card */}
         <View style={styles.summaryCard}>
           <Text style={styles.summaryTitle}>💰 Total Earnings & Settlement Summary</Text>

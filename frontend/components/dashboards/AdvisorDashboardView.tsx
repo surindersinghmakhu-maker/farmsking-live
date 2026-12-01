@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, A
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { useRouter } from 'expo-router';
 import { RoleHeader } from './RoleHeader';
 import { useAuth } from '@/src/store/auth-context';

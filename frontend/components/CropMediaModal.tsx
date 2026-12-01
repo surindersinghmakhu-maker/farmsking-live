@@ -333,8 +333,8 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
         return;
       }
       const result = await ImagePicker.launchCameraAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
+        mediaTypes: ['images'],
+        allowsEditing: false,
         quality: 0.85,
       });
       if (!result.canceled && result.assets && result.assets[0]) {
@@ -373,8 +373,15 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
       });
 
     try {
+      if (Platform.OS !== 'web') {
+        const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!perm.granted) {
+          Alert.alert('Permission Required', 'Photo library access is required to choose crop photos.');
+          return;
+        }
+      }
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ['images'],
         allowsMultipleSelection: true,
         selectionLimit: maxAllowedFromGallery,
         quality: 0.85,
@@ -526,7 +533,7 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
         return;
       }
       const result = await ImagePicker.launchCameraAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Videos,
+        mediaTypes: ['videos'],
         videoMaxDuration: 60,
         quality: 0.8,
       });
@@ -1335,20 +1342,15 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
         </Modal>
       ) : null}
 
-      {/* SLOT PICKER MODAL (FOR TOP 3 SLOTS: LIVE OR GALLERY) */}
-      <Modal
-        visible={slotPickerTarget !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setSlotPickerTarget(null)}
-      >
-        <View style={styles.chooserOverlay}>
+      {/* SLOT PICKER OVERLAY (Inline overlay avoids native Modal-in-Modal race condition with Camera/Gallery) */}
+      {slotPickerTarget !== null ? (
+        <View style={[StyleSheet.absoluteFill, styles.chooserOverlay, { zIndex: 50 }]}>
           <View style={styles.chooserCard}>
             <View style={styles.chooserHeader}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Ionicons name="add-circle" size={22} color="#15803d" />
                 <Text style={styles.chooserTitle}>
-                  Add Photo #{slotPickerTarget !== null ? slotPickerTarget + 1 : 1}
+                  Add Photo #{slotPickerTarget + 1}
                 </Text>
               </View>
               <TouchableOpacity onPress={() => setSlotPickerTarget(null)}>
@@ -1388,7 +1390,7 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
             </View>
           </View>
         </View>
-      </Modal>
+      ) : null}
 
       {/* FULL VIDEO PLAYER MODAL */}
       {previewingVideo && videoUri ? (

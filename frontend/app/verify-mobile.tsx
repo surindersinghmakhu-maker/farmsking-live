@@ -8,15 +8,17 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '@/src/store/auth-context';
 import { FONT, RADIUS } from '@/constants/theme';
 import { BrandLogo } from '@/src/components/BrandLogo';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 export default function VerifyMobileScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { user, loginPortal, sendMobileLinkOtp, verifyMobileLinkOtp, firebaseMobileLink, logout } = useAuth();
 
@@ -118,7 +120,7 @@ export default function VerifyMobileScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <LinearGradient colors={['#050a12', '#090e17', '#0d1a14']} style={StyleSheet.absoluteFill} />
 
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.card}>
           <View style={styles.logoWrap}>
             <BrandLogo height={34} width={132} />

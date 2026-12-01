@@ -10,12 +10,13 @@ import {
   Platform,
   Alert,
   Image,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import { BrandLogo } from '@/src/components/BrandLogo';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 interface DoseItem {
   srNo: number;
@@ -51,6 +52,7 @@ const DEFAULT_SCHEDULE: DoseItem[] = [
 ];
 
 export default function DosePage() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const scheduleShotRef = useRef<any>(null);
 
@@ -117,7 +119,7 @@ export default function DosePage() {
         </Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scrollContent}>
         {/* Capturable Master Unified Report Card */}
         <View ref={scheduleShotRef} collapsable={false} style={styles.masterReportCard}>
           {/* Official Report Title Header with Official Brand Logo */}

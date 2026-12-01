@@ -14,17 +14,19 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { apiClient } from '@/src/api/client';
 import * as ImagePicker from 'expo-image-picker';
 import { premiumShadow } from '@/constants/theme';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 type AgriStoreSubTab = 'OVERVIEW' | 'SELLERS' | 'CATALOG' | 'ORDERS' | 'DELIVERY' | 'PAYMENTS' | 'GSTR8_TAX' | 'FLASH_SALES';
 
 export default function AgriStoreEnterpriseHub() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<AgriStoreSubTab>('OVERVIEW');
   const [loading, setLoading] = useState(true);
@@ -429,7 +431,7 @@ export default function AgriStoreEnterpriseHub() {
         </ScrollView>
       </View>
 
-      <ScrollView contentContainerStyle={styles.mainScroll} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.mainScroll} showsVerticalScrollIndicator={false}>
         {loading ? (
           <ActivityIndicator size="large" color="#10B981" style={{ marginTop: 50 }} />
         ) : (

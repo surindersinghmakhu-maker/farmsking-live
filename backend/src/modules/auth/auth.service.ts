@@ -2024,9 +2024,9 @@ export class AuthService {
           where: { farmerId: userId },
           create: {
             farmerId: userId,
-            plan: new Date() <= new Date('2026-12-12T18:29:59.999Z') ? FarmerSubscriptionPlan.VIP : FarmerSubscriptionPlan.FREE,
+            plan: new Date() <= new Date('2026-12-31T18:29:59.999Z') ? FarmerSubscriptionPlan.VIP : FarmerSubscriptionPlan.FREE,
             startDate: new Date(),
-            endDate: new Date() <= new Date('2026-12-12T18:29:59.999Z') ? new Date('2026-12-12T18:29:59.999Z') : null,
+            endDate: new Date() <= new Date('2026-12-31T18:29:59.999Z') ? new Date('2026-12-31T18:29:59.999Z') : null,
           },
           update: {},
         }),

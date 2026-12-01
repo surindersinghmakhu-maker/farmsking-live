@@ -10,12 +10,13 @@ import {
   Alert,
   Platform,
   Image,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { getDefaultApiUrl } from '../src/constants/config';
 import { useAuth } from '../src/store/auth-context';
 import { FONT, RADIUS, SPACING, premiumShadow } from '../constants/theme';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 interface SeoPreset {
   name: string;
@@ -69,6 +70,7 @@ const SEO_PRESETS: SeoPreset[] = [
 ];
 
 export default function SeoManagementScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { user, isLoading: authLoading } = useAuth();
   const [loading, setLoading] = useState(true);
@@ -221,7 +223,7 @@ export default function SeoManagementScreen() {
         }}
       />
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scrollContent}>
         {/* Header Banner */}
         <View style={styles.banner}>
           <View style={styles.bannerIconCircle}>

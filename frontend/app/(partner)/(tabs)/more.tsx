@@ -1,7 +1,7 @@
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { useState, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Modal, Linking, ActivityIndicator, TextInput, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Modal, Linking, ActivityIndicator, TextInput, Alert, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -28,6 +28,7 @@ import { CaptchaChallenge, CaptchaRef } from '@/src/components/CaptchaChallenge'
 import { useExecutiveTheme, EXECUTIVE_THEME_CONFIG, ExecutiveTheme } from '@/src/store/theme-context';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const theme = RoleThemes.FARMER;
 
@@ -66,6 +67,7 @@ const SUPER_ADMIN_ITEMS: { key: TranslationKey | 'workspace' | 'agristoreHub'; l
 
 
 export default function MoreScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const { user, logout } = useAuth();
   const { role } = useRole();
   const { executiveTheme, setExecutiveTheme, colors, isLight, toggleThemeMode, cardBg, cardBorder, textColor, subTextColor, innerBg } = useExecutiveTheme();
@@ -221,7 +223,7 @@ export default function MoreScreen() {
 
   return (
     <>
-      <ScrollView
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         style={[styles.container, { backgroundColor: isLight ? '#f1f5f9' : (colors.bg || '#020d06') }]}
         contentContainerStyle={{ paddingBottom: 110 }}
         showsVerticalScrollIndicator={false}

@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  TextInput, ActivityIndicator, Alert, Platform
-} from 'react-native';
+  TextInput, ActivityIndicator, Alert, Platform, RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -10,6 +9,7 @@ import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useAuth } from '@/src/store/auth-context';
 import { apiClient } from '@/src/api/client';
 import { BrandLogo } from '@/src/components/BrandLogo';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const ROLE_LABELS: Record<string, { title: string; color: string; icon: string; description: string }> = {
   TECHNICAL_TRAINER: {
@@ -46,6 +46,7 @@ const SPECIALIZATION_OPTIONS: Record<string, string[]> = {
 };
 
 export default function StaffProfileSetupScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { user, refreshUser } = useAuth();
 
@@ -113,7 +114,7 @@ export default function StaffProfileSetupScreen() {
           </View>
         </LinearGradient>
 
-        <ScrollView contentContainerStyle={styles.body}>
+        <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.body}>
           <View style={styles.pendingCard}>
             <View style={[styles.pendingIcon, { backgroundColor: '#dcfce7' }]}>
               <Ionicons name="school" size={32} color="#16a34a" />

@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { apiClient } from '@/src/api/client';
 import { useParties, useCreateParty, useUpdateParty, usePartyStatement } from '@/src/hooks/useParties';
 

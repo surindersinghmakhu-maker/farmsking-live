@@ -350,75 +350,126 @@ export function OpenMeteoWeatherCard() {
           <View style={styles.contentBody}>
             {/* Collapsed Compact Row */}
             {!expanded && (
-              <>
-                <View style={[styles.compactBar, { backgroundColor: colors.isDark ? '#1e293b' : '#f8fafc', borderColor: colors.isDark ? '#334155' : '#cbd5e1' }]}>
-                <View style={styles.compactBarLeft}>
-                  <Ionicons name={data.conditionIcon} size={24} color={colors.isDark ? colors.primary : '#0284c7'} />
-                  <Text style={[styles.compactTempText, { color: colors.isDark ? '#ffffff' : '#0f172a' }]}>{data.temp}°C</Text>
-                  <Text style={[styles.compactConditionText, { color: colors.isDark ? colors.primary : '#0369a1' }]} numberOfLines={1}>{data.conditionText}</Text>
-                  <View style={styles.metricDotDivider} />
-                  <Text style={[styles.compactMetricsText, { color: colors.isDark ? '#94a3b8' : '#1e293b' }]} numberOfLines={1}>
-                    💧 {data.humidity}% · 💨 {data.windSpeed}km/h
-                  </Text>
-                </View>
-              </View>
-
               <View
                 style={[
-                  styles.sprayPill,
+                  styles.compactBar,
                   {
-                    backgroundColor: !data.isDay && data.isSpraySafe
-                      ? '#fef3c7'
-                      : data.isSpraySafe
-                        ? '#dcfce7'
-                        : '#fee2e2',
+                    backgroundColor: colors.isDark ? '#1e293b' : '#f8fafc',
+                    borderColor: colors.isDark ? '#334155' : '#cbd5e1',
                   },
                 ]}
               >
-                <Ionicons
-                  name={!data.isDay && data.isSpraySafe ? 'moon' : data.isSpraySafe ? 'checkmark-circle' : 'warning'}
-                  size={12}
-                  color={!data.isDay && data.isSpraySafe ? '#b45309' : data.isSpraySafe ? '#15803d' : '#dc2626'}
-                />
-                <Text
-                  style={[
-                    styles.sprayPillText,
-                    { color: !data.isDay && data.isSpraySafe ? '#92400e' : data.isSpraySafe ? '#166534' : '#991b1b' },
-                  ]}
-                >
-                  {!data.isDay && data.isSpraySafe
-                    ? 'Night · Spray Next Morning'
-                    : data.isSpraySafe
-                      ? t('spraySafe', 'Spray Safe')
-                      : t('sprayUnsafe', 'Avoid Spray')}
-                </Text>
+                <View style={styles.compactBarLeft}>
+                  <Ionicons name={data.conditionIcon} size={22} color={colors.isDark ? colors.primary : '#0284c7'} />
+                  <Text style={[styles.compactTempText, { color: colors.isDark ? '#ffffff' : '#0f172a' }]}>
+                    {data.temp}°C
+                  </Text>
+                  <Text
+                    style={[styles.compactConditionText, { color: colors.isDark ? colors.primary : '#0369a1' }]}
+                    numberOfLines={1}
+                  >
+                    {getLocalizedCondition(data.weatherCode, data.conditionText)}
+                  </Text>
+                </View>
+
+                <View style={styles.compactBarRight}>
+                  <Text
+                    style={[styles.compactMetricsText, { color: colors.isDark ? '#cbd5e1' : '#1e293b' }]}
+                    numberOfLines={1}
+                  >
+                    💧 {data.humidity}% · 💨 {data.windSpeed}km/h
+                  </Text>
+
+                  <View
+                    style={[
+                      styles.sprayPill,
+                      {
+                        backgroundColor: !data.isDay && data.isSpraySafe
+                          ? '#fef3c7'
+                          : data.isSpraySafe
+                            ? '#dcfce7'
+                            : '#fee2e2',
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={!data.isDay && data.isSpraySafe ? 'moon' : data.isSpraySafe ? 'checkmark-circle' : 'warning'}
+                      size={12}
+                      color={!data.isDay && data.isSpraySafe ? '#b45309' : data.isSpraySafe ? '#15803d' : '#dc2626'}
+                    />
+                    <Text
+                      style={[
+                        styles.sprayPillText,
+                        { color: !data.isDay && data.isSpraySafe ? '#92400e' : data.isSpraySafe ? '#166534' : '#991b1b' },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {!data.isDay && data.isSpraySafe
+                        ? 'Night · Spray Next Morning'
+                        : data.isSpraySafe
+                          ? t('spraySafe', 'Spray Safe')
+                          : t('sprayUnsafe', 'Avoid Spray')}
+                    </Text>
+                  </View>
+                </View>
               </View>
-              </>
             )}
 
           {/* Expanded Executive Details View */}
           {expanded && (
-            <View style={styles.expandedContent}>
+            <View style={[styles.expandedContent, { borderTopColor: colors.isDark ? '#1e293b' : '#f1f5f9' }]}>
               {/* Main Weather Metric Banner */}
-              <View style={styles.mainBanner}>
+              <View
+                style={[
+                  styles.mainBanner,
+                  {
+                    backgroundColor: colors.isDark ? '#1e293b' : '#f8fafc',
+                    borderColor: colors.isDark ? '#334155' : '#e2e8f0',
+                  },
+                ]}
+              >
                 <View style={styles.tempSection}>
-                  <Ionicons name={data.conditionIcon} size={36} color="#0284c7" />
+                  <Ionicons name={data.conditionIcon} size={34} color={colors.isDark ? colors.primary : '#0284c7'} />
                   <View>
-                    <Text style={styles.mainTempText}>{data.temp}°C</Text>
-                    <Text style={styles.feelsLikeText}>{t('temperature', 'Feels like')} {data.feelsLike}°C</Text>
+                    <Text style={[styles.mainTempText, { color: colors.isDark ? '#ffffff' : '#0f172a' }]}>{data.temp}°C</Text>
+                    <Text style={[styles.feelsLikeText, { color: colors.isDark ? '#94a3b8' : '#334155' }]}>
+                      {t('temperature', 'Feels like')} {data.feelsLike}°C
+                    </Text>
                   </View>
                 </View>
 
                 <View style={styles.detailSection}>
-                  <Text style={styles.expandedConditionText}>{getLocalizedCondition(data.weatherCode, data.conditionText)}</Text>
+                  <Text style={[styles.expandedConditionText, { color: colors.isDark ? colors.primary : '#0284c7' }]} numberOfLines={1}>
+                    {getLocalizedCondition(data.weatherCode, data.conditionText)}
+                  </Text>
                   <View style={styles.metricsPillsRow}>
-                    <View style={styles.metricChip}>
-                      <Ionicons name="water-outline" size={11} color="#0284c7" />
-                      <Text style={styles.metricChipText}>{t('humidity', 'Humidity')} {data.humidity}%</Text>
+                    <View
+                      style={[
+                        styles.metricChip,
+                        {
+                          backgroundColor: colors.isDark ? '#0f172a' : '#ffffff',
+                          borderColor: colors.isDark ? '#334155' : '#e2e8f0',
+                        },
+                      ]}
+                    >
+                      <Ionicons name="water-outline" size={11} color={colors.isDark ? colors.primary : '#0284c7'} />
+                      <Text style={[styles.metricChipText, { color: colors.isDark ? '#e2e8f0' : '#334155' }]}>
+                        {t('humidity', 'Humidity')} {data.humidity}%
+                      </Text>
                     </View>
-                    <View style={styles.metricChip}>
-                      <Ionicons name="navigate-outline" size={11} color="#0369a1" />
-                      <Text style={styles.metricChipText}>{t('windSpeed', 'Wind')} {data.windSpeed}km/h</Text>
+                    <View
+                      style={[
+                        styles.metricChip,
+                        {
+                          backgroundColor: colors.isDark ? '#0f172a' : '#ffffff',
+                          borderColor: colors.isDark ? '#334155' : '#e2e8f0',
+                        },
+                      ]}
+                    >
+                      <Ionicons name="navigate-outline" size={11} color={colors.isDark ? '#38bdf8' : '#0369a1'} />
+                      <Text style={[styles.metricChipText, { color: colors.isDark ? '#e2e8f0' : '#334155' }]}>
+                        {t('windSpeed', 'Wind')} {data.windSpeed}km/h
+                      </Text>
                     </View>
                   </View>
                 </View>
@@ -454,13 +505,22 @@ export function OpenMeteoWeatherCard() {
               {/* 5-Day Compact Forecast */}
               {data.daily && data.daily.length > 0 && (
                 <View style={styles.forecastBox}>
-                  <Text style={styles.forecastHeaderTitle}>📅 5-Day Forecast</Text>
+                  <Text style={[styles.forecastHeaderTitle, { color: colors.isDark ? '#e2e8f0' : '#1e293b' }]}>📅 5-Day Forecast</Text>
                   <View style={styles.forecastGrid}>
                     {data.daily.map((item, index) => (
-                      <View key={index} style={styles.forecastItemCard}>
-                        <Text style={styles.forecastDayText}>{item.day}</Text>
-                        <Ionicons name={item.icon} size={18} color="#0284c7" style={{ marginVertical: 2 }} />
-                        <Text style={styles.forecastTempRange}>{item.maxTemp}°/{item.minTemp}°</Text>
+                      <View
+                        key={index}
+                        style={[
+                          styles.forecastItemCard,
+                          {
+                            backgroundColor: colors.isDark ? '#1e293b' : '#ffffff',
+                            borderColor: colors.isDark ? '#334155' : '#cbd5e1',
+                          },
+                        ]}
+                      >
+                        <Text style={[styles.forecastDayText, { color: colors.isDark ? '#cbd5e1' : '#334155' }]}>{item.day}</Text>
+                        <Ionicons name={item.icon} size={18} color={colors.isDark ? colors.primary : '#0284c7'} style={{ marginVertical: 2 }} />
+                        <Text style={[styles.forecastTempRange, { color: colors.isDark ? '#ffffff' : '#0f172a' }]}>{item.maxTemp}°/{item.minTemp}°</Text>
                         {item.rainProb > 20 && (
                           <Text style={styles.forecastRainProb}>🌧️ {item.rainProb}%</Text>
                         )}
@@ -471,8 +531,8 @@ export function OpenMeteoWeatherCard() {
               )}
 
               <View style={styles.collapseRow}>
-                <Text style={styles.collapseText}>Tap to collapse weather details</Text>
-                <Ionicons name="chevron-up" size={12} color="#0284c7" />
+                <Text style={[styles.collapseText, { color: colors.isDark ? colors.primary : '#0284c7' }]}>Tap to collapse weather details</Text>
+                <Ionicons name="chevron-up" size={12} color={colors.isDark ? colors.primary : '#0284c7'} />
               </View>
             </View>
           )}
@@ -492,6 +552,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#cbd5e1',
     marginVertical: 3,
+    overflow: 'hidden',
   },
   headerRow: {
     flexDirection: 'row',
@@ -575,11 +636,13 @@ const styles = StyleSheet.create({
   /* Compact Collapsed Row */
   compactBar: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     backgroundColor: '#f8fafc',
-    paddingHorizontal: 8,
-    paddingVertical: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
     borderRadius: RADIUS.md,
     borderWidth: 1,
     borderColor: '#cbd5e1',
@@ -588,7 +651,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  compactBarRight: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 1,
   },
   compactTempText: {
     fontSize: 15,
@@ -599,6 +670,7 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     fontFamily: FONT.bold,
     color: '#0284c7',
+    flexShrink: 1,
   },
   metricDotDivider: {
     width: 3,
@@ -607,17 +679,19 @@ const styles = StyleSheet.create({
     backgroundColor: '#cbd5e1',
   },
   compactMetricsText: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontFamily: FONT.semiBold,
     color: '#334155',
+    flexShrink: 1,
   },
   sprayPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 7,
+    paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: RADIUS.pill || 12,
+    flexShrink: 0,
   },
   sprayPillText: {
     fontSize: 9.5,
@@ -633,8 +707,10 @@ const styles = StyleSheet.create({
   },
   mainBanner: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     backgroundColor: '#f8fafc',
     paddingHorizontal: 10,
     paddingVertical: 8,
@@ -660,7 +736,9 @@ const styles = StyleSheet.create({
   },
   detailSection: {
     alignItems: 'flex-end',
-    gap: 3,
+    gap: 4,
+    flexShrink: 1,
+    minWidth: 0,
   },
   expandedConditionText: {
     fontSize: 11.5,
@@ -669,6 +747,8 @@ const styles = StyleSheet.create({
   },
   metricsPillsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
     gap: 4,
   },
   metricChip: {

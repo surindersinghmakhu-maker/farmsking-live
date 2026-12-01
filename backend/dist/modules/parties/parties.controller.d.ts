@@ -160,6 +160,34 @@ export declare class PartiesController {
         balance: number;
         entries: any[];
     }>;
+    updateLedgerEntry(user: AuthUser, id: string, entryId: string, dto: {
+        amount?: number;
+        reason?: string;
+        date?: string;
+    }): Promise<{
+        party: {
+            isUnified: boolean;
+            id: string;
+            mobile: string | null;
+            name: string;
+            createdAt: Date;
+            deletedAt: Date | null;
+            ownerId: string;
+            address: string | null;
+            kingId?: undefined;
+        } | {
+            id: string;
+            ownerId: string | null;
+            name: string;
+            address: string;
+            mobile: string | null;
+            createdAt: Date;
+            kingId: string;
+            isUnified: boolean;
+        };
+        balance: number;
+        entries: any[];
+    }>;
     createUnifiedParty(user: AuthUser, dto: CreateUnifiedPartyDto): Promise<{
         roles: import(".prisma/client").$Enums.PartyRole[];
         id: string;

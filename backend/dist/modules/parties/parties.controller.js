@@ -58,6 +58,9 @@ let PartiesController = class PartiesController {
     recordPaymentMade(user, id, dto) {
         return this.partiesService.recordPaymentMade(user, id, dto);
     }
+    updateLedgerEntry(user, id, entryId, dto) {
+        return this.partiesService.updateLedgerEntry(user, id, entryId, dto);
+    }
     createUnifiedParty(user, dto) {
         return this.partiesService.createUnifiedParty(user, dto);
     }
@@ -152,6 +155,16 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, record_payment_dto_1.RecordPaymentDto]),
     __metadata("design:returntype", void 0)
 ], PartiesController.prototype, "recordPaymentMade", null);
+__decorate([
+    (0, common_1.Patch)(':id/ledger/:entryId'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Param)('entryId')),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, Object]),
+    __metadata("design:returntype", void 0)
+], PartiesController.prototype, "updateLedgerEntry", null);
 __decorate([
     (0, common_1.Post)('unified'),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),

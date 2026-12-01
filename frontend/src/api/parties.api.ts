@@ -77,6 +77,17 @@ export async function recordPaymentMade(id: string, payload: RecordPaymentPayloa
   return data;
 }
 
+/** Update an existing party ledger entry (amount, reason, or date). */
+export async function updatePartyLedgerEntry(
+  partyId: string,
+  entryId: string,
+  payload: { amount?: number; reason?: string; date?: string },
+): Promise<PartyStatement> {
+  const cleanId = ensureUuid(partyId);
+  const { data } = await apiClient.patch<PartyStatement>(`/parties/${cleanId}/ledger/${entryId}`, payload);
+  return data;
+}
+
 export async function clearAllPartyEntries(): Promise<{ message: string; deletedCounts: any }> {
   const { data } = await apiClient.delete('/parties/entries/clear-all');
   return data;

@@ -1,11 +1,12 @@
 import React from 'react';
-import { ActivityIndicator, FlatList, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, StyleSheet, Text, TouchableOpacity, View, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useMarkAllNotificationsRead, useMarkNotificationRead, useMyNotifications } from '@/src/hooks/useNotifications';
 import { AppNotification, NotificationType } from '@/src/types/api';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const theme = RoleThemes.FARMER;
 
@@ -30,6 +31,7 @@ function timeAgo(iso: string): string {
 }
 
 export default function NotificationsScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { data: notifications, isLoading } = useMyNotifications();
   const markRead = useMarkNotificationRead();
@@ -80,7 +82,7 @@ export default function NotificationsScreen() {
       {isLoading ? (
         <ActivityIndicator color={theme.primary} style={{ marginTop: 40 }} />
       ) : (
-        <FlatList
+        <FlatList refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           data={notifList}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}

@@ -67,6 +67,16 @@ export class PartiesController {
     return this.partiesService.recordPaymentMade(user, id, dto);
   }
 
+  @Patch(':id/ledger/:entryId')
+  updateLedgerEntry(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Param('entryId') entryId: string,
+    @Body() dto: { amount?: number; reason?: string; date?: string },
+  ) {
+    return this.partiesService.updateLedgerEntry(user, id, entryId, dto);
+  }
+
   // ─── Unified Party System & King ID Endpoints ──────────────────────────────
 
   @Post('unified')

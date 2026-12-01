@@ -1,9 +1,9 @@
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { SPRAY_TANK_SIZE_OPTIONS } from '@/src/constants/farmerProfileOptions';
@@ -14,6 +14,7 @@ import { verifyAccountPassword } from '@/src/api/auth.api';
 
 import { UpiQrScannerModal } from '@/src/components/UpiQrScannerModal';
 import { lookupPincode } from '@/src/api/pincode.api';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const theme = RoleThemes.FARMER;
 
@@ -27,6 +28,7 @@ const tap = () => {
 };
 
 export default function FarmerProfileSetupScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { user, updateUser, refreshUser } = useAuth();
   const { data: status } = useFarmerProfileStatus();
@@ -241,7 +243,7 @@ export default function FarmerProfileSetupScreen() {
         <View style={{ width: 34 }} />
       </LinearGradient>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.card}>
 
           {/* King ID Badge Banner */}

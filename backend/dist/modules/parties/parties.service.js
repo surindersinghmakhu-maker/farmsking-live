@@ -442,6 +442,58 @@ let PartiesService = class PartiesService {
         const after = await this.getStatement(user, partyId);
         return { ...after, receiptNo: receipt.receiptNo };
     }
+    async updateLedgerEntry(user, partyId, entryId, dto) {
+        await this.getStatement(user, partyId);
+        const entry = await this.prisma.partyLedgerEntry.findFirst({
+            where: { id: entryId, partyId },
+        });
+        if (!entry) {
+            throw new common_1.NotFoundException('Ledger entry not found');
+        }
+        const updateData = {};
+        if (dto.amount !== undefined && !Number.isNaN(Number(dto.amount)) && Number(dto.amount) > 0) {
+            updateData.amount = Number(dto.amount);
+        }
+        if (typeof dto.reason === 'string' && dto.reason.trim().length > 0) {
+            updateData.reason = dto.reason.trim();
+        }
+        if (dto.date) {
+            const parsed = new Date(dto.date);
+            if (!Number.isNaN(parsed.getTime())) {
+                updateData.createdAt = parsed;
+            }
+        }
+        if (Object.keys(updateData).length > 0) {
+            await this.prisma.partyLedgerEntry.update({
+                where: { id: entryId },
+                data: updateData,
+            });
+            if (entry.paymentReceiptId && updateData.amount !== undefined) {
+                await this.prisma.paymentReceipt
+                    .update({
+                    where: { id: entry.paymentReceiptId },
+                    data: { paymentAmount: updateData.amount },
+                })
+                    .catch(() => { });
+            }
+            if (entry.expenseId) {
+                const expUpdate = {};
+                if (updateData.amount !== undefined)
+                    expUpdate.amount = updateData.amount;
+                if (updateData.reason !== undefined)
+                    expUpdate.notes = updateData.reason;
+                if (Object.keys(expUpdate).length > 0) {
+                    await this.prisma.expense
+                        .update({
+                        where: { id: entry.expenseId },
+                        data: expUpdate,
+                    })
+                        .catch(() => { });
+                }
+            }
+        }
+        return this.getStatement(user, partyId);
+    }
     async recordExpenseCredit(partyId, expenseId, amount, reason) {
         await this.prisma.partyLedgerEntry.create({
             data: { partyId, type: client_1.PartyLedgerEntryType.EXPENSE_CREDIT, amount, reason, expenseId },

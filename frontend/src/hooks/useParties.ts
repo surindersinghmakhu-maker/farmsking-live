@@ -77,6 +77,26 @@ export function useRecordPaymentMade() {
   });
 }
 
+export function useUpdatePartyLedgerEntry() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      partyId,
+      entryId,
+      payload,
+    }: {
+      partyId: string;
+      entryId: string;
+      payload: { amount?: number; reason?: string; date?: string };
+    }) => partiesApi.updatePartyLedgerEntry(partyId, entryId, payload),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['parties'] });
+      queryClient.invalidateQueries({ queryKey: ['parties', variables.partyId, 'statement'] });
+      queryClient.invalidateQueries({ queryKey: ['expenses'] });
+    },
+  });
+}
+
 export function useClearAllPartyEntries() {
   const queryClient = useQueryClient();
   return useMutation({

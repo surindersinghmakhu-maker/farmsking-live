@@ -9,11 +9,12 @@ import {
   SafeAreaView,
   Platform,
   Alert,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 interface DoseItem {
   id: string;
@@ -47,6 +48,7 @@ const DEFAULT_SCHEDULE: DoseItem[] = [
 ];
 
 export default function YouPage() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const scheduleShotRef = useRef<any>(null);
 
@@ -121,7 +123,7 @@ export default function YouPage() {
         <Text style={styles.headerTitle}>🌼 Marigold Schedule (/you)</Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scrollContent}>
         {/* Capturable Card Section */}
         <View ref={scheduleShotRef} collapsable={false} style={{ backgroundColor: '#0B0F17', padding: 4, borderRadius: 12 }}>
           {/* Banner */}

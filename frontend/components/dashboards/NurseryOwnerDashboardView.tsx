@@ -10,7 +10,7 @@ import {
   Alert,
   ActivityIndicator,
   Platform,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -20,10 +20,12 @@ import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useAuth } from '@/src/store/auth-context';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { apiClient } from '@/src/api/client';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 type TabView = 'BATCHES' | 'ORDERS' | 'ESCROW';
 
 export const NurseryOwnerDashboardView: React.FC = () => {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const theme = RoleThemes.AGENT;
   const { colors: tConfig } = useExecutiveTheme();
   const router = useRouter();
@@ -183,7 +185,7 @@ export const NurseryOwnerDashboardView: React.FC = () => {
     .reduce((sum, o) => sum + Number(o.growerPayoutAmount || 0), 0);
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: tConfig.bg }]} showsVerticalScrollIndicator={false}>
+    <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} style={[styles.container, { backgroundColor: tConfig.bg }]} showsVerticalScrollIndicator={false}>
       {/* Header */}
       <RoleHeader
         currentRole="NURSERY_OWNER"

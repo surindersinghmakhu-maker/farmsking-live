@@ -11,11 +11,11 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useAuth } from '@/src/store/auth-context';
@@ -23,6 +23,7 @@ import { useChatThread, useOnlineStatus } from '@/src/hooks/useChat';
 import { useUserWeather } from '@/src/hooks/useWeather';
 import { ChatMessage } from '@/src/types/api';
 import { Avatar } from '@/src/components/Avatar';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const CONDITION_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   Clear: 'sunny',
@@ -68,6 +69,7 @@ function buildThreadRows(messages: ChatMessage[]): ThreadRow[] {
 }
 
 export default function ChatThreadScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const { userId, name, mobile, photoUrl } = useLocalSearchParams<{
     userId: string;
     name?: string;
@@ -223,6 +225,7 @@ export default function ChatThreadScreen() {
       ) : (
         <FlatList
           ref={listRef}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           data={threadRows}
           keyExtractor={(row) => row.key}
           renderItem={renderItem}

@@ -153,6 +153,9 @@ export class AppSettingsController {
       downlinkSpeed?: string;
       language?: string;
       touchSupport?: string;
+      platform?: 'APP' | 'WEB';
+      sessionId?: string;
+      isHeartbeat?: boolean;
     },
     @Req() req: any
   ) {

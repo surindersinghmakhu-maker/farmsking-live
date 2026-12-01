@@ -10,15 +10,17 @@ import {
   TextInput,
   Linking,
   Platform,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons, FontAwesome5 } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 import PublicHeader from '@/components/PublicHeader';
 import { apiClient } from '@/src/api/client';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 export default function OrderTrackingScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const params = useLocalSearchParams<{ orderId?: string }>();
 
@@ -102,7 +104,7 @@ export default function OrderTrackingScreen() {
 
       <PublicHeader themeMode={themeMode} onThemeToggle={(m) => setThemeMode(m)} />
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.container}>
           {/* Breadcrumb / Back Link */}
           <TouchableOpacity style={styles.backRow} onPress={() => router.push('/')} activeOpacity={0.75}>

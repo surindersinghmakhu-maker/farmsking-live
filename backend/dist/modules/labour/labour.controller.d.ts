@@ -304,6 +304,30 @@ export declare class LabourController {
         workDate: Date;
         rate: import("@prisma/client/runtime/library").Decimal;
     })[]>;
+    updateWorkEntry(user: AuthUser, id: string, dto: Partial<CreateWorkEntryDto>): Promise<{
+        worker: {
+            id: string;
+            name: string;
+        };
+    } & {
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        deletedAt: Date | null;
+        totalAmount: import("@prisma/client/runtime/library").Decimal;
+        notes: string | null;
+        farmerId: string;
+        recordedById: string;
+        quantity: number;
+        unit: string;
+        farmId: string | null;
+        plotId: string | null;
+        cropCycleId: string | null;
+        workerId: string;
+        workType: string;
+        workDate: Date;
+        rate: import("@prisma/client/runtime/library").Decimal;
+    }>;
     createPayment(user: AuthUser, dto: CreateLabourPaymentDto): Promise<{
         worker: {
             id: string;
@@ -340,6 +364,24 @@ export declare class LabourController {
         paymentDate: Date;
         workerId: string;
     })[]>;
+    updatePayment(user: AuthUser, id: string, dto: Partial<CreateLabourPaymentDto>): Promise<{
+        worker: {
+            id: string;
+            name: string;
+        };
+    } & {
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        deletedAt: Date | null;
+        amount: import("@prisma/client/runtime/library").Decimal;
+        notes: string | null;
+        farmerId: string;
+        paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
+        recordedById: string;
+        paymentDate: Date;
+        workerId: string;
+    }>;
     getWorkerStatement(user: AuthUser, workerId: string): Promise<{
         worker: {
             id: string;

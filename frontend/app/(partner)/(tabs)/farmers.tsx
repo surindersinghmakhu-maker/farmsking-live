@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform, TextInput, ActivityIndicator, Alert, Image, Linking, Animated } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform, TextInput, ActivityIndicator, Alert, Image, Linking, Animated, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
@@ -28,6 +28,7 @@ import { apiClient, resolveMediaUrl } from '@/src/api/client';
 import { CropProblem, SprayScheduleItem } from '@/src/types/api';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { ScheduleScreen } from './schedule';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 type FarmSubTab = 'PLOTS' | 'PROBLEMS' | 'CALL_REQUESTS' | 'ASSISTANTS';
 
@@ -375,6 +376,7 @@ function CropCardItem({
 }
 
 export default function AdvisorFarmsScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { user } = useAuth();
   const { role: currentRole } = useRole();
@@ -714,7 +716,7 @@ export default function AdvisorFarmsScreen() {
           <ScheduleScreen />
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+        <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
           <View style={{ gap: 12 }}>
             {/* View & Grouping Dropdown Selector */}
             <View style={[styles.dropdownSelectorContainer, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder }]}>

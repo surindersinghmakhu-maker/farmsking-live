@@ -1662,9 +1662,9 @@ let AuthService = AuthService_1 = class AuthService {
                     where: { farmerId: userId },
                     create: {
                         farmerId: userId,
-                        plan: new Date() <= new Date('2026-12-12T18:29:59.999Z') ? client_1.FarmerSubscriptionPlan.VIP : client_1.FarmerSubscriptionPlan.FREE,
+                        plan: new Date() <= new Date('2026-12-31T18:29:59.999Z') ? client_1.FarmerSubscriptionPlan.VIP : client_1.FarmerSubscriptionPlan.FREE,
                         startDate: new Date(),
-                        endDate: new Date() <= new Date('2026-12-12T18:29:59.999Z') ? new Date('2026-12-12T18:29:59.999Z') : null,
+                        endDate: new Date() <= new Date('2026-12-31T18:29:59.999Z') ? new Date('2026-12-31T18:29:59.999Z') : null,
                     },
                     update: {},
                 }),

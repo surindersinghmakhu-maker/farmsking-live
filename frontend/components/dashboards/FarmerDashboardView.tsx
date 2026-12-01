@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { ActivityIndicator, View, Text, StyleSheet, ScrollView, RefreshControl, TextInput, TouchableOpacity, Platform, Alert, Modal, SafeAreaView, useWindowDimensions } from 'react-native';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '@/src/store/auth-context';

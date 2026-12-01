@@ -1,7 +1,7 @@
 import React from 'react';
 import { Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { CurrentWeather, DailyForecastDay } from '../api/weather.api';
 

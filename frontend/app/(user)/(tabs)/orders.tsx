@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Animated, RefreshControl, ScrollView, StyleSh
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useCancelOrder, useMyOrders, useInitiateCashfreePayment } from '@/src/hooks/useOrders';

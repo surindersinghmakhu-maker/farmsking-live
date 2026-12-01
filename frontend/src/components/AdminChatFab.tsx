@@ -1,7 +1,7 @@
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { useMyAdminChatMessages } from '../hooks/useAdminChat';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 

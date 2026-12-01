@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 import { getDefaultApiUrl } from '../constants/config';
 
@@ -36,18 +36,18 @@ async function askGardenAI(question: string): Promise<string> {
     return data?.answer || 'No response generated.';
   } catch (err) {
     console.error('[Garden AI Error]', err);
-    return 'AI ਨਾਲ ਜੁੜਨ ਵਿੱਚ ਗੜਬੜ ਆਈ। ਕਿਰਪਾ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।';
+    return 'Unable to connect to AI right now. Please try again.';
   }
 }
 
 // Quick suggestion chips
 const QUICK_SUGGESTIONS = [
-  'ਘਰ ਵਿੱਚ ਟਮਾਟਰ ਕਿਵੇਂ ਉਗਾਈਏ?',
-  'ਗਮਲੇ ਲਈ ਮਿੱਟੀ ਕਿਹੋ ਜਿਹੀ ਹੋਣੀ ਚਾਹੀਦੀ?',
-  'ਤੁਲਸੀ ਦੇ ਪੌਦੇ ਦੀ ਦੇਖਭਾਲ ਕਿਵੇਂ ਕਰੀਏ?',
+  'How to grow tomatoes at home?',
+  'Best soil mix for potted plants?',
+  'How to care for a Tulsi plant?',
   'How to grow roses at home?',
-  'Kitchen garden mein kya lagaein?',
-  'FarmsKing VIP card ke fayde?',
+  'What can I grow in a kitchen garden?',
+  'Benefits of FarmsKing Garden VIP card?',
 ];
 
 interface ChatMessage {
@@ -67,7 +67,7 @@ export function GardenAIChatbot({ adminWhatsapp }: Props) {
     {
       id: 'welcome',
       role: 'ai',
-      text: '🌿 ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ! ਮੈਂ ਤੁਹਾਡਾ FarmsKing Garden Expert AI ਹਾਂ। ਬਾਗਬਾਨੀ, ਕਿਚਨ ਗਾਰਡਨ ਜਾਂ FarmsKing ਬਾਰੇ ਕੋਈ ਵੀ ਸਵਾਲ ਪੁੱਛੋ! 🌺',
+      text: '🌿 Hello! I am your FarmsKing Garden Expert AI. Ask me anything about home gardening, kitchen gardens, or plant care! 🌺',
       timestamp: new Date(),
     },
   ]);

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Image } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Image, RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { RoleThemes } from '@/constants/Colors';
@@ -7,10 +7,12 @@ import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAppSettings } from '@/src/hooks/useAppSettings';
 import * as SecureStore from '@/src/lib/storage';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const theme = RoleThemes.GARDENER;
 
 export default function BecomeAdvisorIntroScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { data: appSettings } = useAppSettings();
   const [isProcessing, setIsProcessing] = useState(false);
@@ -78,7 +80,7 @@ export default function BecomeAdvisorIntroScreen() {
         <Text style={styles.headerSubtitle}>Earn money by helping others grow beautiful gardens.</Text>
       </LinearGradient>
 
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         
         <View style={styles.stepsBox}>
           <Text style={styles.stepsTitle}>How it works:</Text>

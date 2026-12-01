@@ -227,9 +227,11 @@ import { MobileAppShell } from '@/components/MobileAppShell';
 import { LiveWebsiteWebView } from '@/components/LiveWebsiteWebView';
 
 let nativeVisitRecorded = false;
+const nativeSessionId = `app-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
 function GlobalVisitorTelemetryRecorder() {
   useEffect(() => {
+    let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
     try {
       const timeZone =
         typeof Intl !== 'undefined'
@@ -237,30 +239,66 @@ function GlobalVisitorTelemetryRecorder() {
           : 'Asia/Kolkata';
 
       if (Platform.OS !== 'web') {
-        if (nativeVisitRecorded) return;
-        nativeVisitRecorded = true;
-        const winDim = Dimensions.get('window');
-        const dpr = PixelRatio.get();
-        const appVer = Constants.expoConfig?.version || '2.0.37';
-        const isAndroid = Platform.OS === 'android';
-        apiClient
-          .post('/app-settings/record-visit', {
-            device: 'mobile',
-            path: '/mobile-app',
-            os: isAndroid ? 'Android' : 'iOS',
-            browser: `FarmsKing App v${appVer}`,
-            timezone: timeZone,
-            screen: `${Math.round(winDim.width)} × ${Math.round(winDim.height)} (${dpr}x DPR)`,
-            orientation: winDim.width > winDim.height ? 'Landscape' : 'Portrait',
-            referrer: isAndroid ? 'Android Mobile App' : 'iOS Mobile App',
-            language: 'en-IN',
-          })
-          .catch(() => {});
-        return;
+        if (!nativeVisitRecorded) {
+          nativeVisitRecorded = true;
+          const winDim = Dimensions.get('window');
+          const dpr = PixelRatio.get();
+          const appVer = Constants.expoConfig?.version || '2.0.37';
+          const isAndroid = Platform.OS === 'android';
+          apiClient
+            .post('/app-settings/record-visit', {
+              platform: 'APP',
+              sessionId: nativeSessionId,
+              device: 'mobile',
+              path: '/mobile-app',
+              os: isAndroid ? 'Android' : 'iOS',
+              browser: `FarmsKing App v${appVer}`,
+              timezone: timeZone,
+              screen: `${Math.round(winDim.width)} × ${Math.round(winDim.height)} (${dpr}x DPR)`,
+              orientation: winDim.width > winDim.height ? 'Landscape' : 'Portrait',
+              referrer: isAndroid ? 'Android Mobile App' : 'iOS Mobile App',
+              language: 'en-IN',
+            })
+            .catch(() => {});
+        }
+        heartbeatTimer = setInterval(() => {
+          apiClient
+            .post('/app-settings/record-visit', {
+              platform: 'APP',
+              sessionId: nativeSessionId,
+              isHeartbeat: true,
+            })
+            .catch(() => {});
+        }, 3 * 60 * 1000);
+        return () => {
+          if (heartbeatTimer) clearInterval(heartbeatTimer);
+        };
       }
 
       if (typeof window === 'undefined') return;
-      if (sessionStorage.getItem('farmsking_session_visit_recorded')) return;
+      let webSessionId = sessionStorage.getItem('farmsking_session_id');
+      if (!webSessionId) {
+        webSessionId = `web-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+        sessionStorage.setItem('farmsking_session_id', webSessionId);
+      }
+
+      heartbeatTimer = setInterval(() => {
+        fetch('/api/v1/app-settings/record-visit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            platform: 'WEB',
+            sessionId: webSessionId,
+            isHeartbeat: true,
+          }),
+        }).catch(() => {});
+      }, 3 * 60 * 1000);
+
+      if (sessionStorage.getItem('farmsking_session_visit_recorded')) {
+        return () => {
+          if (heartbeatTimer) clearInterval(heartbeatTimer);
+        };
+      }
       sessionStorage.setItem('farmsking_session_visit_recorded', '1');
       const isMobile = window.innerWidth < 768;
 
@@ -305,6 +343,8 @@ function GlobalVisitorTelemetryRecorder() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          platform: 'WEB',
+          sessionId: webSessionId,
           device: isMobile ? 'mobile' : 'desktop',
           path: win.location?.pathname || '/',
           os,
@@ -322,6 +362,9 @@ function GlobalVisitorTelemetryRecorder() {
         }),
       }).catch(() => {});
     } catch {}
+    return () => {
+      if (heartbeatTimer) clearInterval(heartbeatTimer);
+    };
   }, []);
   return null;
 }

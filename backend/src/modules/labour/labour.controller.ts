@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -77,6 +77,19 @@ export class LabourController {
     return this.labourService.getWorkEntries(farmerId, workerId);
   }
 
+  @Patch('work-entries/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.FARMER, Role.SUPERVISOR, Role.ADMIN, Role.SUPER_ADMIN)
+  async updateWorkEntry(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: Partial<CreateWorkEntryDto>,
+  ) {
+    await this.labourService.assertSupervisorLabourAccess(user, 'entry');
+    const farmerId = getEffectiveFarmerId(user);
+    return this.labourService.updateWorkEntry(farmerId, id, dto);
+  }
+
   @Post('payments')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.FARMER, Role.SUPERVISOR, Role.ADMIN, Role.SUPER_ADMIN)
@@ -93,6 +106,19 @@ export class LabourController {
     await this.labourService.assertSupervisorLabourAccess(user, 'view');
     const farmerId = getEffectiveFarmerId(user);
     return this.labourService.getPayments(farmerId, workerId);
+  }
+
+  @Patch('payments/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.FARMER, Role.SUPERVISOR, Role.ADMIN, Role.SUPER_ADMIN)
+  async updatePayment(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: Partial<CreateLabourPaymentDto>,
+  ) {
+    await this.labourService.assertSupervisorLabourAccess(user, 'entry');
+    const farmerId = getEffectiveFarmerId(user);
+    return this.labourService.updatePayment(farmerId, id, dto);
   }
 
   @Get('statement/:workerId')

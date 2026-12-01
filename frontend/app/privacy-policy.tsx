@@ -11,15 +11,16 @@ import {
   Modal,
   TextInput,
   Platform,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { useAuth } from '@/src/store/auth-context';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 import { apiClient } from '@/src/api/client';
 import { DeleteAccountModal } from '@/src/components/DeleteAccountModal';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 interface PolicyModule {
   id: string;
@@ -98,6 +99,7 @@ const FALLBACK_MODULES: PolicyModule[] = [
 ];
 
 export default function PrivacyPolicyScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { user, logout } = useAuth();
 
@@ -143,16 +145,23 @@ export default function PrivacyPolicyScreen() {
     try {
       await apiClient.delete('/users/me');
       setIsDeleteModalOpen(false);
-      Alert.alert(
-        'Account Deleted',
-        'Your FarmsKing account and personal data have been unlinked and deleted. Thank you.',
-        [
-          {
-            text: 'OK',
-            onPress: () => logout(),
-          },
-        ]
-      );
+      if (Platform.OS === 'web') {
+        if (typeof window !== 'undefined') {
+          window.alert('Your FarmsKing account and personal data have been unlinked and deleted. Thank you.');
+        }
+        logout();
+      } else {
+        Alert.alert(
+          'Account Deleted',
+          'Your FarmsKing account and personal data have been unlinked and deleted. Thank you.',
+          [
+            {
+              text: 'OK',
+              onPress: () => logout(),
+            },
+          ]
+        );
+      }
     } catch (err: any) {
       Alert.alert('Error', err?.response?.data?.message || 'Could not delete account. Please try again.');
     } finally {
@@ -185,7 +194,7 @@ export default function PrivacyPolicyScreen() {
         </TouchableOpacity>
       </LinearGradient>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Play Store Compliance Header Card */}
         <View style={[styles.card, premiumShadow('#0f172a', 'sm')]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>

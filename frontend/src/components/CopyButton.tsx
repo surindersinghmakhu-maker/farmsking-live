@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Platform, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 
 /** Small icon button that copies `value` to the clipboard, e.g. next to a coupon code. */
 export function CopyButton({ value, color = '#64748b', size = 15 }: { value: string; color?: string; size?: number }) {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { RoleHeader } from './RoleHeader';
@@ -8,10 +8,12 @@ import { useFulfillmentQueue } from '@/src/hooks/useOrders';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useExecutiveTheme } from '@/src/store/theme-context';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const theme = RoleThemes.OPERATOR;
 
 export const OperatorDashboardView: React.FC = () => {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const { colors: tConfig } = useExecutiveTheme();
   const router = useRouter();
   const { user } = useAuth();
@@ -22,7 +24,7 @@ export const OperatorDashboardView: React.FC = () => {
   const packed = (queue ?? []).filter((o) => o.status === 'PACKED').length;
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: tConfig.bg }]} showsVerticalScrollIndicator={false}>
+    <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} style={[styles.container, { backgroundColor: tConfig.bg }]} showsVerticalScrollIndicator={false}>
       <RoleHeader currentRole="OPERATOR" profileName={user?.name || 'Operator'} subtitle="Printing, Packing & Dispatch" />
 
       <View style={styles.content}>

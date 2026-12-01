@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, ScrollView, useWindowDimensions, RefreshControl } from 'react-native';
 import { RoleHeader } from '@/components/dashboards/RoleHeader';
 import { useAuth } from '@/src/store/auth-context';
 import { useExecutiveTheme } from '@/src/store/theme-context';
@@ -7,8 +7,10 @@ import { DoctorSettingsConsole } from '@/src/components/DoctorSettingsConsole';
 import { DoctorMessengerModal } from '@/src/components/chat/DoctorMessengerModal';
 import { GroupVoiceCallModal } from '@/src/components/chat/GroupVoiceCallModal';
 import { useGroupVoiceCall } from '@/src/hooks/useGroupVoiceCall';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 export default function DoctorSettingsScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const { user } = useAuth();
   const { colors, isLight } = useExecutiveTheme();
   const { width } = useWindowDimensions();
@@ -20,7 +22,7 @@ export default function DoctorSettingsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: isLight ? '#f1f5f9' : (colors.bg || '#020d06') }]}>
-      <ScrollView
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         style={{ flex: 1 }}
         contentContainerStyle={{ flexGrow: 1, paddingBottom: isDesktop ? 32 : 110 }}
         showsVerticalScrollIndicator={false}

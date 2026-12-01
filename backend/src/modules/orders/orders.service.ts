@@ -203,7 +203,8 @@ export class OrdersService {
     const couponResult = dto.couponCode ? await this.couponsService.getActiveForOrder(dto.couponCode, subtotal) : null;
     const discountAmount = couponResult?.discountAmount ?? 0;
     const postCouponAmount = Number(Math.max(0, subtotal - discountAmount).toFixed(2));
-    const settings = dto.useWalletBalance ? ((await this.appSettingsService.get()) as any) : null;
+    const shouldUseWallet = dto.useWalletBalance !== false;
+    const settings = shouldUseWallet ? ((await this.appSettingsService.get()) as any) : null;
 
     const storeIds = Array.from(
       new Set(products.map((p) => p.sellerStoreId).filter((sid): sid is string => Boolean(sid))),
@@ -224,7 +225,7 @@ export class OrdersService {
       let platformExpense = false;
       let totalWalletDeduction = 0;
 
-      if (dto.useWalletBalance && postCouponAmount > 0) {
+      if (shouldUseWallet && postCouponAmount > 0) {
         // Lock customer row inside transaction so parallel checkouts cannot double-spend wallet balance
         await tx.$executeRaw`SELECT "id" FROM "users" WHERE "id" = ${targetCustomerId} FOR UPDATE`;
 

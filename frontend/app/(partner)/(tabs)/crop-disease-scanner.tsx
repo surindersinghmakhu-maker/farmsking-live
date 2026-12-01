@@ -11,7 +11,7 @@ import {
   SafeAreaView,
   Linking,
   Platform,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -20,6 +20,7 @@ import { useAuth } from '@/src/store/auth-context';
 import { recordRealFarmerActivity } from '@/constants/liveFarmerFeed';
 import { AgriAiChatbot } from '@/src/components/AgriAiChatbot';
 import { useExecutiveTheme } from '@/src/store/theme-context';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 export interface AiDiseaseDiagnostic {
   cropName: string;
@@ -223,6 +224,7 @@ const DISEASE_KNOWLEDGE_BASE: Record<string, AiDiseaseDiagnostic> = {
 };
 
 export default function CropDiseaseScannerScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { addItem } = useCart();
   const { user } = useAuth();
@@ -439,7 +441,7 @@ export default function CropDiseaseScannerScreen() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Banner */}
         <View style={[styles.bannerCard, dynStyles.card]}>
           <View style={styles.bannerBadge}>

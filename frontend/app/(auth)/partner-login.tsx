@@ -10,14 +10,14 @@ import {
   Platform,
   ScrollView,
   useWindowDimensions,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as WebBrowser from 'expo-web-browser';
 import * as Google from 'expo-auth-session/providers/google';
 import * as AuthSession from 'expo-auth-session';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import {
   GoogleAuthProvider,
   signInWithPopup,
@@ -31,6 +31,7 @@ import { FONT, RADIUS } from '@/constants/theme';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { PartnerSignupModal } from '@/src/components/PartnerSignupModal';
 import type { PartnerApplicationDto, PartnerUserSummary } from '@/src/api/auth.api';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 if (Platform.OS !== 'web') {
   WebBrowser.maybeCompleteAuthSession();
@@ -84,6 +85,7 @@ const PARTNER_BENEFITS: ShowcaseBenefit[] = [
 ];
 
 export default function PartnerLoginScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const { user, login, googleLogin, sendLoginOtp, otpLogin, firebaseLogin, logout } = useAuth();
   const { data: appSettings } = useAppSettings();
   const { setLanguage } = useLanguage();
@@ -575,7 +577,7 @@ export default function PartnerLoginScreen() {
         pointerEvents="none"
       />
 
-      <ScrollView
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}

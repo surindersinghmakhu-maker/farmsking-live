@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Linking, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 
 const tap = () => {
@@ -15,12 +15,14 @@ interface CropAdvisoryPromoCardProps {
 }
 
 import { useLanguage } from '@/src/store/language-context';
+import { useExecutiveTheme } from '@/src/store/theme-context';
 
 export const CropAdvisoryPromoCard: React.FC<CropAdvisoryPromoCardProps> = ({
   onOpenLiveCall,
   onExploreEngine,
 }) => {
   const { language } = useLanguage();
+  const { colors } = useExecutiveTheme();
   const lang = language === 'hi' || language === 'pa' ? language : 'en';
 
   const sharePromoWhatsApp = () => {
@@ -42,7 +44,16 @@ export const CropAdvisoryPromoCard: React.FC<CropAdvisoryPromoCardProps> = ({
   };
 
   return (
-    <View style={[styles.cardContainer, premiumShadow('#16a34a', 'sm')]}>
+    <View
+      style={[
+        styles.cardContainer,
+        {
+          backgroundColor: colors.cardBg,
+          borderColor: colors.isDark ? colors.cardBorder : '#86efac',
+        },
+        premiumShadow(colors.shadowColor || '#16a34a', 'sm'),
+      ]}
+    >
       {/* Top Banner Gradient Header */}
       <LinearGradient colors={['#14532d', '#15803d']} style={styles.gradientHeader}>
         <View style={styles.topBadgeRow}>
@@ -64,41 +75,41 @@ export const CropAdvisoryPromoCard: React.FC<CropAdvisoryPromoCardProps> = ({
       {/* Feature Highlights Grid */}
       <View style={styles.featuresContainer}>
         <View style={styles.featureRow}>
-          <View style={[styles.iconBox, { backgroundColor: '#fef3c7' }]}>
-            <Ionicons name="trending-up" size={18} color="#b45309" />
+          <View style={[styles.iconBox, { backgroundColor: colors.isDark ? 'rgba(245, 158, 11, 0.16)' : '#fef3c7' }]}>
+            <Ionicons name="trending-up" size={18} color={colors.isDark ? '#fbbf24' : '#b45309'} />
           </View>
           <View style={styles.featureTextGroup}>
-            <Text style={styles.featureTitle}>📈 2x-3x Mandi Rate Strategy</Text>
+            <Text style={[styles.featureTitle, { color: colors.text }]}>📈 2x-3x Mandi Rate Strategy</Text>
 
-            <Text style={styles.featureSub}>
+            <Text style={[styles.featureSub, { color: colors.textMuted }]}>
               Align sowing & harvest with high-demand festival dates for peak mandi rates.
             </Text>
           </View>
         </View>
 
         <View style={styles.featureRow}>
-          <View style={[styles.iconBox, { backgroundColor: '#dcfce7' }]}>
-            <Ionicons name="scan" size={18} color="#15803d" />
+          <View style={[styles.iconBox, { backgroundColor: colors.isDark ? 'rgba(16, 185, 129, 0.16)' : '#dcfce7' }]}>
+            <Ionicons name="scan" size={18} color={colors.isDark ? '#34d399' : '#15803d'} />
           </View>
 
           <View style={styles.featureTextGroup}>
-            <Text style={styles.featureTitle}>🔬 Instant AI Disease Scan</Text>
+            <Text style={[styles.featureTitle, { color: colors.text }]}>🔬 Instant AI Disease Scan</Text>
 
-            <Text style={styles.featureSub}>
+            <Text style={[styles.featureSub, { color: colors.textMuted }]}>
               Snap leaf photo to get instant diagnostic analysis and spray guidance.
             </Text>
           </View>
         </View>
 
         <View style={styles.featureRow}>
-          <View style={[styles.iconBox, { backgroundColor: '#e0f2fe' }]}>
-            <Ionicons name="people" size={18} color="#0369a1" />
+          <View style={[styles.iconBox, { backgroundColor: colors.isDark ? 'rgba(56, 189, 248, 0.16)' : '#e0f2fe' }]}>
+            <Ionicons name="people" size={18} color={colors.isDark ? '#38bdf8' : '#0369a1'} />
           </View>
 
           <View style={styles.featureTextGroup}>
-            <Text style={styles.featureTitle}>🎙️ Live Expert Consultation</Text>
+            <Text style={[styles.featureTitle, { color: colors.text }]}>🎙️ Live Expert Consultation</Text>
 
-            <Text style={styles.featureSub}>
+            <Text style={[styles.featureSub, { color: colors.textMuted }]}>
               Join live group voice calls with top certified agricultural experts.
             </Text>
           </View>
@@ -106,31 +117,41 @@ export const CropAdvisoryPromoCard: React.FC<CropAdvisoryPromoCardProps> = ({
       </View>
 
       {/* Action Footer Buttons */}
-      <View style={styles.actionsBar}>
+      <View
+        style={[
+          styles.actionsBar,
+          {
+            backgroundColor: colors.isDark ? 'rgba(15, 23, 42, 0.65)' : '#f8fafc',
+            borderTopColor: colors.cardBorder,
+          },
+        ]}
+      >
         <TouchableOpacity
           style={styles.shareBtn}
           activeOpacity={0.85}
           onPress={sharePromoWhatsApp}
         >
           <Ionicons name="logo-whatsapp" size={16} color="#ffffff" />
-          <Text style={styles.shareBtnText}>
-            {lang === 'pa' ? 'ਸ਼ੇਅਰ ਕਰੋ (WhatsApp)' : lang === 'hi' ? 'शेयर करें (WhatsApp)' : 'Share via WhatsApp'}
-          </Text>
+          <Text style={styles.shareBtnText}>Share via WhatsApp</Text>
         </TouchableOpacity>
 
         {onOpenLiveCall ? (
           <TouchableOpacity
-            style={styles.callBtn}
+            style={[
+              styles.callBtn,
+              {
+                backgroundColor: colors.isDark ? 'rgba(16, 185, 129, 0.15)' : '#f0fdf4',
+                borderColor: colors.isDark ? 'rgba(52, 211, 153, 0.45)' : '#86efac',
+              },
+            ]}
             activeOpacity={0.85}
             onPress={() => {
               tap();
               onOpenLiveCall();
             }}
           >
-            <Ionicons name="call" size={15} color="#15803d" />
-            <Text style={styles.callBtnText}>
-              {lang === 'pa' ? 'ਮਾਹਰ ਨਾਲ ਕਾਲ ਕਰੋ' : lang === 'hi' ? 'विशेषज्ञ से कॉल करें' : 'Call Expert'}
-            </Text>
+            <Ionicons name="call" size={15} color={colors.isDark ? '#34d399' : '#15803d'} />
+            <Text style={[styles.callBtnText, { color: colors.isDark ? '#34d399' : '#15803d' }]}>Call Expert</Text>
           </TouchableOpacity>
         ) : null}
       </View>

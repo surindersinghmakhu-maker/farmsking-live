@@ -12,7 +12,7 @@ import {
   Linking,
   Animated as RNAnimated,
   LayoutChangeEvent,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, {
@@ -32,6 +32,7 @@ import { BrandLogo } from '@/src/components/BrandLogo';
 import FarmsKingQRCode from '@/components/FarmsKingQRCode';
 import { getSupportContact, getPublicPlatformMetrics, PublicPlatformMetrics } from '@/src/api/appSettings.api';
 import { LIVE_FARMER_ACTIVITIES, getUnifiedLiveFarmerFeed, recordRealFarmerActivity, getActivityDisplayTime, LiveFarmerActivity } from '@/constants/liveFarmerFeed';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 // ─── Public Ecosystem Nav Links ──────────────────────────────────────────────
 const PUBLIC_NAV_LINKS = [
@@ -951,6 +952,7 @@ const AiCropDoctorDemoBox = React.memo(function AiCropDoctorDemoBox({
 });
 
 export default function PublicLandingPage() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   if (Platform.OS !== 'web') {
     return <Redirect href="/(auth)/login" />;
   }
@@ -2086,7 +2088,7 @@ export default function PublicLandingPage() {
         cartItemCount={totalCartCount}
       />
 
-      <ScrollView
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerStyle={[
           S.scrollContainer,
           isMobile ? S.scrollContainerMobile : S.scrollContainerDesktop,

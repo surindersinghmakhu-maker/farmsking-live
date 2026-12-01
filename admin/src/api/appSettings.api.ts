@@ -191,6 +191,7 @@ export interface VisitorSessionItem {
   centroidCoords?: string;
   cropBelt?: string;
   device: 'mobile' | 'desktop';
+  platform?: 'APP' | 'WEB';
   os: string;
   browser: string;
   screenResolution?: string;
@@ -277,7 +278,13 @@ export interface VisitorStats {
   registeredUsers?: number;
   mobileVisits: number;
   desktopVisits: number;
+  appVisits?: number;
+  todayAppVisits?: number;
+  webVisits?: number;
+  todayWebVisits?: number;
   liveActiveEstimate: number;
+  liveAppUsers?: number;
+  liveWebUsers?: number;
   todayDate: string;
   lastVisitedAt: string;
   stateBreakdown?: StateBreakdownItem[];

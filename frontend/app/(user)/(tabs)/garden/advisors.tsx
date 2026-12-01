@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Dimensions, RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { LinearGradient } from 'expo-linear-gradient';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const theme = RoleThemes.GARDENER;
 const { width } = Dimensions.get('window');
@@ -56,6 +57,7 @@ const ADVISORS = [
 ];
 
 export default function AdvisorsMarketplaceScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const [selectedCategory, setSelectedCategory] = useState<'ALL' | 'KITCHEN' | 'HOME'>('ALL');
 
@@ -94,7 +96,7 @@ export default function AdvisorsMarketplaceScreen() {
         </View>
       </LinearGradient>
 
-      <ScrollView contentContainerStyle={styles.list}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.list}>
         {filteredAdvisors.map((advisor) => (
           <View key={advisor.id} style={[styles.card, premiumShadow('#0f172a', 'sm')]}>
             <View style={styles.cardHeader}>

@@ -8,7 +8,7 @@ import {
   useWindowDimensions,
   Image,
   Linking,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -16,6 +16,7 @@ import { BlurView } from 'expo-blur';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 import PublicHeader from '@/components/PublicHeader';
 import { useAuth } from '@/src/store/auth-context';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 // ── Per-topic 3D/4D digital picture config ─────────────────────────────────────
 const TOPIC_CONFIG: Record<
@@ -947,6 +948,7 @@ const CROP_DISEASE_SAMPLES = [
 ];
 
 export default function TopicPage() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -992,7 +994,7 @@ export default function TopicPage() {
     <View style={[styles.container, { backgroundColor: cfg.bg }]}>
       <PublicHeader />
 
-      <ScrollView
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerStyle={[styles.scroll, { paddingBottom: isMobile ? 110 : 70 }]}
         showsVerticalScrollIndicator={false}
       >

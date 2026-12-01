@@ -363,6 +363,32 @@ let LabourService = class LabourService {
             orderBy: { workDate: 'desc' },
         });
     }
+    async updateWorkEntry(farmerId, id, dto) {
+        const existing = await this.prisma.labourWorkEntry.findFirst({
+            where: { id, farmerId },
+        });
+        if (!existing) {
+            throw new common_1.NotFoundException('Labour work entry not found.');
+        }
+        const quantity = dto.quantity !== undefined ? Number(dto.quantity) : Number(existing.quantity);
+        const rate = dto.rate !== undefined ? Number(dto.rate) : Number(existing.rate);
+        const totalAmount = quantity * rate;
+        return this.prisma.labourWorkEntry.update({
+            where: { id },
+            data: {
+                ...(dto.workDate ? { workDate: new Date(dto.workDate) } : {}),
+                ...(dto.workType ? { workType: dto.workType } : {}),
+                ...(dto.unit ? { unit: dto.unit } : {}),
+                quantity,
+                rate,
+                totalAmount,
+                ...(dto.notes !== undefined ? { notes: dto.notes?.trim() || null } : {}),
+            },
+            include: {
+                worker: { select: { id: true, name: true } },
+            },
+        });
+    }
     async createPayment(farmerId, recordedById, dto) {
         const worker = await this.prisma.labourWorker.findFirst({
             where: { id: dto.workerId, farmerId, deletedAt: null },
@@ -379,6 +405,26 @@ let LabourService = class LabourService {
                 paymentMode: dto.paymentMode || 'CASH',
                 notes: dto.notes?.trim() || null,
                 recordedById,
+            },
+            include: {
+                worker: { select: { id: true, name: true } },
+            },
+        });
+    }
+    async updatePayment(farmerId, id, dto) {
+        const existing = await this.prisma.labourPayment.findFirst({
+            where: { id, farmerId },
+        });
+        if (!existing) {
+            throw new common_1.NotFoundException('Labour payment entry not found.');
+        }
+        return this.prisma.labourPayment.update({
+            where: { id },
+            data: {
+                ...(dto.paymentDate ? { paymentDate: new Date(dto.paymentDate) } : {}),
+                ...(dto.amount !== undefined ? { amount: Number(dto.amount) } : {}),
+                ...(dto.paymentMode ? { paymentMode: dto.paymentMode } : {}),
+                ...(dto.notes !== undefined ? { notes: dto.notes?.trim() || null } : {}),
             },
             include: {
                 worker: { select: { id: true, name: true } },

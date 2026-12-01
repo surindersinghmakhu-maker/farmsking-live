@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { FONT, RADIUS } from '@/constants/theme';
 import { useAuth } from '@/src/store/auth-context';
+import { useExecutiveTheme } from '@/src/store/theme-context';
 
 interface TrustItem {
   id: string;
@@ -22,6 +23,7 @@ interface TrustItem {
 export const CustomerTrustStrip: React.FC<{ onOpenCart?: () => void }> = ({ onOpenCart }) => {
   const router = useRouter();
   const { user } = useAuth();
+  const { colors } = useExecutiveTheme();
 
   const items: TrustItem[] = [
     {
@@ -85,24 +87,30 @@ export const CustomerTrustStrip: React.FC<{ onOpenCart?: () => void }> = ({ onOp
           return (
             <TouchableOpacity
               key={item.id}
-              style={styles.card}
+              style={[
+                styles.card,
+                {
+                  backgroundColor: colors.cardBg,
+                  borderColor: colors.cardBorder,
+                },
+              ]}
               activeOpacity={clickable ? 0.78 : 1}
               disabled={!clickable}
               onPress={handlePress}
             >
-              <View style={[styles.iconBox, { backgroundColor: item.bg }]}>
+              <View style={[styles.iconBox, { backgroundColor: colors.isDark ? 'rgba(255,255,255,0.08)' : item.bg }]}>
                 <Ionicons name={item.icon} size={17} color={item.color} />
               </View>
               <View style={styles.textCol}>
-                <Text style={styles.title} numberOfLines={1}>
+                <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
                   {item.title}
                 </Text>
-                <Text style={styles.subtitle} numberOfLines={1}>
+                <Text style={[styles.subtitle, { color: colors.textMuted }]} numberOfLines={1}>
                   {item.subtitle}
                 </Text>
               </View>
               {clickable ? (
-                <Ionicons name="chevron-forward" size={14} color="#94a3b8" />
+                <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
               ) : null}
             </TouchableOpacity>
           );

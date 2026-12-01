@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
@@ -7,8 +7,10 @@ import { useExecutiveTheme } from '@/src/store/theme-context';
 import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { useRole } from '@/src/store/role-context';
 import { UnderMaintenanceView } from '@/src/components/UnderMaintenanceView';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 export function TechnicalTrainerDashboardView() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const { colors } = useExecutiveTheme();
   const { data: settings } = useAppSettings();
   const { role } = useRole();
@@ -21,7 +23,7 @@ export function TechnicalTrainerDashboardView() {
   }
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.bg }]} showsVerticalScrollIndicator={false}>
+    <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} style={[styles.container, { backgroundColor: colors.bg }]} showsVerticalScrollIndicator={false}>
       {/* Header Banner */}
       <LinearGradient colors={['#312e81', '#4338ca', '#4f46e5']} style={styles.headerBanner}>
         <View style={styles.headerRow}>

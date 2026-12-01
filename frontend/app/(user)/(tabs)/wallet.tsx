@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, Modal, Platform, ScrollView, Share, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Modal, Platform, ScrollView, Share, StyleSheet, Text, TextInput, TouchableOpacity, View, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import * as Clipboard from 'expo-clipboard';
 import ViewShot from 'react-native-view-shot';
 import { RoleThemes } from '@/constants/Colors';
@@ -31,8 +31,8 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { WelcomeBonusModal } from '@/src/components/WelcomeBonusModal';
 import { BillingAdjustmentInfoModal } from '@/src/components/BillingAdjustmentInfoModal';
-import { AdminWalletManagementView } from '@/src/components/AdminWalletManagementView';
 import { UnderMaintenanceView } from '@/src/components/UnderMaintenanceView';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 type RoleTheme = (typeof RoleThemes)[keyof typeof RoleThemes];
 const staticTheme = RoleThemes.AGENT;
@@ -258,6 +258,7 @@ function couponPlanAmount(pricing: FarmerPlanPricing[], plan: FarmerPlanType, da
 }
 
 export default function WalletScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const { user } = useAuth();
   const { role: currentRole } = useRole();
   const { colors } = useExecutiveTheme();
@@ -343,7 +344,7 @@ export default function WalletScreen() {
 
   const handleShareWhatsApp = async () => {
     tap();
-    const shareMessage = `🌾 *FarmsKing — भारत का भरोसेमंद स्मार्ट डिजिटल कृषि प्लेटफॉर्म* 🚜✨\n\nनमस्ते! 👨‍🌾\nमैं FarmsKing App का उपयोग अपनी खेती के प्रबंधन और फसल सुरक्षा के लिए कर रहा हूँ। आप भी इस फ्री ऐप को जॉइन करें और पाएँ ये बेहतरीन सुविधाएँ:\n\n📊 *1. लाइव मंडी भाव व सटीक मौसम जानकारी:*\nपंजाब व देश की सभी मंडियों के रोजाना भाव और आपके गाँव के मौसम की पल-पल अपडेट।\n\n🩺 *2. AI Crop Doctor व रोग पहचान:*\nपौधे/फसल की फोटो खींचकर 2 सेकंड में रोग की पहचान करें और एक्सपर्ट डॉक्टरों से दवा/स्प्रे सलाह पाएँ।\n\n🏪 *3. एग्रीस्टोर व डायरेक्ट फसल बिक्री:*\nअसली बीज, खाद व कीटनाशक बेस्ट रेट पर ऑर्डर करें और अपनी फसल सीधे खरीदारों को बेचें।\n\n📘 *4. डिजिटल फार्म खाता व लेबर मैनेजमेंट:*\nखेती का पूरा हिसाब-किताब, डीजल-स्प्रे का खर्चा और मजदूरों की हाजिरी आसानी से मैनेज करें।\n\n👇 *नीचे दिए गए लिंक से मुफ़्त में ऐप डाउनलोड व रजिस्टर करें:*\n👉 ${inviteLink}\n\n---\n👑 *FarmsKing Platform* · _स्मार्ट खेती, बेहतर उपज, अधिक मुनाफ़ा!_ 🌾`;
+    const shareMessage = `🌾 *FarmsKing — Smart Digital Farming Platform* 🚜✨\n\nHello!\nI am using the FarmsKing App to manage my farm, crops, and crop health. Join for free and get:\n\n📊 *1. Live Mandi Rates & Weather Updates:*\nDaily crop rates across Mandis and accurate local weather.\n\n🩺 *2. AI Crop Doctor & Disease Scanner:*\nScan a crop leaf photo to detect diseases and get expert spray advice.\n\n🏪 *3. AgriStore & Direct Produce Sales:*\nOrder genuine seeds, fertilizers & sprays and sell your harvest directly.\n\n📘 *4. Digital Farm Ledger & Labour Manager:*\nTrack expenses, spray logs, and worker attendance easily.\n\n👇 *Download and register for free:*\n👉 ${inviteLink}\n\n---\n👑 *FarmsKing Platform* · _Smart Farming, Better Yield, Higher Profit!_ 🌾`;
     if (Platform.OS === 'web') {
       const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareMessage)}`;
       window.open(whatsappUrl, '_blank');
@@ -356,7 +357,7 @@ export default function WalletScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {/* 👑 Clean Responsive Royal Header Row (No outer grouping card) */}
         <View style={styles.royalTitleRow}>
           <LinearGradient
@@ -381,7 +382,15 @@ export default function WalletScreen() {
         </View>
 
         {isAdminOrOperator ? (
-          <AdminWalletManagementView />
+          <View style={{ padding: 24, alignItems: 'center', gap: 10, backgroundColor: colors.cardBg, borderRadius: RADIUS.lg, borderWidth: 1, borderColor: colors.cardBorder, marginTop: 12 }}>
+            <Ionicons name="shield-checkmark-outline" size={32} color={colors.primary} />
+            <Text style={{ fontSize: 15, fontFamily: FONT.bold, color: colors.text, textAlign: 'center' }}>
+              Admin Wallet Management
+            </Text>
+            <Text style={{ fontSize: 13, color: colors.textMuted, textAlign: 'center' }}>
+              Please use the dedicated FarmsKing Admin Portal (admin.farmsking.in) for administrative wallet operations.
+            </Text>
+          </View>
         ) : (
           <>
             {/* 👑 Royal Compact Highlighted Available Balance Card */}

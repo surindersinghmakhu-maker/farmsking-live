@@ -13,12 +13,13 @@ import {
   Image,
   Platform,
   Modal,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
 import { useAuth } from '@/src/store/auth-context';
 import { apiClient } from '@/src/api/client';
 import { RADIUS, FONT, SPACING, premiumShadow } from '@/constants/theme';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 type NurseryCategory =
   | 'ALL'
@@ -30,6 +31,7 @@ type NurseryCategory =
   | 'MEDICINAL_KITCHEN_HERB';
 
 export default function NurseryMarketplaceScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { user, isLoading: isAuthLoading } = useAuth();
 
@@ -320,7 +322,7 @@ export default function NurseryMarketplaceScreen() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* ─── Top Telemetry & Compliance Strip ─── */}
         <View style={styles.telemetryStrip}>
           <View style={styles.telemetryItem}>

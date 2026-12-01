@@ -11,12 +11,13 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { useQueryClient } from '@tanstack/react-query';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 import { apiClient } from '../api/client';
 import { useAuth } from '../store/auth-context';
 import { useAppSettings } from '../hooks/useAppSettings';
+import { useExecutiveTheme } from '../store/theme-context';
 import { BrandLogo } from './BrandLogo';
 import * as AppStorage from '../lib/storage';
 
@@ -27,6 +28,7 @@ interface WelcomeBonusModalProps {
 
 export function WelcomeBonusModal({ visible, onClose }: WelcomeBonusModalProps) {
   const { user } = useAuth();
+  const { colors } = useExecutiveTheme();
   const { data: appSettings } = useAppSettings();
   const queryClient = useQueryClient();
   const bonusAmount = Number((appSettings as any)?.newUserSignupBonusAmount ?? 10);
@@ -76,16 +78,16 @@ export function WelcomeBonusModal({ visible, onClose }: WelcomeBonusModalProps) 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={handleDismiss}>
       <View style={styles.modalOverlay}>
-        <View style={[styles.modalCard, premiumShadow('#0f172a', 'lg')]}>
+        <View style={[styles.modalCard, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, borderWidth: 1 }, premiumShadow(colors.shadowColor || '#0f172a', 'lg')]}>
           {/* Top Header Row */}
           <View style={styles.headerRow}>
             <BrandLogo size={30} useHdQuality />
             <View style={{ flex: 1, marginLeft: 8 }}>
-              <Text style={styles.brandTitle}>FarmsKing Welcome Offer</Text>
-              <Text style={styles.brandSubtitle}>King ID: {userKingId}</Text>
+              <Text style={[styles.brandTitle, { color: colors.text }]}>FarmsKing Welcome Offer</Text>
+              <Text style={[styles.brandSubtitle, { color: colors.textMuted }]}>King ID: {userKingId}</Text>
             </View>
-            <TouchableOpacity onPress={handleDismiss} style={styles.closeBtn}>
-              <Ionicons name="close" size={20} color="#64748b" />
+            <TouchableOpacity onPress={handleDismiss} style={[styles.closeBtn, { backgroundColor: colors.isDark ? 'rgba(255,255,255,0.08)' : '#f1f5f9' }]}>
+              <Ionicons name="close" size={20} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
 

@@ -1,7 +1,7 @@
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { useState, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Modal, Linking, ActivityIndicator, TextInput, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Modal, Linking, ActivityIndicator, TextInput, Alert, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -28,6 +28,7 @@ import { CaptchaChallenge, CaptchaRef } from '@/src/components/CaptchaChallenge'
 import { useExecutiveTheme, EXECUTIVE_THEME_CONFIG, ExecutiveTheme } from '@/src/store/theme-context';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const theme = RoleThemes.FARMER;
 
@@ -57,17 +58,10 @@ const SHOP_ITEMS: { key: TranslationKey; label: string; icon: keyof typeof Ionic
   { key: 'myOrders', label: 'My Orders', icon: 'receipt-outline', href: '/(user)/(tabs)/orders' },
 ];
 
-const SUPER_ADMIN_ITEMS: { key: TranslationKey | 'workspace' | 'agristoreHub'; label: string; icon: keyof typeof Ionicons.glyphMap; href?: string }[] = [
-  { key: 'agristoreHub', label: '👑 National AgriStore Hub', icon: 'storefront-outline', href: '/agristore' },
-  { key: 'workspace', label: '💼 Workspace (Backup & Tools)', icon: 'briefcase-outline' },
-  { key: 'superSaleManagement', label: 'Sale / Order Management', icon: 'receipt-outline', href: '/(tabs)/super-orders' },
-  { key: 'superAuditLog', label: 'Audit Log', icon: 'time-outline', href: '/(tabs)/super-audit-log' },
-  { key: 'superEditCrop', label: 'Edit Crop by Crop ID', icon: 'leaf-outline', href: '/(tabs)/super-crop-edit' },
-];
-
 
 
 export default function MoreScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const { user, logout, refreshUser } = useAuth();
   const { role, setRole } = useRole();
   const { executiveTheme, setExecutiveTheme, colors } = useExecutiveTheme();
@@ -225,7 +219,7 @@ export default function MoreScreen() {
 
   return (
     <>
-      <ScrollView
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         style={[styles.container, { backgroundColor: colors.bg }]}
         contentContainerStyle={{ paddingBottom: 110 }}
         showsVerticalScrollIndicator={false}

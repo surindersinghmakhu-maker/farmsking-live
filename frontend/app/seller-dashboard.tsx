@@ -13,7 +13,7 @@ import {
   Image,
   Platform,
   Modal,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons, Ionicons, FontAwesome5 } from '@expo/vector-icons';
 import { apiClient } from '@/src/api/client';
@@ -22,6 +22,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { useAuth } from '@/src/store/auth-context';
 import { RADIUS, FONT } from '@/constants/theme';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import {
   getCategoryFieldConfig,
   getAllCategoryConfigs,
@@ -42,6 +43,7 @@ export interface ProductVariantItem {
 }
 
 export default function SellerDashboardScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
@@ -1235,7 +1237,7 @@ export default function SellerDashboardScreen() {
         <Text style={{ color: '#9CA3AF', fontSize: 10, fontWeight: '600' }}>Platform Fee: {stats.commissionRate}% (+18% GST)  •  0.5% Sec 52 TCS &amp; Sec 194-O TDS</Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {!hasStore || isEditingRejected ? (
           /* Multi-Step International Seller Onboarding Wizard */
           <View style={styles.card}>

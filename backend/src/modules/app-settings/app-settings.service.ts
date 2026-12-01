@@ -1481,7 +1481,14 @@ export class AppSettingsService {
       registeredUsers: userCount,
       mobileVisits: Math.round((userCount + 15) * 0.65),
       desktopVisits: Math.round((userCount + 15) * 0.35),
+      appVisits: 0,
+      todayAppVisits: 0,
+      webVisits: userCount + 15,
+      todayWebVisits: 6,
       liveActiveEstimate: 2,
+      liveAppUsers: 0,
+      liveWebUsers: 0,
+      liveSessions: [],
       todayDate: todayStr,
       lastVisitedAt: new Date().toISOString(),
     };
@@ -1490,8 +1497,29 @@ export class AppSettingsService {
 
     if (stats.todayDate !== todayStr) {
       stats.todayVisits = 1;
+      stats.todayAppVisits = 0;
+      stats.todayWebVisits = 1;
       stats.todayDate = todayStr;
     }
+
+    // Prune active live sessions older than 5 minutes to compute real-time App vs Web live counts
+    const nowMs = Date.now();
+    const LIVE_WINDOW_MS = 5 * 60 * 1000;
+    const activeSessions: Array<{ id: string; platform: 'APP' | 'WEB'; lastSeenAt: number }> = Array.isArray(stats.liveSessions)
+      ? stats.liveSessions.filter((s: any) => s && typeof s.lastSeenAt === 'number' && nowMs - s.lastSeenAt <= LIVE_WINDOW_MS)
+      : [];
+    const liveAppUsers = activeSessions.filter((s) => s.platform === 'APP').length;
+    const liveWebUsers = activeSessions.filter((s) => s.platform === 'WEB').length;
+    const liveTotal = liveAppUsers + liveWebUsers;
+
+    stats.appVisits = Number(stats.appVisits) || 0;
+    stats.todayAppVisits = Number(stats.todayAppVisits) || 0;
+    stats.webVisits = stats.webVisits !== undefined ? Number(stats.webVisits) : Math.max(0, (Number(stats.totalVisits) || 0) - stats.appVisits);
+    stats.todayWebVisits = stats.todayWebVisits !== undefined ? Number(stats.todayWebVisits) : Math.max(0, (Number(stats.todayVisits) || 0) - stats.todayAppVisits);
+    stats.liveAppUsers = liveAppUsers;
+    stats.liveWebUsers = liveWebUsers;
+    stats.liveActiveEstimate = liveTotal > 0 ? liveTotal : Math.max(0, Number(stats.liveActiveEstimate) || 0);
+    stats.liveSessions = activeSessions;
 
     // Ensure stateBreakdown, cityBreakdown, and recentVisitors exist
     if (!Array.isArray(stats.stateBreakdown) || stats.stateBreakdown.length === 0) {
@@ -1995,6 +2023,9 @@ export class AppSettingsService {
       downlinkSpeed?: string;
       language?: string;
       touchSupport?: string;
+      platform?: 'APP' | 'WEB';
+      sessionId?: string;
+      isHeartbeat?: boolean;
     },
     meta?: {
       ip?: string;
@@ -2024,7 +2055,14 @@ export class AppSettingsService {
       registeredUsers: userCount,
       mobileVisits: Math.round((userCount + 15) * 0.65),
       desktopVisits: Math.round((userCount + 15) * 0.35),
+      appVisits: 0,
+      todayAppVisits: 0,
+      webVisits: userCount + 15,
+      todayWebVisits: 6,
       liveActiveEstimate: 2,
+      liveAppUsers: 0,
+      liveWebUsers: 0,
+      liveSessions: [],
       todayDate: todayStr,
       lastVisitedAt: new Date().toISOString(),
     };
@@ -2033,7 +2071,41 @@ export class AppSettingsService {
 
     if (stats.todayDate !== todayStr) {
       stats.todayVisits = 0;
+      stats.todayAppVisits = 0;
+      stats.todayWebVisits = 0;
       stats.todayDate = todayStr;
+    }
+
+    const isAppVisit =
+      dto?.platform === 'APP' ||
+      dto?.path === '/mobile-app' ||
+      dto?.referrer === 'Android Mobile App' ||
+      dto?.referrer === 'iOS Mobile App' ||
+      (typeof dto?.browser === 'string' && dto.browser.startsWith('FarmsKing App'));
+    const visitPlatform: 'APP' | 'WEB' = isAppVisit ? 'APP' : 'WEB';
+
+    // Update rolling 5-minute live sessions list
+    const nowMs = Date.now();
+    const LIVE_WINDOW_MS = 5 * 60 * 1000;
+    const sessionKey = dto?.sessionId || `${visitPlatform}-${meta?.ip || 'anon'}-${dto?.os || 'os'}`;
+    let liveSessions: Array<{ id: string; platform: 'APP' | 'WEB'; lastSeenAt: number }> = Array.isArray(stats.liveSessions)
+      ? stats.liveSessions.filter((s: any) => s && typeof s.lastSeenAt === 'number' && nowMs - s.lastSeenAt <= LIVE_WINDOW_MS && s.id !== sessionKey)
+      : [];
+    liveSessions.push({ id: sessionKey, platform: visitPlatform, lastSeenAt: nowMs });
+    stats.liveSessions = liveSessions.slice(-100);
+    stats.liveAppUsers = liveSessions.filter((s) => s.platform === 'APP').length;
+    stats.liveWebUsers = liveSessions.filter((s) => s.platform === 'WEB').length;
+    stats.liveActiveEstimate = Math.max(1, stats.liveAppUsers + stats.liveWebUsers);
+
+    // Heartbeat pings only refresh live presence without inflating visit counters
+    if (dto?.isHeartbeat) {
+      stats.lastVisitedAt = new Date().toISOString();
+      await this.prisma.appSetting.update({
+        where: { id: SINGLETON_ID },
+        data: { featureFlags: { ...flags, visitorStats: stats } },
+      });
+      this.clearCache();
+      return stats;
     }
 
     stats.totalVisits = (Number(stats.totalVisits) || 0) + 1;
@@ -2041,14 +2113,24 @@ export class AppSettingsService {
     stats.uniqueVisitors = (Number(stats.uniqueVisitors) || 0) + 1;
     stats.lastVisitedAt = new Date().toISOString();
 
+    if (isAppVisit) {
+      stats.appVisits = (Number(stats.appVisits) || 0) + 1;
+      stats.todayAppVisits = (Number(stats.todayAppVisits) || 0) + 1;
+      stats.webVisits = stats.webVisits !== undefined ? Number(stats.webVisits) : Math.max(0, stats.totalVisits - stats.appVisits);
+      stats.todayWebVisits = stats.todayWebVisits !== undefined ? Number(stats.todayWebVisits) : Math.max(0, stats.todayVisits - stats.todayAppVisits);
+    } else {
+      stats.appVisits = Number(stats.appVisits) || 0;
+      stats.todayAppVisits = Number(stats.todayAppVisits) || 0;
+      stats.webVisits = (stats.webVisits !== undefined ? Number(stats.webVisits) : Math.max(0, stats.totalVisits - 1 - stats.appVisits)) + 1;
+      stats.todayWebVisits = (stats.todayWebVisits !== undefined ? Number(stats.todayWebVisits) : Math.max(0, stats.todayVisits - 1 - stats.todayAppVisits)) + 1;
+    }
+
     const isMobile = dto?.device === 'mobile';
     if (isMobile) {
       stats.mobileVisits = (Number(stats.mobileVisits) || 0) + 1;
     } else {
       stats.desktopVisits = (Number(stats.desktopVisits) || 0) + 1;
     }
-
-    stats.liveActiveEstimate = Math.max(1, Math.min(8, Math.round(stats.todayVisits * 0.4)));
 
     // Geolocation and IP Resolution
     const rawIp = meta?.ip || '';
@@ -2183,6 +2265,7 @@ export class AppSettingsService {
       centroidCoords,
       cropBelt,
       device: isMobile ? 'mobile' : 'desktop',
+      platform: visitPlatform,
       os,
       browser,
       screenResolution: dto?.screen || (isMobile ? '412 × 915 (3x OLED)' : '1920 × 1080 (FHD)'),

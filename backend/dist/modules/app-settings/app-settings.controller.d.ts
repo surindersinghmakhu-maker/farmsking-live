@@ -291,6 +291,9 @@ export declare class AppSettingsController {
         downlinkSpeed?: string;
         language?: string;
         touchSupport?: string;
+        platform?: 'APP' | 'WEB';
+        sessionId?: string;
+        isHeartbeat?: boolean;
     }, req: any): Promise<any>;
     updateVisitorStats(user: AuthUser, dto: any): Promise<{
         success: boolean;

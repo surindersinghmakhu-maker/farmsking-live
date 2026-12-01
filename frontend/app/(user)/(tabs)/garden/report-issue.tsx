@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Image, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Image, ActivityIndicator, RefreshControl } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { RoleThemes } from '@/constants/Colors';
@@ -7,10 +7,12 @@ import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
 import { useGardenPlants } from '@/src/hooks/useGardens';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const theme = RoleThemes.GARDENER;
 
 export default function ReportIssueScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { gardenId } = useLocalSearchParams<{ gardenId: string }>();
   
@@ -75,7 +77,7 @@ export default function ReportIssueScreen() {
         <Text style={styles.headerSubtitle}>Send a detailed report to your Garden Advisor</Text>
       </LinearGradient>
 
-      <ScrollView contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false}>
         
         {/* Step 1: Select Plant */}
         <View style={styles.section}>

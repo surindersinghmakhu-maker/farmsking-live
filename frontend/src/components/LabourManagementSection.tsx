@@ -17,15 +17,18 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
+import * as Haptics from '@/src/utils/haptics';
 import {
   useLabourWorkers,
   useCreateLabourWorker,
   useUpdateLabourWorker,
   useDeleteLabourWorker,
   useCreateWorkEntry,
+  useUpdateWorkEntry,
   useLabourWorkEntries,
   useCreateLabourPayment,
+  useUpdateLabourPayment,
   useLabourPayments,
   useLabourWorkerStatement,
   useSearchWorkersByMobile,
@@ -69,11 +72,15 @@ export function LabourManagementSection() {
   const updateWorker = useUpdateLabourWorker();
   const deleteWorker = useDeleteLabourWorker();
   const createWorkEntry = useCreateWorkEntry();
+  const updateWorkEntry = useUpdateWorkEntry();
   const createPayment = useCreateLabourPayment();
+  const updatePayment = useUpdateLabourPayment();
 
   // Modal States
   const [showAddWorkerModal, setShowAddWorkerModal] = useState(false);
   const [editingWorker, setEditingWorker] = useState<LabourWorker | null>(null);
+  const [editingWorkEntry, setEditingWorkEntry] = useState<LabourWorkEntry | null>(null);
+  const [editingPaymentEntry, setEditingPaymentEntry] = useState<LabourPayment | null>(null);
 
   const [showAddWorkModal, setShowAddWorkModal] = useState(false);
   const [showAddPaymentModal, setShowAddPaymentModal] = useState(false);
@@ -245,6 +252,7 @@ export function LabourManagementSection() {
   const handleOpenAddWork = (worker?: LabourWorker) => {
     tap();
     const target = worker || (workers.length > 0 ? workers[0] : null);
+    setEditingWorkEntry(null);
     setSelectedWorkerForWork(target);
     setWorkCropId(undefined);
     setWorkDate(todayIso());
@@ -257,33 +265,64 @@ export function LabourManagementSection() {
     setShowAddWorkModal(true);
   };
 
+  const handleOpenEditWork = (entry: LabourWorkEntry) => {
+    tap();
+    const matchedWorker = workers.find((w) => w.id === entry.workerId) || (entry.worker as any) || null;
+    setEditingWorkEntry(entry);
+    setSelectedWorkerForWork(matchedWorker);
+    setWorkCropId(entry.cropCycleId || undefined);
+    setWorkDate(entry.workDate ? new Date(entry.workDate).toISOString().slice(0, 10) : todayIso());
+    setWorkType(entry.workType || 'Sowing / Plantation');
+    setWorkUnit(entry.unit || 'Days');
+    setWorkQty(String(entry.quantity ?? 1));
+    setWorkRate(String(entry.rate ?? 0));
+    setWorkNotes(entry.notes || '');
+    setWorkError(null);
+    setShowAddWorkModal(true);
+  };
+
   const handleSaveWorkEntry = async () => {
     setWorkError(null);
-    if (!selectedWorkerForWork) {
+    if (!selectedWorkerForWork && !editingWorkEntry) {
       setWorkError('Select a worker.');
       return;
     }
     const qtyNum = Number(workQty);
     const rateNum = Number(workRate);
-    if (!qtyNum || qtyNum <= 0 || !rateNum || rateNum < 0) {
+    if (!qtyNum || qtyNum <= 0 || Number.isNaN(rateNum) || rateNum < 0) {
       setWorkError('Enter valid quantity and rate.');
       return;
     }
 
     try {
-      await createWorkEntry.mutateAsync({
-        workerId: selectedWorkerForWork.id,
-        workDate,
-        workType,
-        unit: workUnit,
-        quantity: qtyNum,
-        rate: rateNum,
-        cropCycleId: workCropId,
-        notes: workNotes.trim() || undefined,
-      });
+      if (editingWorkEntry) {
+        await updateWorkEntry.mutateAsync({
+          id: editingWorkEntry.id,
+          payload: {
+            workDate,
+            workType,
+            unit: workUnit,
+            quantity: qtyNum,
+            rate: rateNum,
+            notes: workNotes.trim() || undefined,
+          },
+        });
+      } else if (selectedWorkerForWork) {
+        await createWorkEntry.mutateAsync({
+          workerId: selectedWorkerForWork.id,
+          workDate,
+          workType,
+          unit: workUnit,
+          quantity: qtyNum,
+          rate: rateNum,
+          cropCycleId: workCropId,
+          notes: workNotes.trim() || undefined,
+        });
+      }
+      setEditingWorkEntry(null);
       setShowAddWorkModal(false);
     } catch (err: any) {
-      setWorkError(err?.response?.data?.message || 'Could not log work entry.');
+      setWorkError(err?.response?.data?.message || 'Could not save work entry.');
     }
   };
 
@@ -292,6 +331,7 @@ export function LabourManagementSection() {
     tap();
     const target = worker || (workers.length > 0 ? workers[0] : null);
     const targetPending = target?.pendingBalance ?? 0;
+    setEditingPaymentEntry(null);
     setSelectedWorkerForPayment(target);
     setPaymentDate(todayIso());
     setPaymentAmount(targetPending > 0 ? String(targetPending) : '');
@@ -301,9 +341,22 @@ export function LabourManagementSection() {
     setShowAddPaymentModal(true);
   };
 
+  const handleOpenEditPayment = (p: LabourPayment) => {
+    tap();
+    const matchedWorker = workers.find((w) => w.id === p.workerId) || (p.worker as any) || null;
+    setEditingPaymentEntry(p);
+    setSelectedWorkerForPayment(matchedWorker);
+    setPaymentDate(p.paymentDate ? new Date(p.paymentDate).toISOString().slice(0, 10) : todayIso());
+    setPaymentAmount(String(p.amount ?? ''));
+    setPaymentMode((p.paymentMode as PaymentMode) || 'CASH');
+    setPaymentNotes(p.notes || '');
+    setPaymentError(null);
+    setShowAddPaymentModal(true);
+  };
+
   const handleSavePayment = async () => {
     setPaymentError(null);
-    if (!selectedWorkerForPayment) {
+    if (!selectedWorkerForPayment && !editingPaymentEntry) {
       setPaymentError('Select a worker.');
       return;
     }
@@ -314,39 +367,82 @@ export function LabourManagementSection() {
     }
 
     try {
-      await createPayment.mutateAsync({
-        workerId: selectedWorkerForPayment.id,
-        paymentDate,
-        amount: amtNum,
-        paymentMode,
-        notes: paymentNotes.trim() || undefined,
-      });
+      if (editingPaymentEntry) {
+        await updatePayment.mutateAsync({
+          id: editingPaymentEntry.id,
+          payload: {
+            paymentDate,
+            amount: amtNum,
+            paymentMode,
+            notes: paymentNotes.trim() || undefined,
+          },
+        });
+      } else if (selectedWorkerForPayment) {
+        await createPayment.mutateAsync({
+          workerId: selectedWorkerForPayment.id,
+          paymentDate,
+          amount: amtNum,
+          paymentMode,
+          notes: paymentNotes.trim() || undefined,
+        });
+      }
+      setEditingPaymentEntry(null);
       setShowAddPaymentModal(false);
     } catch (err: any) {
-      setPaymentError(err?.response?.data?.message || 'Could not record payment.');
+      setPaymentError(err?.response?.data?.message || 'Could not save payment.');
     }
   };
 
   return (
     <View style={styles.container}>
-      {/* 1. Header Summary Banner */}
-      <View style={[styles.summaryCard, isDark && { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }, premiumShadow('#0f172a', 'sm')]}>
+      {/* 1. Premium Executive Labour Header Banner */}
+      <LinearGradient
+        colors={isDark ? ['#030f08', '#061d10', '#092d19'] : ['#f0fdf4', '#dcfce7', '#bbf7d0']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[
+          styles.summaryCard,
+          {
+            borderRadius: 16,
+            paddingHorizontal: 14,
+            paddingVertical: 13,
+            borderWidth: 1,
+            borderColor: isDark ? 'rgba(16, 185, 129, 0.3)' : '#86efac',
+            overflow: 'hidden',
+          },
+          premiumShadow(isDark ? '#10b981' : '#15803d', 'sm'),
+        ]}
+      >
         <View style={styles.summaryTopRow}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={[styles.summaryIconBg, isDark && { backgroundColor: 'rgba(22, 163, 74, 0.2)' }]}>
-              <Ionicons name="people" size={20} color="#16a34a" />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+            <View
+              style={[
+                styles.summaryIconBg,
+                {
+                  width: 40,
+                  height: 40,
+                  borderRadius: 12,
+                  backgroundColor: isDark ? 'rgba(16, 185, 129, 0.2)' : '#15803d',
+                  borderWidth: 1,
+                  borderColor: isDark ? 'rgba(52, 211, 153, 0.4)' : '#166534',
+                },
+              ]}
+            >
+              <Ionicons name="people" size={20} color={isDark ? '#34d399' : '#ffffff'} />
             </View>
-            <View>
-              <Text style={[styles.summaryTitle, isDark && { color: colors.text }]}>Labour Management</Text>
-              <Text style={[styles.summarySubtitle, isDark && { color: colors.textMuted }]}>
-                {totalWorkersCount} Worker{totalWorkersCount === 1 ? '' : 's'} Registered
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[styles.summaryTitle, { fontSize: 16.5, fontFamily: FONT.extraBold, color: isDark ? '#ffffff' : '#0f172a' }]} numberOfLines={1}>
+                👷 Labour & Workforce Hub
+              </Text>
+              <Text style={[styles.summarySubtitle, { color: isDark ? 'rgba(255,255,255,0.7)' : '#166534', fontFamily: FONT.semiBold }]} numberOfLines={1}>
+                {totalWorkersCount} Worker{totalWorkersCount === 1 ? '' : 's'} Registered · Attendance, Wages & Khata
               </Text>
             </View>
           </View>
           {canAddLabour && (
             <TouchableOpacity
-              style={styles.addWorkerTopBtn}
-              activeOpacity={0.8}
+              style={[styles.addWorkerTopBtn, { backgroundColor: isDark ? '#10b981' : '#15803d', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20 }]}
+              activeOpacity={0.85}
               onPress={handleOpenAddWorker}
             >
               <Ionicons name="person-add" size={14} color="#ffffff" />
@@ -354,7 +450,7 @@ export function LabourManagementSection() {
             </TouchableOpacity>
           )}
         </View>
-      </View>
+      </LinearGradient>
 
       {/* 2. Quick Action Bar */}
       {canAddLabour && (
@@ -571,13 +667,25 @@ export function LabourManagementSection() {
                     <Ionicons name="hammer-outline" size={15} color="#ea580c" />
                     <Text style={[styles.itemWorkerName, isDark && { color: colors.text }]}>{entry.worker?.name || 'Labour Worker'}</Text>
                   </View>
-                  <Text style={[styles.itemDate, isDark && { color: colors.textMuted }]}>
-                    {new Date(entry.workDate).toLocaleDateString('en-IN', {
-                      day: '2-digit',
-                      month: 'short',
-                      year: 'numeric',
-                    })}
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Text style={[styles.itemDate, isDark && { color: colors.textMuted }]}>
+                      {new Date(entry.workDate).toLocaleDateString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
+                    </Text>
+                    {canAddLabour ? (
+                      <TouchableOpacity
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: isDark ? 'rgba(2, 132, 199, 0.18)' : '#f0f9ff', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: isDark ? 'rgba(2, 132, 199, 0.35)' : '#bae6fd' }}
+                        activeOpacity={0.8}
+                        onPress={() => handleOpenEditWork(entry)}
+                      >
+                        <Ionicons name="pencil" size={11} color="#0284c7" />
+                        <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#0284c7' }}>Edit</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
                 </View>
 
                 <View style={styles.itemCardBody}>
@@ -615,13 +723,25 @@ export function LabourManagementSection() {
                   <Ionicons name="checkmark-circle-outline" size={15} color="#16a34a" />
                   <Text style={[styles.itemWorkerName, isDark && { color: colors.text }]}>{p.worker?.name || 'Labour Worker'}</Text>
                 </View>
-                <Text style={[styles.itemDate, isDark && { color: colors.textMuted }]}>
-                  {new Date(p.paymentDate).toLocaleDateString('en-IN', {
-                    day: '2-digit',
-                    month: 'short',
-                    year: 'numeric',
-                  })}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Text style={[styles.itemDate, isDark && { color: colors.textMuted }]}>
+                    {new Date(p.paymentDate).toLocaleDateString('en-IN', {
+                      day: '2-digit',
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </Text>
+                  {canAddLabour ? (
+                    <TouchableOpacity
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: isDark ? 'rgba(2, 132, 199, 0.18)' : '#f0f9ff', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: isDark ? 'rgba(2, 132, 199, 0.35)' : '#bae6fd' }}
+                      activeOpacity={0.8}
+                      onPress={() => handleOpenEditPayment(p)}
+                    >
+                      <Ionicons name="pencil" size={11} color="#0284c7" />
+                      <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#0284c7' }}>Edit</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
               </View>
 
               <View style={styles.itemCardBody}>

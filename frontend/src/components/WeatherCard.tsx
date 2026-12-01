@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { useCurrentWeather } from '../hooks/useWeather';
 import { RoleThemes } from '../../constants/Colors';
 import { FONT, RADIUS, premiumShadow } from '../../constants/theme';
 import { WeatherForecastModal } from './WeatherForecastModal';
+import { useExecutiveTheme } from '../store/theme-context';
 
 const theme = RoleThemes.FARMER;
 
@@ -28,6 +29,7 @@ const tap = () => {
 /** Compact single-row weather report bar for dashboard with blinking alert indicator on 7-day weather alerts. */
 export function WeatherCard() {
   const { data, isLoading, isError } = useCurrentWeather();
+  const { colors } = useExecutiveTheme();
   const [modalVisible, setModalVisible] = useState(false);
   const blinkAnim = useRef(new Animated.Value(1)).current;
 
@@ -84,8 +86,13 @@ export function WeatherCard() {
       <TouchableOpacity
         style={[
           styles.card,
-          alertInfo && { borderColor: alertInfo.cardBorder, backgroundColor: alertInfo.cardBg, borderWidth: 2 },
-          premiumShadow('#0f172a', 'sm'),
+          { backgroundColor: colors.cardBg, borderColor: colors.cardBorder },
+          alertInfo && {
+            borderColor: alertInfo.cardBorder,
+            backgroundColor: colors.isDark ? colors.cardBg : alertInfo.cardBg,
+            borderWidth: 2,
+          },
+          premiumShadow(colors.shadowColor || '#0f172a', 'sm'),
         ]}
         activeOpacity={0.8}
         onPress={() => {
@@ -96,11 +103,11 @@ export function WeatherCard() {
         }}
       >
         {isLoading ? (
-          <ActivityIndicator color={theme.primary} size="small" style={styles.spinner} />
+          <ActivityIndicator color={colors.primary} size="small" style={styles.spinner} />
         ) : isError || !data ? (
           <View style={styles.singleRow}>
-            <Ionicons name="cloud-offline-outline" size={18} color="#64748b" />
-            <Text style={styles.emptyText}>Weather unavailable</Text>
+            <Ionicons name="cloud-offline-outline" size={18} color={colors.textMuted} />
+            <Text style={[styles.emptyText, { color: colors.textMuted }]}>Weather unavailable</Text>
           </View>
         ) : (
           <View style={styles.singleRow}>
@@ -109,18 +116,18 @@ export function WeatherCard() {
               <Ionicons
                 name={CONDITION_ICON[data.condition] ?? 'partly-sunny'}
                 size={20}
-                color={alertInfo ? alertInfo.mainColor : theme.primary}
+                color={alertInfo ? alertInfo.mainColor : colors.primary}
               />
-              <Text style={[styles.temperature, alertInfo && { color: alertInfo.mainColor }]}>{data.temperatureC}°C</Text>
-              <Text style={[styles.condition, alertInfo && { color: alertInfo.mainColor }]}>{data.condition}</Text>
+              <Text style={[styles.temperature, { color: colors.text }, alertInfo && { color: alertInfo.mainColor }]}>{data.temperatureC}°C</Text>
+              <Text style={[styles.condition, { color: colors.textMuted }, alertInfo && { color: alertInfo.mainColor }]}>{data.condition}</Text>
             </View>
 
-            <View style={styles.divider} />
+            <View style={[styles.divider, { backgroundColor: colors.cardBorder }]} />
 
             {/* Location & Conditions */}
             <View style={styles.centerMeta}>
-              <Text style={styles.location} numberOfLines={1}>📍 {data.locationLabel}</Text>
-              <Text style={styles.meta} numberOfLines={1}>
+              <Text style={[styles.location, { color: colors.text }]} numberOfLines={1}>📍 {data.locationLabel}</Text>
+              <Text style={[styles.meta, { color: colors.textMuted }]} numberOfLines={1}>
                 Feels {data.feelsLikeC}°C · Hum {data.humidityPct}%
               </Text>
             </View>

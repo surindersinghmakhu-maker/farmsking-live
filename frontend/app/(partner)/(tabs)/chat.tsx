@@ -1,4 +1,4 @@
-import { ActivityIndicator, View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { ActivityIndicator, View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -7,6 +7,7 @@ import { FONT, SPACING } from '@/constants/theme';
 import { useConversations, useConversationsPresenceSync } from '@/src/hooks/useChat';
 import { Avatar } from '@/src/components/Avatar';
 import { useExecutiveTheme } from '@/src/store/theme-context';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const theme = RoleThemes.FARM_ADVISOR;
 
@@ -21,6 +22,7 @@ function timeAgo(iso: string): string {
 }
 
 export default function ChatScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { colors: tConfig, isLight, cardBg, cardBorder, textColor, subTextColor, innerBg } = useExecutiveTheme();
   const { data: conversations, isLoading } = useConversations();
@@ -41,7 +43,7 @@ export default function ChatScreen() {
       {isLoading ? (
         <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} />
       ) : (
-        <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+        <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
           {!conversations || conversations.length === 0 ? (
             <View style={styles.emptyCenter}>
               <Ionicons name="chatbubble-ellipses-outline" size={36} color="#cbd5e1" />

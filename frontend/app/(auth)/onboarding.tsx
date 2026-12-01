@@ -11,7 +11,7 @@ import {
   TouchableOpacity,
   View,
   useWindowDimensions,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { AreaUnit } from '@/src/types/api';
@@ -21,11 +21,13 @@ import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { useAuth } from '@/src/store/auth-context';
 import { WelcomeBonusModal } from '@/src/components/WelcomeBonusModal';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const theme = RoleThemes.FARMER;
 const AREA_UNITS: AreaUnit[] = ['ACRE', 'HECTARE', 'BIGHA', 'GUNTA'];
 
 export default function OnboardingScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isMobile = width <= 768;
@@ -89,7 +91,7 @@ export default function OnboardingScreen() {
       <View style={styles.glowOrbMint} pointerEvents="none" />
       <View style={styles.glowOrbBlue} pointerEvents="none" />
 
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {/* Card Container */}
         <View style={[styles.card, isMobile && styles.cardMobile]}>
           <View style={styles.headerRow}>

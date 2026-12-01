@@ -10,11 +10,11 @@ import {
   ActivityIndicator,
   Platform,
   Alert,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import {
@@ -28,6 +28,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { useRole } from '@/src/store/role-context';
 import { UnderMaintenanceView } from '@/src/components/UnderMaintenanceView';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const tap = () => {
   if (Platform.OS !== 'web') {
@@ -74,6 +75,7 @@ function isKitchenOrFruitGarden(gardenName: string): boolean {
 }
 
 export default function GardenExpensesScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { colors } = useExecutiveTheme();
@@ -353,7 +355,7 @@ export default function GardenExpensesScreen() {
 
       {/* ==================== EXPENSES TAB ==================== */}
       {activeTab === 'EXPENSES' && (
-        <ScrollView contentContainerStyle={styles.mainScroll} showsVerticalScrollIndicator={false}>
+        <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.mainScroll} showsVerticalScrollIndicator={false}>
           <View style={styles.contentWrapper}>
             {/* TOTAL SUMMARY CARD */}
             <View style={[styles.summaryCard, premiumShadow('#000', 'sm')]}>

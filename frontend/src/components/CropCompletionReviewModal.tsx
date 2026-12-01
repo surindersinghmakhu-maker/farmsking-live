@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { RegisteredCropField, CropCompletionReview } from '@/src/store/crops-context';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useMyAdvisor } from '@/src/hooks/useAdvisorAssignments';

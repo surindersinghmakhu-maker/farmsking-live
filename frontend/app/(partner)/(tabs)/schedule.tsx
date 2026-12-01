@@ -12,10 +12,10 @@ import {
   TextInput,
   Alert,
   ActivityIndicator,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { useRouter } from 'expo-router';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
@@ -26,6 +26,7 @@ import { ItemTemplatesSection } from '@/src/components/ItemTemplatesSection';
 import { QuickAddDoseItemModal } from '@/src/components/QuickAddDoseItemModal';
 import { useMySprayItemTemplates } from '@/src/hooks/useSprayItemTemplates';
 import { useExecutiveTheme } from '@/src/store/theme-context';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const CATEGORY_DISPLAY: Record<string, { name: string; color: string; bg: string }> = {
   FLOWERS: { name: 'Flowers & Floriculture', color: '#e11d48', bg: '#ffe4e6' },
@@ -479,6 +480,7 @@ const formatDateStr = (dateObj: Date): string => {
 };
 
 export function ScheduleScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { colors: tConfig, isLight, cardBg, cardBorder, textColor, subTextColor, innerBg } = useExecutiveTheme();
   const [activeTab, setActiveTab] = useState<ScheduleTab>('SCHEDULE');
@@ -899,7 +901,7 @@ export function ScheduleScreen() {
       </LinearGradient>
 
       {/* Main List Area */}
-      <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
         {activeTab === 'DOSE_ITEMS' ? (
           /* DOSE ITEMS TAB (reusable item + dose library used while building templates & schedules) */
           <ItemTemplatesSection themeColor={theme.primary} />

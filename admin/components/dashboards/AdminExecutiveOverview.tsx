@@ -781,12 +781,16 @@ export const AdminExecutiveOverview: React.FC = () => {
         )}
       </View>
 
-      {/* 🌐 ULTRA-COMPACT WEBSITE VISITOR COUNTER & LIVE TELEMETRY STRIP (Bottom of Dashboard) */}
+      {/* 🌐 ULTRA-COMPACT WEBSITE & APP VISITOR COUNTER & LIVE TELEMETRY STRIP (Bottom of Dashboard) */}
       {(() => {
         const total = visitorStats?.totalVisits || 48;
         const today = visitorStats?.todayVisits || 6;
         const registered = visitorStats?.registeredUsers || 33;
-        const online = visitorStats?.liveActiveEstimate || 2;
+        const online = visitorStats?.liveActiveEstimate || 0;
+        const appVisits = visitorStats?.appVisits ?? 0;
+        const todayAppVisits = visitorStats?.todayAppVisits ?? 0;
+        const liveApp = visitorStats?.liveAppUsers ?? 0;
+        const liveWeb = visitorStats?.liveWebUsers ?? 0;
         const mobile = visitorStats?.mobileVisits || 31;
         const desktop = visitorStats?.desktopVisits || 17;
         const totalDev = mobile + desktop || 1;
@@ -812,7 +816,7 @@ export const AdminExecutiveOverview: React.FC = () => {
                 <Ionicons name="globe-outline" size={13} color="#38bdf8" />
               </View>
               <Text style={[styles.compactVisitorTitle, { color: textColor }]}>
-                Live Website Telemetry
+                Live Website &amp; App Telemetry
               </Text>
               <View style={styles.compactLiveBadge}>
                 <View style={styles.compactPulseDot} />
@@ -840,6 +844,17 @@ export const AdminExecutiveOverview: React.FC = () => {
                 <Text style={[styles.compactChipLabel, { color: subTextColor }]}>Today</Text>
               </View>
 
+              {/* App Visitors */}
+              <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
+                <Ionicons name="apps-outline" size={11} color="#10b981" />
+                <Text style={[styles.compactChipNum, { color: isLight ? '#047857' : '#34d399' }]}>
+                  {appVisits.toLocaleString()}
+                </Text>
+                <Text style={[styles.compactChipLabel, { color: subTextColor }]}>
+                  App ({todayAppVisits} today)
+                </Text>
+              </View>
+
               {/* Registered Users */}
               <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
                 <Ionicons name="people-outline" size={11} color="#a855f7" />
@@ -849,13 +864,24 @@ export const AdminExecutiveOverview: React.FC = () => {
                 <Text style={[styles.compactChipLabel, { color: subTextColor }]}>Users</Text>
               </View>
 
-              {/* Live Active */}
+              {/* Live App Status */}
+              <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
+                <View style={[styles.compactOnlineDot, { backgroundColor: '#10b981' }]} />
+                <Text style={[styles.compactChipNum, { color: isLight ? '#047857' : '#34d399' }]}>
+                  {liveApp.toLocaleString()}
+                </Text>
+                <Text style={[styles.compactChipLabel, { color: subTextColor }]}>Live App</Text>
+              </View>
+
+              {/* Live Web / Total Active */}
               <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
                 <View style={styles.compactOnlineDot} />
                 <Text style={[styles.compactChipNum, { color: isLight ? '#b45309' : '#fbbf24' }]}>
-                  {online.toLocaleString()}
+                  {(liveWeb > 0 ? liveWeb : online).toLocaleString()}
                 </Text>
-                <Text style={[styles.compactChipLabel, { color: subTextColor }]}>Active</Text>
+                <Text style={[styles.compactChipLabel, { color: subTextColor }]}>
+                  {liveWeb > 0 ? 'Live Web' : 'Live Active'}
+                </Text>
               </View>
 
               {/* Device Ratio */}

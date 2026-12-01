@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import * as Sharing from 'expo-sharing';
 import * as Print from 'expo-print';
 import ViewShot, { captureRef } from 'react-native-view-shot';

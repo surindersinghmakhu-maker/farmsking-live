@@ -12,7 +12,7 @@ import {
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import * as ImagePicker from 'expo-image-picker';
 import { Avatar } from '@/src/components/Avatar';
 import { LabourWorker } from '@/src/types/api';
@@ -406,12 +406,11 @@ export function LabourFamilySwitcher({
             </View>
           )}
         </ScrollView>
-      </View>
 
-      {/* 4. ACTIVE PROFILE CARD WITH PHOTO EDIT ON TAP */}
-      {showActiveCard && activeWorker && (
-        <View style={[styles.activeProfileCard, premiumShadow('#0f172a', 'sm')]}>
-          <View style={styles.activeProfileHeader}>
+        {/* MERGED ACTIVE PROFILE SUMMARY INSIDE UNIFIED SWITCHER CARD */}
+        {showActiveCard && activeWorker && (
+          <View style={{ marginTop: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: isDark ? 'rgba(255,255,255,0.08)' : '#e2e8f0', gap: 10 }}>
+            <View style={styles.activeProfileHeader}>
             {/* Selected Worker Photo (Tap to Edit Profile) */}
             <TouchableOpacity
               style={styles.activePhotoWrap}
@@ -474,6 +473,7 @@ export function LabourFamilySwitcher({
           </View>
         </View>
       )}
+      </View>
 
       {/* 5. ADD FAMILY MEMBER BUTTON BELOW ACTIVE PROFILE CARD */}
       {showAddButton && (

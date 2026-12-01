@@ -1,19 +1,22 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
+import { getHapticsMode, setHapticsMode, HapticsMode } from '@/src/utils/haptics';
 import { useAuth } from '@/src/store/auth-context';
 import { useUpdateMyAddress } from '@/src/hooks/useAdvisorProfile';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 };
 
 export default function NotificationSettingsScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { user } = useAuth();
   const updateAddress = useUpdateMyAddress();
@@ -21,6 +24,7 @@ export default function NotificationSettingsScreen() {
 
   const [notificationsEnabled, setNotificationsEnabled] = useState(user?.notificationsEnabled ?? true);
   const [whatsappGroupEnabled, setWhatsappGroupEnabled] = useState(user?.whatsappGroupEnabled ?? true);
+  const [hapticsMode, setLocalHapticsMode] = useState<HapticsMode>(getHapticsMode());
 
   const [rainEnabled, setRainEnabled] = useState(user?.weatherAlertRainEnabled ?? false);
   const [minTempEnabled, setMinTempEnabled] = useState(user?.weatherAlertMinTempC != null);
@@ -98,7 +102,7 @@ export default function NotificationSettingsScreen() {
         <View style={{ width: 36 }} />
       </LinearGradient>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.card}>
           <View style={styles.rowBetween}>
             <View style={[styles.rowIconBg, { backgroundColor: theme.primaryLight ?? '#f0fdf4' }]}>
@@ -114,6 +118,55 @@ export default function NotificationSettingsScreen() {
               trackColor={{ false: '#cbd5e1', true: theme.primary }}
               thumbColor="#ffffff"
             />
+          </View>
+        </View>
+
+        <View style={styles.card}>
+          <View style={styles.sectionHeaderRow}>
+            <Ionicons name="phone-portrait-outline" size={18} color={theme.primary} />
+            <Text style={styles.sectionTitle}>Device Sound, Ring & Touch Vibration</Text>
+          </View>
+          <Text style={styles.sectionSub}>
+            Alerts, ringtones, and touch feedback follow your phone&apos;s system settings.
+          </Text>
+
+          <View style={styles.rowBetween}>
+            <View style={[styles.rowIconBg, { backgroundColor: '#f3e8ff' }]}>
+              <Ionicons name="radio-outline" size={16} color="#7c3aed" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowLabel}>Touch Vibration (Match Device)</Text>
+              <Text style={styles.rowSubLabel}>
+                {hapticsMode === 'DEVICE'
+                  ? 'Matches your mobile Touch Feedback & Vibration settings'
+                  : 'Touch vibration is turned off in FarmsKing'}
+              </Text>
+            </View>
+            <Switch
+              value={hapticsMode === 'DEVICE'}
+              onValueChange={async (enabled) => {
+                const next: HapticsMode = enabled ? 'DEVICE' : 'OFF';
+                setLocalHapticsMode(next);
+                await setHapticsMode(next);
+                if (enabled) tap();
+              }}
+              trackColor={{ false: '#cbd5e1', true: theme.primary }}
+              thumbColor="#ffffff"
+            />
+          </View>
+
+          <View style={styles.divider} />
+
+          <View style={styles.rowBetween}>
+            <View style={[styles.rowIconBg, { backgroundColor: '#ecfdf5' }]}>
+              <Ionicons name="volume-medium-outline" size={16} color="#059669" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowLabel}>Ring & Notification Alerts</Text>
+              <Text style={styles.rowSubLabel}>
+                Follows your device Ringer, Silent & Do Not Disturb settings automatically
+              </Text>
+            </View>
           </View>
         </View>
 

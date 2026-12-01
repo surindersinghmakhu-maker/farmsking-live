@@ -12,7 +12,7 @@ import {
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import * as Clipboard from 'expo-clipboard';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 import { useAuth } from '@/src/store/auth-context';

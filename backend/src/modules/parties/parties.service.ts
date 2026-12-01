@@ -489,6 +489,68 @@ export class PartiesService {
     return { ...after, receiptNo: receipt.receiptNo };
   }
 
+  /** Update an existing party ledger entry (amount, reason, or date) and return refreshed statement. */
+  async updateLedgerEntry(
+    user: AuthUser,
+    partyId: string,
+    entryId: string,
+    dto: { amount?: number; reason?: string; date?: string },
+  ) {
+    await this.getStatement(user, partyId);
+    const entry = await this.prisma.partyLedgerEntry.findFirst({
+      where: { id: entryId, partyId },
+    });
+    if (!entry) {
+      throw new NotFoundException('Ledger entry not found');
+    }
+
+    const updateData: any = {};
+    if (dto.amount !== undefined && !Number.isNaN(Number(dto.amount)) && Number(dto.amount) > 0) {
+      updateData.amount = Number(dto.amount);
+    }
+    if (typeof dto.reason === 'string' && dto.reason.trim().length > 0) {
+      updateData.reason = dto.reason.trim();
+    }
+    if (dto.date) {
+      const parsed = new Date(dto.date);
+      if (!Number.isNaN(parsed.getTime())) {
+        updateData.createdAt = parsed;
+      }
+    }
+
+    if (Object.keys(updateData).length > 0) {
+      await this.prisma.partyLedgerEntry.update({
+        where: { id: entryId },
+        data: updateData,
+      });
+
+      if (entry.paymentReceiptId && updateData.amount !== undefined) {
+        await this.prisma.paymentReceipt
+          .update({
+            where: { id: entry.paymentReceiptId },
+            data: { paymentAmount: updateData.amount },
+          })
+          .catch(() => {});
+      }
+
+      if (entry.expenseId) {
+        const expUpdate: any = {};
+        if (updateData.amount !== undefined) expUpdate.amount = updateData.amount;
+        if (updateData.reason !== undefined) expUpdate.notes = updateData.reason;
+        if (Object.keys(expUpdate).length > 0) {
+          await this.prisma.expense
+            .update({
+              where: { id: entry.expenseId },
+              data: expUpdate,
+            })
+            .catch(() => {});
+        }
+      }
+    }
+
+    return this.getStatement(user, partyId);
+  }
+
   /** Internal helper — called by ExpensesService when a CREDIT-mode expense is saved against a party. */
   async recordExpenseCredit(partyId: string, expenseId: string, amount: number, reason: string) {
     await this.prisma.partyLedgerEntry.create({

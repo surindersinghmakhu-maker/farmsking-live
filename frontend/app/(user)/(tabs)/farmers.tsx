@@ -1,13 +1,15 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Image, Animated } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Image, Animated, RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRole } from '@/src/store/role-context';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 export default function AdvisorDashboardScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { role } = useRole();
   const [activeTab, setActiveTab] = useState<'REQUESTS' | 'MY_ADOPTED' | 'TICKETS'>('REQUESTS');
@@ -196,7 +198,7 @@ export default function AdvisorDashboardScreen() {
 
       {renderTabs()}
 
-      <ScrollView contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false}>
         {activeTab === 'REQUESTS' && renderRequests()}
         {activeTab === 'MY_ADOPTED' && renderAdopted()}
         {activeTab === 'TICKETS' && renderTickets()}

@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
-  Alert, Dimensions, Platform, Share
-} from 'react-native';
+  Alert, Dimensions, Platform, Share, RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { RoleThemes } from '@/constants/Colors';
@@ -14,6 +13,7 @@ import { apiClient } from '@/src/api/client';
 import { useAuth } from '@/src/store/auth-context';
 import ViewShot from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const theme = RoleThemes.GARDENER;
 const { width } = Dimensions.get('window');
@@ -104,6 +104,7 @@ function CertificateView({
 
 // ─── Main Screen ─────────────────────────────────────────────────────────────
 export default function AdvisorMCQTestScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { user, refreshUser } = useAuth();
 
@@ -238,7 +239,7 @@ export default function AdvisorMCQTestScreen() {
 
     if (showCertificate && passed) {
       return (
-        <ScrollView style={{ flex: 1, backgroundColor: '#f0fdf4' }} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} style={{ flex: 1, backgroundColor: '#f0fdf4' }} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 }}>
             <TouchableOpacity onPress={() => setShowCertificate(false)} style={styles.backBtn}>
               <Ionicons name="arrow-back" size={22} color="#0f172a" />
@@ -425,6 +426,12 @@ export default function AdvisorMCQTestScreen() {
       <LinearGradient colors={['#0f172a', '#1e293b']} style={styles.header}>
         <View style={styles.headerTop}>
           <TouchableOpacity onPress={() => {
+            if (Platform.OS === 'web') {
+              if (typeof window !== 'undefined' && window.confirm('Quit Test? Your progress will be lost.')) {
+                router.back();
+              }
+              return;
+            }
             Alert.alert('Quit Test?', 'Your progress will be lost.', [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Quit', onPress: () => router.back(), style: 'destructive' }

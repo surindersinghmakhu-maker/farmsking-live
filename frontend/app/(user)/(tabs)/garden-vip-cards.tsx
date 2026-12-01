@@ -5,14 +5,16 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 export default function GardenVipCardsScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { colors } = useExecutiveTheme();
 
@@ -33,7 +35,7 @@ export default function GardenVipCardsScreen() {
         <View style={{ width: 40 }} />
       </LinearGradient>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={[styles.card, premiumShadow('#15803d', 'sm')]}>
           <View style={styles.iconCircle}>
             <Ionicons name="school" size={32} color="#15803d" />

@@ -13,7 +13,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -28,6 +28,7 @@ import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { CROP_CATEGORIES } from '@/src/constants/cropCategories';
 import { CropCategory, CropCycle, CropProblemSeverity } from '@/src/types/api';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const theme = RoleThemes.FARMER;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -45,6 +46,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export default function PlotDetailScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const { plotId } = useLocalSearchParams<{ farmId: string; plotId: string }>();
   const router = useRouter();
   const { data: plot } = usePlot(plotId);
@@ -184,7 +186,7 @@ export default function PlotDetailScreen() {
           <ActivityIndicator color={theme.primary} size="large" />
         </View>
       ) : (
-        <FlatList
+        <FlatList refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           data={crops}
           keyExtractor={(item) => item.id}
           refreshing={isRefetching}

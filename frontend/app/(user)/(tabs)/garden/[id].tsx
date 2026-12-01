@@ -9,11 +9,11 @@ import {
   TextInput,
   Modal,
   Platform,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import {
@@ -25,6 +25,7 @@ import {
   useAddCareSchedule,
 } from '@/src/hooks/useGardens';
 import { PlantCareType } from '@/src/api/gardens.api';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const theme = RoleThemes.GARDENER;
 
@@ -54,6 +55,7 @@ const RECOMMENDED_SUPPLIES = [
 ];
 
 export default function GardenDetailScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: garden, isLoading: isGardenLoading } = useGarden(id);
@@ -480,7 +482,7 @@ export default function GardenDetailScreen() {
 
       {renderTabs()}
 
-      <ScrollView
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerStyle={styles.scrollBody}
         showsVerticalScrollIndicator={false}
       >

@@ -14,11 +14,11 @@ import {
   ActivityIndicator,
   Switch,
   Linking,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import * as ImagePicker from 'expo-image-picker';
 import * as AuthSession from 'expo-auth-session';
 import * as Google from 'expo-auth-session/providers/google';
@@ -37,6 +37,7 @@ import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { Avatar } from '@/src/components/Avatar';
 import { LabourFamilySwitcher } from '@/src/components/LabourFamilySwitcher';
 import { useLabourDashboard } from '@/src/hooks/useLabour';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -57,6 +58,7 @@ const getCleanMobile = (mobile?: string | null) => {
 };
 
 export default function ProfileScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const params = useLocalSearchParams<{ tab?: string; openPassword?: string }>();
   const { user, updateUser, refreshUser, linkGoogle, unlinkGoogle, sendMobileLinkOtp, verifyMobileLinkOtp } = useAuth();
@@ -980,7 +982,7 @@ export default function ProfileScreen() {
       {activeTab === 'ADDRESSES' ? (
         <AddressesTab theme={theme} />
       ) : (
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           {/* ─── ROLE TYPE 1: SYSTEM ADMIN PROFILE (NO PHOTO) ─── */}
           {isAdmin ? (
             <View style={{ width: '100%', maxWidth: 460, gap: 12 }}>

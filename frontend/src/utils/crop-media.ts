@@ -686,7 +686,7 @@ export async function uploadSingleCropMedia(
 
   const uploadRes = await apiClient.post('/crop-gallery/upload', formData, {
     timeout: 180000,
-    headers: { 'Content-Type': undefined as any },
+    headers: Platform.OS === 'web' ? undefined : { 'Content-Type': 'multipart/form-data' },
   });
 
   const savedUrl = uploadRes.data?.fileUrl;

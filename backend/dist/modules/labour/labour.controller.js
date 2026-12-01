@@ -56,6 +56,11 @@ let LabourController = class LabourController {
         const farmerId = (0, effective_farmer_util_1.getEffectiveFarmerId)(user);
         return this.labourService.getWorkEntries(farmerId, workerId);
     }
+    async updateWorkEntry(user, id, dto) {
+        await this.labourService.assertSupervisorLabourAccess(user, 'entry');
+        const farmerId = (0, effective_farmer_util_1.getEffectiveFarmerId)(user);
+        return this.labourService.updateWorkEntry(farmerId, id, dto);
+    }
     async createPayment(user, dto) {
         await this.labourService.assertSupervisorLabourAccess(user, 'entry');
         const farmerId = (0, effective_farmer_util_1.getEffectiveFarmerId)(user);
@@ -65,6 +70,11 @@ let LabourController = class LabourController {
         await this.labourService.assertSupervisorLabourAccess(user, 'view');
         const farmerId = (0, effective_farmer_util_1.getEffectiveFarmerId)(user);
         return this.labourService.getPayments(farmerId, workerId);
+    }
+    async updatePayment(user, id, dto) {
+        await this.labourService.assertSupervisorLabourAccess(user, 'entry');
+        const farmerId = (0, effective_farmer_util_1.getEffectiveFarmerId)(user);
+        return this.labourService.updatePayment(farmerId, id, dto);
     }
     async getWorkerStatement(user, workerId) {
         await this.labourService.assertSupervisorLabourAccess(user, 'view');
@@ -151,6 +161,17 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], LabourController.prototype, "getWorkEntries", null);
 __decorate([
+    (0, common_1.Patch)('work-entries/:id'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(client_1.Role.FARMER, client_1.Role.SUPERVISOR, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:returntype", Promise)
+], LabourController.prototype, "updateWorkEntry", null);
+__decorate([
     (0, common_1.Post)('payments'),
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)(client_1.Role.FARMER, client_1.Role.SUPERVISOR, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
@@ -170,6 +191,17 @@ __decorate([
     __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", Promise)
 ], LabourController.prototype, "getPayments", null);
+__decorate([
+    (0, common_1.Patch)('payments/:id'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(client_1.Role.FARMER, client_1.Role.SUPERVISOR, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:returntype", Promise)
+], LabourController.prototype, "updatePayment", null);
 __decorate([
     (0, common_1.Get)('statement/:workerId'),
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),

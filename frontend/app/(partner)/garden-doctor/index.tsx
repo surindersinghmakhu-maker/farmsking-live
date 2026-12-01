@@ -11,10 +11,10 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { useRouter } from 'expo-router';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
@@ -25,6 +25,7 @@ import { useDoctorGardenDashboard } from '@/src/hooks/useGardens';
 import { useAcceptAssignment, useRejectAssignment } from '@/src/hooks/useAdvisorAssignments';
 import { DoctorBotanicalInspectionModal } from '@/src/components/DoctorBotanicalInspectionModal';
 import { resolveMediaUrl } from '@/src/api/client';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const theme = RoleThemes.GARDEN_ADVISOR;
 
@@ -35,6 +36,7 @@ const tap = () => {
 type DoctorStudioTab = 'QUEUE' | 'PATHOLOGY_FEED' | 'EARNINGS';
 
 export default function GardenDoctorStudioScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { user } = useAuth();
   const { role } = useRole();
@@ -156,7 +158,7 @@ export default function GardenDoctorStudioScreen() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         style={styles.scrollArea}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}

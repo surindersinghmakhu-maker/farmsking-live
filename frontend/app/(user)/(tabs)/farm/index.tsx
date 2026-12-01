@@ -12,11 +12,11 @@ import {
   Alert,
   ScrollView,
   ActivityIndicator,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import ViewShot from 'react-native-view-shot';
 import { useAuth } from '@/src/store/auth-context';
 import { useRole } from '@/src/store/role-context';
@@ -52,6 +52,7 @@ import { computeDaysRemaining, isLocalGpsMediaActive } from '@/src/utils/crop-me
 import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { UnderMaintenanceView } from '@/src/components/UnderMaintenanceView';
 import { useLanguage } from '@/src/store/language-context';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 const theme = RoleThemes.FARMER;
 
 const tap = () => {
@@ -87,6 +88,7 @@ const STAGE_META: Record<CropStage, { label: string; color: string }> = {
 };
 
 export default function FarmListScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const { colors, isDark } = useExecutiveTheme();
   const { t, language } = useLanguage();
   const router = useRouter();
@@ -856,19 +858,6 @@ export default function FarmListScreen() {
   );
 
   const renderHeroHeader = () => {
-    const isVipTier = plan === 'VIP' || plan === 'SUPER';
-    const planLabel = isVipTier
-      ? 'Farmer VIP Card 👑'
-      : plan === 'PRO'
-      ? 'Lite Plan'
-      : plan === 'SMART'
-      ? 'Pro Plan'
-      : 'Free Plan';
-    const planColor = isVipTier ? '#b45309' : plan !== 'FREE' ? '#d97706' : '#16a34a';
-    const planBg = isVipTier ? (isDark ? 'rgba(245,158,11,0.22)' : '#fef3c7') : plan !== 'FREE' ? 'rgba(217,119,6,0.18)' : 'rgba(22,163,74,0.18)';
-    const planBorder = isVipTier ? '#fde68a' : plan !== 'FREE' ? 'rgba(217,119,6,0.4)' : 'rgba(22,163,74,0.4)';
-
-
     return (
       <LinearGradient
         colors={isDark ? ['#030f08', '#061d10', '#092d19'] : ['#f0fdf4', '#dcfce7', '#bbf7d0']}
@@ -878,19 +867,15 @@ export default function FarmListScreen() {
         <View pointerEvents="none" style={{ position: 'absolute', width: 220, height: 220, borderRadius: 110, backgroundColor: isDark ? 'rgba(0,255,135,0.06)' : 'rgba(22,163,74,0.07)', top: -80, right: -60 }} />
         <View pointerEvents="none" style={{ position: 'absolute', width: 150, height: 150, borderRadius: 75, backgroundColor: isDark ? 'rgba(0,255,135,0.04)' : 'rgba(22,163,74,0.04)', bottom: -40, left: -30 }} />
 
-        {/* Row 1: Title + Plan Badge */}
+        {/* Row 1: Title */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
           <View style={{ flex: 1, gap: 1 }}>
             <Text style={{ fontSize: 17, fontFamily: FONT.extraBold, color: isDark ? '#ffffff' : '#0f172a', letterSpacing: -0.2 }} numberOfLines={1}>
-              🌾 My Crops & Farm Advisory
+              🌾 My Crops
             </Text>
             <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: isDark ? 'rgba(255,255,255,0.65)' : '#475569' }} numberOfLines={1}>
               {user?.name ? 'Welcome, ' + user.name.split(' ')[0] : 'FarmsKing Agri Platform'} · ICAR-Aligned Smart Farm Advisory
             </Text>
-          </View>
-          <View style={{ backgroundColor: planBg, borderWidth: 1, borderColor: planBorder, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Ionicons name={plan === 'FREE' ? 'leaf' : 'star'} size={11} color={planColor} />
-            <Text style={{ fontSize: 10, fontFamily: FONT.extraBold, color: planColor }}>{planLabel}</Text>
           </View>
         </View>
 
@@ -990,7 +975,7 @@ export default function FarmListScreen() {
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
       {activeSubTab === 'CROPS' ? (
         /* Main Active Crops & Completed History List */
-        <FlatList
+        <FlatList refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           data={activeCropFields}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
@@ -1054,75 +1039,34 @@ export default function FarmListScreen() {
                   styles.card,
                   {
                     backgroundColor: isDark ? '#07150e' : '#ffffff',
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0',
                     borderLeftColor: stageAccent,
-                    borderLeftWidth: 3.5,
-                    borderRadius: 14,
-                    padding: 11,
-                    marginBottom: 9,
+                    borderLeftWidth: 4,
+                    borderRadius: 16,
+                    padding: 14,
+                    marginBottom: 11,
                     marginHorizontal: SPACING.md,
-                    gap: 7,
+                    gap: 10,
+                    overflow: 'hidden',
                   },
-                  premiumShadow(stageAccent, 'xs'),
+                  premiumShadow(stageAccent, 'sm'),
                 ]}
               >
-                {/* ── Block 1: Top Header Bar (Plot, Crop Tag, Sown Date, Doctor & Actions) ── */}
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' }}>
-                  {/* Left: Plot & Crop Identity */}
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', flex: 1 }}>
-                    <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: isDark ? '#ffffff' : '#0f172a' }} numberOfLines={1}>
+                {/* ── Block 1A: Clean Header Row (Field Name + Edit/Delete Actions) ── */}
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Text
+                      style={{ fontSize: 15, fontFamily: FONT.extraBold, color: isDark ? '#ffffff' : '#0f172a', flexShrink: 1 }}
+                      numberOfLines={1}
+                    >
                       📍 {item.fieldName}
                     </Text>
-
-                    <View style={{ backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#f0fdf4', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, borderWidth: 1, borderColor: isDark ? 'rgba(16, 185, 129, 0.3)' : '#bbf7d0', flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#34d399' : '#15803d' }}>
-                        🌾 {item.cropName}{item.variety ? ` · ${item.variety}` : ''}
-                      </Text>
-                    </View>
-
-                    {item.sowingDate ? (
-                      <View style={{ backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : '#f0f9ff', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, borderWidth: 1, borderColor: isDark ? 'rgba(56, 189, 248, 0.25)' : '#bae6fd' }}>
-                        <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: isDark ? '#7dd3fc' : '#0369a1' }}>
-                          📅 Sown: {item.sowingDate.replace(/\s*\([^)]*\)/g, '').trim()}
-                        </Text>
-                      </View>
-                    ) : null}
                   </View>
 
-                  {/* Right: Doctor Badge & Action Buttons */}
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, justifyContent: 'flex-end' }}>
-                    {isAdvisorHired ? (
+                  {canEditOrDelete ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                       <TouchableOpacity
-                        style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          gap: 4,
-                          backgroundColor: isDark ? 'rgba(16, 185, 129, 0.18)' : '#ecfdf5',
-                          paddingHorizontal: 7,
-                          paddingVertical: 3,
-                          borderRadius: 6,
-                          borderWidth: 1,
-                          borderColor: isDark ? 'rgba(16, 185, 129, 0.4)' : '#a7f3d0',
-                        }}
-                        activeOpacity={0.8}
-                        onPress={() => handleOpenDoctorDialog(item, advisorName)}
-                      >
-                        <Ionicons name="medical" size={11} color={isDark ? '#34d399' : '#15803d'} />
-                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#34d399' : '#15803d' }} numberOfLines={1}>
-                          {advisorName ? `Dr. ${advisorName}` : 'Doctor Hired'}
-                        </Text>
-                      </TouchableOpacity>
-                    ) : (
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : '#f8fafc', paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: isDark ? 'rgba(255,255,255,0.08)' : '#e2e8f0' }}>
-                        <Text style={{ fontSize: 10, fontFamily: FONT.medium, color: isDark ? '#94a3b8' : '#64748b' }}>
-                          🩺 Self-Managed
-                        </Text>
-                      </View>
-                    )}
-
-                    {canEditOrDelete ? (
-                      <TouchableOpacity
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: isDark ? 'rgba(2, 132, 199, 0.18)' : '#f0f9ff', paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: isDark ? 'rgba(2, 132, 199, 0.35)' : '#bae6fd' }}
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: isDark ? 'rgba(2, 132, 199, 0.18)' : '#f0f9ff', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(2, 132, 199, 0.35)' : '#bae6fd' }}
                         activeOpacity={0.8}
                         onPress={() => {
                           tap();
@@ -1131,25 +1075,69 @@ export default function FarmListScreen() {
                         }}
                       >
                         <Ionicons name="pencil" size={11} color="#0284c7" />
-                        <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#0284c7' }}>
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#0284c7' }}>
                           {isWithin7DayWindow ? `Edit (${daysRemaining}d)` : 'Edit'}
                         </Text>
                       </TouchableOpacity>
-                    ) : null}
 
-                    {canEditOrDelete ? (
                       <TouchableOpacity
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: isDark ? 'rgba(220, 38, 38, 0.15)' : '#fef2f2', paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: isDark ? 'rgba(220, 38, 38, 0.3)' : '#fecaca' }}
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: isDark ? 'rgba(220, 38, 38, 0.15)' : '#fef2f2', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(220, 38, 38, 0.3)' : '#fecaca' }}
                         activeOpacity={0.8}
                         onPress={() => handleDeleteCrop(item)}
                       >
                         <Ionicons name="trash-outline" size={11} color="#dc2626" />
-                        <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#dc2626' }}>
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#dc2626' }}>
                           {isWithin7DayWindow ? `Delete (${daysRemaining}d)` : 'Delete'}
                         </Text>
                       </TouchableOpacity>
-                    ) : null}
+                    </View>
+                  ) : null}
+                </View>
+
+                {/* ── Block 1B: Structured Metadata Pills (Crop, Sown Date, Doctor Status) ── */}
+                <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                  <View style={{ backgroundColor: isDark ? 'rgba(16, 185, 129, 0.16)' : '#f0fdf4', paddingHorizontal: 8, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(16, 185, 129, 0.32)' : '#bbf7d0', flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
+                    <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#34d399' : '#15803d' }} numberOfLines={1}>
+                      🌾 {item.cropName}{item.variety ? ` · ${item.variety}` : ''}
+                    </Text>
                   </View>
+
+                  {item.sowingDate ? (
+                    <View style={{ backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : '#f0f9ff', paddingHorizontal: 8, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(56, 189, 248, 0.25)' : '#bae6fd' }}>
+                      <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: isDark ? '#7dd3fc' : '#0369a1' }} numberOfLines={1}>
+                        📅 Sown: {item.sowingDate.replace(/\s*\([^)]*\)/g, '').trim()}
+                      </Text>
+                    </View>
+                  ) : null}
+
+                  {isAdvisorHired ? (
+                    <TouchableOpacity
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 4,
+                        backgroundColor: isDark ? 'rgba(16, 185, 129, 0.18)' : '#ecfdf5',
+                        paddingHorizontal: 8,
+                        paddingVertical: 3.5,
+                        borderRadius: 8,
+                        borderWidth: 1,
+                        borderColor: isDark ? 'rgba(16, 185, 129, 0.4)' : '#a7f3d0',
+                      }}
+                      activeOpacity={0.8}
+                      onPress={() => handleOpenDoctorDialog(item, advisorName)}
+                    >
+                      <Ionicons name="medical" size={11} color={isDark ? '#34d399' : '#15803d'} />
+                      <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#34d399' : '#15803d' }} numberOfLines={1}>
+                        {advisorName ? `Dr. ${advisorName}` : 'Doctor Hired'}
+                      </Text>
+                    </TouchableOpacity>
+                  ) : (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#f8fafc', paddingHorizontal: 8, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0' }}>
+                      <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: isDark ? '#94a3b8' : '#64748b' }} numberOfLines={1}>
+                        🩺 Self-Managed
+                      </Text>
+                    </View>
+                  )}
                 </View>
 
                 {/* ── Block 2: Telemetry & Stage Integrated Strip ── */}

@@ -11,7 +11,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -24,6 +24,7 @@ import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { CROP_CATEGORIES } from '@/src/constants/cropCategories';
 import { CropCategory } from '@/src/types/api';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const theme = RoleThemes.FARMER;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -33,6 +34,7 @@ function todayIso() {
 }
 
 export default function FarmDetailScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const { farmId } = useLocalSearchParams<{ farmId: string }>();
   const router = useRouter();
   const { data: farm } = useFarm(farmId);
@@ -182,7 +184,7 @@ export default function FarmDetailScreen() {
           <ActivityIndicator color={theme.primary} size="large" />
         </View>
       ) : (
-        <FlatList
+        <FlatList refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           data={plots}
           keyExtractor={(item) => item.id}
           refreshing={isRefetching}

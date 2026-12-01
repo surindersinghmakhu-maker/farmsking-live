@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import * as Sharing from 'expo-sharing';
 import * as Print from 'expo-print';
 import ViewShot, { captureRef } from 'react-native-view-shot';
@@ -168,15 +168,15 @@ export function CropPerformanceStatementModal({ visible, data, onClose }: CropPe
 
               <div style="margin-bottom: 14px;">
                 <div class="stat-row stat-expense">
-                  <span>Total Crop Expenses${isPa ? ' (ਖਰਚਾ)' : ''}:</span>
+                  <span>Total Crop Expenses:</span>
                   <span>₹${data.totalExpenses.toLocaleString('en-IN')}</span>
                 </div>
                 <div class="stat-row stat-sales">
-                  <span>Total Harvest Sales${isPa ? ' (ਵਿਕਰੀ)' : ''}:</span>
+                  <span>Total Harvest Sales:</span>
                   <span>₹${data.totalSales.toLocaleString('en-IN')}</span>
                 </div>
                 <div class="stat-row stat-net">
-                  <span>Net Profit / Margin${isPa ? ' (ਸ਼ੁੱਧ ਮੁਨਾਫਾ)' : ''}:</span>
+                  <span>Net Profit / Margin:</span>
                   <span>₹${data.netProfit.toLocaleString('en-IN')}</span>
                 </div>
               </div>
@@ -269,17 +269,17 @@ export function CropPerformanceStatementModal({ visible, data, onClose }: CropPe
               {/* Performance Breakdown Table */}
               <View style={styles.statsContainer}>
                 <View style={[styles.statRow, { backgroundColor: '#ffe4e6' }]}>
-                  <Text style={[styles.statLabel, { color: '#9f1239' }]}>Total Crop Expenses{isPa ? ' (ਖਰਚਾ)' : ''}:</Text>
+                  <Text style={[styles.statLabel, { color: '#9f1239' }]}>Total Crop Expenses:</Text>
                   <Text style={[styles.statValue, { color: '#9f1239' }]}>- {formatInr(data.totalExpenses)}</Text>
                 </View>
 
                 <View style={[styles.statRow, { backgroundColor: '#dcfce7' }]}>
-                  <Text style={[styles.statLabel, { color: '#166534' }]}>Total Harvest Sales{isPa ? ' (ਵਿਕਰੀ)' : ''}:</Text>
+                  <Text style={[styles.statLabel, { color: '#166534' }]}>Total Harvest Sales:</Text>
                   <Text style={[styles.statValue, { color: '#166534' }]}>+ {formatInr(data.totalSales)}</Text>
                 </View>
 
                 <View style={[styles.statRow, styles.statRowProfit, { backgroundColor: isProfit ? '#dcfce7' : '#ffe4e6', borderColor: isProfit ? '#16a34a' : '#e11d48' }]}>
-                  <Text style={[styles.statLabelMain, { color: isProfit ? '#15803d' : '#be123c' }]}>Net Profit / Margin{isPa ? ' (ਸ਼ੁੱਧ ਮੁਨਾਫਾ)' : ''}:</Text>
+                  <Text style={[styles.statLabelMain, { color: isProfit ? '#15803d' : '#be123c' }]}>Net Profit / Margin:</Text>
                   <Text style={[styles.statValueMain, { color: isProfit ? '#15803d' : '#be123c' }]}>{formatInr(data.netProfit)}</Text>
                 </View>
               </View>

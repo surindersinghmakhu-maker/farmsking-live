@@ -1,7 +1,7 @@
-import { ActivityIndicator, Platform, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import * as Linking from 'expo-linking';
 import * as Clipboard from 'expo-clipboard';
 import { RoleThemes } from '@/constants/Colors';
@@ -9,6 +9,7 @@ import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useAuth } from '@/src/store/auth-context';
 import { useMyReferralNetwork } from '@/src/hooks/useReferralNetwork';
 import { useExecutiveTheme } from '@/src/store/theme-context';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const theme = RoleThemes.AGENT;
 
@@ -17,6 +18,7 @@ const tap = () => {
 };
 
 export default function ReferralsScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const { user } = useAuth();
   const { colors, isLight, cardBg, cardBorder, textColor, subTextColor, innerBg } = useExecutiveTheme();
   const { data: network, isLoading } = useMyReferralNetwork();
@@ -70,7 +72,7 @@ export default function ReferralsScreen() {
         </View>
       </LinearGradient>
 
-      <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
         <Text style={[styles.sectionTitle, { color: isLight ? '#0f172a' : textColor }]}>
           Farm Network ({network?.totalNetworkCount ?? 0} Connected Farmers)
         </Text>

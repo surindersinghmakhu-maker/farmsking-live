@@ -55,6 +55,19 @@ export function useCreateWorkEntry() {
   });
 }
 
+export function useUpdateWorkEntry() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: Partial<labourApi.CreateWorkEntryPayload> }) =>
+      labourApi.updateWorkEntry(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['labour-workers'] });
+      queryClient.invalidateQueries({ queryKey: ['labour-work-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['labour-worker-statement'] });
+    },
+  });
+}
+
 export function useLabourWorkEntries(workerId?: string) {
   return useQuery({
     queryKey: ['labour-work-entries', workerId],
@@ -70,6 +83,19 @@ export function useCreateLabourPayment() {
       queryClient.invalidateQueries({ queryKey: ['labour-workers'] });
       queryClient.invalidateQueries({ queryKey: ['labour-payments'] });
       queryClient.invalidateQueries({ queryKey: ['labour-worker-statement', variables.workerId] });
+    },
+  });
+}
+
+export function useUpdateLabourPayment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: Partial<labourApi.CreateLabourPaymentPayload> }) =>
+      labourApi.updateLabourPayment(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['labour-workers'] });
+      queryClient.invalidateQueries({ queryKey: ['labour-payments'] });
+      queryClient.invalidateQueries({ queryKey: ['labour-worker-statement'] });
     },
   });
 }

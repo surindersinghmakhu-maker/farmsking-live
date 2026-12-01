@@ -16,7 +16,7 @@ import { useRouter, usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { useCart } from '@/src/store/cart-context';
 import { useAuth } from '@/src/store/auth-context';
 import { useRole } from '@/src/store/role-context';

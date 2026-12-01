@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Image, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { Stack, useRouter } from 'expo-router';
@@ -16,6 +16,7 @@ import { uploadPhoto } from '@/src/api/uploads.api';
 import { apiClient, resolveMediaUrl } from '@/src/api/client';
 import * as SecureStore from '@/src/lib/storage';
 import { lookupPincode } from '@/src/api/pincode.api';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const theme = RoleThemes.FARM_ADVISOR;
 
@@ -33,6 +34,7 @@ const CROP_CATEGORIES = [
 const PAN_INDIA_CROPS = Array.from(new Set(INITIAL_CROPS_LIST.map((c) => c.name)));
 
 export default function AdvisorProfileScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { user, updateUser, refreshUser } = useAuth();
   const { role } = useRole();
@@ -212,7 +214,7 @@ export default function AdvisorProfileScreen() {
   };
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: theme.bg }]} contentContainerStyle={styles.content}>
+    <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} style={[styles.container, { backgroundColor: theme.bg }]} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ headerShown: false }} />
       <View style={styles.headerRow}>
         <TouchableOpacity style={styles.backButton} onPress={() => router.back()} activeOpacity={0.75}>

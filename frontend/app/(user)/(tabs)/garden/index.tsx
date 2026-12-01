@@ -11,11 +11,11 @@ import {
   ImageBackground,
   Platform,
   Alert,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import {
@@ -35,6 +35,7 @@ import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { useRole } from '@/src/store/role-context';
 import { UnderMaintenanceView } from '@/src/components/UnderMaintenanceView';
 import { GardenType, PlantCareType } from '@/src/api/gardens.api';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const theme = RoleThemes.GARDENER;
 
@@ -87,6 +88,7 @@ const GARDEN_BG_IMAGES = [
 ];
 
 export default function GardensScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { role } = useRole();
   const { data: settings } = useAppSettings();
@@ -271,7 +273,7 @@ export default function GardensScreen() {
 
   return (
     <View style={styles.screenContainer}>
-      <ScrollView
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >

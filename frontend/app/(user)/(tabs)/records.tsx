@@ -16,10 +16,10 @@ import {
   TouchableOpacity,
   useWindowDimensions,
   View,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import ViewShot from 'react-native-view-shot';
 import { useLocalSearchParams } from 'expo-router';
 import { useAuth } from '@/src/store/auth-context';
@@ -30,7 +30,7 @@ import { usePlotsForFarm } from '@/src/hooks/usePlots';
 import { useCreateExpense, useUpdateExpense, useExpenseCategories, useExpensesForFarm } from '@/src/hooks/useExpenses';
 import { useCrops, CropSaleRecord } from '@/src/store/crops-context';
 import { useMyCrops } from '@/src/hooks/useCrops';
-import { useParties, useCreateParty, usePartyStatement, useRecordSaleLedger, useRecordPaymentReceived, useRecordPaymentMade } from '@/src/hooks/useParties';
+import { useParties, useCreateParty, usePartyStatement, useRecordSaleLedger, useRecordPaymentReceived, useRecordPaymentMade, useUpdatePartyLedgerEntry } from '@/src/hooks/useParties';
 import { useCreateSaleBill, useDeleteSaleBill, useFetchSaleBill, useMySaleBillCount, useUpdateSaleBill, useSaleBills } from '@/src/hooks/useSaleBills';
 import * as saleBillsApi from '@/src/api/saleBills.api';
 import { useFetchPaymentReceipt, useMyPaymentReceiptCount } from '@/src/hooks/usePaymentReceipts';
@@ -59,6 +59,7 @@ import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { useLanguage } from '@/src/store/language-context';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const theme = RoleThemes.FARMER;
 
@@ -208,6 +209,7 @@ const LABOUR_WORK_TYPES = [
 ];
 
 export default function RecordsScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const { colors, isDark } = useExecutiveTheme();
   const { t, language } = useLanguage();
   const { width } = useWindowDimensions();
@@ -1322,6 +1324,42 @@ export default function RecordsScreen() {
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const recordPaymentReceived = useRecordPaymentReceived();
   const recordPaymentMade = useRecordPaymentMade();
+  const updatePartyLedgerEntry = useUpdatePartyLedgerEntry();
+  const [editingStatementEntry, setEditingStatementEntry] = useState<{
+    partyId: string;
+    entryId: string;
+    amount: string;
+    reason: string;
+    label: string;
+  } | null>(null);
+  const [editEntryError, setEditEntryError] = useState<string | null>(null);
+
+  const handleSaveStatementEntryEdit = async () => {
+    if (!editingStatementEntry) return;
+    const amt = Number(editingStatementEntry.amount);
+    if (!amt || Number.isNaN(amt) || amt <= 0) {
+      setEditEntryError('Enter a valid amount (> ₹0).');
+      return;
+    }
+    if (!editingStatementEntry.reason.trim()) {
+      setEditEntryError('Enter particulars / reason.');
+      return;
+    }
+    setEditEntryError(null);
+    try {
+      await updatePartyLedgerEntry.mutateAsync({
+        partyId: editingStatementEntry.partyId,
+        entryId: editingStatementEntry.entryId,
+        payload: {
+          amount: amt,
+          reason: editingStatementEntry.reason.trim(),
+        },
+      });
+      setEditingStatementEntry(null);
+    } catch (err: any) {
+      setEditEntryError(err?.response?.data?.message || 'Could not update entry.');
+    }
+  };
   const [paymentReceiptData, setPaymentReceiptData] = useState<PaymentReceiptData | null>(null);
   const [paymentReceiptVisible, setPaymentReceiptVisible] = useState(false);
 
@@ -2633,7 +2671,7 @@ export default function RecordsScreen() {
                       </View>
 
                       {/* Table Body Rows */}
-                      <ScrollView showsVerticalScrollIndicator={false} nestedScrollEnabled style={{ maxHeight: 600 }}>
+                      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} showsVerticalScrollIndicator={false} nestedScrollEnabled style={{ maxHeight: 600 }}>
                         {activeSalesList.map((item, index) => renderSaleRowItem(item, index))}
                       </ScrollView>
                     </View>
@@ -3720,9 +3758,9 @@ export default function RecordsScreen() {
                               </View>
                               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                                 {Number(item.amount) === 0 ? (
-                                  <View style={{ backgroundColor: isDark ? 'rgba(22, 163, 74, 0.2)' : '#dcfce7', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, borderWidth: 1, borderColor: isDark ? 'rgba(74, 222, 128, 0.3)' : '#86efac' }}>
-                                    <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? '#4ade80' : '#15803d' }}>
-                                      ₹0 Free
+                                  <View style={{ backgroundColor: isDark ? 'rgba(56, 189, 248, 0.16)' : '#f0f9ff', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, borderWidth: 1, borderColor: isDark ? 'rgba(56, 189, 248, 0.35)' : '#bae6fd' }}>
+                                    <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? '#7dd3fc' : '#0369a1' }}>
+                                      ₹0 Entry
                                     </Text>
                                   </View>
                                 ) : (
@@ -3783,25 +3821,71 @@ export default function RecordsScreen() {
                 }}
               >
                 <View style={styles.modalOverlay}>
-                  <View style={[styles.modalCard, isDark && { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, borderWidth: 1 }, { maxHeight: '90%', width: '100%', maxWidth: 480, padding: 16 }]}>
-                    {/* Header */}
-                    <View style={[styles.modalHeaderRow, { borderBottomWidth: 1, borderBottomColor: isDark ? colors.cardBorder : '#f1f5f9', paddingBottom: 10, marginBottom: 12 }]}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.formTitle, isDark && { color: colors.text }, { fontSize: 16 }]}>🔴 Add Farm Expense</Text>
-                        <Text style={[styles.formSubTitle, isDark && { color: colors.textMuted }]}>Record crop-specific or general farm input expenses</Text>
+                  <View
+                    style={[
+                      styles.modalCard,
+                      isDark && { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, borderWidth: 1 },
+                      { maxHeight: '92%', width: '100%', maxWidth: 490, padding: 0, borderRadius: 20, overflow: 'hidden' },
+                    ]}
+                  >
+                    {/* Premium Gradient Header */}
+                    <LinearGradient
+                      colors={isDark ? ['#0f172a', '#1e1b4b', '#312e81'] : ['#0f172a', '#1e293b', '#334155']}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        paddingHorizontal: 16,
+                        paddingVertical: 14,
+                        borderBottomWidth: 1,
+                        borderBottomColor: 'rgba(255,255,255,0.1)',
+                      }}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                        <View
+                          style={{
+                            width: 38,
+                            height: 38,
+                            borderRadius: 11,
+                            backgroundColor: 'rgba(244, 63, 94, 0.2)',
+                            borderWidth: 1,
+                            borderColor: 'rgba(251, 113, 133, 0.4)',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Ionicons name="receipt-outline" size={19} color="#fb7185" />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 16, fontFamily: FONT.extraBold, color: '#ffffff' }}>
+                            {editingExpenseId ? 'Edit Farm Expense' : 'Add Farm Expense'}
+                          </Text>
+                          <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: 'rgba(255,255,255,0.7)' }}>
+                            Record crop or general farm input expenses cleanly
+                          </Text>
+                        </View>
                       </View>
                       <TouchableOpacity
                         onPress={() => {
                           setShowExpenseForm(false);
                           setExpenseError(null);
                         }}
-                        style={{ padding: 4 }}
+                        style={{
+                          width: 32,
+                          height: 32,
+                          borderRadius: 16,
+                          backgroundColor: 'rgba(255,255,255,0.12)',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
                       >
-                        <Ionicons name="close-circle" size={22} color="#64748b" />
+                        <Ionicons name="close" size={18} color="#ffffff" />
                       </TouchableOpacity>
-                    </View>
+                    </LinearGradient>
 
-                    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>
+                    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, padding: 16 }}>
                       {/* ROW 1: EXPENSE DATE & EXPENSE CATEGORY SIDE-BY-SIDE */}
                       <View style={{ flexDirection: 'row', gap: 8, zIndex: 1000 }}>
                         <View style={{ flex: 1 }}>
@@ -3919,7 +4003,7 @@ export default function RecordsScreen() {
                         />
                       </View>
 
-                      {/* ROW 3: EXPENSE AMOUNT WITH QUICK ₹0 FREE ACTIVITY PILL & CASH / UPI RADIOS */}
+                      {/* ROW 3: EXPENSE AMOUNT WITH QUICK ₹0 AMOUNT ENTRY PILL & CASH / UPI RADIOS */}
                       <View>
                         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                           <Text style={[styles.label, isDark && { color: colors.text }, { marginBottom: 0 }]}>Expense Amount (₹) *</Text>
@@ -3928,12 +4012,12 @@ export default function RecordsScreen() {
                               flexDirection: 'row',
                               alignItems: 'center',
                               gap: 4,
-                              backgroundColor: amount === '0' ? '#16a34a' : (isDark ? 'rgba(22, 163, 74, 0.2)' : '#f0fdf4'),
-                              paddingVertical: 3,
-                              paddingHorizontal: 8,
+                              backgroundColor: amount === '0' ? '#0284c7' : (isDark ? 'rgba(2, 132, 199, 0.2)' : '#f0f9ff'),
+                              paddingVertical: 3.5,
+                              paddingHorizontal: 9,
                               borderRadius: RADIUS.pill,
                               borderWidth: 1,
-                              borderColor: amount === '0' ? '#15803d' : (isDark ? '#16a34a' : '#86efac'),
+                              borderColor: amount === '0' ? '#0369a1' : (isDark ? '#0284c7' : '#bae6fd'),
                             }}
                             activeOpacity={0.8}
                             onPress={() => {
@@ -3944,19 +4028,19 @@ export default function RecordsScreen() {
                               setExpenseParty(null);
                             }}
                           >
-                            <Ionicons name="sparkles" size={11} color={amount === '0' ? '#ffffff' : '#16a34a'} />
-                            <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: amount === '0' ? '#ffffff' : (isDark ? '#4ade80' : '#15803d') }}>
-                              ₹0 Free Activity
+                            <Ionicons name="checkmark-circle-outline" size={12} color={amount === '0' ? '#ffffff' : '#0284c7'} />
+                            <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: amount === '0' ? '#ffffff' : (isDark ? '#38bdf8' : '#0369a1') }}>
+                              ₹0 Amount Entry
                             </Text>
                           </TouchableOpacity>
                         </View>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                           {/* Amount Input Box */}
-                          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: amount === '0' ? '#16a34a' : (isDark ? colors.cardBorder : '#cbd5e1'), borderRadius: RADIUS.md, backgroundColor: isDark ? colors.cardBg : '#ffffff', paddingHorizontal: 10, height: 42 }}>
-                            <Text style={{ fontSize: 16, fontFamily: FONT.extraBold, color: amount === '0' ? '#16a34a' : '#dc2626', marginRight: 6 }}>₹</Text>
+                          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: amount === '0' ? '#0284c7' : (isDark ? colors.cardBorder : '#cbd5e1'), borderRadius: RADIUS.md, backgroundColor: isDark ? colors.cardBg : '#ffffff', paddingHorizontal: 10, height: 42 }}>
+                            <Text style={{ fontSize: 16, fontFamily: FONT.extraBold, color: amount === '0' ? '#0284c7' : '#dc2626', marginRight: 6 }}>₹</Text>
                             <TextInput
                               style={{ flex: 1, fontSize: 15, fontFamily: FONT.bold, color: isDark ? colors.text : '#0f172a', padding: 0 }}
-                              placeholder="e.g. 0 for free spray / 2500"
+                              placeholder="e.g. 0 or 2500"
                               placeholderTextColor={isDark ? '#64748b' : '#94a3b8'}
                               keyboardType="numeric"
                               value={amount}
@@ -4582,16 +4666,71 @@ export default function RecordsScreen() {
                           </View>
                         ) : null}
 
+                        {editingStatementEntry ? (
+                          <View style={{ gap: 8, marginBottom: 8, backgroundColor: isDark ? 'rgba(2, 132, 199, 0.12)' : '#f0f9ff', padding: 10, borderRadius: RADIUS.md, borderWidth: 1, borderColor: isDark ? '#0284c7' : '#bae6fd' }}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                              <Text style={{ fontSize: 12.5, fontFamily: FONT.extraBold, color: isDark ? '#38bdf8' : '#0369a1' }}>
+                                ✏️ Edit Statement Entry ({editingStatementEntry.label})
+                              </Text>
+                              <TouchableOpacity onPress={() => { setEditingStatementEntry(null); setEditEntryError(null); }}>
+                                <Ionicons name="close" size={18} color={isDark ? colors.textMuted : '#64748b'} />
+                              </TouchableOpacity>
+                            </View>
+                            <View style={{ gap: 4 }}>
+                              <Text style={[styles.label, isDark && { color: colors.text }]}>Amount (₹) *</Text>
+                              <TextInput
+                                style={[styles.input, { height: 40, backgroundColor: isDark ? colors.cardBg : '#ffffff', color: isDark ? colors.text : '#0f172a', borderColor: isDark ? colors.cardBorder : '#cbd5e1' }]}
+                                keyboardType="numeric"
+                                value={editingStatementEntry.amount}
+                                onChangeText={(v) => setEditingStatementEntry((prev) => prev ? { ...prev, amount: v } : null)}
+                                placeholder="Amount"
+                              />
+                            </View>
+                            <View style={{ gap: 4 }}>
+                              <Text style={[styles.label, isDark && { color: colors.text }]}>Particulars / Reason *</Text>
+                              <TextInput
+                                style={[styles.input, { height: 40, backgroundColor: isDark ? colors.cardBg : '#ffffff', color: isDark ? colors.text : '#0f172a', borderColor: isDark ? colors.cardBorder : '#cbd5e1' }]}
+                                value={editingStatementEntry.reason}
+                                onChangeText={(v) => setEditingStatementEntry((prev) => prev ? { ...prev, reason: v } : null)}
+                                placeholder="Particulars / Notes"
+                              />
+                            </View>
+                            {editEntryError ? <Text style={styles.errorText}>{editEntryError}</Text> : null}
+                            <View style={{ flexDirection: 'row', gap: 8 }}>
+                              <TouchableOpacity
+                                style={[styles.secondaryButton, { flex: 1, backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#ffffff' }]}
+                                onPress={() => { setEditingStatementEntry(null); setEditEntryError(null); }}
+                              >
+                                <Text style={[styles.secondaryButtonText, isDark && { color: colors.text }]}>Cancel</Text>
+                              </TouchableOpacity>
+                              <TouchableOpacity
+                                style={[styles.primaryButtonWrap, { flex: 1.4, borderRadius: RADIUS.md }]}
+                                disabled={updatePartyLedgerEntry.isPending}
+                                onPress={handleSaveStatementEntryEdit}
+                              >
+                                <View style={[styles.primaryButton, { backgroundColor: '#0284c7' }]}>
+                                  {updatePartyLedgerEntry.isPending ? (
+                                    <ActivityIndicator color="#ffffff" size="small" />
+                                  ) : (
+                                    <Text style={styles.primaryButtonText}>Save Changes</Text>
+                                  )}
+                                </View>
+                              </TouchableOpacity>
+                            </View>
+                          </View>
+                        ) : null}
+
                         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 6 }}>
                           <View style={{ borderWidth: 1, borderColor: isDark ? colors.cardBorder : '#cbd5e1', borderRadius: 6, overflow: 'hidden' }}>
                             <View style={{ flexDirection: 'row', backgroundColor: isDark ? '#1e293b' : '#334155', paddingVertical: 7, paddingHorizontal: 6, alignItems: 'center' }}>
-                              <Text style={{ width: 32, fontSize: 9.5, fontFamily: FONT.bold, color: '#fbbf24' }}>Sr.</Text>
-                              <Text style={{ width: 52, fontSize: 9.5, fontFamily: FONT.bold, color: '#ffffff' }}>Date</Text>
-                              <Text style={{ width: 62, fontSize: 9.5, fontFamily: FONT.bold, color: '#e2e8f0' }}>Bill No.</Text>
+                              <Text style={{ width: 28, fontSize: 9.5, fontFamily: FONT.bold, color: '#fbbf24' }}>Sr.</Text>
+                              <Text style={{ width: 48, fontSize: 9.5, fontFamily: FONT.bold, color: '#ffffff' }}>Date</Text>
+                              <Text style={{ width: 56, fontSize: 9.5, fontFamily: FONT.bold, color: '#e2e8f0' }}>Bill No.</Text>
                               <Text style={{ flex: 1, fontSize: 9.5, fontFamily: FONT.bold, color: '#ffffff' }}>Particulars</Text>
-                              <Text style={{ width: 55, fontSize: 9.5, fontFamily: FONT.bold, color: '#fca5a5', textAlign: 'right' }}>Dr. (₹)</Text>
-                              <Text style={{ width: 55, fontSize: 9.5, fontFamily: FONT.bold, color: '#86efac', textAlign: 'right' }}>Cr. (₹)</Text>
-                              <Text style={{ width: 70, fontSize: 9.5, fontFamily: FONT.bold, color: '#38bdf8', textAlign: 'right' }}>Balance</Text>
+                              <Text style={{ width: 50, fontSize: 9.5, fontFamily: FONT.bold, color: '#fca5a5', textAlign: 'right' }}>Dr. (₹)</Text>
+                              <Text style={{ width: 50, fontSize: 9.5, fontFamily: FONT.bold, color: '#86efac', textAlign: 'right' }}>Cr. (₹)</Text>
+                              <Text style={{ width: 66, fontSize: 9.5, fontFamily: FONT.bold, color: '#38bdf8', textAlign: 'right' }}>Balance</Text>
+                              <Text style={{ width: 32, fontSize: 9.5, fontFamily: FONT.bold, color: '#fbbf24', textAlign: 'center' }}>Edit</Text>
                             </View>
 
                             {statementLedgerRows.length === 0 ? (
@@ -4601,15 +4740,15 @@ export default function RecordsScreen() {
                             ) : (
                               statementLedgerRows.map((row, idx) => (
                                 <View key={row.id || idx} style={{ flexDirection: 'row', paddingHorizontal: 6, paddingVertical: 7, backgroundColor: idx % 2 === 0 ? (isDark ? colors.cardBg : '#ffffff') : (isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc'), borderBottomWidth: 1, borderBottomColor: isDark ? colors.cardBorder : '#f1f5f9', alignItems: 'center' }}>
-                                  <Text style={{ width: 32, fontSize: 9.5, fontFamily: FONT.bold, color: '#0369a1' }}>
+                                  <Text style={{ width: 28, fontSize: 9.5, fontFamily: FONT.bold, color: '#0369a1' }}>
                                     {row.entryNo || `#${row.srNo}`}
                                   </Text>
 
-                                  <Text style={{ width: 52, fontSize: 9.5, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#475569' }}>
+                                  <Text style={{ width: 48, fontSize: 9.5, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#475569' }}>
                                     {new Date(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
                                   </Text>
 
-                                  <View style={{ width: 62 }}>
+                                  <View style={{ width: 56 }}>
                                     {row.billNo && row.billNo !== '—' ? (
                                       <TouchableOpacity
                                         activeOpacity={0.7}
@@ -4647,17 +4786,41 @@ export default function RecordsScreen() {
                                     {row.reason}
                                   </Text>
 
-                                  <Text style={{ width: 55, fontSize: 10, fontFamily: FONT.bold, color: row.drAmount > 0 ? '#b91c1c' : '#94a3b8', textAlign: 'right' }}>
+                                  <Text style={{ width: 50, fontSize: 10, fontFamily: FONT.bold, color: row.drAmount > 0 ? '#b91c1c' : '#94a3b8', textAlign: 'right' }}>
                                     {row.drAmount > 0 ? `₹${row.drAmount.toLocaleString('en-IN')}` : '—'}
                                   </Text>
 
-                                  <Text style={{ width: 55, fontSize: 10, fontFamily: FONT.bold, color: row.crAmount > 0 ? '#15803d' : '#94a3b8', textAlign: 'right' }}>
+                                  <Text style={{ width: 50, fontSize: 10, fontFamily: FONT.bold, color: row.crAmount > 0 ? '#15803d' : '#94a3b8', textAlign: 'right' }}>
                                     {row.crAmount > 0 ? `₹${row.crAmount.toLocaleString('en-IN')}` : '—'}
                                   </Text>
 
-                                  <Text style={{ width: 75, fontSize: 9.5, fontFamily: FONT.extraBold, color: row.runningBalance >= 0 ? '#16a34a' : '#dc2626', textAlign: 'right' }}>
+                                  <Text style={{ width: 66, fontSize: 9.5, fontFamily: FONT.extraBold, color: row.runningBalance >= 0 ? '#16a34a' : '#dc2626', textAlign: 'right' }}>
                                     ₹{Math.abs(row.runningBalance).toLocaleString('en-IN')} {row.runningBalance >= 0 ? 'Dr' : 'Cr'}
                                   </Text>
+
+                                  <View style={{ width: 32, alignItems: 'center', justifyContent: 'center' }}>
+                                    <TouchableOpacity
+                                      activeOpacity={0.75}
+                                      onPress={() => {
+                                        tap();
+                                        const raw = row.rawEntries?.[0];
+                                        const targetEntryId = raw?.id || row.id;
+                                        const currentAmt = raw?.amount ?? (row.drAmount > 0 ? row.drAmount : row.crAmount);
+                                        setEditEntryError(null);
+                                        setEditingStatementEntry({
+                                          partyId: statement.party.id,
+                                          entryId: targetEntryId,
+                                          amount: String(currentAmt || ''),
+                                          reason: raw?.reason || row.reason || '',
+                                          label: row.entryNo || `#${row.srNo}`,
+                                        });
+                                      }}
+                                      style={{ padding: 4, borderRadius: 5, backgroundColor: isDark ? 'rgba(2, 132, 199, 0.2)' : '#e0f2fe' }}
+                                      accessibilityLabel={`Edit entry ${row.entryNo || row.srNo}`}
+                                    >
+                                      <Ionicons name="pencil" size={11} color={isDark ? '#38bdf8' : '#0284c7'} />
+                                    </TouchableOpacity>
+                                  </View>
                                 </View>
                               ))
                             )}

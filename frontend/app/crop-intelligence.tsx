@@ -8,13 +8,14 @@ import {
   Text,
   TouchableOpacity,
   View,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useLanguage } from '@/src/store/language-context';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import {
   CROP_INTELLIGENCE_DATA,
   CropIntelligenceItem,
@@ -68,6 +69,7 @@ export const SEASON_FILTER_OPTIONS_PAGE = [
 ];
 
 export default function CropIntelligenceScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { language } = useLanguage();
   const [selectedLang, setSelectedLang] = useState<LangCode>('en');
@@ -249,7 +251,7 @@ export default function CropIntelligenceScreen() {
         </View>
       </View>
 
-      <ScrollView style={styles.scrollContainer} contentContainerStyle={{ paddingBottom: 50 }}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} style={styles.scrollContainer} contentContainerStyle={{ paddingBottom: 50 }}>
         {/* 🌟 2 OPERATIONAL TABS BAR (Demand & Price vs Sowing & Planning) */}
         <View style={styles.mainTabBar}>
           <TouchableOpacity

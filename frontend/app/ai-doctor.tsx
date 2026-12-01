@@ -12,7 +12,7 @@ import {
   Linking,
   Platform,
   useWindowDimensions,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -23,6 +23,7 @@ import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 import { AgriAiChatbot } from '@/src/components/AgriAiChatbot';
 import PublicHeader from '@/components/PublicHeader';
 import { useAllPlants, useAiCreditStatus, useDiagnosePlantLeaf } from '@/src/hooks/useGardens';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 export interface AiDiseaseDiagnostic {
   cropRecognized?: boolean;
@@ -476,6 +477,7 @@ export interface SavedClinicalReport {
 }
 
 export default function AiDoctorScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isMobile = width <= 768;
@@ -920,7 +922,7 @@ export default function AiDoctorScreen() {
     <SafeAreaView style={styles.safeArea}>
       <PublicHeader />
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={[styles.mainContainer, isMobile && styles.mainContainerMobile]}>
           {/* Top Back & Breadcrumb Bar */}
           <View style={styles.topNavRow}>

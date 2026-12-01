@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Image, Modal, FlatList } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Image, Modal, FlatList, RefreshControl } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { LinearGradient } from 'expo-linear-gradient';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const theme = RoleThemes.FARM_ADVISOR;
 
@@ -16,6 +17,7 @@ const DUMMY_PRODUCTS = [
 ];
 
 export default function WritePrescriptionScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { ticketId, gardenName, plantName, issue } = useLocalSearchParams();
   
@@ -50,7 +52,7 @@ export default function WritePrescriptionScreen() {
         <Text style={styles.headerSubtitle}>For: {gardenName} - {plantName}</Text>
       </LinearGradient>
 
-      <ScrollView contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false}>
         
         {/* Ticket Info Card */}
         <View style={[styles.ticketCard, premiumShadow('#0f172a', 'sm')]}>

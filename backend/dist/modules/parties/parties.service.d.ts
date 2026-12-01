@@ -163,6 +163,34 @@ export declare class PartiesService {
         balance: number;
         entries: any[];
     }>;
+    updateLedgerEntry(user: AuthUser, partyId: string, entryId: string, dto: {
+        amount?: number;
+        reason?: string;
+        date?: string;
+    }): Promise<{
+        party: {
+            isUnified: boolean;
+            id: string;
+            mobile: string | null;
+            name: string;
+            createdAt: Date;
+            deletedAt: Date | null;
+            ownerId: string;
+            address: string | null;
+            kingId?: undefined;
+        } | {
+            id: string;
+            ownerId: string | null;
+            name: string;
+            address: string;
+            mobile: string | null;
+            createdAt: Date;
+            kingId: string;
+            isUnified: boolean;
+        };
+        balance: number;
+        entries: any[];
+    }>;
     recordExpenseCredit(partyId: string, expenseId: string, amount: number, reason: string): Promise<void>;
     private generateKingId;
     createUnifiedParty(user: AuthUser, dto: CreateUnifiedPartyDto): Promise<{

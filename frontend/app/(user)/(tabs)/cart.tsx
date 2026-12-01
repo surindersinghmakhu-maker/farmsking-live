@@ -16,7 +16,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useAuth } from '@/src/store/auth-context';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
@@ -80,7 +80,7 @@ export default function CartScreen() {
 
   // Delivery & payment state
   const [deliveryAddress, setDeliveryAddress] = useState('');
-  const [useWalletBalance, setUseWalletBalance] = useState(false);
+  const [useWalletBalance, setUseWalletBalance] = useState(true);
   const [paymentMethod, setPaymentMethod] = useState<'COD' | 'ONLINE'>('COD');
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);

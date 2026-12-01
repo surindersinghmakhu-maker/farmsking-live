@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Switch, Ac
 import { Ionicons } from '@expo/vector-icons';
 import { FONT, RADIUS, SPACING } from '@/constants/theme';
 import { apiClient } from '@/src/api/client';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 
 interface EcommerceFeaturesModalProps {
   visible: boolean;

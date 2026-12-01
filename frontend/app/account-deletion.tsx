@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   View,
   useWindowDimensions,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useRouter } from 'expo-router';
@@ -19,8 +19,10 @@ import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 import { apiClient } from '@/src/api/client';
 import { useAuth } from '@/src/store/auth-context';
 import { DeleteAccountModal } from '@/src/components/DeleteAccountModal';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 export default function AccountDeletionScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { user, logout } = useAuth();
   const { width } = useWindowDimensions();
@@ -103,7 +105,7 @@ export default function AccountDeletionScreen() {
       <Stack.Screen options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
       <PublicHeader themeMode={themeMode} onThemeToggle={toggleTheme} />
 
-      <ScrollView
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerStyle={[styles.scrollContent, isMobile && { paddingHorizontal: 14, paddingTop: 14 }]}
         showsVerticalScrollIndicator={false}
       >

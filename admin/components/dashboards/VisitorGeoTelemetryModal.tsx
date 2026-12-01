@@ -42,7 +42,11 @@ export function VisitorGeoTelemetryModal({
 
   const total = stats?.totalVisits || 48;
   const today = stats?.todayVisits || 6;
-  const online = stats?.liveActiveEstimate || 2;
+  const online = stats?.liveActiveEstimate || 0;
+  const appVisits = stats?.appVisits ?? 0;
+  const todayAppVisits = stats?.todayAppVisits ?? 0;
+  const liveAppUsers = stats?.liveAppUsers ?? 0;
+  const liveWebUsers = stats?.liveWebUsers ?? 0;
   const registered = stats?.registeredUsers || 33;
   const mobile = stats?.mobileVisits || 31;
   const desktop = stats?.desktopVisits || 17;
@@ -504,8 +508,10 @@ export function VisitorGeoTelemetryModal({
                 <Ionicons name="radio" size={18} color="#10b981" />
               </View>
               <View>
-                <Text style={styles.metricValue}>{online} Active</Text>
-                <Text style={styles.metricLabel}>Live On-Site Now</Text>
+                <Text style={styles.metricValue}>{online} Live</Text>
+                <Text style={styles.metricLabel}>
+                  App: {liveAppUsers} · Web: {liveWebUsers}
+                </Text>
               </View>
             </View>
 
@@ -516,6 +522,16 @@ export function VisitorGeoTelemetryModal({
               <View>
                 <Text style={styles.metricValue}>{total.toLocaleString()}</Text>
                 <Text style={styles.metricLabel}>Total Recorded Visits</Text>
+              </View>
+            </View>
+
+            <View style={styles.metricCard}>
+              <View style={[styles.metricIconWrap, { backgroundColor: 'rgba(16, 185, 129, 0.15)' }]}>
+                <Ionicons name="apps-outline" size={18} color="#34d399" />
+              </View>
+              <View>
+                <Text style={styles.metricValue}>{appVisits.toLocaleString()}</Text>
+                <Text style={styles.metricLabel}>App Visits ({todayAppVisits} today)</Text>
               </View>
             </View>
 

@@ -11,14 +11,14 @@ import {
   ScrollView,
   useWindowDimensions,
   Modal,
-} from 'react-native';
+ RefreshControl } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as WebBrowser from 'expo-web-browser';
 import * as Google from 'expo-auth-session/providers/google';
 import * as AuthSession from 'expo-auth-session';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import {
   GoogleAuthProvider,
   signInWithPopup,
@@ -35,6 +35,7 @@ import { LegalPoliciesModal, PolicyType } from '@/src/components/LegalPoliciesMo
 import type { PartnerApplicationDto, PartnerUserSummary } from '@/src/api/auth.api';
 import { forgotPasswordStart, forgotPasswordVerify, forgotPasswordReset } from '@/src/api/auth.api';
 import { lookupPincode } from '@/src/api/pincode.api';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const INDIAN_STATES = [
   'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
@@ -153,6 +154,7 @@ const ONBOARDING_ROLE_CARDS: Array<{
 ];
 
 export default function LoginScreen() {
+  const { refreshing, onRefresh } = usePullToRefresh();
   const { user, login, googleLogin, sendLoginOtp, otpLogin, completeOtpRegistration, firebaseLogin, logout } = useAuth();
   const { data: appSettings } = useAppSettings();
   const { setLanguage } = useLanguage();
@@ -1011,7 +1013,7 @@ export default function LoginScreen() {
         />
       ) : null}
 
-      <ScrollView
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}

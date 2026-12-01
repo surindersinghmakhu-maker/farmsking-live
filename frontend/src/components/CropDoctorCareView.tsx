@@ -17,7 +17,7 @@ import {
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/src/utils/haptics';
 import * as ImagePicker from 'expo-image-picker';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
@@ -81,7 +81,8 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
   const [isRenewModalOpen, setIsRenewModalOpen] = useState(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const [isCropCareModalOpen, setIsCropCareModalOpen] = useState(false);
-  const [isReviewSectionExpanded, setIsReviewSectionExpanded] = useState(false);
+  const [isReviewSectionExpanded, setIsReviewSectionExpanded] = useState(true);
+  const [careSubTab, setCareSubTab] = useState<'DOCTOR' | 'CROPS' | 'ADD'>('DOCTOR');
   const [adoptionTargetCrop, setAdoptionTargetCrop] = useState<any | null>(null);
 
   const handleCancelHireRequest = async () => {
@@ -1299,8 +1300,66 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
               </View>
             </View>
 
-            {/* LIST OF ADVISORS WITH CURRENTLY ACTIVE PLANS */}
-            {activeAdvisors.length > 0 ? (
+            {/* EASY 3-TAB SEGMENTED CONTROL TO DECLUTTER CROP DOCTOR CARE */}
+            <View
+              style={{
+                flexDirection: 'row',
+                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.38)' : '#f1f5f9',
+                borderRadius: 12,
+                padding: 4,
+                gap: 4,
+                borderWidth: 1,
+                borderColor: isDark ? colors.cardBorder : '#e2e8f0',
+              }}
+            >
+              {[
+                { key: 'DOCTOR' as const, label: 'My Doctor', icon: 'medkit-outline' as const },
+                { key: 'CROPS' as const, label: `My Crops (${acceptedRealCrops.length})`, icon: 'leaf-outline' as const },
+                { key: 'ADD' as const, label: `Send Crop (${shareableCrops.length})`, icon: 'add-circle-outline' as const },
+              ].map((tabItem) => {
+                const active = careSubTab === tabItem.key;
+                return (
+                  <TouchableOpacity
+                    key={tabItem.key}
+                    style={{
+                      flex: 1,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 5,
+                      paddingVertical: 8,
+                      paddingHorizontal: 6,
+                      borderRadius: 9,
+                      backgroundColor: active ? (isDark ? '#10b981' : '#15803d') : 'transparent',
+                    }}
+                    activeOpacity={0.85}
+                    onPress={() => {
+                      tap();
+                      setCareSubTab(tabItem.key);
+                    }}
+                  >
+                    <Ionicons
+                      name={tabItem.icon}
+                      size={14}
+                      color={active ? '#ffffff' : colors.textMuted}
+                    />
+                    <Text
+                      style={{
+                        fontSize: 11.5,
+                        fontFamily: active ? FONT.extraBold : FONT.semiBold,
+                        color: active ? '#ffffff' : colors.textMuted,
+                      }}
+                      numberOfLines={1}
+                    >
+                      {tabItem.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {/* TAB 1: MY DOCTOR */}
+            {careSubTab === 'DOCTOR' && (activeAdvisors.length > 0 ? (
               activeAdvisors.map((adv) => (
                 <View
                   key={adv.id}
@@ -1536,7 +1595,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                   You do not have any currently active advisor plan.
                 </Text>
               </View>
-            )}
+            ))}
 
             {callRequestError ? <Text style={styles.callRequestError}>{callRequestError}</Text> : null}
 
@@ -1583,7 +1642,8 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
 
           {isExpired ? null : (
             <>
-              {/* ADVISOR ACCEPTED PLOTS & SPRAY SCHEDULE DISPLAY */}
+              {/* TAB 2: ACTIVE ADVISORY CROPS & SPRAY SCHEDULE */}
+              {careSubTab === 'CROPS' && (
               <View style={[styles.progressCard, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, borderWidth: 1 }, premiumShadow(colors.shadowColor, 'sm')]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
                   <Text style={{ fontSize: 16 }}>🟢</Text>
@@ -1767,8 +1827,10 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                   </View>
                 )}
               </View>
+              )}
 
-              {/* SHARE CROP FARMS WITH ADVISOR FOR SCHEDULE */}
+              {/* TAB 3: SHARE CROP FARMS WITH ADVISOR FOR SCHEDULE */}
+              {careSubTab === 'ADD' && (
               <View style={[styles.progressCard, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, borderWidth: 1 }, premiumShadow(colors.shadowColor, 'sm')]}>
                 <TouchableOpacity
                   activeOpacity={0.7}
@@ -2032,8 +2094,9 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                   </View>
                 )}
               </View>
+              )}
 
-              {oneTimeAppointments.length > 0 && (
+              {careSubTab === 'DOCTOR' && oneTimeAppointments.length > 0 && (
                 <View style={[styles.sectionCard, { marginTop: 14 }]}>
                   <View style={styles.sectionHeader}>
                     <View style={styles.sectionIconBadge}>

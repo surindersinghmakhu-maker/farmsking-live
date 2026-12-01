@@ -21,6 +21,7 @@ import { Stack, useRouter, useLocalSearchParams, useFocusEffect } from 'expo-rou
 import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import * as AuthSession from 'expo-auth-session';
+import * as Google from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
 import { useAuth } from '@/src/store/auth-context';
 import { useRole } from '@/src/store/role-context';
@@ -39,12 +40,12 @@ import { useLabourDashboard } from '@/src/hooks/useLabour';
 
 WebBrowser.maybeCompleteAuthSession();
 
-const GOOGLE_CLIENT_ID = '742233980320-ito7h8q3iq5vdon6b93qc08q5l8c3v9v.apps.googleusercontent.com';
-const discovery = {
-  authorizationEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
-  tokenEndpoint: 'https://oauth2.googleapis.com/token',
-  revocationEndpoint: 'https://oauth2.googleapis.com/revoke',
-};
+const GOOGLE_CLIENT_ID =
+  process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ||
+  '742233980320-ito7h8q3iq5vdon6b93qc08q5l8c3v9v.apps.googleusercontent.com';
+const GOOGLE_ANDROID_CLIENT_ID =
+  process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID ||
+  '742233980320-ss8c62oo6oevn0145hla46n68rjih81e.apps.googleusercontent.com';
 
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -465,23 +466,12 @@ export default function ProfileScreen() {
     }
   };
 
-  const redirectUri = AuthSession.makeRedirectUri(
-    Platform.OS === 'web'
-      ? ({ useProxy: false } as any)
-      : { scheme: 'farmsking', path: 'auth' }
-  );
-
-  const [request, response, promptAsync] = AuthSession.useAuthRequest(
-    {
-      clientId: GOOGLE_CLIENT_ID,
-      scopes: ['openid', 'email', 'profile'],
-      responseType: AuthSession.ResponseType.Token,
-      redirectUri,
-      prompt: AuthSession.Prompt.SelectAccount,
-      usePKCE: false,
-    },
-    discovery
-  );
+  const [request, response, promptAsync] = Google.useAuthRequest({
+    webClientId: GOOGLE_CLIENT_ID,
+    androidClientId: GOOGLE_ANDROID_CLIENT_ID,
+    scopes: ['openid', 'email', 'profile'],
+    prompt: AuthSession.Prompt.SelectAccount,
+  });
 
   React.useEffect(() => {
     if (!response) return;

@@ -12,6 +12,13 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://farmsking.in/api/v1",
+        "EXPO_PUBLIC_LIVE_SITE_URL": "https://farmsking.in",
+        "EXPO_PUBLIC_WEBVIEW_MODE": "false",
+        "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "742233980320-ito7h8q3iq5vdon6b93qc08q5l8c3v9v.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "742233980320-3d79c66orrn5lia5g2i59s1ol762evbo.apps.googleusercontent.com"
       }
     },
     "production": {
@@ -22,7 +29,9 @@
       "env": {
         "EXPO_PUBLIC_API_URL": "https://farmsking.in/api/v1",
         "EXPO_PUBLIC_LIVE_SITE_URL": "https://farmsking.in",
-        "EXPO_PUBLIC_WEBVIEW_MODE": "false"
+        "EXPO_PUBLIC_WEBVIEW_MODE": "false",
+        "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "742233980320-ito7h8q3iq5vdon6b93qc08q5l8c3v9v.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "742233980320-ss8c62oo6oevn0145hla46n68rjih81e.apps.googleusercontent.com"
       }
     }
   },

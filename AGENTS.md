@@ -57,3 +57,20 @@
 ## 9. Strict Separation of Admin System from User/Mobile App (ਐਡਮਿਨ ਸਿਸਟਮ ਐਪ ਵਿੱਚ ਸ਼ਾਮਲ ਨਾ ਕਰਨ ਦਾ ਨਿਯਮ)
 - **Zero Admin System in App**: The Admin Portal / Admin Dashboard / internal administrative controls MUST NEVER be included, bundled, or exposed inside the FarmsKing mobile app or user-facing `frontend` application.
 - **Dedicated Admin Workspace Only**: All administrative operations, moderation, system settings, and admin dashboards remain strictly isolated in the separate `admin/` portal (`admin.farmsking.in` / `localhost:8082`).
+
+## 10. Short Code `AAB` (or `PLAY RELEASE`) — One-Command Play Store Release Protocol
+When the user types **`AAB`** (or **`PLAY RELEASE`**), automatically execute the full end-to-end Android release pipeline without asking for confirmations:
+1. **Test & Verify**: Run `npx expo export -p android` in `frontend/` and verify no unguarded Web-only globals (`document` / `window`) can crash native Android before building.
+2. **Zero Admin & Nursery**: Confirm Admin and Nursery modules remain excluded from the native mobile bundle (`NurseryOwnerDashboardView.native.tsx`, `nursery.native.tsx`, `.easignore`).
+3. **Minimum Bundle Size**: Remove any temporary/extra unused files and keep `.easignore` clean so `.aab` size stays minimal.
+4. **Build & Download `.aab`**: Bump `version` in `frontend/app.json` & `frontend/package.json` if needed, run `eas-cli build --platform android --profile production --non-interactive` (using `EAS_NO_VCS=1` if needed), and download the artifact to `d:\farmsking\frontend\farmsking-release.aab`.
+5. **Auto-Release in Google Play Console (Internal First)**: Upload `d:\farmsking\frontend\farmsking-release.aab` in the open Google Play Console tab in Chrome, release to **Internal testing** first for instant verification (and promote/release to Closed testing or Production when ready), with clear English release notes. If the user types **`APK`**, build a direct `preview` `.apk` via EAS for instant phone testing first.
+6. **Punjabi Report Only (No `.mp4` Recording)**: On completion, respond ONLY with a clear summary report in **Punjabi** — NEVER include `.mp4` browser recording links in the response.
+
+## 11. Short Code `MYTEST` — Personal Internal Testing Release Protocol (`scamakhu4@gmail.com`)
+When the user types **`MYTEST`**, automatically execute the personal pre-release test pipeline without asking for confirmations:
+1. **Test & Verify**: Run `npx expo export -p android` in `frontend/` and verify no unguarded Web-only globals (`document` / `window`) can crash native Android.
+2. **Zero Admin & Nursery + Minimum Size**: Keep Admin/Nursery excluded and `.easignore` clean.
+3. **Build & Download `.aab`**: Bump `version` in `frontend/app.json` & `frontend/package.json` if needed, run `eas-cli build --platform android --profile production --non-interactive` (using `EAS_NO_VCS=1` if needed), and download to `d:\farmsking\frontend\farmsking-release.aab`.
+4. **Release ONLY to Internal Testing**: Upload `d:\farmsking\frontend\farmsking-release.aab` ONLY to the **Internal testing** track in the open Google Play Console (where `scamakhu4@gmail.com` is configured as tester) — do NOT push to Closed testing or Production until the user verifies it on their phone.
+5. **Punjabi Report Only (No `.mp4` Recording)**: Reply ONLY in **Punjabi** with the Internal Testing status and opt-in link (never include `.mp4` recording links).

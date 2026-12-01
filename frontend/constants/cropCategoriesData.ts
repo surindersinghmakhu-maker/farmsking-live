@@ -17,7 +17,7 @@ export const CROP_UNITS: CropUnitInfo[] = [
   { unit: 'Set', label: 'Set (Kit / Pack)', hindiLabel: 'Set (Kit / Pack)', icon: 'briefcase' },
 ];
 
-export type LandAreaUnit = 'Killa (Acre)' | 'Kanal' | 'Marla' | 'Bigha' | 'Biswa' | 'Hectare' | 'Sq Ft / Gaj';
+export type LandAreaUnit = 'Killa (Acre)' | 'Kanal' | 'Marla' | 'Bigha' | 'Biswa' | 'Kattha' | 'Hectare' | 'Sq Ft / Gaj';
 
 export interface LandAreaUnitInfo {
   unit: LandAreaUnit;
@@ -31,6 +31,7 @@ export const LAND_AREA_UNITS: LandAreaUnitInfo[] = [
   { unit: 'Marla', label: 'Marla', hindiLabel: 'Marla' },
   { unit: 'Bigha', label: 'Bigha', hindiLabel: 'Bigha' },
   { unit: 'Biswa', label: 'Biswa', hindiLabel: 'Biswa' },
+  { unit: 'Kattha', label: 'Kattha', hindiLabel: 'Kattha' },
   { unit: 'Hectare', label: 'Hectare', hindiLabel: 'Hectare' },
   { unit: 'Sq Ft / Gaj', label: 'Sq Ft / Gaj', hindiLabel: 'Sq Ft / Gaj' },
 ];

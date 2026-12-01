@@ -1,22 +1,35 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
 const FIREBASE_HTML = `<!DOCTYPE html>
 <html>
 <head>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <style>
-    body { margin: 0; padding: 16px; background: #ffffff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; }
-    #recaptcha-container { margin-top: 12px; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 12px; background: #ffffff; font-family: -apple-system, BlinkMacSystemFont, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-height: 100vh; }
+    #status { font-size: 13px; color: #334155; margin-bottom: 10px; text-align: center; font-weight: 500; }
+    #recaptcha-container { display: flex; justify-content: center; width: 100%; }
   </style>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 </head>
 <body>
-  <div id="status" style="font-size:14px;color:#334155;">Verifying security...</div>
+  <div id="status">Preparing security check...</div>
   <div id="recaptcha-container"></div>
   <script>
+    function post(obj) {
+      if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+        window.ReactNativeWebView.postMessage(JSON.stringify(obj));
+      }
+    }
+
+    function setStatus(txt) {
+      var el = document.getElementById('status');
+      if (el) el.textContent = txt;
+    }
+
     var firebaseConfig = {
       apiKey: "AIzaSyC4ZPSAJcbb7xHzPdWlmqNo0yX2rnLeIgo",
       authDomain: "farmsking-510606.firebaseapp.com",
@@ -25,21 +38,34 @@ const FIREBASE_HTML = `<!DOCTYPE html>
       messagingSenderId: "742233980320",
       appId: "1:742233980320:web:baebebe2a59b7a4857b8c5"
     };
-    if (!firebase.apps.length) {
-      firebase.initializeApp(firebaseConfig);
+
+    var auth = null;
+    try {
+      if (typeof firebase !== 'undefined' && firebase.auth) {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
+        auth = firebase.auth();
+        post({ type: 'READY' });
+      } else {
+        setStatus('Security module failed to load.');
+        post({ type: 'INIT_ERROR', message: 'Firebase JS failed to load. Please check internet connection.' });
+      }
+    } catch (initErr) {
+      setStatus('Security initialization failed.');
+      post({ type: 'INIT_ERROR', message: initErr && initErr.message ? initErr.message : 'Firebase init error.' });
     }
-    var auth = firebase.auth();
+
     window.__confirmationResult = null;
     window.__verifier = null;
 
-    function post(obj) {
-      if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
-        window.ReactNativeWebView.postMessage(JSON.stringify(obj));
-      }
-    }
-
     window.__sendOtp = function(fullPhone) {
       try {
+        if (!auth) {
+          post({ type: 'ERROR', code: 'auth/network-request-failed', message: 'SMS verification service not ready. Check internet.' });
+          return;
+        }
+        setStatus('Verifying & sending SMS to ' + fullPhone + '...');
         if (window.__verifier) {
           try { window.__verifier.clear(); } catch (e) {}
           window.__verifier = null;
@@ -48,7 +74,9 @@ const FIREBASE_HTML = `<!DOCTYPE html>
         container.innerHTML = '';
         window.__verifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
           size: 'invisible',
-          callback: function() {},
+          callback: function() {
+            setStatus('Security verified. Sending SMS...');
+          },
           'expired-callback': function() {
             post({ type: 'ERROR', code: 'auth/captcha-check-failed', message: 'Verification expired. Please try again.' });
           }
@@ -56,9 +84,11 @@ const FIREBASE_HTML = `<!DOCTYPE html>
         auth.signInWithPhoneNumber(fullPhone, window.__verifier)
           .then(function(confirmationResult) {
             window.__confirmationResult = confirmationResult;
+            setStatus('OTP sent!');
             post({ type: 'OTP_SENT' });
           })
           .catch(function(err) {
+            setStatus('Could not send OTP.');
             post({ type: 'ERROR', code: err && err.code ? err.code : 'auth/internal-error', message: err && err.message ? err.message : 'Failed to send SMS OTP.' });
           });
       } catch (err) {
@@ -82,8 +112,6 @@ const FIREBASE_HTML = `<!DOCTYPE html>
           post({ type: 'VERIFY_ERROR', code: err && err.code ? err.code : 'auth/invalid-verification-code', message: err && err.message ? err.message : 'Incorrect OTP code.' });
         });
     };
-
-    post({ type: 'READY' });
   </script>
 </body>
 </html>`;
@@ -180,6 +208,14 @@ export function FirebaseRecaptchaBridge() {
           pendingPhoneRef.current = null;
           webViewRef.current.injectJavaScript(`window.__sendOtp(${JSON.stringify(ph)}); true;`);
         }
+      } else if (msg.type === 'INIT_ERROR') {
+        readyRef.current = false;
+        if (sendResolverRef.current) {
+          setVisible(false);
+          const r = sendResolverRef.current;
+          sendResolverRef.current = null;
+          r.reject({ code: 'auth/network-request-failed', message: msg.message || 'Security check failed.' });
+        }
       } else if (msg.type === 'OTP_SENT') {
         setVisible(false);
         const r = sendResolverRef.current;
@@ -202,10 +238,15 @@ export function FirebaseRecaptchaBridge() {
     } catch {}
   };
 
+  // Keep WebView permanently mounted so Firebase JS stays preloaded and
+  // window.__confirmationResult is NOT destroyed when the overlay closes.
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={() => {}}>
-      <View style={styles.overlay}>
-        <View style={styles.card}>
+    <View
+      pointerEvents={visible ? 'auto' : 'none'}
+      style={visible ? styles.overlay : styles.hiddenContainer}
+    >
+      <View style={visible ? styles.card : styles.hiddenCard}>
+        {visible && (
           <View style={styles.header}>
             <Text style={styles.title}>Sending SMS OTP</Text>
             <TouchableOpacity
@@ -221,35 +262,57 @@ export function FirebaseRecaptchaBridge() {
               <Text style={styles.cancel}>Cancel</Text>
             </TouchableOpacity>
           </View>
-          <View style={styles.webWrap}>
-            <ActivityIndicator size="small" color="#16a34a" style={styles.loader} />
-            <WebView
-              ref={webViewRef}
-              originWhitelist={['*']}
-              source={{ html: FIREBASE_HTML, baseUrl: 'https://farmsking.in' }}
-              javaScriptEnabled
-              domStorageEnabled
-              onMessage={handleMessage}
-              style={styles.webview}
-            />
-          </View>
+        )}
+        <View style={visible ? styles.webWrap : styles.hiddenWebWrap}>
+          {visible && <ActivityIndicator size="small" color="#16a34a" style={styles.loader} />}
+          <WebView
+            ref={webViewRef}
+            originWhitelist={['*']}
+            source={{ html: FIREBASE_HTML, baseUrl: 'https://farmsking.in' }}
+            javaScriptEnabled
+            domStorageEnabled
+            thirdPartyCookiesEnabled
+            sharedCookiesEnabled
+            mixedContentMode="always"
+            setSupportMultipleWindows={false}
+            onMessage={handleMessage}
+            style={styles.webview}
+          />
         </View>
       </View>
-    </Modal>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  hiddenContainer: {
+    position: 'absolute',
+    left: -9999,
+    top: -9999,
+    width: 2,
+    height: 2,
+    opacity: 0,
+  },
+  hiddenCard: {
+    width: 2,
+    height: 2,
+  },
+  hiddenWebWrap: {
+    width: 2,
+    height: 2,
+  },
   overlay: {
-    flex: 1,
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 99999,
+    elevation: 99999,
     backgroundColor: 'rgba(15, 23, 42, 0.55)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    padding: 16,
   },
   card: {
     width: '100%',
-    maxWidth: 360,
+    maxWidth: 380,
     backgroundColor: '#ffffff',
     borderRadius: 16,
     overflow: 'hidden',
@@ -274,14 +337,14 @@ const styles = StyleSheet.create({
     color: '#dc2626',
   },
   webWrap: {
-    height: 160,
+    height: 440,
     backgroundColor: '#ffffff',
     position: 'relative',
   },
   loader: {
     position: 'absolute',
-    top: 20,
-    alignSelf: 'center',
+    top: 14,
+    right: 14,
     zIndex: 1,
   },
   webview: {

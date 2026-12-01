@@ -2,7 +2,7 @@
   "expo": {
     "name": "FarmsKing",
     "slug": "farmsking",
-    "version": "2.0.36",
+    "version": "2.0.37",
     "platforms": [
       "ios",
       "android",
@@ -10,7 +10,10 @@
     ],
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "farmsking",
+    "scheme": [
+      "farmsking",
+      "com.googleusercontent.apps.742233980320-ss8c62oo6oevn0145hla46n68rjih81e"
+    ],
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
@@ -65,7 +68,16 @@
       "expo-font",
       "expo-sharing",
       "expo-status-bar",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableProguardInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

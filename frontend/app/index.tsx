@@ -4311,13 +4311,14 @@ export default function PublicLandingPage() {
                 © 2026 FARMSKING TECHNOLOGIES PRIVATE LIMITED. All rights reserved.
               </Text>
               <Text style={[S.footerCopyText, isDay && S.footerCopyTextDay, { fontSize: 11 }]}>
-                Regd. Office: C/o BALDEV SINGH, VILLAGE BOOH, Kapurthala, Punjab - 144601 • CIN: U62013PB2026PTC070389 • PAN: AAHCF3566C
+                Regd. Office: C/o BALDEV SINGH, VILLAGE BOOH, Kapurthala, Punjab - 144601 • CIN: U62013PB2026PTC070389 • DPIIT Startup: DIPP296177 • PAN: AAHCF3566C
               </Text>
               <Text style={[S.footerCopyText, isDay && S.footerCopyTextDay, { fontSize: 11 }]}>
                 Platform Technology Partner: <Text style={{ fontFamily: FONT.bold, color: isDay ? '#059669' : '#34d399' }}>Exilent Web Solutions</Text>
               </Text>
             </View>
             <View style={S.securityBadgesRow}>
+              <Text style={[S.securityBadgeItem, isDay && { color: '#64748b' }]}>🚀 DPIIT Startup India (DIPP296177)</Text>
               <Text style={[S.securityBadgeItem, isDay && { color: '#64748b' }]}>🏛️ MCA Govt. of India</Text>
               <Text style={[S.securityBadgeItem, isDay && { color: '#64748b' }]}>🔒 256-Bit SSL Bank-Grade</Text>
               <Text style={[S.securityBadgeItem, isDay && { color: '#64748b' }]}>🌱 ICAR Aligned</Text>

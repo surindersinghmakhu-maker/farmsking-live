@@ -70,7 +70,7 @@ export const ALL_MEASUREMENT_UNITS = [
   'Packet', 'Bag', 'Piece', 'Box', 'Carton', 'Crate', 'Pouch', 'Drum', 'Strip',
   'Canister', 'Tin', 'Bundle', 'Sack', 'Tube', 'Container', 'Blister',
   'Dozen', 'Bunch', 'Pair', 'Set', 'Roll',
-  'Meter', 'cm', 'mm', 'Feet (ft)', 'Inch', 'Acre', 'Hectare', 'Bigha', 'Kanal', 'Marla', 'Sq Ft', 'Sq Meter',
+  'Meter', 'cm', 'mm', 'Feet (ft)', 'Inch', 'Acre', 'Hectare', 'Bigha', 'Kanal', 'Marla', 'Kattha', 'Sq Ft', 'Sq Meter',
   'Hour', 'Day', 'Trip', 'Service', 'Unit'
 ];
 

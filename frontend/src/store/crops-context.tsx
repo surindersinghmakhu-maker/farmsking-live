@@ -315,6 +315,7 @@ const LAND_UNIT_TO_REAL: Record<LandAreaUnit, RealAreaUnit> = {
   Marla: 'GUNTA',
   Bigha: 'BIGHA',
   Biswa: 'GUNTA',
+  Kattha: 'GUNTA',
   Hectare: 'HECTARE',
   'Sq Ft / Gaj': 'GUNTA',
 };

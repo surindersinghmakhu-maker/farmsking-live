@@ -50,7 +50,12 @@ if (Platform.OS !== 'web') {
   WebBrowser.maybeCompleteAuthSession();
 }
 
-const GOOGLE_CLIENT_ID = '742233980320-ito7h8q3iq5vdon6b93qc08q5l8c3v9v.apps.googleusercontent.com';
+const GOOGLE_CLIENT_ID =
+  process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ||
+  '742233980320-ito7h8q3iq5vdon6b93qc08q5l8c3v9v.apps.googleusercontent.com';
+const GOOGLE_ANDROID_CLIENT_ID =
+  process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID ||
+  '742233980320-ss8c62oo6oevn0145hla46n68rjih81e.apps.googleusercontent.com';
 
 interface ShowcaseBenefit {
   icon: React.ComponentProps<typeof Ionicons>['name'];
@@ -562,15 +567,11 @@ export default function LoginScreen() {
   }, [isDesktop]);
 
   // Google OAuth setup
-  const redirectUri = AuthSession.makeRedirectUri({ scheme: 'farmsking' });
   const [request, response, promptAsync] = Google.useAuthRequest({
     webClientId: GOOGLE_CLIENT_ID,
-    clientId: GOOGLE_CLIENT_ID,
+    androidClientId: GOOGLE_ANDROID_CLIENT_ID,
     scopes: ['openid', 'profile', 'email'],
-    redirectUri,
-    responseType: AuthSession.ResponseType.Token,
     prompt: AuthSession.Prompt.SelectAccount,
-    usePKCE: false,
   });
 
   useEffect(() => {
@@ -1896,7 +1897,7 @@ export default function LoginScreen() {
             <View style={styles.statutoryFooter}>
               <Ionicons name="shield-checkmark" size={13} color="#10b981" />
               <Text style={styles.statutoryFooterText}>
-                FARMSKING TECHNOLOGIES PRIVATE LIMITED · CIN: U62013PB2026PTC070389
+                FARMSKING TECHNOLOGIES PRIVATE LIMITED · CIN: U62013PB2026PTC070389 · DPIIT: DIPP296177
               </Text>
             </View>
           </View>

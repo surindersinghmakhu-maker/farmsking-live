@@ -593,6 +593,8 @@ export default function ComplianceScreen() {
               <View style={styles.tableContainer}>
                 {[
                   { k: 'Corporate Identification Number (CIN)', v: 'U62013PB2026PTC070389' },
+                  { k: 'DPIIT Startup India Recognition', v: 'DIPP296177 (Agriculture / Agri-Tech • Valid up to 17 Nov 2036)' },
+                  { k: 'Udyam MSME Registration', v: 'UDYAM-PB-11-0056001' },
                   { k: 'Company PAN', v: 'AAHCF3566C' },
                   { k: 'Company TAN', v: 'AMRF11527F' },
                   { k: 'Company Name', v: 'FARMSKING TECHNOLOGIES PRIVATE LIMITED' },

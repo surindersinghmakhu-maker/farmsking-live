@@ -126,6 +126,7 @@ const MODAL_I18N: Record<string, Record<string, string>> = {
     areaMarla: 'Marla',
     areaKanal: 'Kanal',
     areaBiswa: 'Biswa',
+    areaKattha: 'Kattha',
     areaGuntha: 'Guntha',
     areaSquareMeter: 'Square Meter (sq m)',
     catFlowers: 'Flowers & Floriculture',
@@ -644,6 +645,7 @@ const getAreaUnitLabel = (unit: string, fallback: string, dict: Record<string, s
   if (unit.includes('Marla')) return dict.areaMarla || fallback;
   if (unit.includes('Kanal')) return dict.areaKanal || fallback;
   if (unit.includes('Biswa')) return dict.areaBiswa || fallback;
+  if (unit.includes('Kattha')) return dict.areaKattha || fallback;
   if (unit.includes('Guntha')) return dict.areaGuntha || fallback;
   if (unit.includes('Square Meter')) return dict.areaSquareMeter || fallback;
   return fallback;

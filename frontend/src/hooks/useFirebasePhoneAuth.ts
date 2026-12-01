@@ -190,7 +190,16 @@ export function useFirebasePhoneAuth(options?: UseFirebasePhoneAuthOptions) {
         ) {
           try {
             console.log('[useFirebasePhoneAuth] Engaging high-reliability Server SMS OTP fallback...');
-            await options.fallbackSendOtp(targetClean, options.portal);
+            const fallbackRes = await options.fallbackSendOtp(targetClean, options.portal);
+            if (
+              fallbackRes &&
+              fallbackRes.smsSent === false &&
+              fallbackRes.waSent === false &&
+              !fallbackRes.devOtp
+            ) {
+              setError(formatFirebasePhoneAuthError(err));
+              return { success: false, error: err };
+            }
             setIsFallback(true);
             setConfirmationResult(null);
             setOtpSent(true);

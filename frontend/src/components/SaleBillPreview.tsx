@@ -21,7 +21,7 @@ import { useAuth } from '@/src/store/auth-context';
 import { resolveMediaUrl } from '@/src/api/client';
 import { BrandLogo } from '@/src/components/BrandLogo';
 
-const DEFAULT_LOGO = require('@/assets/images/farmsking_logo.png');
+const DEFAULT_LOGO = require('@/assets/images/farmsking_logo_hd.png');
 
 function getAssetUri(source: any): string | undefined {
   if (!source) return undefined;

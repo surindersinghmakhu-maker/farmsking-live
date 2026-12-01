@@ -23,7 +23,7 @@ interface DoseItem {
   quantity: string;
 }
 
-const FARMSKING_LOGO = require('../assets/images/farmsking_logo_transparent_bg.png');
+const FARMSKING_LOGO = require('../assets/images/farmsking_logo_hd.png');
 const FARMSKING_ICON = require('../assets/images/farmsking_logo_icon.png');
 
 const DEFAULT_SCHEDULE: DoseItem[] = [

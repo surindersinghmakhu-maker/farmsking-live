@@ -10,6 +10,8 @@ export const FARMSKING_CORPORATE_IDENTITY = {
   cin: 'U62013PB2026PTC070389',
   pan: 'AAHCF3566C',
   tan: 'AMRF11527F',
+  dpiitCertificateNo: 'DIPP296177',
+  udyamNumber: 'UDYAM-PB-11-0056001',
   registeredOffice: 'C/o BALDEV SINGH, VILLAGE BOOH, Kapurthala, Kapurthala, Kapurthala - 144601, Punjab, India',
   headquarters: 'Main Market, Makhu, Tehsil Zira, District Ferozepur, Punjab - 142044, India',
   supportEmail: 'farmskingindia@gmail.com',
@@ -23,7 +25,7 @@ export const FARMSKING_CORPORATE_IDENTITY = {
   brandLogoUrl: 'https://farmsking.in/brand_logo.png',
   brandFaviconUrl: 'https://farmsking.in/favicon.png',
   isoCertifications: ['ISO 9001:2015', 'ISO 27001:2022'],
-  statutoryFooterText: 'FARMSKING TECHNOLOGIES PRIVATE LIMITED | CIN: U62013PB2026PTC070389 | PAN: AAHCF3566C | TAN: AMRF11527F',
+  statutoryFooterText: 'FARMSKING TECHNOLOGIES PRIVATE LIMITED | CIN: U62013PB2026PTC070389 | DPIIT Startup: DIPP296177 | PAN: AAHCF3566C',
 } as const;
 
 export default FARMSKING_CORPORATE_IDENTITY;

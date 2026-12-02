@@ -2971,7 +2971,7 @@ export default function PublicLandingPage() {
               
               {/* Metric 1: Satellite Spectral Telemetry */}
               <SpatialTiltCard
-                style={[S.telemetryMetricCard, isDay ? S.telemetryMetricCardDay : S.telemetryMetricCardNight, isMobile && S.telemetryMetricCardMobile]}
+                style={[S.telemetryMetricCard, !isMobile && S.telemetryMetricCardDesktop, isDay ? S.telemetryMetricCardDay : S.telemetryMetricCardNight, isMobile && S.telemetryMetricCardMobile]}
                 glowColor={isDay ? 'rgba(16, 185, 129, 0.25)' : 'rgba(16, 185, 129, 0.35)'}
                 tiltMax={4}
               >
@@ -2991,7 +2991,7 @@ export default function PublicLandingPage() {
 
               {/* Metric 2: APMC Mandis */}
               <SpatialTiltCard
-                style={[S.telemetryMetricCard, isDay ? S.telemetryMetricCardDay : S.telemetryMetricCardNight, isMobile && S.telemetryMetricCardMobile]}
+                style={[S.telemetryMetricCard, !isMobile && S.telemetryMetricCardDesktop, isDay ? S.telemetryMetricCardDay : S.telemetryMetricCardNight, isMobile && S.telemetryMetricCardMobile]}
                 glowColor={isDay ? 'rgba(245, 158, 11, 0.25)' : 'rgba(245, 158, 11, 0.35)'}
                 tiltMax={4}
               >
@@ -3011,7 +3011,7 @@ export default function PublicLandingPage() {
 
               {/* Metric 3: AI Diagnosis Latency */}
               <SpatialTiltCard
-                style={[S.telemetryMetricCard, isDay ? S.telemetryMetricCardDay : S.telemetryMetricCardNight, isMobile && S.telemetryMetricCardMobile]}
+                style={[S.telemetryMetricCard, !isMobile && S.telemetryMetricCardDesktop, isDay ? S.telemetryMetricCardDay : S.telemetryMetricCardNight, isMobile && S.telemetryMetricCardMobile]}
                 glowColor={isDay ? 'rgba(6, 182, 212, 0.25)' : 'rgba(6, 182, 212, 0.35)'}
                 tiltMax={4}
               >
@@ -3029,7 +3029,7 @@ export default function PublicLandingPage() {
 
               {/* Metric 4: System Reliability */}
               <SpatialTiltCard
-                style={[S.telemetryMetricCard, isDay ? S.telemetryMetricCardDay : S.telemetryMetricCardNight, isMobile && S.telemetryMetricCardMobile]}
+                style={[S.telemetryMetricCard, !isMobile && S.telemetryMetricCardDesktop, isDay ? S.telemetryMetricCardDay : S.telemetryMetricCardNight, isMobile && S.telemetryMetricCardMobile]}
                 glowColor={isDay ? 'rgba(139, 92, 246, 0.25)' : 'rgba(139, 92, 246, 0.35)'}
                 tiltMax={4}
               >
@@ -6008,14 +6008,16 @@ const S = StyleSheet.create({
     gap: 12,
   },
   telemetryMetricCard: {
-    flex: 1,
-    minWidth: 260,
     borderRadius: RADIUS.lg,
     padding: 20,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.08)',
     backgroundColor: 'rgba(15, 23, 42, 0.72)',
     ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(16px)' } as any) : {}),
+  },
+  telemetryMetricCardDesktop: {
+    flex: 1,
+    minWidth: 260,
   },
   telemetryMetricCardDay: {
     backgroundColor: 'rgba(255, 255, 255, 0.98)',
@@ -6034,9 +6036,9 @@ const S = StyleSheet.create({
     elevation: 4,
   },
   telemetryMetricCardMobile: {
-    flex: 0,
     flexGrow: 0,
     flexShrink: 0,
+    flexBasis: 'auto',
     width: '100%',
     minWidth: '100%',
     maxWidth: '100%',

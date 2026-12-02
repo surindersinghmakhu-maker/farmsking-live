@@ -389,8 +389,10 @@ function WebAppTesterBanner() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  if (Platform.OS !== 'web' || dismissed || winWidth >= 768) return null;
+  if (Platform.OS !== 'web' || dismissed) return null;
   if (typeof window !== 'undefined' && window.location?.pathname?.startsWith('/app')) return null;
+
+  const isDesktopWeb = winWidth >= 768;
 
   return (
     <>
@@ -399,42 +401,52 @@ function WebAppTesterBanner() {
           backgroundColor: '#064e3b',
           borderBottomWidth: 1,
           borderBottomColor: 'rgba(74, 222, 128, 0.35)',
-          paddingHorizontal: 12,
+          paddingHorizontal: isDesktopWeb ? 24 : 12,
           paddingVertical: 7,
           flexDirection: 'row',
           alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 8,
+          justifyContent: 'center',
         }}
       >
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ color: '#ffffff', fontSize: 11.5, fontWeight: '700' }} numberOfLines={1}>
-            FarmsKing Android App · Early Tester Access
-          </Text>
-          <Text style={{ color: '#a7f3d0', fontSize: 10 }} numberOfLines={1}>
-            Publishing soon on Play Store · Request instant download
-          </Text>
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <TouchableOpacity
-            onPress={() => setShowModal(true)}
-            activeOpacity={0.85}
-            style={{
-              backgroundColor: '#22c55e',
-              paddingHorizontal: 10,
-              paddingVertical: 5,
-              borderRadius: 999,
-            }}
-          >
-            <Text style={{ color: '#052e16', fontSize: 11, fontWeight: '800' }}>Get App</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => setDismissed(true)}
-            activeOpacity={0.75}
-            style={{ padding: 4 }}
-          >
-            <Text style={{ color: '#cbd5e1', fontSize: 13, fontWeight: '700' }}>✕</Text>
-          </TouchableOpacity>
+        <View
+          style={{
+            width: '100%',
+            maxWidth: 1320,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+          }}
+        >
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={{ color: '#ffffff', fontSize: isDesktopWeb ? 12.5 : 11.5, fontWeight: '700' }} numberOfLines={1}>
+              FarmsKing Android App · Early Tester Access (Coming Soon on Google Play Store)
+            </Text>
+            <Text style={{ color: '#a7f3d0', fontSize: isDesktopWeb ? 11 : 10 }} numberOfLines={1}>
+              Enter your Gmail ID &amp; send on WhatsApp to Admin for instant tester approval
+            </Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <TouchableOpacity
+              onPress={() => setShowModal(true)}
+              activeOpacity={0.85}
+              style={{
+                backgroundColor: '#22c55e',
+                paddingHorizontal: isDesktopWeb ? 14 : 10,
+                paddingVertical: isDesktopWeb ? 6 : 5,
+                borderRadius: 999,
+              }}
+            >
+              <Text style={{ color: '#052e16', fontSize: isDesktopWeb ? 12 : 11, fontWeight: '800' }}>Get Android App</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setDismissed(true)}
+              activeOpacity={0.75}
+              style={{ padding: 4 }}
+            >
+              <Text style={{ color: '#cbd5e1', fontSize: 13, fontWeight: '700' }}>✕</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </View>
       <AppTesterAccessModal visible={showModal} onClose={() => setShowModal(false)} />

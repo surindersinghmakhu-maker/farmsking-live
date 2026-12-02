@@ -48,6 +48,7 @@ export function useAdminConversations() {
       if (!active) return;
       const handleNewMsg = () => {
         queryClient.invalidateQueries({ queryKey: ['adminConversations'] });
+        queryClient.invalidateQueries({ queryKey: ['adminFarmerThread'] });
       };
       socket.on('admin_chat_message', handleNewMsg);
       return () => {

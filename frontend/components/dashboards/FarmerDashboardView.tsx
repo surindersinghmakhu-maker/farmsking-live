@@ -66,19 +66,6 @@ const SMART_AGRONOMY_TOOLS = [
     shadow: '#0284c7',
   },
   {
-    id: 'gps',
-    titleKey: 'farmGps',
-    title: 'Farm GPS',
-    icon: 'location' as const,
-    accent: '#d97706',
-    iconGradient: ['#f59e0b', '#b45309'] as [string, string],
-    lightBg: ['#ffffff', '#fffbeb'] as [string, string],
-    darkBg: ['rgba(120, 53, 15, 0.45)', 'rgba(15, 23, 42, 0.9)'] as [string, string],
-    borderLight: '#fde68a',
-    borderDark: 'rgba(251, 191, 36, 0.5)',
-    shadow: '#d97706',
-  },
-  {
     id: 'crops',
     titleKey: 'myCrops',
     title: 'My Crops',
@@ -357,7 +344,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
 
 
         {/* Live Open-Meteo Weather Card */}
-        <OpenMeteoWeatherCard />
+        <OpenMeteoWeatherCard onPressLocation={() => setShowLocationProfileModal(true)} />
 
         {/* Quick Accounts & Payments Action Grid */}
         <View style={[styles.quickAccountsCard, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }]}>
@@ -434,7 +421,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
               <Text style={[styles.toolsSectionTitle, { color: colors.text }]}>{t('cropIntelligence', 'Smart Agronomy Hub & Tools')}</Text>
             </View>
             <View style={[styles.toolsSectionCountBadge, { backgroundColor: colors.isDark ? 'rgba(22, 163, 74, 0.2)' : '#dcfce7' }]}>
-              <Text style={styles.toolsSectionCountText}>6 Quick Tools</Text>
+              <Text style={styles.toolsSectionCountText}>{SMART_AGRONOMY_TOOLS.length} Quick Tools</Text>
             </View>
           </View>
 
@@ -462,7 +449,6 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                     if (isDisabled) return;
                     tap();
                     if (tool.id === 'doctor') router.push('/(user)/(tabs)/farm?tab=CROP_CARE' as any);
-                    else if (tool.id === 'gps') setShowLocationProfileModal(true);
                     else if (tool.id === 'crops') router.push('/(user)/(tabs)/farm' as any);
                     else if (tool.id === 'chat') onOpenAdminChat?.();
                     else if (tool.id === 'verify') upgradeSectionRef.current?.openScanner();

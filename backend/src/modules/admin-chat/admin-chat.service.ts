@@ -69,6 +69,23 @@ export class AdminChatService {
         .emit('admin_chat_message', chatMsg);
     }
 
+    // Notify Admin / Super Admin users so the request appears in notifications as well
+    const admins = await this.prisma.user.findMany({
+      where: { role: { in: [Role.ADMIN, Role.SUPER_ADMIN] } },
+      select: { id: true },
+    });
+    for (const adm of admins) {
+      await this.notificationsService
+        .create(
+          adm.id,
+          NotificationType.ADVISOR_MESSAGE,
+          '📱 New App Tester Request',
+          `Visitor submitted ${cleanEmail} for Play Store tester access.`,
+          { farmerId: targetUser.id, type: 'ADMIN_CHAT', email: cleanEmail },
+        )
+        .catch(() => {});
+    }
+
     return {
       success: true,
       message: 'Your email ID has been sent to Admin Support Chat.',

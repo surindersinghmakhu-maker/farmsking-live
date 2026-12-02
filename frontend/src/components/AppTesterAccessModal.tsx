@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  ActivityIndicator,
   Linking,
   Modal,
   Platform,
@@ -19,6 +18,7 @@ import { useAuth } from '@/src/store/auth-context';
 import { sendAdminChatMessage, submitTesterAccessRequest } from '@/src/api/admin-chat.api';
 
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.farmsking.app';
+const ADMIN_WHATSAPP_NUMBER = '919577622000';
 
 interface AppTesterAccessCardProps {
   onClose?: () => void;
@@ -34,11 +34,10 @@ export function AppTesterAccessCard({
   const { user } = useAuth();
   const { height: windowHeight } = useWindowDimensions();
   const [email, setEmail] = useState(user?.email || '');
-  const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = async () => {
+  const handleSubmit = () => {
     const cleanEmail = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setErrorMsg('Please enter a valid Gmail or email address.');
@@ -46,28 +45,26 @@ export function AppTesterAccessCard({
     }
 
     setErrorMsg(null);
-    setSubmitting(true);
-    try {
-      if (user?.id) {
-        await sendAdminChatMessage({
-          message: `Play Store App Tester Request\nEmail ID: ${cleanEmail}\nPlease add me as an app tester so I can download the FarmsKing app.`,
-        });
-      } else {
-        await submitTesterAccessRequest({
-          email: cleanEmail,
-        });
-      }
-      setSubmitted(true);
-    } catch (err: any) {
-      const apiMsg = err?.response?.data?.message || err?.message;
-      setErrorMsg(
-        typeof apiMsg === 'string' && apiMsg.trim()
-          ? apiMsg
-          : 'Could not send your request right now. Please try again.'
-      );
-    } finally {
-      setSubmitting(false);
+    // Log into Admin Support Chat module so Admin can see & track all tester requests
+    if (user?.id) {
+      sendAdminChatMessage({
+        message: `Play Store App Tester Request\nEmail ID: ${cleanEmail}\nPlease add me as an app tester so I can download the FarmsKing app.`,
+      }).catch(() => {});
+    } else {
+      submitTesterAccessRequest({ email: cleanEmail }).catch(() => {});
     }
+
+    const waText = encodeURIComponent(
+      `Hello FarmsKing Admin, please add me as a Play Store app tester so I can download the FarmsKing Android App.\n\nMy Email ID: ${cleanEmail}`
+    );
+    const waUrl = `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${waText}`;
+
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    } else {
+      Linking.openURL(waUrl).catch(() => {});
+    }
+    setSubmitted(true);
   };
 
   const handleOpenPlayStore = () => {
@@ -113,18 +110,18 @@ export function AppTesterAccessCard({
         <View style={styles.infoBox}>
           <Ionicons name="information-circle" size={18} color="#0284c7" style={{ marginTop: 1 }} />
           <Text style={styles.infoText}>
-            Our Android app is currently in final Play Store testing and will be published publicly very soon. Enter your Google / Gmail ID below to send it to Admin Support Chat. Once our team approves your tester access, your app download will work right away.
+            Our Android app is currently in final Play Store testing and will be published publicly very soon. Enter your Google / Gmail ID below to send it to Admin on WhatsApp. Once our team adds you as a tester, you can download the app right away.
           </Text>
         </View>
 
         {submitted ? (
           <View style={styles.successBox}>
             <View style={styles.successIconWrap}>
-              <Ionicons name="checkmark-circle" size={28} color="#16a34a" />
+              <Ionicons name="logo-whatsapp" size={26} color="#16a34a" />
             </View>
-            <Text style={styles.successTitle}>Email Sent to Admin Support Chat</Text>
+            <Text style={styles.successTitle}>WhatsApp Message Ready</Text>
             <Text style={styles.successSub}>
-              We received <Text style={{ fontFamily: FONT.bold, color: '#0f172a' }}>{email.trim()}</Text>. As soon as Admin approves your tester permission, you can download the app from Google Play Store. The app is also launching publicly on Play Store very soon!
+              Please tap Send in WhatsApp to share <Text style={{ fontFamily: FONT.bold, color: '#0f172a' }}>{email.trim()}</Text> with FarmsKing Admin. As soon as you are added as a tester, you can download the app from Play Store. Public launch is coming very soon!
             </Text>
 
             <TouchableOpacity
@@ -156,19 +153,12 @@ export function AppTesterAccessCard({
             {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
 
             <TouchableOpacity
-              style={[styles.submitBtn, submitting && { opacity: 0.7 }]}
+              style={styles.submitBtn}
               onPress={handleSubmit}
-              disabled={submitting}
               activeOpacity={0.85}
             >
-              {submitting ? (
-                <ActivityIndicator color="#ffffff" size="small" />
-              ) : (
-                <>
-                  <Ionicons name="chatbubbles-outline" size={17} color="#ffffff" />
-                  <Text style={styles.submitBtnText}>Send Email to Admin Support Chat</Text>
-                </>
-              )}
+              <Ionicons name="logo-whatsapp" size={17} color="#ffffff" />
+              <Text style={styles.submitBtnText}>Send Email on WhatsApp to Admin</Text>
             </TouchableOpacity>
 
             <TouchableOpacity

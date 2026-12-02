@@ -172,7 +172,7 @@ async function getCoordsForPincode(
   return { ...defaultCoords, name: fallbackName };
 }
 
-export function OpenMeteoWeatherCard() {
+export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: () => void } = {}) {
   const { user } = useAuth();
   const { colors } = useExecutiveTheme();
   const { t } = useLanguage();
@@ -308,9 +308,35 @@ export function OpenMeteoWeatherCard() {
                 {user?.locationPreference === 'GPS' ? '📡 LIVE GPS SATELLITE' : '🏠 PIN WEATHER'}
               </Text>
             </View>
-            <Text style={[styles.locationText, { color: colors.isDark ? colors.primary : '#0f172a', fontFamily: FONT.extraBold }]} numberOfLines={1}>
-              📍 {data?.locationName || (user?.pincode ? `PIN ${user.pincode}` : `${user?.district || 'Punjab'}`)}
-            </Text>
+            {onPressLocation ? (
+              <TouchableOpacity
+                style={[
+                  styles.locationChipBtn,
+                  {
+                    backgroundColor: colors.isDark ? 'rgba(16, 185, 129, 0.14)' : '#ecfdf5',
+                    borderColor: colors.isDark ? 'rgba(52, 211, 153, 0.4)' : '#86efac',
+                  },
+                ]}
+                activeOpacity={0.78}
+                onPress={(e) => {
+                  e.stopPropagation?.();
+                  onPressLocation();
+                }}
+              >
+                <Ionicons name="location-sharp" size={12} color={colors.isDark ? '#34d399' : '#15803d'} />
+                <Text
+                  style={[styles.locationChipText, { color: colors.isDark ? '#a7f3d0' : '#14532d' }]}
+                  numberOfLines={1}
+                >
+                  {data?.locationName || (user?.pincode ? `PIN ${user.pincode}` : `${user?.district || 'Farm Location'}`)}
+                </Text>
+                <Ionicons name="create-outline" size={11} color={colors.isDark ? '#34d399' : '#15803d'} />
+              </TouchableOpacity>
+            ) : (
+              <Text style={[styles.locationText, { color: colors.isDark ? colors.primary : '#0f172a', fontFamily: FONT.extraBold }]} numberOfLines={1}>
+                📍 {data?.locationName || (user?.pincode ? `PIN ${user.pincode}` : `${user?.district || 'Punjab'}`)}
+              </Text>
+            )}
           </View>
 
           <View style={styles.headerRight}>
@@ -610,6 +636,22 @@ const styles = StyleSheet.create({
     fontFamily: FONT.bold,
     color: '#0284c7',
     flex: 1,
+  },
+  locationChipBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  locationChipText: {
+    fontSize: 11,
+    fontFamily: FONT.extraBold,
+    flexShrink: 1,
   },
   refreshBtn: {
     width: 22,

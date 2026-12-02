@@ -509,27 +509,9 @@ export function AllPartiesSection() {
             </Text>
 
             <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-              {/* Party Mobile Label & Verify Button Row */}
+              {/* Party Mobile Label */}
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
                 <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isDark ? colors.text : '#0f172a' }}>Party Mobile</Text>
-                {editIsVerified ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#dcfce7', paddingHorizontal: 8, paddingVertical: 2, borderRadius: RADIUS.pill }}>
-                    <Ionicons name="checkmark-circle" size={14} color="#16a34a" />
-                    <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#15803d' }}>Verified</Text>
-                  </View>
-                ) : (
-                  <TouchableOpacity
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: isDark ? 'rgba(2, 132, 199, 0.15)' : '#ffffff', borderWidth: 1.5, borderColor: '#0284c7', paddingHorizontal: 10, paddingVertical: 3, borderRadius: RADIUS.pill }}
-                    disabled={isSendingPartyOtp}
-                    onPress={() => sendPartyOtpRequest(editMobile, setEditShowOtpInput, setEditOtpNotice)}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name="shield-checkmark-outline" size={13} color="#0284c7" />
-                    <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#0284c7' }}>
-                      {isSendingPartyOtp ? 'Sending...' : 'Verify / Send OTP'}
-                    </Text>
-                  </TouchableOpacity>
-                )}
               </View>
 
               <TextInput
@@ -541,35 +523,6 @@ export function AllPartiesSection() {
                 keyboardType="phone-pad"
                 maxLength={10}
               />
-
-              {editOtpNotice ? (
-                <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#0284c7', marginTop: 4, marginBottom: 4 }}>
-                  {editOtpNotice}
-                </Text>
-              ) : null}
-
-              {editShowOtpInput && !editIsVerified ? (
-                <View style={{ flexDirection: 'row', gap: 6, marginTop: 4, marginBottom: 8, alignItems: 'center' }}>
-                  <TextInput
-                    style={[styles.pillInput, { flex: 1, height: 38 }]}
-                    placeholder="Enter 4-digit OTP"
-                    placeholderTextColor={isDark ? '#64748b' : '#94a3b8'}
-                    keyboardType="numeric"
-                    maxLength={4}
-                    value={editOtpCode}
-                    onChangeText={setEditOtpCode}
-                  />
-                  <TouchableOpacity
-                    style={{ backgroundColor: '#16a34a', paddingHorizontal: 14, height: 38, justifyContent: 'center', borderRadius: RADIUS.pill }}
-                    disabled={isVerifyingPartyOtp}
-                    onPress={() => verifyPartyOtpRequest(editMobile, editOtpCode, setEditIsVerified, setEditShowOtpInput, setEditOtpNotice)}
-                  >
-                    <Text style={{ color: '#ffffff', fontFamily: FONT.bold, fontSize: 11.5 }}>
-                      {isVerifyingPartyOtp ? 'Checking...' : 'Verify'}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              ) : null}
 
               <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isDark ? colors.text : '#0f172a', marginTop: 10, marginBottom: 4 }}>
                 Party Name *
@@ -665,27 +618,9 @@ export function AllPartiesSection() {
             </Text>
 
             <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-              {/* Party Mobile Label & Verify Button Row */}
+              {/* Party Mobile Label */}
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
                 <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isDark ? colors.text : '#0f172a' }}>Party Mobile</Text>
-                {isVerified ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#dcfce7', paddingHorizontal: 8, paddingVertical: 2, borderRadius: RADIUS.pill }}>
-                    <Ionicons name="checkmark-circle" size={14} color="#16a34a" />
-                    <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#15803d' }}>Verified</Text>
-                  </View>
-                ) : (
-                  <TouchableOpacity
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: isDark ? 'rgba(2, 132, 199, 0.15)' : '#ffffff', borderWidth: 1.5, borderColor: '#0284c7', paddingHorizontal: 10, paddingVertical: 3, borderRadius: RADIUS.pill }}
-                    disabled={isSendingPartyOtp}
-                    onPress={() => sendPartyOtpRequest(newMobile, setShowOtpInput, setOtpNotice)}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name="shield-checkmark-outline" size={13} color="#0284c7" />
-                    <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#0284c7' }}>
-                      {isSendingPartyOtp ? 'Sending...' : 'Verify / Send OTP'}
-                    </Text>
-                  </TouchableOpacity>
-                )}
               </View>
 
               <TextInput
@@ -697,35 +632,6 @@ export function AllPartiesSection() {
                 keyboardType="phone-pad"
                 maxLength={10}
               />
-
-              {otpNotice ? (
-                <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#0284c7', marginTop: 4, marginBottom: 4 }}>
-                  {otpNotice}
-                </Text>
-              ) : null}
-
-              {showOtpInput && !isVerified ? (
-                <View style={{ flexDirection: 'row', gap: 6, marginTop: 4, marginBottom: 8, alignItems: 'center' }}>
-                  <TextInput
-                    style={[styles.pillInput, { flex: 1, height: 38 }]}
-                    placeholder="Enter 4-digit OTP"
-                    placeholderTextColor={isDark ? '#64748b' : '#94a3b8'}
-                    keyboardType="numeric"
-                    maxLength={4}
-                    value={otpCode}
-                    onChangeText={setOtpCode}
-                  />
-                  <TouchableOpacity
-                    style={{ backgroundColor: '#16a34a', paddingHorizontal: 14, height: 38, justifyContent: 'center', borderRadius: RADIUS.pill }}
-                    disabled={isVerifyingPartyOtp}
-                    onPress={() => verifyPartyOtpRequest(newMobile, otpCode, setIsVerified, setShowOtpInput, setOtpNotice)}
-                  >
-                    <Text style={{ color: '#ffffff', fontFamily: FONT.bold, fontSize: 11.5 }}>
-                      {isVerifyingPartyOtp ? 'Checking...' : 'Verify'}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              ) : null}
 
               <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isDark ? colors.text : '#0f172a', marginTop: 10, marginBottom: 4 }}>
                 Party Name *

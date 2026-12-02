@@ -72,6 +72,15 @@ let AdminChatService = class AdminChatService {
                 .to('role:ADMIN_DESK')
                 .emit('admin_chat_message', chatMsg);
         }
+        const admins = await this.prisma.user.findMany({
+            where: { role: { in: [client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN] } },
+            select: { id: true },
+        });
+        for (const adm of admins) {
+            await this.notificationsService
+                .create(adm.id, client_1.NotificationType.ADVISOR_MESSAGE, '📱 New App Tester Request', `Visitor submitted ${cleanEmail} for Play Store tester access.`, { farmerId: targetUser.id, type: 'ADMIN_CHAT', email: cleanEmail })
+                .catch(() => { });
+        }
         return {
             success: true,
             message: 'Your email ID has been sent to Admin Support Chat.',

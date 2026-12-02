@@ -80,8 +80,15 @@ export default function CartScreen() {
 
   // Delivery & payment state
   const [deliveryAddress, setDeliveryAddress] = useState('');
-  const [useWalletBalance, setUseWalletBalance] = useState(true);
+  const [useWalletBalance, setUseWalletBalance] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'COD' | 'ONLINE'>('COD');
+  const isStoreCodEnabledGlobal = ((settings as any)?.featureFlags as any)?.storeCodEnabled ?? true;
+
+  React.useEffect(() => {
+    if (!isStoreCodEnabledGlobal && paymentMethod === 'COD') {
+      setPaymentMethod('ONLINE');
+    }
+  }, [isStoreCodEnabledGlobal, paymentMethod]);
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
 

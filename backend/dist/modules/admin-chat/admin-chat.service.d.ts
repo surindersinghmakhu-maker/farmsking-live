@@ -8,6 +8,11 @@ export declare class AdminChatService {
     private readonly chatGateway;
     private readonly notificationsService;
     constructor(prisma: PrismaService, chatGateway: ChatGateway, notificationsService: NotificationsService);
+    submitTesterRequest(email: string, name?: string, mobile?: string): Promise<{
+        success: boolean;
+        message: string;
+        data: any;
+    }>;
     sendMessage(userId: string, userRole: Role, dto: SendChatMessageDto): Promise<{
         message: string;
         data: any;

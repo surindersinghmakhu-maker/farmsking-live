@@ -79,3 +79,8 @@ data/statutory_promoters_master_data.json
 pm2-error.txt
 frontend/public/pm2-error.txt
 
+
+# Android release keystore & credentials
+keystore.properties
+farmsking-upload.keystore
+*.jks

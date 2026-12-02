@@ -453,7 +453,7 @@ export function OpenMeteoWeatherCard() {
                       ]}
                     >
                       <Ionicons name="water-outline" size={11} color={colors.isDark ? colors.primary : '#0284c7'} />
-                      <Text style={[styles.metricChipText, { color: colors.isDark ? '#e2e8f0' : '#334155' }]}>
+                      <Text style={[styles.metricChipText, { color: colors.isDark ? '#e2e8f0' : '#334155' }]} numberOfLines={1}>
                         {t('humidity', 'Humidity')} {data.humidity}%
                       </Text>
                     </View>
@@ -467,7 +467,7 @@ export function OpenMeteoWeatherCard() {
                       ]}
                     >
                       <Ionicons name="navigate-outline" size={11} color={colors.isDark ? '#38bdf8' : '#0369a1'} />
-                      <Text style={[styles.metricChipText, { color: colors.isDark ? '#e2e8f0' : '#334155' }]}>
+                      <Text style={[styles.metricChipText, { color: colors.isDark ? '#e2e8f0' : '#334155' }]} numberOfLines={1}>
                         {t('windSpeed', 'Wind')} {data.windSpeed}km/h
                       </Text>
                     </View>
@@ -518,11 +518,25 @@ export function OpenMeteoWeatherCard() {
                           },
                         ]}
                       >
-                        <Text style={[styles.forecastDayText, { color: colors.isDark ? '#cbd5e1' : '#334155' }]}>{item.day}</Text>
+                        <Text style={[styles.forecastDayText, { color: colors.isDark ? '#cbd5e1' : '#334155' }]} numberOfLines={1}>{item.day}</Text>
                         <Ionicons name={item.icon} size={18} color={colors.isDark ? colors.primary : '#0284c7'} style={{ marginVertical: 2 }} />
-                        <Text style={[styles.forecastTempRange, { color: colors.isDark ? '#ffffff' : '#0f172a' }]}>{item.maxTemp}°/{item.minTemp}°</Text>
+                        <Text
+                          style={[styles.forecastTempRange, { color: colors.isDark ? '#ffffff' : '#0f172a' }]}
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.78}
+                        >
+                          {item.maxTemp}°/{item.minTemp}°
+                        </Text>
                         {item.rainProb > 20 && (
-                          <Text style={styles.forecastRainProb}>🌧️ {item.rainProb}%</Text>
+                          <Text
+                            style={styles.forecastRainProb}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.78}
+                          >
+                            🌧️ {item.rainProb}%
+                          </Text>
                         )}
                       </View>
                     ))}
@@ -565,17 +579,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     flex: 1,
+    minWidth: 0,
   },
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    flexShrink: 0,
   },
   liveTag: {
     backgroundColor: '#0284c7',
     paddingHorizontal: 5,
     paddingVertical: 1.5,
     borderRadius: RADIUS.xs,
+    flexShrink: 0,
   },
   liveTagText: {
     color: '#ffffff',
@@ -707,7 +724,7 @@ const styles = StyleSheet.create({
   },
   mainBanner: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
@@ -722,6 +739,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    flexShrink: 0,
   },
   mainTempText: {
     fontSize: 22,
@@ -735,9 +753,9 @@ const styles = StyleSheet.create({
     color: '#334155',
   },
   detailSection: {
+    flex: 1,
     alignItems: 'flex-end',
     gap: 4,
-    flexShrink: 1,
     minWidth: 0,
   },
   expandedConditionText: {
@@ -778,6 +796,7 @@ const styles = StyleSheet.create({
   },
   advisoryAlertText: {
     flex: 1,
+    minWidth: 0,
     fontSize: 10.5,
     fontFamily: FONT.bold,
     lineHeight: 14,
@@ -798,10 +817,12 @@ const styles = StyleSheet.create({
   },
   forecastItemCard: {
     flex: 1,
+    minWidth: 0,
+    overflow: 'hidden',
     alignItems: 'center',
     backgroundColor: '#ffffff',
     paddingVertical: 5,
-    paddingHorizontal: 2,
+    paddingHorizontal: 3,
     borderRadius: RADIUS.sm,
     borderWidth: 1,
     borderColor: '#cbd5e1',

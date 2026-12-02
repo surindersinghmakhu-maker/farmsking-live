@@ -24,6 +24,9 @@ let AdminChatController = class AdminChatController {
     constructor(adminChatService) {
         this.adminChatService = adminChatService;
     }
+    async submitTesterRequest(email, name, mobile) {
+        return this.adminChatService.submitTesterRequest(email, name, mobile);
+    }
     async sendMessage(req, dto) {
         return this.adminChatService.sendMessage(req.user.id, req.user.role, dto);
     }
@@ -42,7 +45,17 @@ let AdminChatController = class AdminChatController {
 };
 exports.AdminChatController = AdminChatController;
 __decorate([
+    (0, common_1.Post)('tester-request'),
+    __param(0, (0, common_1.Body)('email')),
+    __param(1, (0, common_1.Body)('name')),
+    __param(2, (0, common_1.Body)('mobile')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String, String]),
+    __metadata("design:returntype", Promise)
+], AdminChatController.prototype, "submitTesterRequest", null);
+__decorate([
     (0, common_1.Post)('send'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     __param(0, (0, common_1.Request)()),
     __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
@@ -51,6 +64,7 @@ __decorate([
 ], AdminChatController.prototype, "sendMessage", null);
 __decorate([
     (0, common_1.Get)('my-messages'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     __param(0, (0, common_1.Request)()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Object]),
@@ -58,6 +72,7 @@ __decorate([
 ], AdminChatController.prototype, "getFarmerMessages", null);
 __decorate([
     (0, common_1.Get)('admin/conversations'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)(client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
@@ -65,6 +80,7 @@ __decorate([
 ], AdminChatController.prototype, "getAdminConversations", null);
 __decorate([
     (0, common_1.Get)('admin/conversations/:farmerId'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)(client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
     __param(0, (0, common_1.Param)('farmerId')),
     __metadata("design:type", Function),
@@ -73,6 +89,7 @@ __decorate([
 ], AdminChatController.prototype, "getAdminFarmerThread", null);
 __decorate([
     (0, common_1.Post)('admin/conversations/:farmerId/resolve'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)(client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
     __param(0, (0, common_1.Request)()),
     __param(1, (0, common_1.Param)('farmerId')),
@@ -83,7 +100,6 @@ __decorate([
 ], AdminChatController.prototype, "resolveFarmerThread", null);
 exports.AdminChatController = AdminChatController = __decorate([
     (0, common_1.Controller)('admin-chat'),
-    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     __metadata("design:paramtypes", [admin_chat_service_1.AdminChatService])
 ], AdminChatController);
 //# sourceMappingURL=admin-chat.controller.js.map

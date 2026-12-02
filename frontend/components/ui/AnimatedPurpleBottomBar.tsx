@@ -162,13 +162,15 @@ export function AnimatedPurpleBottomBar({
   if (isDesktop) return null;
   if (visibleRoutes.length === 0) return null;
 
+  const bottomInset = Platform.OS === 'web' ? 0 : Math.max(insets.bottom, Platform.OS === 'ios' ? 14 : 8);
+
   return (
     <View style={styles.barOuterWrapper}>
       <View
         style={[
           styles.barContainer,
           isDark ? styles.barContainerDark : styles.barContainerLight,
-          Platform.OS !== 'web' ? { paddingBottom: Math.max(insets.bottom, Platform.OS === 'ios' ? 14 : 6) } : null,
+          { height: 58 + bottomInset, paddingBottom: bottomInset },
         ]}
       >
         {/* Continuous 4D Smooth Gliding Pill placed with 100% pixel precision on EXACT active tab */}
@@ -178,6 +180,7 @@ export function AnimatedPurpleBottomBar({
             {
               left: slideAnim,
               width: widthAnim,
+              bottom: 4 + bottomInset,
               opacity: pillOpacity,
               borderColor: currentTab?.border || (isDark ? 'rgba(0, 255, 135, 0.45)' : 'rgba(22, 163, 74, 0.45)'),
               shadowColor: currentTab?.shadow || (isDark ? '#00ff87' : '#15803d'),
@@ -393,13 +396,12 @@ const styles = StyleSheet.create({
   },
   barContainer: {
     flexDirection: 'row',
-    height: 60,
+    minHeight: 58,
     width: '100%',
     alignItems: 'center',
     justifyContent: 'space-around',
     borderTopWidth: 1,
     paddingTop: 3,
-    paddingBottom: Platform.OS === 'ios' ? 14 : 2,
     paddingHorizontal: 6,
     position: 'relative',
   },

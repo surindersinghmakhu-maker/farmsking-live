@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException, Inject, forwardRef } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SendChatMessageDto } from './dto/send-chat-message.dto';
 import { Role, NotificationType, CropProblemStatus } from '@prisma/client';
@@ -13,6 +13,68 @@ export class AdminChatService {
     private readonly chatGateway: ChatGateway,
     private readonly notificationsService: NotificationsService,
   ) { }
+
+  /** Public Play Store Tester Access Request routed directly into Admin Support Chat */
+  async submitTesterRequest(email: string, name?: string, mobile?: string) {
+    const cleanEmail = (email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      throw new BadRequestException('Please enter a valid email address.');
+    }
+
+    let targetUser = await this.prisma.user.findFirst({
+      where: { email: { equals: cleanEmail, mode: 'insensitive' } },
+      select: { id: true, name: true, mobile: true },
+    });
+
+    if (!targetUser) {
+      targetUser = await this.prisma.user.findUnique({
+        where: { mobile: '0000000001' },
+        select: { id: true, name: true, mobile: true },
+      });
+      if (!targetUser) {
+        targetUser = await this.prisma.user.create({
+          data: {
+            mobile: '0000000001',
+            name: 'App Tester Requests',
+            role: Role.FARMER,
+            passwordHash: 'SYSTEM_TESTER_REQUEST_ACCOUNT_NO_LOGIN',
+          },
+          select: { id: true, name: true, mobile: true },
+        });
+      }
+    }
+
+    const lines = [
+      'Play Store App Tester Request',
+      `Email ID: ${cleanEmail}`,
+      name?.trim() ? `Name: ${name.trim()}` : null,
+      mobile?.trim() ? `Mobile: ${mobile.trim()}` : null,
+      'Source: Website App Download / Redirect',
+    ].filter(Boolean);
+
+    const chatMsg = await (this.prisma as any).adminChatMessage.create({
+      data: {
+        farmerId: targetUser.id,
+        senderRole: Role.FARMER,
+        message: lines.join('\n'),
+        isReadByFarmer: true,
+        isReadByAdmin: false,
+      },
+    });
+
+    if (this.chatGateway?.server) {
+      this.chatGateway.server
+        .to(`user:${targetUser.id}`)
+        .to('role:ADMIN_DESK')
+        .emit('admin_chat_message', chatMsg);
+    }
+
+    return {
+      success: true,
+      message: 'Your email ID has been sent to Admin Support Chat.',
+      data: chatMsg,
+    };
+  }
 
   /** Farmer or Admin sends a chat message */
   async sendMessage(userId: string, userRole: Role, dto: SendChatMessageDto) {

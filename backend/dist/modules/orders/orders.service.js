@@ -172,8 +172,7 @@ let OrdersService = class OrdersService {
         const couponResult = dto.couponCode ? await this.couponsService.getActiveForOrder(dto.couponCode, subtotal) : null;
         const discountAmount = couponResult?.discountAmount ?? 0;
         const postCouponAmount = Number(Math.max(0, subtotal - discountAmount).toFixed(2));
-        const shouldUseWallet = dto.useWalletBalance !== false;
-        const settings = shouldUseWallet ? (await this.appSettingsService.get()) : null;
+        const settings = dto.useWalletBalance ? (await this.appSettingsService.get()) : null;
         const storeIds = Array.from(new Set(products.map((p) => p.sellerStoreId).filter((sid) => Boolean(sid))));
         const categoryCommMap = await this.getCategoryCommissionsMap(storeIds);
         const integrations = await this.appSettingsService.getIntegrations();
@@ -187,7 +186,7 @@ let OrdersService = class OrdersService {
             let walletGstAmount = 0;
             let platformExpense = false;
             let totalWalletDeduction = 0;
-            if (shouldUseWallet && postCouponAmount > 0) {
+            if (dto.useWalletBalance && postCouponAmount > 0) {
                 await tx.$executeRaw `SELECT "id" FROM "users" WHERE "id" = ${targetCustomerId} FOR UPDATE`;
                 const [credits, debits] = await Promise.all([
                     tx.walletTransaction.aggregate({

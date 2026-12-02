@@ -107,7 +107,7 @@ export const CROP_CATEGORIES: CropCategory[] = INITIAL_CROP_CATEGORIES;
 export const INITIAL_CROPS_LIST: CropItem[] = [
   // ── 1. Flowers & Floriculture (Continuous / Daily Harvest) ──────────────────
   { id: 'fl1', categoryId: 'flowers', name: 'Rose', hindiName: 'Rose', duration: 'Perennial', season: 'All Seasons', defaultUnit: 'Bunch', defaultPrice: 40, harvestType: 'CONTINUOUS' },
-  { id: 'fl2', categoryId: 'flowers', name: 'Marigold (Genda / African Marigold)', hindiName: 'Marigold', duration: '90-100 Days', season: 'All Seasons', defaultUnit: 'KG', defaultPrice: 60, harvestType: 'CONTINUOUS' },
+  { id: 'fl2', categoryId: 'flowers', name: 'Marigold', hindiName: 'Marigold', duration: '90-100 Days', season: 'All Seasons', defaultUnit: 'KG', defaultPrice: 60, harvestType: 'CONTINUOUS' },
   { id: 'fl3', categoryId: 'flowers', name: 'Jasmine / Mogra', hindiName: 'Jasmine', duration: 'Perennial', season: 'Summer', defaultUnit: 'KG', defaultPrice: 180, harvestType: 'CONTINUOUS' },
   { id: 'fl4', categoryId: 'flowers', name: 'Gladiolus (Cut Flower Spikes)', hindiName: 'Gladiolus', duration: '90 Days', season: 'Winter', defaultUnit: 'Pieces', defaultPrice: 15, harvestType: 'CONTINUOUS' },
   { id: 'fl5', categoryId: 'flowers', name: 'Rajnigandha / Tuberose', hindiName: 'Rajnigandha', duration: 'Perennial', season: 'Kharif / All Seasons', defaultUnit: 'Bunch', defaultPrice: 50, harvestType: 'CONTINUOUS' },

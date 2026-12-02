@@ -1489,6 +1489,10 @@ export class AppSettingsService {
       liveAppUsers: 0,
       liveWebUsers: 0,
       liveSessions: [],
+      appUsageSeconds: 0,
+      todayAppUsageSeconds: 0,
+      webUsageSeconds: 0,
+      todayWebUsageSeconds: 0,
       todayDate: todayStr,
       lastVisitedAt: new Date().toISOString(),
     };
@@ -1499,6 +1503,8 @@ export class AppSettingsService {
       stats.todayVisits = 1;
       stats.todayAppVisits = 0;
       stats.todayWebVisits = 1;
+      stats.todayAppUsageSeconds = 0;
+      stats.todayWebUsageSeconds = 0;
       stats.todayDate = todayStr;
     }
 
@@ -1520,6 +1526,10 @@ export class AppSettingsService {
     stats.liveWebUsers = liveWebUsers;
     stats.liveActiveEstimate = liveTotal > 0 ? liveTotal : Math.max(0, Number(stats.liveActiveEstimate) || 0);
     stats.liveSessions = activeSessions;
+    stats.appUsageSeconds = Number(stats.appUsageSeconds) || 0;
+    stats.todayAppUsageSeconds = Number(stats.todayAppUsageSeconds) || 0;
+    stats.webUsageSeconds = Number(stats.webUsageSeconds) || 0;
+    stats.todayWebUsageSeconds = Number(stats.todayWebUsageSeconds) || 0;
 
     // Ensure stateBreakdown, cityBreakdown, and recentVisitors exist
     if (!Array.isArray(stats.stateBreakdown) || stats.stateBreakdown.length === 0) {
@@ -2073,6 +2083,8 @@ export class AppSettingsService {
       stats.todayVisits = 0;
       stats.todayAppVisits = 0;
       stats.todayWebVisits = 0;
+      stats.todayAppUsageSeconds = 0;
+      stats.todayWebUsageSeconds = 0;
       stats.todayDate = todayStr;
     }
 
@@ -2084,10 +2096,26 @@ export class AppSettingsService {
       (typeof dto?.browser === 'string' && dto.browser.startsWith('FarmsKing App'));
     const visitPlatform: 'APP' | 'WEB' = isAppVisit ? 'APP' : 'WEB';
 
-    // Update rolling 5-minute live sessions list
+    // Update rolling 5-minute live sessions list & accumulate active usage time
     const nowMs = Date.now();
     const LIVE_WINDOW_MS = 5 * 60 * 1000;
     const sessionKey = dto?.sessionId || `${visitPlatform}-${meta?.ip || 'anon'}-${dto?.os || 'os'}`;
+    const prevSession = Array.isArray(stats.liveSessions)
+      ? stats.liveSessions.find((s: any) => s && s.id === sessionKey && typeof s.lastSeenAt === 'number')
+      : undefined;
+    if (prevSession) {
+      const elapsedMs = nowMs - prevSession.lastSeenAt;
+      if (elapsedMs > 0 && elapsedMs <= LIVE_WINDOW_MS) {
+        const deltaSec = Math.min(300, Math.max(1, Math.round(elapsedMs / 1000)));
+        if (visitPlatform === 'APP') {
+          stats.appUsageSeconds = (Number(stats.appUsageSeconds) || 0) + deltaSec;
+          stats.todayAppUsageSeconds = (Number(stats.todayAppUsageSeconds) || 0) + deltaSec;
+        } else {
+          stats.webUsageSeconds = (Number(stats.webUsageSeconds) || 0) + deltaSec;
+          stats.todayWebUsageSeconds = (Number(stats.todayWebUsageSeconds) || 0) + deltaSec;
+        }
+      }
+    }
     let liveSessions: Array<{ id: string; platform: 'APP' | 'WEB'; lastSeenAt: number }> = Array.isArray(stats.liveSessions)
       ? stats.liveSessions.filter((s: any) => s && typeof s.lastSeenAt === 'number' && nowMs - s.lastSeenAt <= LIVE_WINDOW_MS && s.id !== sessionKey)
       : [];

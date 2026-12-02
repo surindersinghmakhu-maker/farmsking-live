@@ -123,6 +123,30 @@ export function useFirebasePhoneAuth(options?: UseFirebasePhoneAuthOptions) {
       setOtpSending(true);
 
       try {
+        // Direct backend SMS/OTP dispatch first (avoids showing a captcha modal before OTP)
+        if (options?.fallbackSendOtp) {
+          try {
+            const directRes = await options.fallbackSendOtp(targetClean, options.portal);
+            if (
+              !directRes ||
+              directRes.smsSent !== false ||
+              directRes.waSent !== false ||
+              Boolean(directRes.devOtp)
+            ) {
+              setIsFallback(true);
+              setConfirmationResult(null);
+              setOtpSent(true);
+              setOtpDigits(['', '', '', '', '', '']);
+              setResendTimer(60);
+              autoSubmittedCodeRef.current = null;
+              setTimeout(() => otpCellRefs[0]?.current?.focus(), 300);
+              return { success: true, isFallback: true };
+            }
+          } catch (directErr) {
+            console.warn('[useFirebasePhoneAuth] Direct OTP dispatch failed, trying Firebase:', directErr);
+          }
+        }
+
         if (Platform.OS === 'web' && typeof window !== 'undefined') {
           const fullPhone = `${countryCode}${targetClean}`;
 

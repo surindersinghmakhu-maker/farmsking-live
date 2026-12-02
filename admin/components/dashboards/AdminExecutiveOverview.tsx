@@ -791,6 +791,18 @@ export const AdminExecutiveOverview: React.FC = () => {
         const todayAppVisits = visitorStats?.todayAppVisits ?? 0;
         const liveApp = visitorStats?.liveAppUsers ?? 0;
         const liveWeb = visitorStats?.liveWebUsers ?? 0;
+        const appUsageSec = visitorStats?.appUsageSeconds ?? 0;
+        const todayAppUsageSec = visitorStats?.todayAppUsageSeconds ?? 0;
+        const webUsageSec = visitorStats?.webUsageSeconds ?? 0;
+        const todayWebUsageSec = visitorStats?.todayWebUsageSeconds ?? 0;
+        const fmtDur = (sec: number) => {
+          if (!sec || sec < 60) return `${Math.max(0, Math.round(sec || 0))}s`;
+          const mins = Math.floor(sec / 60);
+          if (mins < 60) return `${mins}m`;
+          const hrs = Math.floor(mins / 60);
+          const rem = mins % 60;
+          return rem > 0 ? `${hrs}h ${rem}m` : `${hrs}h`;
+        };
         const mobile = visitorStats?.mobileVisits || 31;
         const desktop = visitorStats?.desktopVisits || 17;
         const totalDev = mobile + desktop || 1;
@@ -881,6 +893,28 @@ export const AdminExecutiveOverview: React.FC = () => {
                 </Text>
                 <Text style={[styles.compactChipLabel, { color: subTextColor }]}>
                   {liveWeb > 0 ? 'Live Web' : 'Live Active'}
+                </Text>
+              </View>
+
+              {/* App Open Time (Today / Total) */}
+              <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
+                <Ionicons name="time-outline" size={11} color="#10b981" />
+                <Text style={[styles.compactChipNum, { color: isLight ? '#047857' : '#34d399' }]}>
+                  {fmtDur(todayAppUsageSec)}
+                </Text>
+                <Text style={[styles.compactChipLabel, { color: subTextColor }]}>
+                  App Today ({fmtDur(appUsageSec)} total)
+                </Text>
+              </View>
+
+              {/* Web Open Time (Today / Total) */}
+              <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
+                <Ionicons name="hourglass-outline" size={11} color="#38bdf8" />
+                <Text style={[styles.compactChipNum, { color: isLight ? '#0284c7' : '#38bdf8' }]}>
+                  {fmtDur(todayWebUsageSec)}
+                </Text>
+                <Text style={[styles.compactChipLabel, { color: subTextColor }]}>
+                  Web Today ({fmtDur(webUsageSec)} total)
                 </Text>
               </View>
 

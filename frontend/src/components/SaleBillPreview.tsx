@@ -597,6 +597,22 @@ export function useShareBillAsJpg() {
       const rawName = fileName || 'bill';
       const cleanFileName = rawName.toLowerCase().endsWith('.jpg') ? rawName : `${rawName}.jpg`;
 
+      if (Platform.OS !== 'web') {
+        try {
+          const MediaLibrary = require('expo-media-library');
+          if (MediaLibrary?.requestPermissionsAsync && MediaLibrary?.saveToLibraryAsync) {
+            const perm = await MediaLibrary.requestPermissionsAsync(true);
+            if (perm?.granted) {
+              await MediaLibrary.saveToLibraryAsync(uri);
+              Alert.alert('Saved to Phone', `${cleanFileName} has been saved to your phone gallery.`);
+              return;
+            }
+          }
+        } catch {
+          // Fall back to system share sheet if MediaLibrary is unavailable
+        }
+      }
+
       await shareOrDownloadFile(uri, cleanFileName, 'image/jpeg', `Share / Save ${cleanFileName}`);
     } catch {
       Alert.alert('Bill Not Shared', 'Could not generate the HD bill image. Please try again.');

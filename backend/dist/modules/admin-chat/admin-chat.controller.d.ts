@@ -3,6 +3,11 @@ import { SendChatMessageDto } from './dto/send-chat-message.dto';
 export declare class AdminChatController {
     private readonly adminChatService;
     constructor(adminChatService: AdminChatService);
+    submitTesterRequest(email: string, name?: string, mobile?: string): Promise<{
+        success: boolean;
+        message: string;
+        data: any;
+    }>;
     sendMessage(req: any, dto: SendChatMessageDto): Promise<{
         message: string;
         data: any;

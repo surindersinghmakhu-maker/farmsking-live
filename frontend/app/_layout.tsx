@@ -12,7 +12,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { AppState, Dimensions, PixelRatio, Platform, View } from 'react-native';
+import { AppState, Dimensions, PixelRatio, Platform, Text, TouchableOpacity, View } from 'react-native';
 import Constants from 'expo-constants';
 import { apiClient } from '@/src/api/client';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -28,6 +28,7 @@ import { ExecutiveThemeProvider, useExecutiveTheme } from '@/src/store/theme-con
 import { SplashView } from '@/components/SplashView';
 import PublicBottomNav from '@/components/PublicBottomNav';
 import { AppFaviconGlobalizer } from '@/src/hooks/useAppSettings';
+import { AppTesterAccessModal } from '@/src/components/AppTesterAccessModal';
 import { usePushNotifications } from '@/src/hooks/useNotifications';
 import { WebKeyboardScrollGlobalizer } from '@/src/utils/webKeyboardScroll';
 import { StaffSessionGuardian } from '@/src/components/StaffSessionGuardian';
@@ -51,8 +52,8 @@ if (Platform.OS !== 'web') {
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 60 * 1000,
-      gcTime: 10 * 60 * 1000,
+      staleTime: 2 * 60 * 1000,
+      gcTime: 15 * 60 * 1000,
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
       retry: 1,
@@ -262,6 +263,7 @@ function GlobalVisitorTelemetryRecorder() {
             .catch(() => {});
         }
         heartbeatTimer = setInterval(() => {
+          if (AppState.currentState !== 'active') return;
           apiClient
             .post('/app-settings/record-visit', {
               platform: 'APP',
@@ -269,7 +271,7 @@ function GlobalVisitorTelemetryRecorder() {
               isHeartbeat: true,
             })
             .catch(() => {});
-        }, 3 * 60 * 1000);
+        }, 60 * 1000);
         return () => {
           if (heartbeatTimer) clearInterval(heartbeatTimer);
         };
@@ -283,6 +285,7 @@ function GlobalVisitorTelemetryRecorder() {
       }
 
       heartbeatTimer = setInterval(() => {
+        if (typeof document !== 'undefined' && document.hidden) return;
         fetch('/api/v1/app-settings/record-visit', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -292,7 +295,7 @@ function GlobalVisitorTelemetryRecorder() {
             isHeartbeat: true,
           }),
         }).catch(() => {});
-      }, 3 * 60 * 1000);
+      }, 60 * 1000);
 
       if (sessionStorage.getItem('farmsking_session_visit_recorded')) {
         return () => {
@@ -374,6 +377,71 @@ function ThemedStatusBar() {
   return <StatusBar style={isDark ? 'light' : 'dark'} translucent />;
 }
 
+function WebAppTesterBanner() {
+  const [dismissed, setDismissed] = useState(false);
+  const [showModal, setShowModal] = useState(false);
+  const [winWidth, setWinWidth] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1024));
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onResize = () => setWinWidth(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  if (Platform.OS !== 'web' || dismissed || winWidth >= 768) return null;
+  if (typeof window !== 'undefined' && window.location?.pathname?.startsWith('/app')) return null;
+
+  return (
+    <>
+      <View
+        style={{
+          backgroundColor: '#064e3b',
+          borderBottomWidth: 1,
+          borderBottomColor: 'rgba(74, 222, 128, 0.35)',
+          paddingHorizontal: 12,
+          paddingVertical: 7,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+        }}
+      >
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ color: '#ffffff', fontSize: 11.5, fontWeight: '700' }} numberOfLines={1}>
+            FarmsKing Android App · Early Tester Access
+          </Text>
+          <Text style={{ color: '#a7f3d0', fontSize: 10 }} numberOfLines={1}>
+            Publishing soon on Play Store · Request instant download
+          </Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <TouchableOpacity
+            onPress={() => setShowModal(true)}
+            activeOpacity={0.85}
+            style={{
+              backgroundColor: '#22c55e',
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+              borderRadius: 999,
+            }}
+          >
+            <Text style={{ color: '#052e16', fontSize: 11, fontWeight: '800' }}>Get App</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => setDismissed(true)}
+            activeOpacity={0.75}
+            style={{ padding: 4 }}
+          >
+            <Text style={{ color: '#cbd5e1', fontSize: 13, fontWeight: '700' }}>✕</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+      <AppTesterAccessModal visible={showModal} onClose={() => setShowModal(false)} />
+    </>
+  );
+}
+
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   const [loaded, fontError] = useFonts({
@@ -386,9 +454,11 @@ export default function RootLayout() {
   });
 
   // Native mobile splash dismissal + refresh active payment/order state when returning from external UPI/browser apps
+  const [fontTimeoutReached, setFontTimeoutReached] = useState(Platform.OS === 'web');
   useEffect(() => {
     if (Platform.OS !== 'web') {
       SplashScreen.hideAsync().catch(() => {});
+      const t = setTimeout(() => setFontTimeoutReached(true), 1200);
       const sub = AppState.addEventListener('change', (nextState) => {
         if (nextState === 'active') {
           queryClient.invalidateQueries({ queryKey: ['my-orders'] });
@@ -398,18 +468,17 @@ export default function RootLayout() {
           queryClient.invalidateQueries({ queryKey: ['wallet'] });
         }
       });
-      return () => sub.remove();
+      return () => {
+        clearTimeout(t);
+        sub.remove();
+      };
     }
   }, []);
 
-  const isReady = Platform.OS === 'web' || Boolean(loaded || fontError);
+  const isReady = Platform.OS === 'web' || fontTimeoutReached || Boolean(loaded || fontError);
 
   if (!isReady) {
-    return (
-      <QueryClientProvider client={queryClient}>
-        <SplashView />
-      </QueryClientProvider>
-    );
+    return <SplashView />;
   }
 
   // If shortcut webview mode is enabled on native mobile build
@@ -431,6 +500,7 @@ export default function RootLayout() {
                   <CartProvider>
                     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
                       <MobileAppShell>
+                        <WebAppTesterBanner />
                         <FirebaseRecaptchaBridge />
                         <AppForceUpdateGate />
                         <RootNavigation />

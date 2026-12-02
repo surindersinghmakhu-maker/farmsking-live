@@ -14,6 +14,7 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -1697,8 +1698,9 @@ function WorkerStatementModal({
 }) {
   const { colors, isDark } = useExecutiveTheme();
   const styles = getStyles(colors, isDark);
+  const { height: windowHeight } = useWindowDimensions();
   const { user } = useAuth();
-  const { data: statement, isLoading } = useLabourWorkerStatement(workerId || undefined);
+  const { data: statement, isLoading, isError, refetch } = useLabourWorkerStatement(workerId || undefined);
   const statementShotRef = useRef<any>(null);
   const [isDownloadingJpg, setIsDownloadingJpg] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
@@ -1817,7 +1819,7 @@ function WorkerStatementModal({
   return (
     <Modal visible={!!workerId} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
-        <View style={[styles.modalCard, { maxWidth: 580, maxHeight: '94%', padding: 12 }]}>
+        <View style={[styles.modalCard, { maxWidth: 580, maxHeight: Math.round(windowHeight * 0.92), padding: 12 }]}>
           <View style={styles.modalHeader}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Ionicons name="document-text" size={20} color="#16a34a" />
@@ -1828,10 +1830,23 @@ function WorkerStatementModal({
             </TouchableOpacity>
           </View>
 
-          {isLoading || !worker ? (
+          {isLoading ? (
             <ActivityIndicator color="#16a34a" size="large" style={{ marginVertical: 30 }} />
+          ) : isError || !worker ? (
+            <View style={{ alignItems: 'center', paddingVertical: 28, gap: 10 }}>
+              <Ionicons name="alert-circle-outline" size={34} color="#ef4444" />
+              <Text style={{ fontSize: 13, fontFamily: FONT.semiBold, color: isDark ? colors.text : '#334155', textAlign: 'center' }}>
+                Could not load worker statement. Please try again.
+              </Text>
+              <TouchableOpacity
+                onPress={() => refetch()}
+                style={{ backgroundColor: '#16a34a', paddingHorizontal: 18, paddingVertical: 8, borderRadius: RADIUS.md }}
+              >
+                <Text style={{ color: '#ffffff', fontFamily: FONT.bold, fontSize: 12.5 }}>Retry</Text>
+              </TouchableOpacity>
+            </View>
           ) : (
-            <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+            <ScrollView style={{ maxHeight: Math.round(windowHeight * 0.78) }} showsVerticalScrollIndicator={false}>
               {/* Printable Statement Container Captured by ViewShot */}
               <ViewShot
                 ref={statementShotRef}

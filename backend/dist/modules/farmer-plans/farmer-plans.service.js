@@ -126,7 +126,7 @@ exports.PLAN_RANK = {
     ROYAL: 5,
 };
 exports.EXPIRY_WARNING_DAYS = 5;
-exports.DEFAULT_FARMER_VIP_PROMO_END = new Date('2026-12-31T18:29:59.999Z');
+exports.DEFAULT_FARMER_VIP_PROMO_END = new Date('2026-12-12T18:29:59.999Z');
 exports.GRACE_PERIOD_DAYS = 2;
 exports.RENEW_HISTORY_MONTHS = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -221,7 +221,12 @@ let FarmerPlansService = class FarmerPlansService {
                 },
             });
             const farmers = await this.prisma.user.findMany({
-                where: { deletedAt: null },
+                where: {
+                    OR: [
+                        { role: client_1.Role.FARMER },
+                        { roles: { has: client_1.Role.FARMER } },
+                    ],
+                },
                 select: { id: true },
             });
             for (const f of farmers) {

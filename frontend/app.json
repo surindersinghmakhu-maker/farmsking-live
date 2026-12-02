@@ -67,6 +67,14 @@
       "expo-asset",
       "expo-font",
       "expo-sharing",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow FarmsKing to save bills and statements to your gallery.",
+          "savePhotosPermission": "Allow FarmsKing to save bills and statements to your gallery.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ],
       "expo-status-bar",
       "expo-web-browser",
       [
@@ -81,6 +89,12 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/ad9bd2ac-409b-4f76-b6cb-37bf1bec59dd"
     },
     "extra": {
       "router": {

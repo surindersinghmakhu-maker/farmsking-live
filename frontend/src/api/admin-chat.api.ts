@@ -12,6 +12,15 @@ export async function sendAdminChatMessage(payload: SendChatMessagePayload): Pro
   return res.data;
 }
 
+export async function submitTesterAccessRequest(payload: {
+  email: string;
+  name?: string;
+  mobile?: string;
+}): Promise<{ success: boolean; message: string }> {
+  const res = await apiClient.post<{ success: boolean; message: string }>('/admin-chat/tester-request', payload);
+  return res.data;
+}
+
 export async function fetchMyAdminChatMessages(): Promise<{ messages: AdminChatMessage[]; unreadCount: number }> {
   const res = await apiClient.get<{ messages: AdminChatMessage[]; unreadCount: number }>('/admin-chat/my-messages');
   return res.data;

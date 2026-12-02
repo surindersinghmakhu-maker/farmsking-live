@@ -47,6 +47,18 @@ export function VisitorGeoTelemetryModal({
   const todayAppVisits = stats?.todayAppVisits ?? 0;
   const liveAppUsers = stats?.liveAppUsers ?? 0;
   const liveWebUsers = stats?.liveWebUsers ?? 0;
+  const appUsageSec = stats?.appUsageSeconds ?? 0;
+  const todayAppUsageSec = stats?.todayAppUsageSeconds ?? 0;
+  const webUsageSec = stats?.webUsageSeconds ?? 0;
+  const todayWebUsageSec = stats?.todayWebUsageSeconds ?? 0;
+  const fmtDuration = (sec: number) => {
+    if (!sec || sec < 60) return `${Math.max(0, Math.round(sec || 0))}s`;
+    const mins = Math.floor(sec / 60);
+    if (mins < 60) return `${mins}m`;
+    const hrs = Math.floor(mins / 60);
+    const rem = mins % 60;
+    return rem > 0 ? `${hrs}h ${rem}m` : `${hrs}h`;
+  };
   const registered = stats?.registeredUsers || 33;
   const mobile = stats?.mobileVisits || 31;
   const desktop = stats?.desktopVisits || 17;
@@ -552,6 +564,26 @@ export function VisitorGeoTelemetryModal({
               <View>
                 <Text style={styles.metricValue}>{registered.toLocaleString()}</Text>
                 <Text style={styles.metricLabel}>Verified Farmers/Stores</Text>
+              </View>
+            </View>
+
+            <View style={styles.metricCard}>
+              <View style={[styles.metricIconWrap, { backgroundColor: 'rgba(16, 185, 129, 0.15)' }]}>
+                <Ionicons name="time-outline" size={18} color="#34d399" />
+              </View>
+              <View>
+                <Text style={styles.metricValue}>{fmtDuration(appUsageSec)}</Text>
+                <Text style={styles.metricLabel}>App Open Time ({fmtDuration(todayAppUsageSec)} today)</Text>
+              </View>
+            </View>
+
+            <View style={styles.metricCard}>
+              <View style={[styles.metricIconWrap, { backgroundColor: 'rgba(56, 189, 248, 0.15)' }]}>
+                <Ionicons name="hourglass-outline" size={18} color="#38bdf8" />
+              </View>
+              <View>
+                <Text style={styles.metricValue}>{fmtDuration(webUsageSec)}</Text>
+                <Text style={styles.metricLabel}>Web Open Time ({fmtDuration(todayWebUsageSec)} today)</Text>
               </View>
             </View>
           </View>

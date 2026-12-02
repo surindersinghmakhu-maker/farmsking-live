@@ -10,6 +10,7 @@ import {
   Image,
   Platform,
   ActivityIndicator,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -73,6 +74,7 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
   onOpenActivities,
 }) => {
   const { user } = useAuth();
+  const { height: windowHeight } = useWindowDimensions();
   const { cropGpsDataMap, saveCropGpsData, addCropActivity } = useCrops();
 
   const effectiveFarmerName = (farmerNameProp || user?.farmName || user?.name || 'Registered Farmer').trim();
@@ -884,7 +886,7 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <View style={styles.card}>
+        <View style={[styles.card, { maxHeight: Math.round(windowHeight * 0.92) }]}>
           {/* PREMIUM DARK OBSIDIAN HEADER + MODULE TABS */}
           <LinearGradient
             colors={['#090e17', '#0f172a', '#062817']}
@@ -989,7 +991,7 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
           </LinearGradient>
 
           <ScrollView
-            style={{ flex: 1 }}
+            style={{ maxHeight: Math.round(windowHeight * 0.72) }}
             contentContainerStyle={{ padding: 12, paddingBottom: 16 }}
             showsVerticalScrollIndicator={false}
           >

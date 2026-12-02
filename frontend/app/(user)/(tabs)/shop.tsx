@@ -491,11 +491,11 @@ export default function ShopScreen() {
   const [deliveryAddress, setDeliveryAddress] = useState(
     [user?.village, user?.district, user?.state].filter(Boolean).join(', ')
   );
-  const [paymentMethod, setPaymentMethod] = useState<'DIRECT_QR' | 'COD' | 'ONLINE'>('ONLINE');
+  const [paymentMethod, setPaymentMethod] = useState<'DIRECT_QR' | 'COD' | 'ONLINE'>('DIRECT_QR');
   const [utrTransactionId, setUtrTransactionId] = useState('');
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
-  const [useWalletBalance, setUseWalletBalance] = useState(true);
+  const [useWalletBalance, setUseWalletBalance] = useState(false);
   const { data: myWalletData } = useMyWallet();
   const myWalletBal = Number(myWalletData?.balance ?? 0);
 
@@ -511,6 +511,16 @@ export default function ShopScreen() {
   const [gstEnabled, setGstEnabled] = useState(true);
   const [codEnabled, setCodEnabled] = useState(true);
   const [onlinePayEnabled, setOnlinePayEnabled] = useState(true);
+
+  useEffect(() => {
+    if (settings) {
+      const remoteCod = ((settings as any)?.featureFlags as any)?.storeCodEnabled ?? true;
+      setCodEnabled(remoteCod);
+      if (!remoteCod && paymentMethod === 'COD') {
+        setPaymentMethod('DIRECT_QR');
+      }
+    }
+  }, [settings, paymentMethod]);
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [whatsappOrderBtn, setWhatsappOrderBtn] = useState(true);
   const [farmerFoodsEnabled, setFarmerFoodsEnabled] = useState(true);
@@ -3218,21 +3228,73 @@ Payment: ${paymentMethod}${utrSubmitted ? ` (UTR: ${utrSubmitted})` : ''}`;
                             padding: 12,
                             borderRadius: RADIUS.md,
                             borderWidth: 1.5,
-                            borderColor: '#6366f1',
-                            backgroundColor: '#eef2ff',
+                            borderColor: paymentMethod === 'DIRECT_QR' ? '#0284c7' : '#cbd5e1',
+                            backgroundColor: paymentMethod === 'DIRECT_QR' ? '#f0f9ff' : '#ffffff',
                           }}
-                          onPress={() => setPaymentMethod('ONLINE')}
+                          onPress={() => setPaymentMethod('DIRECT_QR')}
                         >
-                          <Ionicons name="checkmark-circle" size={20} color="#6366f1" />
+                          <Ionicons name={paymentMethod === 'DIRECT_QR' ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={paymentMethod === 'DIRECT_QR' ? '#0284c7' : '#94a3b8'} />
                           <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#4338ca' }}>
-                              💳 Online Payment Gateway (Cashfree / UPI / Cards / Netbanking)
+                            <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: paymentMethod === 'DIRECT_QR' ? '#0369a1' : '#0f172a' }}>
+                              📱 Direct UPI QR Code Payment (Cashfree / GPay / Paytm)
                             </Text>
                             <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#64748b', marginTop: 1 }}>
-                              Secure automatic checkout via integrated payment gateway.
+                              Instant payment via QR Code scan. Enter 12-digit UTR to confirm order immediately.
                             </Text>
                           </View>
                         </TouchableOpacity>
+
+                        {onlinePayEnabled && (
+                          <TouchableOpacity
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              gap: 10,
+                              padding: 12,
+                              borderRadius: RADIUS.md,
+                              borderWidth: 1.5,
+                              borderColor: paymentMethod === 'ONLINE' ? '#6366f1' : '#cbd5e1',
+                              backgroundColor: paymentMethod === 'ONLINE' ? '#eeef2' : '#ffffff',
+                            }}
+                            onPress={() => setPaymentMethod('ONLINE')}
+                          >
+                            <Ionicons name={paymentMethod === 'ONLINE' ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={paymentMethod === 'ONLINE' ? '#6366f1' : '#94a3b8'} />
+                            <View style={{ flex: 1 }}>
+                              <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: paymentMethod === 'ONLINE' ? '#4338ca' : '#0f172a' }}>
+                                💳 Online Payment Gateway (Cashfree / Debit Card / Netbanking)
+                              </Text>
+                              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#64748b', marginTop: 1 }}>
+                                Automatic online checkout via integrated payment gateway.
+                              </Text>
+                            </View>
+                          </TouchableOpacity>
+                        )}
+
+                        {codEnabled && (
+                          <TouchableOpacity
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              gap: 10,
+                              padding: 12,
+                              borderRadius: RADIUS.md,
+                              borderWidth: 1.5,
+                              borderColor: paymentMethod === 'COD' ? '#16a34a' : '#cbd5e1',
+                              backgroundColor: paymentMethod === 'COD' ? '#f0fdf4' : '#ffffff',
+                            }}
+                            onPress={() => setPaymentMethod('COD')}
+                          >
+                            <Ionicons name={paymentMethod === 'COD' ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={paymentMethod === 'COD' ? '#16a34a' : '#94a3b8'} />
+                            <View style={{ flex: 1 }}>
+                              <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: paymentMethod === 'COD' ? '#15803d' : '#0f172a' }}>
+                                📦 Cash on Delivery
+                              </Text>
+                              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#64748b', marginTop: 1 }}>
+                                Pay in cash when order arrives at your village doorstep.
+                              </Text>
+                            </View>
+                          </TouchableOpacity>
+                        )}
                       </View>
                     </View>
 
@@ -3350,13 +3412,23 @@ Payment: ${paymentMethod}${utrSubmitted ? ` (UTR: ${utrSubmitted})` : ''}`;
                             return;
                           }
                           setCheckoutError(null);
-                          handlePlaceOrderDirect();
+                          if (finalPayableAmount === 0) {
+                            handlePlaceOrderDirect();
+                          } else if (paymentMethod === 'DIRECT_QR') {
+                            setIsQrPaymentModalOpen(true);
+                          } else {
+                            handlePlaceOrderDirect();
+                          }
                         }}
                       >
                         <Text style={[styles.placeOrderBtnText, { fontSize: 14, fontFamily: FONT.extraBold }]}>
                           {finalPayableAmount === 0
                             ? '🎉 Confirm Order with Wallet (₹0 Payable)'
-                            : `💳 Pay via Gateway (₹${finalPayableAmount.toLocaleString('en-IN')})`}
+                            : paymentMethod === 'DIRECT_QR'
+                            ? `📱 Scan QR & Confirm (₹${finalPayableAmount.toLocaleString('en-IN')})`
+                            : paymentMethod === 'ONLINE'
+                            ? `💳 Pay Online (₹${finalPayableAmount.toLocaleString('en-IN')})`
+                            : `📦 Confirm COD Order (₹${finalPayableAmount.toLocaleString('en-IN')})`}
                         </Text>
                       </TouchableOpacity>
                     </View>

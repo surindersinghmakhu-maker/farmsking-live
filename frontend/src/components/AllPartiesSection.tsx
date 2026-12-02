@@ -9,6 +9,7 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -836,8 +837,9 @@ function StatementViewModal({ item, onClose }: { item: UnifiedPartyItem; onClose
 function WorkerStatementModalInner({ workerId, onClose }: { workerId: string; onClose: () => void }) {
   const { colors, isDark } = useExecutiveTheme();
   const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
+  const { height: windowHeight } = useWindowDimensions();
   const { user } = useAuth();
-  const { data: statement, isLoading } = useLabourWorkerStatement(workerId);
+  const { data: statement, isLoading, isError, refetch } = useLabourWorkerStatement(workerId);
   const timeline = statement?.timeline || [];
   const worker = statement?.worker;
 
@@ -848,7 +850,7 @@ function WorkerStatementModalInner({ workerId, onClose }: { workerId: string; on
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
-        <View style={[styles.modalCard, { maxWidth: 520, maxHeight: '90%', padding: 14 }]}>
+        <View style={[styles.modalCard, { maxWidth: 520, maxHeight: Math.round(windowHeight * 0.9), padding: 14 }]}>
           {/* Modal Header */}
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>📜 Worker Statement</Text>
@@ -859,8 +861,21 @@ function WorkerStatementModalInner({ workerId, onClose }: { workerId: string; on
 
           {isLoading ? (
             <ActivityIndicator color="#16a34a" size="large" style={{ marginVertical: 30 }} />
+          ) : isError || !worker ? (
+            <View style={{ alignItems: 'center', paddingVertical: 28, gap: 10 }}>
+              <Ionicons name="alert-circle-outline" size={34} color="#ef4444" />
+              <Text style={{ fontSize: 13, fontFamily: FONT.semiBold, color: isDark ? colors.text : '#334155', textAlign: 'center' }}>
+                Could not load worker statement. Please try again.
+              </Text>
+              <TouchableOpacity
+                onPress={() => refetch()}
+                style={{ backgroundColor: '#16a34a', paddingHorizontal: 18, paddingVertical: 8, borderRadius: RADIUS.md }}
+              >
+                <Text style={{ color: '#ffffff', fontFamily: FONT.bold, fontSize: 12.5 }}>Retry</Text>
+              </TouchableOpacity>
+            </View>
           ) : (
-            <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+            <ScrollView style={{ maxHeight: Math.round(windowHeight * 0.75) }} showsVerticalScrollIndicator={false}>
               {/* 1. TOP HEADING: FarmsKing Logo & Title */}
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 2.5, borderBottomColor: '#16a34a', paddingBottom: 8, marginBottom: 10 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -957,6 +972,7 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
 
   const ledgerRows = useMemo(() => buildPartyLedgerRows(entries as unknown as PopulatedLedgerEntry[]), [entries]);
 
+  const { height: windowHeight } = useWindowDimensions();
   const farmerName = user?.farmName || user?.name || 'Farm Owner';
   const farmerMobile = user?.farmMobile || user?.mobile || '';
   const farmerVillage = user?.farmAddress || user?.village || '';
@@ -1252,7 +1268,7 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
-        <View style={[styles.modalCard, { maxWidth: 580, maxHeight: '90%', padding: 14 }]}>
+        <View style={[styles.modalCard, { maxWidth: 580, maxHeight: Math.round(windowHeight * 0.9), padding: 14 }]}>
           {/* Modal Header */}
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>📜 Party Account Statement</Text>
@@ -1294,14 +1310,14 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
                   ) : (
                     <>
                       <Ionicons name="document-text-outline" size={14} color="#ffffff" />
-                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#ffffff' }}>Download PDF</Text>
+                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#ffffff' }}>Share PDF</Text>
                     </>
                   )}
                 </TouchableOpacity>
               </View>
 
 
-              <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+              <ScrollView style={{ maxHeight: Math.round(windowHeight * 0.68) }} showsVerticalScrollIndicator={false}>
                 <ViewShot ref={shotRef} options={{ format: 'jpg', quality: 0.95 }} style={{ backgroundColor: '#ffffff', padding: 2 }}>
                   {/* 1. TOP HEADING: Compact FarmsKing Logo & Title */}
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 2, borderBottomColor: '#16a34a', paddingBottom: 6, marginBottom: 8 }}>
@@ -1413,7 +1429,7 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
       {/* 5. ENTRY BILL / RECEIPT PREVIEW MODAL */}
       <Modal visible={showPreviewModal} transparent animationType="fade" onRequestClose={() => setShowPreviewModal(false)}>
         <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setShowPreviewModal(false)}>
-          <TouchableOpacity activeOpacity={1} style={[styles.modalCard, { maxWidth: 460, maxHeight: '90%', padding: 14 }]}>
+          <TouchableOpacity activeOpacity={1} style={[styles.modalCard, { maxWidth: 460, maxHeight: Math.round(windowHeight * 0.9), padding: 14 }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, borderBottomWidth: 1, borderBottomColor: '#f1f5f9', paddingBottom: 6 }}>
               <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: '#0f172a' }}>
                 {previewInvoice ? `📄 Sale Bill (${previewInvoice.billNo})` : previewReceipt ? `🧾 Payment Receipt (${previewReceipt.receiptNo})` : '📄 Entry Preview'}
@@ -1426,7 +1442,7 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
             {isLoadingPreview ? (
               <ActivityIndicator color="#16a34a" size="large" style={{ marginVertical: 40 }} />
             ) : (
-              <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+              <ScrollView style={{ maxHeight: Math.round(windowHeight * 0.68) }} showsVerticalScrollIndicator={false}>
                 <View ref={billShotRef} collapsable={false}>
                   {previewInvoice ? <BillPreview inv={previewInvoice} /> : previewReceipt ? <PaymentReceiptPreview inv={previewReceipt} /> : null}
                 </View>
@@ -1459,7 +1475,7 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
                   activeOpacity={0.85}
                 >
                   <Ionicons name="document-text-outline" size={14} color="#ffffff" />
-                  <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#ffffff' }}>Download PDF</Text>
+                  <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#ffffff' }}>Share PDF</Text>
                 </TouchableOpacity>
               ) : null}
 

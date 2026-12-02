@@ -102,6 +102,7 @@ export interface AppSettings {
 
 export interface UpdateAppSettingsPayload {
   appName?: string;
+  featureFlags?: Record<string, any>;
   logoUrl?: string;
   faviconUrl?: string;
   tagline?: string;
@@ -285,6 +286,10 @@ export interface VisitorStats {
   liveActiveEstimate: number;
   liveAppUsers?: number;
   liveWebUsers?: number;
+  appUsageSeconds?: number;
+  todayAppUsageSeconds?: number;
+  webUsageSeconds?: number;
+  todayWebUsageSeconds?: number;
   todayDate: string;
   lastVisitedAt: string;
   stateBreakdown?: StateBreakdownItem[];

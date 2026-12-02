@@ -17,6 +17,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSystemIntegrations, useUpdateSystemIntegrations } from '@/src/hooks/useSystemIntegrations';
+import { useAppSettings, useUpdateAppSettings } from '@/src/hooks/useAppSettings';
 import {
   SystemIntegrationsConfig,
   mergeSystemIntegrationsWithDefaults,
@@ -125,6 +126,23 @@ export default function SuperSettingsScreen() {
   const params = useLocalSearchParams<{ section?: string }>();
   const { data: remoteConfig, isLoading, refetch } = useSystemIntegrations();
   const updateMutation = useUpdateSystemIntegrations();
+  const { data: appSettings } = useAppSettings();
+  const updateAppSettingsMutation = useUpdateAppSettings();
+  const isStoreCodEnabled = ((appSettings as any)?.featureFlags as any)?.storeCodEnabled ?? true;
+
+  const handleToggleStoreCod = async (nextVal: boolean) => {
+    try {
+      await updateAppSettingsMutation.mutateAsync({
+        featureFlags: {
+          ...(((appSettings as any)?.featureFlags as Record<string, any>) || {}),
+          storeCodEnabled: nextVal,
+        },
+      });
+      showToast(nextVal ? '💵 Cash on Delivery (COD) ENABLED for Store' : '🚫 Cash on Delivery (COD) DISABLED for Store');
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Failed to update COD setting');
+    }
+  };
 
   const [localConfig, setLocalConfig] = useState<SystemIntegrationsConfig>(() =>
     mergeSystemIntegrationsWithDefaults(remoteConfig)
@@ -763,6 +781,40 @@ export default function SuperSettingsScreen() {
                     );
                   })}
                 </View>
+              </View>
+
+              {/* Cash on Delivery (COD) Global Toggle */}
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: 12,
+                  borderRadius: RADIUS.md,
+                  backgroundColor: innerBg,
+                  borderWidth: 1,
+                  borderColor: isStoreCodEnabled ? 'rgba(16, 185, 129, 0.35)' : cardBorder,
+                  marginBottom: 12,
+                  gap: 10,
+                }}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: textColor }}>
+                    💵 Cash on Delivery (COD) — Store Checkout
+                  </Text>
+                  <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: subTextColor, marginTop: 2 }}>
+                    {isStoreCodEnabled
+                      ? 'Enabled: Customers can choose Cash on Delivery with online payment.'
+                      : 'Disabled: Only Online / UPI payment options are available at checkout.'}
+                  </Text>
+                </View>
+                <Switch
+                  value={isStoreCodEnabled}
+                  onValueChange={handleToggleStoreCod}
+                  disabled={updateAppSettingsMutation.isPending}
+                  trackColor={{ false: '#475569', true: '#10b981' }}
+                  thumbColor="#ffffff"
+                />
               </View>
 
               {/* Gateway Inputs */}

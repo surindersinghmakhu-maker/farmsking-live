@@ -1397,6 +1397,10 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
             liveAppUsers: 0,
             liveWebUsers: 0,
             liveSessions: [],
+            appUsageSeconds: 0,
+            todayAppUsageSeconds: 0,
+            webUsageSeconds: 0,
+            todayWebUsageSeconds: 0,
             todayDate: todayStr,
             lastVisitedAt: new Date().toISOString(),
         };
@@ -1405,6 +1409,8 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
             stats.todayVisits = 1;
             stats.todayAppVisits = 0;
             stats.todayWebVisits = 1;
+            stats.todayAppUsageSeconds = 0;
+            stats.todayWebUsageSeconds = 0;
             stats.todayDate = todayStr;
         }
         const nowMs = Date.now();
@@ -1423,6 +1429,10 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
         stats.liveWebUsers = liveWebUsers;
         stats.liveActiveEstimate = liveTotal > 0 ? liveTotal : Math.max(0, Number(stats.liveActiveEstimate) || 0);
         stats.liveSessions = activeSessions;
+        stats.appUsageSeconds = Number(stats.appUsageSeconds) || 0;
+        stats.todayAppUsageSeconds = Number(stats.todayAppUsageSeconds) || 0;
+        stats.webUsageSeconds = Number(stats.webUsageSeconds) || 0;
+        stats.todayWebUsageSeconds = Number(stats.todayWebUsageSeconds) || 0;
         if (!Array.isArray(stats.stateBreakdown) || stats.stateBreakdown.length === 0) {
             stats.stateBreakdown = [
                 { state: 'Punjab', visits: Math.max(1, Math.round((stats.totalVisits || 48) * 0.62)), percentage: 62 },
@@ -1934,6 +1944,8 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
             stats.todayVisits = 0;
             stats.todayAppVisits = 0;
             stats.todayWebVisits = 0;
+            stats.todayAppUsageSeconds = 0;
+            stats.todayWebUsageSeconds = 0;
             stats.todayDate = todayStr;
         }
         const isAppVisit = dto?.platform === 'APP' ||
@@ -1945,6 +1957,23 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
         const nowMs = Date.now();
         const LIVE_WINDOW_MS = 5 * 60 * 1000;
         const sessionKey = dto?.sessionId || `${visitPlatform}-${meta?.ip || 'anon'}-${dto?.os || 'os'}`;
+        const prevSession = Array.isArray(stats.liveSessions)
+            ? stats.liveSessions.find((s) => s && s.id === sessionKey && typeof s.lastSeenAt === 'number')
+            : undefined;
+        if (prevSession) {
+            const elapsedMs = nowMs - prevSession.lastSeenAt;
+            if (elapsedMs > 0 && elapsedMs <= LIVE_WINDOW_MS) {
+                const deltaSec = Math.min(300, Math.max(1, Math.round(elapsedMs / 1000)));
+                if (visitPlatform === 'APP') {
+                    stats.appUsageSeconds = (Number(stats.appUsageSeconds) || 0) + deltaSec;
+                    stats.todayAppUsageSeconds = (Number(stats.todayAppUsageSeconds) || 0) + deltaSec;
+                }
+                else {
+                    stats.webUsageSeconds = (Number(stats.webUsageSeconds) || 0) + deltaSec;
+                    stats.todayWebUsageSeconds = (Number(stats.todayWebUsageSeconds) || 0) + deltaSec;
+                }
+            }
+        }
         let liveSessions = Array.isArray(stats.liveSessions)
             ? stats.liveSessions.filter((s) => s && typeof s.lastSeenAt === 'number' && nowMs - s.lastSeenAt <= LIVE_WINDOW_MS && s.id !== sessionKey)
             : [];

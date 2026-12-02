@@ -21,7 +21,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from '@/src/utils/haptics';
 import ViewShot from 'react-native-view-shot';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '@/src/store/auth-context';
 import { UniversalVoucherSlipModal, UniversalVoucherData } from '@/src/components/UniversalVoucherSlip';
 import { UniversalStatementModal, RawStatementEntry } from '@/src/components/UniversalStatementModal';
@@ -302,7 +302,8 @@ export default function RecordsScreen() {
   const [categoryId, setCategoryId] = useState<string | undefined>(displayCategories[0].id);
   const [expenseCropType, setExpenseCropType] = useState<'CROP' | 'OTHER'>('CROP');
   const [expenseCropId, setExpenseCropId] = useState<string | undefined>(undefined);
-  const { data: myRealCrops } = useMyCrops();
+  const router = useRouter();
+  const { data: myRealCrops, isLoading: isLoadingMyRealCrops } = useMyCrops();
 
   const activeCrops = useMemo(() => {
     return (myRealCrops ?? []).filter((c) => c.status === 'ACTIVE' || c.status === 'HARVESTING' || c.status === 'PLANNED');
@@ -1548,11 +1549,9 @@ export default function RecordsScreen() {
     ? editingPreviousBalance
     : livePartyBalance;
 
-  // ਸਿਰਫ਼ HARVESTING stage ਵਾਲੀਆਂ crops sale ਲਈ
+  // ਸਾਰੀਆਂ active crops sale entry ਵਿੱਚ item ਵਜੋਂ ਦਿਖਾਉਣ ਲਈ
   const harvestingCrops = useMemo(() => {
-    const harvesting = farmerCrops.filter((c) => c.stage === 'HARVESTING');
-    // ਜੇ HARVESTING ਵਾਲੀ ਕੋਈ ਨਹੀਂ ਤਾਂ ਸਾਰੀਆਂ active ਦਿਖਾਓ (fallback)
-    return harvesting.length > 0 ? harvesting : farmerCrops;
+    return farmerCrops;
   }, [farmerCrops]);
 
   // Keep the selected crop valid as the active crop list changes
@@ -2428,6 +2427,85 @@ export default function RecordsScreen() {
     });
     setShowVoucherSlipModal(true);
   };
+
+  if (!isLoadingMyRealCrops && (myRealCrops?.length ?? 0) === 0 && farmerCrops.length === 0) {
+    return (
+      <View style={[styles.container, { backgroundColor: colors.bg }]}>
+        <LinearGradient colors={colors.headerGradient} style={styles.hero}>
+          <Text style={[styles.heroTitle, { color: isDark ? '#ffffff' : '#0f172a' }]}>Accounts</Text>
+          <Text style={[styles.heroSubtitle, { color: isDark ? 'rgba(255,255,255,0.85)' : '#334155' }]}>
+            Track sales revenue & combined farm expenses
+          </Text>
+        </LinearGradient>
+
+        <ScrollView
+          contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        >
+          <View
+            style={{
+              width: '100%',
+              maxWidth: 440,
+              backgroundColor: colors.cardBg,
+              borderColor: colors.cardBorder,
+              borderWidth: 1,
+              borderRadius: 20,
+              padding: 24,
+              alignItems: 'center',
+              gap: 14,
+              ...premiumShadow(colors.shadowColor || '#0f172a', 'md'),
+            }}
+          >
+            <View
+              style={{
+                width: 68,
+                height: 68,
+                borderRadius: 34,
+                backgroundColor: isDark ? 'rgba(16, 185, 129, 0.16)' : '#dcfce7',
+                borderWidth: 1.5,
+                borderColor: isDark ? 'rgba(52, 211, 153, 0.4)' : '#86efac',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Ionicons name="leaf" size={32} color={isDark ? '#34d399' : '#15803d'} />
+            </View>
+
+            <Text style={{ fontSize: 18, fontFamily: FONT.extraBold, color: colors.text, textAlign: 'center' }}>
+              Add Crops to Use Accounts
+            </Text>
+
+            <Text style={{ fontSize: 13, fontFamily: FONT.medium, color: colors.textMuted, textAlign: 'center', lineHeight: 20 }}>
+              Please add at least one crop in My Crops first. Once a crop is added, Farm Expenses, Crop Sales, Payments, and Labour features will unlock automatically.
+            </Text>
+
+            <TouchableOpacity
+              style={{
+                backgroundColor: isDark ? '#10b981' : '#15803d',
+                paddingHorizontal: 22,
+                paddingVertical: 12,
+                borderRadius: 24,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                marginTop: 4,
+              }}
+              activeOpacity={0.85}
+              onPress={() => {
+                tap();
+                router.push('/(user)/(tabs)/farm' as any);
+              }}
+            >
+              <Ionicons name="add-circle" size={18} color="#ffffff" />
+              <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: '#ffffff' }}>
+                + Add First Crop
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
@@ -3460,7 +3538,7 @@ export default function RecordsScreen() {
                                 {isSharingBill ? (
                                   <ActivityIndicator color="#ffffff" size="small" />
                                 ) : (
-                                  <Text style={styles.primaryButtonText}>📄 Download PDF</Text>
+                                  <Text style={styles.primaryButtonText}>📄 Share PDF</Text>
                                 )}
                               </View>
                             </TouchableOpacity>
@@ -3564,7 +3642,7 @@ export default function RecordsScreen() {
                                 {isSharingBill ? (
                                   <ActivityIndicator color="#ffffff" size="small" />
                                 ) : (
-                                  <Text style={styles.primaryButtonText}>📄 Download PDF</Text>
+                                  <Text style={styles.primaryButtonText}>📄 Share PDF</Text>
                                 )}
                               </View>
                             </TouchableOpacity>
@@ -3758,9 +3836,9 @@ export default function RecordsScreen() {
                               </View>
                               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                                 {Number(item.amount) === 0 ? (
-                                  <View style={{ backgroundColor: isDark ? 'rgba(56, 189, 248, 0.16)' : '#f0f9ff', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, borderWidth: 1, borderColor: isDark ? 'rgba(56, 189, 248, 0.35)' : '#bae6fd' }}>
-                                    <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? '#7dd3fc' : '#0369a1' }}>
-                                      ₹0 Entry
+                                  <View style={{ backgroundColor: isDark ? 'rgba(22, 163, 74, 0.2)' : '#dcfce7', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, borderWidth: 1, borderColor: isDark ? 'rgba(74, 222, 128, 0.3)' : '#86efac' }}>
+                                    <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? '#4ade80' : '#15803d' }}>
+                                      ₹0 Free
                                     </Text>
                                   </View>
                                 ) : (
@@ -3821,71 +3899,25 @@ export default function RecordsScreen() {
                 }}
               >
                 <View style={styles.modalOverlay}>
-                  <View
-                    style={[
-                      styles.modalCard,
-                      isDark && { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, borderWidth: 1 },
-                      { maxHeight: '92%', width: '100%', maxWidth: 490, padding: 0, borderRadius: 20, overflow: 'hidden' },
-                    ]}
-                  >
-                    {/* Premium Gradient Header */}
-                    <LinearGradient
-                      colors={isDark ? ['#0f172a', '#1e1b4b', '#312e81'] : ['#0f172a', '#1e293b', '#334155']}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        paddingHorizontal: 16,
-                        paddingVertical: 14,
-                        borderBottomWidth: 1,
-                        borderBottomColor: 'rgba(255,255,255,0.1)',
-                      }}
-                    >
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-                        <View
-                          style={{
-                            width: 38,
-                            height: 38,
-                            borderRadius: 11,
-                            backgroundColor: 'rgba(244, 63, 94, 0.2)',
-                            borderWidth: 1,
-                            borderColor: 'rgba(251, 113, 133, 0.4)',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                        >
-                          <Ionicons name="receipt-outline" size={19} color="#fb7185" />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                          <Text style={{ fontSize: 16, fontFamily: FONT.extraBold, color: '#ffffff' }}>
-                            {editingExpenseId ? 'Edit Farm Expense' : 'Add Farm Expense'}
-                          </Text>
-                          <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: 'rgba(255,255,255,0.7)' }}>
-                            Record crop or general farm input expenses cleanly
-                          </Text>
-                        </View>
+                  <View style={[styles.modalCard, isDark && { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, borderWidth: 1 }, { maxHeight: '90%', width: '100%', maxWidth: 480, padding: 16 }]}>
+                    {/* Header */}
+                    <View style={[styles.modalHeaderRow, { borderBottomWidth: 1, borderBottomColor: isDark ? colors.cardBorder : '#f1f5f9', paddingBottom: 10, marginBottom: 12 }]}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.formTitle, isDark && { color: colors.text }, { fontSize: 16 }]}>🔴 Add Farm Expense</Text>
+                        <Text style={[styles.formSubTitle, isDark && { color: colors.textMuted }]}>Record crop-specific or general farm input expenses</Text>
                       </View>
                       <TouchableOpacity
                         onPress={() => {
                           setShowExpenseForm(false);
                           setExpenseError(null);
                         }}
-                        style={{
-                          width: 32,
-                          height: 32,
-                          borderRadius: 16,
-                          backgroundColor: 'rgba(255,255,255,0.12)',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
+                        style={{ padding: 4 }}
                       >
-                        <Ionicons name="close" size={18} color="#ffffff" />
+                        <Ionicons name="close-circle" size={22} color="#64748b" />
                       </TouchableOpacity>
-                    </LinearGradient>
+                    </View>
 
-                    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, padding: 16 }}>
+                    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>
                       {/* ROW 1: EXPENSE DATE & EXPENSE CATEGORY SIDE-BY-SIDE */}
                       <View style={{ flexDirection: 'row', gap: 8, zIndex: 1000 }}>
                         <View style={{ flex: 1 }}>
@@ -4003,7 +4035,7 @@ export default function RecordsScreen() {
                         />
                       </View>
 
-                      {/* ROW 3: EXPENSE AMOUNT WITH QUICK ₹0 AMOUNT ENTRY PILL & CASH / UPI RADIOS */}
+                      {/* ROW 3: EXPENSE AMOUNT WITH QUICK ₹0 FREE ACTIVITY PILL & CASH / UPI RADIOS */}
                       <View>
                         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                           <Text style={[styles.label, isDark && { color: colors.text }, { marginBottom: 0 }]}>Expense Amount (₹) *</Text>
@@ -4012,12 +4044,12 @@ export default function RecordsScreen() {
                               flexDirection: 'row',
                               alignItems: 'center',
                               gap: 4,
-                              backgroundColor: amount === '0' ? '#0284c7' : (isDark ? 'rgba(2, 132, 199, 0.2)' : '#f0f9ff'),
-                              paddingVertical: 3.5,
-                              paddingHorizontal: 9,
+                              backgroundColor: amount === '0' ? '#16a34a' : (isDark ? 'rgba(22, 163, 74, 0.2)' : '#f0fdf4'),
+                              paddingVertical: 3,
+                              paddingHorizontal: 8,
                               borderRadius: RADIUS.pill,
                               borderWidth: 1,
-                              borderColor: amount === '0' ? '#0369a1' : (isDark ? '#0284c7' : '#bae6fd'),
+                              borderColor: amount === '0' ? '#15803d' : (isDark ? '#16a34a' : '#86efac'),
                             }}
                             activeOpacity={0.8}
                             onPress={() => {
@@ -4028,19 +4060,19 @@ export default function RecordsScreen() {
                               setExpenseParty(null);
                             }}
                           >
-                            <Ionicons name="checkmark-circle-outline" size={12} color={amount === '0' ? '#ffffff' : '#0284c7'} />
-                            <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: amount === '0' ? '#ffffff' : (isDark ? '#38bdf8' : '#0369a1') }}>
-                              ₹0 Amount Entry
+                            <Ionicons name="sparkles" size={11} color={amount === '0' ? '#ffffff' : '#16a34a'} />
+                            <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: amount === '0' ? '#ffffff' : (isDark ? '#4ade80' : '#15803d') }}>
+                              ₹0 Free Activity
                             </Text>
                           </TouchableOpacity>
                         </View>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                           {/* Amount Input Box */}
-                          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: amount === '0' ? '#0284c7' : (isDark ? colors.cardBorder : '#cbd5e1'), borderRadius: RADIUS.md, backgroundColor: isDark ? colors.cardBg : '#ffffff', paddingHorizontal: 10, height: 42 }}>
-                            <Text style={{ fontSize: 16, fontFamily: FONT.extraBold, color: amount === '0' ? '#0284c7' : '#dc2626', marginRight: 6 }}>₹</Text>
+                          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: amount === '0' ? '#16a34a' : (isDark ? colors.cardBorder : '#cbd5e1'), borderRadius: RADIUS.md, backgroundColor: isDark ? colors.cardBg : '#ffffff', paddingHorizontal: 10, height: 42 }}>
+                            <Text style={{ fontSize: 16, fontFamily: FONT.extraBold, color: amount === '0' ? '#16a34a' : '#dc2626', marginRight: 6 }}>₹</Text>
                             <TextInput
                               style={{ flex: 1, fontSize: 15, fontFamily: FONT.bold, color: isDark ? colors.text : '#0f172a', padding: 0 }}
-                              placeholder="e.g. 0 or 2500"
+                              placeholder="e.g. 0 for free spray / 2500"
                               placeholderTextColor={isDark ? '#64748b' : '#94a3b8'}
                               keyboardType="numeric"
                               value={amount}

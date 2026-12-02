@@ -11,6 +11,7 @@ import {
   Image,
   Platform,
   ActivityIndicator,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useCrops, RegisteredCropField, CropActivityItem, CropActivityType } from '@/src/store/crops-context';
@@ -49,6 +50,7 @@ export const CropActivitiesModal: React.FC<CropActivitiesModalProps> = ({
   isAdvisorView = false,
 }) => {
   const { colors, isDark } = useExecutiveTheme();
+  const { height: windowHeight } = useWindowDimensions();
   const cardBg = isDark ? '#0b1322' : '#ffffff';
   const innerBg = isDark ? '#111c30' : '#f8fafc';
   const cardBorder = isDark ? 'rgba(56, 189, 248, 0.25)' : '#cbd5e1';
@@ -326,7 +328,7 @@ export const CropActivitiesModal: React.FC<CropActivitiesModalProps> = ({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <View style={[styles.card, { backgroundColor: cardBg, borderColor: cardBorder }]}>
+        <View style={[styles.card, { backgroundColor: cardBg, borderColor: cardBorder, maxHeight: Math.round(windowHeight * 0.9) }]}>
           {/* COMPACT PREMIUM HEADER */}
           <View
             style={[
@@ -375,7 +377,7 @@ export const CropActivitiesModal: React.FC<CropActivitiesModalProps> = ({
             </TouchableOpacity>
           </View>
 
-          <ScrollView style={styles.body} contentContainerStyle={{ padding: 14, paddingBottom: 28, gap: 10 }}>
+          <ScrollView style={{ maxHeight: Math.round(windowHeight * 0.74) }} contentContainerStyle={{ padding: 14, paddingBottom: 28, gap: 10 }}>
             {/* COMPACT 4-CELL TELEMETRY STRIP */}
             <View style={styles.kpiRow}>
               <View style={[styles.kpiBox, { backgroundColor: innerBg, borderColor: cardBorder }]}>

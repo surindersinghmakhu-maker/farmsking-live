@@ -35,8 +35,8 @@ const DETAIL_INCLUDE = {
             notes: true,
             plot: { select: { id: true, name: true, farmId: true } },
             spraySchedules: { orderBy: { scheduledDate: 'desc' }, take: 5 },
-            fertilizerLogs: { orderBy: { appliedDate: 'desc' }, take: 5 },
-            irrigationLogs: { orderBy: { irrigatedDate: 'desc' }, take: 5 },
+            fertilizerUsages: { orderBy: { applicationDate: 'desc' }, take: 5 },
+            irrigationRecords: { orderBy: { irrigationDate: 'desc' }, take: 5 },
         },
     },
 };

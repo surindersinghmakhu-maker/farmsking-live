@@ -3729,10 +3729,10 @@ export default function PublicLandingPage() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[S.allocSpecialistName, isDay && S.allocSpecialistNameDay]}>
-                    Assigned Certified Agronomist
+                    Assigned FarmsKing Certified Agronomist
                   </Text>
                   <Text style={[S.allocSpecialistRole, isDay && S.allocSpecialistRoleDay]}>
-                    Certified Agronomist • ICAR Protocol Aligned
+                    FarmsKing Certified Agronomist • ICAR Protocol Aligned
                   </Text>
                 </View>
                 <View style={S.allocVerifiedTag}>

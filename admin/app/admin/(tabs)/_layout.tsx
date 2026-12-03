@@ -14,13 +14,14 @@ import { useLanguage } from '@/src/store/language-context';
 import { useMyAdvisor } from '@/src/hooks/useAdvisorAssignments';
 import { useFarmerProfileStatus } from '@/src/hooks/useFarmerProfile';
 import { useChatUnreadCount, useGlobalChatUnreadSync } from '@/src/hooks/useChat';
+import { useAdminConversations } from '@/src/hooks/useAdminChat';
 import { TranslationKey } from '@/src/constants/translations';
 import { useCart } from '@/src/store/cart-context';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { FloatingAgriAiChatbot } from '@/src/components/FloatingAgriAiChatbot';
 import { GlobalCommandSearchModal } from '@/components/GlobalCommandSearchModal';
-import { AdminLiveToastNotification } from '@/components/AdminLiveToastNotification';
+import { AdminLiveToastNotification, showAdminToast } from '@/components/AdminLiveToastNotification';
 import { AdminHealthRadarModal } from '@/components/AdminHealthRadarModal';
 import { AdminImpersonationBanner, ImpersonationTarget } from '@/components/AdminImpersonationBanner';
 import { AppMenuDrawer } from '@/components/AppMenuDrawer';
@@ -257,7 +258,61 @@ export default function TabLayout() {
   const isChatCapable = !!user && CHAT_CAPABLE_ROLES.has(user.role);
   useGlobalChatUnreadSync(isChatCapable);
   const { data: chatUnreadData } = useChatUnreadCount(isChatCapable);
-  const hasUnreadChat = (chatUnreadData?.count ?? 0) > 0;
+  const { data: adminConvs = [] } = useAdminConversations();
+  const adminSupportUnread = adminConvs.reduce((sum: number, c: any) => sum + (c.unreadCount || 0), 0);
+  const hasUnreadChat = (chatUnreadData?.count ?? 0) > 0 || adminSupportUnread > 0;
+
+  const prevAdminUnreadRef = useRef<number>(-1);
+  useEffect(() => {
+    if (!isChatCapable) return;
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.title =
+        adminSupportUnread > 0
+          ? `(${adminSupportUnread}) FarmsKing Admin — Live Concierge Alert`
+          : 'FarmsKing Admin HQ';
+    }
+    const prev = prevAdminUnreadRef.current;
+    prevAdminUnreadRef.current = adminSupportUnread;
+
+    if (adminSupportUnread > 0 && (prev === -1 || adminSupportUnread > prev)) {
+      showAdminToast(
+        'ALERT',
+        'Live Concierge Alert',
+        `${adminSupportUnread} unread support message${adminSupportUnread > 1 ? 's' : ''} awaiting response.`
+      );
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        try {
+          const AudioCtx = (window as any).AudioContext || (window as any).webkitAudioContext;
+          if (AudioCtx) {
+            const ctx = new AudioCtx();
+            const playTone = (freq: number, start: number, dur: number) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, ctx.currentTime + start);
+              gain.gain.setValueAtTime(0.12, ctx.currentTime + start);
+              gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + dur);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(ctx.currentTime + start);
+              osc.stop(ctx.currentTime + start + dur);
+            };
+            playTone(880, 0, 0.14);
+            playTone(1174.66, 0.16, 0.2);
+          }
+        } catch {}
+        try {
+          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            new Notification('FarmsKing Live Concierge Alert', {
+              body: `${adminSupportUnread} unread farmer support message${adminSupportUnread > 1 ? 's' : ''} waiting.`,
+            });
+          } else if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+            Notification.requestPermission().catch(() => {});
+          }
+        } catch {}
+      }
+    }
+  }, [adminSupportUnread, isChatCapable]);
   const { itemCount: cartItemCount } = useCart();
 
   const getHomeTitle = (userRole: UserRole): string => {

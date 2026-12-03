@@ -274,9 +274,9 @@ export default function GardenDetailScreen() {
             <Ionicons name="person" size={22} color="#4ade80" />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.advisorBannerTitle}>Certified Garden Doctor Consultation</Text>
+            <Text style={styles.advisorBannerTitle}>FarmsKing Certified Garden Doctor Consultation</Text>
             <Text style={styles.advisorBannerSub}>
-              Connect with university-certified plant agronomists for monthly garden visits & care plans.
+              Connect with FarmsKing Certified plant agronomists for monthly garden visits & care plans.
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={20} color="#4ade80" />

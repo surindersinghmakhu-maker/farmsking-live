@@ -1493,7 +1493,7 @@ export default function AiDoctorScreen() {
                         </Text>
                       </View>
                       <Text style={{ fontSize: 11, fontFamily: FONT.regular, color: '#78350f', lineHeight: 16 }}>
-                        AI pathology diagnostics provide optical preliminary assessment based on leaf imagery. Chemical spray dosages must adhere strictly to statutory label instructions and pre-harvest intervals (PHI). For severe field infections, verify with a certified agronomist or local Krishi Vigyan Kendra (KVK) before broad application.
+                        AI pathology diagnostics provide optical preliminary assessment based on leaf imagery. Chemical spray dosages must adhere strictly to statutory label instructions and pre-harvest intervals (PHI). For severe field infections, verify with a FarmsKing Certified agronomist or local Krishi Vigyan Kendra (KVK) before broad application.
                       </Text>
                     </View>
                   </View>

@@ -514,7 +514,7 @@ export function CropDoctorAdoptionModal({
               <View style={styles.headerTextCol}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <Text style={styles.headerTitle}>
-                    {isSecondOpinion ? 'Get Second Opinion' : 'Adopt Certified Crop Doctor'}
+                    {isSecondOpinion ? 'Get Second Opinion' : 'Adopt FarmsKing Certified Crop Doctor'}
                   </Text>
                   {isSecondOpinion ? (
                     <View style={styles.secondOpinionPill}>
@@ -750,14 +750,14 @@ export function CropDoctorAdoptionModal({
             ) : isLoading ? (
               <View style={styles.loadingBox}>
                 <ActivityIndicator size="large" color="#00ff87" />
-                <Text style={styles.loadingText}>Finding certified specialists for {crop.category || crop.cropName}...</Text>
+                <Text style={styles.loadingText}>Finding FarmsKing Certified specialists for {crop.category || crop.cropName}...</Text>
               </View>
             ) : !advisors || advisors.length === 0 ? (
               <View style={styles.emptyBox}>
                 <Ionicons name="alert-circle-outline" size={44} color="#f59e0b" />
                 <Text style={styles.emptyTitle}>No Matching Specialists Found</Text>
                 <Text style={styles.emptyDesc}>
-                  Currently no certified doctors have registered for the {crop.category || crop.cropName} category. Please contact FarmsKing Agronomy Support.
+                  Currently no FarmsKing Certified doctors have registered for the {crop.category || crop.cropName} category. Please contact FarmsKing Agronomy Support.
                 </Text>
               </View>
             ) : (
@@ -882,7 +882,7 @@ export function CropDoctorAdoptionModal({
                           ? `Specialists for ${selectedCropFilter} (${displayedDoctors.length})`
                           : showAllDoctors
                           ? `All Available Specialists (${advisors.length})`
-                          : `Certified Specialists (${displayedDoctors.length})`}
+                          : `FarmsKing Certified Specialists (${displayedDoctors.length})`}
                       </Text>
                       {hiredDoctors.length > 0 && discoveryMode === 'DOCTOR' && (
                         <TouchableOpacity
@@ -1395,7 +1395,7 @@ export function CropDoctorAdoptionModal({
                       <View style={styles.statutoryRow}>
                         <View style={{ flex: 1, paddingRight: 10 }}>
                           <Text style={styles.statutoryLabel}>
-                            {isSecondOpinion ? 'Doctor Second Opinion Consultation Fee' : 'Certified Doctor Agronomy Fee'}
+                            {isSecondOpinion ? 'Doctor Second Opinion Consultation Fee' : 'FarmsKing Certified Doctor Agronomy Fee'}
                           </Text>
                           <Text style={styles.statutorySub}>
                             Professional advisory fee decided by Dr. {selectedDoctor.name}

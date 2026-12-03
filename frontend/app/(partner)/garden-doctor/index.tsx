@@ -140,7 +140,7 @@ export default function GardenDoctorStudioScreen() {
               </View>
             </View>
             <Text style={styles.pageSub}>
-              Certified Horticultural Pathology, Prescription Center & Urban Plant Health Desk
+              FarmsKing Certified Horticultural Pathology, Prescription Center & Urban Plant Health Desk
             </Text>
           </View>
         </View>

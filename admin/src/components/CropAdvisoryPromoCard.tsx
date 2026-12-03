@@ -99,7 +99,7 @@ export const CropAdvisoryPromoCard: React.FC<CropAdvisoryPromoCardProps> = ({
             <Text style={styles.featureTitle}>🎙️ Live Expert Consultation</Text>
 
             <Text style={styles.featureSub}>
-              Join live group voice calls with top certified agricultural experts.
+              Join live group voice calls with top FarmsKing Certified agricultural experts.
             </Text>
           </View>
         </View>

@@ -17,7 +17,8 @@ import * as Haptics from '@/src/utils/haptics';
 import { apiClient } from '@/src/api/client';
 import { useParties, useCreateParty, useUpdateParty, usePartyStatement } from '@/src/hooks/useParties';
 
-import { useLabourWorkers, useCreateLabourWorker, useUpdateLabourWorker, useLabourWorkerStatement } from '@/src/hooks/useLabour';
+import { useLabourWorkers, useCreateLabourWorker, useUpdateLabourWorker } from '@/src/hooks/useLabour';
+import { WorkerStatementModal } from '@/src/components/LabourManagementSection';
 import { Party, LabourWorker } from '@/src/types/api';
 import { formatInr } from '@/src/utils/formatInr';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
@@ -350,7 +351,7 @@ export function AllPartiesSection() {
           }}
         >
           <Ionicons name="add" size={16} color="#ffffff" />
-          <Text style={styles.addBtnText}>{t('addParty', '+ New')}</Text>
+          <Text style={styles.addBtnText}>+ New</Text>
         </TouchableOpacity>
       </View>
 
@@ -358,10 +359,10 @@ export function AllPartiesSection() {
       {/* 2. Compact Filter Chips */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginBottom: 8 }}>
         {[
-          { key: 'ALL', label: `${t('tabAllParties', 'All')} (${unifiedParties.length})` },
-          { key: 'BUYERS', label: t('buyerCustomer', 'Buyers') },
-          { key: 'SUPPLIERS', label: t('dealerSupplier', 'Suppliers') },
-          { key: 'LABOUR', label: t('tabLabour', 'Labour') },
+          { key: 'ALL', label: `All (${unifiedParties.length})` },
+          { key: 'BUYERS', label: 'Buyers' },
+          { key: 'SUPPLIERS', label: 'Suppliers' },
+          { key: 'LABOUR', label: 'Labour' },
         ].map((f) => {
           const isActive = selectedFilter === f.key;
           return (
@@ -734,127 +735,10 @@ function StatementViewModal({ item, onClose }: { item: UnifiedPartyItem; onClose
   const isLabour = item.isLabourWorker;
 
   if (isLabour) {
-    return <WorkerStatementModalInner workerId={item.originalId} onClose={onClose} />;
+    return <WorkerStatementModal workerId={item.originalId} onClose={onClose} />;
   }
 
   return <PartyStatementModalInner partyId={item.originalId} partyName={item.name} onClose={onClose} />;
-}
-
-function WorkerStatementModalInner({ workerId, onClose }: { workerId: string; onClose: () => void }) {
-  const { colors, isDark } = useExecutiveTheme();
-  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
-  const { height: windowHeight } = useWindowDimensions();
-  const { user } = useAuth();
-  const { data: statement, isLoading, isError, refetch } = useLabourWorkerStatement(workerId);
-  const timeline = statement?.timeline || [];
-  const worker = statement?.worker;
-
-  const farmerName = user?.farmName || user?.name || 'Farm Owner';
-  const farmerMobile = user?.farmMobile || user?.mobile || '';
-  const farmerVillage = user?.farmAddress || user?.village || '';
-
-  return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.modalOverlay}>
-        <View style={[styles.modalCard, { maxWidth: 520, maxHeight: Math.round(windowHeight * 0.9), padding: 14 }]}>
-          {/* Modal Header */}
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>📜 Worker Statement</Text>
-            <TouchableOpacity onPress={onClose}>
-              <Ionicons name="close" size={22} color="#64748b" />
-            </TouchableOpacity>
-          </View>
-
-          {isLoading ? (
-            <ActivityIndicator color="#16a34a" size="large" style={{ marginVertical: 30 }} />
-          ) : isError || !worker ? (
-            <View style={{ alignItems: 'center', paddingVertical: 28, gap: 10 }}>
-              <Ionicons name="alert-circle-outline" size={34} color="#ef4444" />
-              <Text style={{ fontSize: 13, fontFamily: FONT.semiBold, color: isDark ? colors.text : '#334155', textAlign: 'center' }}>
-                Could not load worker statement. Please try again.
-              </Text>
-              <TouchableOpacity
-                onPress={() => refetch()}
-                style={{ backgroundColor: '#16a34a', paddingHorizontal: 18, paddingVertical: 8, borderRadius: RADIUS.md }}
-              >
-                <Text style={{ color: '#ffffff', fontFamily: FONT.bold, fontSize: 12.5 }}>Retry</Text>
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <ScrollView style={{ maxHeight: Math.round(windowHeight * 0.75) }} showsVerticalScrollIndicator={false}>
-              {/* 1. TOP HEADING: FarmsKing Logo & Title */}
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 2.5, borderBottomColor: '#16a34a', paddingBottom: 8, marginBottom: 10 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <BrandLogo size={34} round={true} useGoldRing={true} useHdQuality />
-                  <View>
-                    <Text style={{ fontSize: 18, fontFamily: FONT.extraBold, color: '#15803d', letterSpacing: -0.3 }}>FarmsKing</Text>
-                    <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#64748b' }}>WORKER ACCOUNT STATEMENT</Text>
-                  </View>
-                </View>
-                <View style={{ alignItems: 'flex-end' }}>
-                  <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#334155' }}>Date: {new Date().toLocaleDateString('en-IN')}</Text>
-                  <Text style={{ fontSize: 9.5, fontFamily: FONT.medium, color: '#16a34a' }}>Official Record</Text>
-                </View>
-              </View>
-
-              {/* 2 & 3. FARMER DETAILS (LEFT) & WORKER DETAILS (RIGHT) ROW */}
-              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
-                {/* Farmer Details Box (Left) */}
-                <View style={{ flex: 1, backgroundColor: '#f0fdf4', padding: 8, borderRadius: RADIUS.sm, borderWidth: 1, borderColor: '#bbf7d0' }}>
-                  <Text style={{ fontSize: 10, fontFamily: FONT.extraBold, color: '#15803d', marginBottom: 2 }}>👨‍🌾 FARMER DETAILS</Text>
-                  <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: '#0f172a' }}>{farmerName}</Text>
-                  {farmerMobile ? <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: '#475569', marginTop: 1 }}>📱 {farmerMobile}</Text> : null}
-                  {farmerVillage ? <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: '#475569', marginTop: 1 }}>📍 {farmerVillage}</Text> : null}
-                </View>
-
-                {/* Worker Details Box (Right) */}
-                <View style={{ flex: 1, backgroundColor: '#f8fafc', padding: 8, borderRadius: RADIUS.sm, borderWidth: 1, borderColor: '#e2e8f0' }}>
-                  <Text style={{ fontSize: 10, fontFamily: FONT.extraBold, color: '#475569', marginBottom: 2 }}>👷 WORKER DETAILS</Text>
-                  <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: '#0f172a' }}>{worker?.name || 'Worker'}</Text>
-                  {worker?.mobile ? <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: '#475569', marginTop: 1 }}>📱 {worker.mobile}</Text> : null}
-                  {worker?.address ? <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: '#475569', marginTop: 1 }}>📍 {worker.address}</Text> : null}
-                </View>
-              </View>
-
-              {/* FINANCIAL SUMMARY METRICS */}
-              <View style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>
-                <View style={{ flex: 1, backgroundColor: '#fff7ed', padding: 6, borderRadius: 6, alignItems: 'center' }}>
-                  <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#c2410c' }}>Earned</Text>
-                  <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: '#c2410c' }}>{formatInr(statement?.totalEarned || 0)}</Text>
-                </View>
-                <View style={{ flex: 1, backgroundColor: '#f0fdf4', padding: 6, borderRadius: 6, alignItems: 'center' }}>
-                  <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#15803d' }}>Paid</Text>
-                  <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: '#15803d' }}>{formatInr(statement?.totalPaid || 0)}</Text>
-                </View>
-                <View style={{ flex: 1, backgroundColor: '#fef2f2', padding: 6, borderRadius: 6, alignItems: 'center' }}>
-                  <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#b91c1c' }}>Net Balance</Text>
-                  <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: '#dc2626' }}>{formatInr(statement?.pendingBalance || 0)}</Text>
-                </View>
-              </View>
-
-              {/* 4. STATEMENT LEDGER TABLE */}
-              <View style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 6, overflow: 'hidden' }}>
-                <View style={{ flexDirection: 'row', backgroundColor: '#334155', paddingVertical: 6, paddingHorizontal: 8 }}>
-                  <Text style={{ width: 65, fontSize: 10, fontFamily: FONT.bold, color: '#ffffff' }}>Date</Text>
-                  <Text style={{ flex: 2, fontSize: 10, fontFamily: FONT.bold, color: '#ffffff' }}>Particulars</Text>
-                  <Text style={{ flex: 1, fontSize: 10, fontFamily: FONT.bold, color: '#ffedd5', textAlign: 'right' }}>Earned</Text>
-                  <Text style={{ flex: 1, fontSize: 10, fontFamily: FONT.bold, color: '#bbf7d0', textAlign: 'right' }}>Paid</Text>
-                </View>
-                {timeline.map((row, idx) => (
-                  <View key={row.id || idx} style={{ flexDirection: 'row', paddingHorizontal: 8, paddingVertical: 6, backgroundColor: idx % 2 === 0 ? '#fff' : '#f8fafc', borderBottomWidth: 1, borderBottomColor: '#f1f5f9' }}>
-                    <Text style={{ width: 65, fontSize: 10, fontFamily: FONT.medium, color: '#475569' }}>{new Date(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}</Text>
-                    <Text style={{ flex: 2, fontSize: 11, fontFamily: FONT.bold, color: '#0f172a' }}>{row.title}</Text>
-                    <Text style={{ flex: 1, fontSize: 10.5, fontFamily: FONT.bold, color: '#c2410c', textAlign: 'right' }}>{row.type === 'WORK' ? `+${row.amount}` : '—'}</Text>
-                    <Text style={{ flex: 1, fontSize: 10.5, fontFamily: FONT.bold, color: '#16a34a', textAlign: 'right' }}>{row.type !== 'WORK' ? `-${row.amount}` : '—'}</Text>
-                  </View>
-                ))}
-              </View>
-            </ScrollView>
-          )}
-        </View>
-      </View>
-    </Modal>
-  );
 }
 
 function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: string; partyName: string; onClose: () => void }) {

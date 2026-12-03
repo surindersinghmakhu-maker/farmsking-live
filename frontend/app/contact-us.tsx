@@ -411,7 +411,7 @@ export default function ContactUsPage() {
                   Send a Direct Message or Agronomy Inquiry
                 </Text>
                 <Text style={[styles.formSub, isDay ? styles.formSubDay : styles.formSubNight]}>
-                  Our certified agronomists and support officers will respond promptly.
+                  Our FarmsKing Certified agronomists and support officers will respond promptly.
                 </Text>
               </View>
             </View>

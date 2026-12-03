@@ -309,7 +309,7 @@ export default function NurseryMarketplaceScreen() {
               </View>
             </View>
             <Text style={styles.brandSub}>
-              Direct Certified Plant Seedling Marketplace · 100% Escrow Protected
+              Direct FarmsKing Certified Plant Seedling Marketplace · 100% Escrow Protected
             </Text>
           </View>
         </View>
@@ -407,7 +407,7 @@ export default function NurseryMarketplaceScreen() {
           {loading ? (
             <View style={styles.inlineLoading}>
               <ActivityIndicator size="large" color="#22c55e" />
-              <Text style={styles.loadingText}>Fetching certified nursery inventory...</Text>
+              <Text style={styles.loadingText}>Fetching FarmsKing Certified nursery inventory...</Text>
             </View>
           ) : filteredBatches.length === 0 ? (
             <View style={styles.emptyCard}>

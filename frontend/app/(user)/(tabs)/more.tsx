@@ -583,7 +583,7 @@ export default function MoreScreen() {
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text style={[styles.rowLabel, { color: colors.text }]}>🌿 Hire a Garden Expert</Text>
-                        <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Connect with certified garden advisors for plant care</Text>
+                        <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Connect with FarmsKing Certified garden advisors for plant care</Text>
                       </View>
                       <Ionicons name="chevron-forward" size={18} color="#64748b" />
                     </TouchableOpacity>

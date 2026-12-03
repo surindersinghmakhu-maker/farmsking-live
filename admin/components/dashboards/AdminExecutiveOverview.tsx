@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   Platform,
   ActivityIndicator,
   useWindowDimensions,
+  Animated,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -100,6 +101,22 @@ export const AdminExecutiveOverview: React.FC = () => {
   const pendingPlans = planPayments ?? [];
   const pendingGps = gpsUnlockRequests.filter((r) => r.status === 'PENDING');
   const totalUnreadChat = rawConversations.reduce((sum, c: any) => sum + (c.unreadCount || 0), 0);
+  const alertPulseAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (totalUnreadChat <= 0) {
+      alertPulseAnim.setValue(1);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(alertPulseAnim, { toValue: 0.55, duration: 650, useNativeDriver: true }),
+        Animated.timing(alertPulseAnim, { toValue: 1, duration: 650, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [totalUnreadChat, alertPulseAnim]);
 
   const outOfStockProducts = (products ?? []).filter((p) => p.stockQty <= 0);
   const lowStockProducts = (products ?? []).filter((p) => p.stockQty > 0 && p.stockQty <= 5);
@@ -338,28 +355,67 @@ export const AdminExecutiveOverview: React.FC = () => {
             </Text>
           </TouchableOpacity>
 
-          {/* KPI 3: Support Inquiries */}
+          {/* KPI 3: Live Concierge Desk (Strongly Highlighted When Unread) */}
           <TouchableOpacity
             style={[
               styles.kpiCard,
               !isDesktop && styles.kpiCardMobile,
               isLight && styles.kpiCardLight,
               isDarkTheme && styles.kpiCardDark,
+              totalUnreadChat > 0 && {
+                borderColor: '#ef4444',
+                borderWidth: 2,
+                backgroundColor: isLight ? '#fef2f2' : 'rgba(239, 68, 68, 0.16)',
+              },
             ]}
             onPress={() => router.push('/admin/(tabs)/chat' as any)}
             activeOpacity={0.75}
           >
             <View style={styles.kpiTopRow}>
-              <View style={[styles.kpiIconWrap, { backgroundColor: 'rgba(16, 185, 129, 0.12)' }]}>
-                <Ionicons name="chatbubbles-outline" size={17} color="#10b981" />
+              <View
+                style={[
+                  styles.kpiIconWrap,
+                  {
+                    backgroundColor:
+                      totalUnreadChat > 0 ? 'rgba(239, 68, 68, 0.22)' : 'rgba(16, 185, 129, 0.12)',
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={totalUnreadChat > 0 ? 'notifications' : 'chatbubbles-outline'}
+                  size={17}
+                  color={totalUnreadChat > 0 ? '#ef4444' : '#10b981'}
+                />
               </View>
-              <Text style={[styles.kpiBadgeText, { color: '#10b981' }]}>Concierge</Text>
+              {totalUnreadChat > 0 ? (
+                <Animated.View
+                  style={{
+                    opacity: alertPulseAnim,
+                    backgroundColor: '#ef4444',
+                    paddingHorizontal: 7,
+                    paddingVertical: 2,
+                    borderRadius: 999,
+                  }}
+                >
+                  <Text style={{ fontSize: 9.5, fontFamily: FONT.extraBold, color: '#ffffff', letterSpacing: 0.3 }}>
+                    NEW ALERT
+                  </Text>
+                </Animated.View>
+              ) : (
+                <Text style={[styles.kpiBadgeText, { color: '#10b981' }]}>Concierge</Text>
+              )}
             </View>
-            <Text style={[styles.kpiValue, { color: totalUnreadChat > 0 ? '#0284c7' : textColor }]}>
+            <Text style={[styles.kpiValue, { color: totalUnreadChat > 0 ? '#ef4444' : textColor }]}>
               {totalUnreadChat}
             </Text>
-            <Text style={[styles.kpiSubtext, { color: subTextColor }]}>
-              Farmer Support Messages
+            <Text
+              style={[
+                styles.kpiSubtext,
+                { color: totalUnreadChat > 0 ? (isLight ? '#b91c1c' : '#fca5a5') : subTextColor },
+                totalUnreadChat > 0 && { fontFamily: FONT.bold },
+              ]}
+            >
+              Live Concierge Desk
             </Text>
           </TouchableOpacity>
 
@@ -404,6 +460,51 @@ export const AdminExecutiveOverview: React.FC = () => {
 
         {/* Action Items List */}
         <View style={styles.alertsContainer}>
+          {totalUnreadChat > 0 && (
+            <TouchableOpacity
+              style={[
+                styles.alertCard,
+                {
+                  borderLeftColor: '#ef4444',
+                  borderLeftWidth: 4,
+                  borderWidth: 1.5,
+                  borderColor: '#ef4444',
+                  backgroundColor: isLight ? '#fef2f2' : 'rgba(239, 68, 68, 0.14)',
+                },
+              ]}
+              onPress={() => router.push('/admin/(tabs)/chat' as any)}
+              activeOpacity={0.8}
+            >
+              <View style={[styles.alertIconWrap, { backgroundColor: 'rgba(239, 68, 68, 0.2)' }]}>
+                <Ionicons name="notifications-active" size={18} color="#ef4444" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <View style={styles.alertHeaderLine}>
+                  <Text style={[styles.alertHeading, { color: isLight ? '#991b1b' : '#fecaca' }]}>
+                    {totalUnreadChat} Live Concierge Alert{totalUnreadChat > 1 ? 's' : ''}
+                  </Text>
+                  <Animated.View
+                    style={{
+                      opacity: alertPulseAnim,
+                      backgroundColor: '#ef4444',
+                      paddingHorizontal: 8,
+                      paddingVertical: 2,
+                      borderRadius: 999,
+                    }}
+                  >
+                    <Text style={{ fontSize: 9.5, fontFamily: FONT.extraBold, color: '#ffffff' }}>
+                      URGENT REPLY
+                    </Text>
+                  </Animated.View>
+                </View>
+                <Text style={[styles.alertDesc, { color: isLight ? '#b91c1c' : '#fca5a5' }]}>
+                  Unread farmer & partner messages awaiting immediate response.
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color="#ef4444" />
+            </TouchableOpacity>
+          )}
+
           {pendingWithdrawals.length > 0 && (
             <TouchableOpacity
               style={[
@@ -461,37 +562,6 @@ export const AdminExecutiveOverview: React.FC = () => {
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={16} color="#f59e0b" />
-            </TouchableOpacity>
-          )}
-
-          {totalUnreadChat > 0 && (
-            <TouchableOpacity
-              style={[
-                styles.alertCard,
-                { borderLeftColor: '#0284c7' },
-                isLight && { backgroundColor: '#ffffff', borderColor: '#e0f2fe' },
-                isDarkTheme && { backgroundColor: '#020617', borderColor: 'rgba(2, 132, 199, 0.3)' },
-              ]}
-              onPress={() => router.push('/admin/(tabs)/chat' as any)}
-              activeOpacity={0.8}
-            >
-              <View style={[styles.alertIconWrap, { backgroundColor: 'rgba(2, 132, 199, 0.12)' }]}>
-                <Ionicons name="chatbubbles-outline" size={18} color="#0284c7" />
-              </View>
-              <View style={{ flex: 1 }}>
-                <View style={styles.alertHeaderLine}>
-                  <Text style={[styles.alertHeading, { color: textColor }]}>
-                    {totalUnreadChat} Farmer Support Queries
-                  </Text>
-                  <Text style={[styles.alertTagPill, { color: '#0284c7', backgroundColor: 'rgba(2, 132, 199, 0.1)' }]}>
-                    Priority
-                  </Text>
-                </View>
-                <Text style={[styles.alertDesc, { color: subTextColor }]}>
-                  Unassigned farmer advisory questions and assistance requests.
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={16} color="#0284c7" />
             </TouchableOpacity>
           )}
 

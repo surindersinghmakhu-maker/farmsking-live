@@ -41,7 +41,7 @@ export default function GardenersScreen() {
             <Ionicons name="people" size={20} color="#ec4899" />
             <Text style={styles.title}>Gardeners Network</Text>
           </View>
-          <Text style={styles.subtitle}>Manage active certified gardeners, assigned estates & zones</Text>
+          <Text style={styles.subtitle}>Manage active FarmsKing Certified gardeners, assigned estates & zones</Text>
         </View>
 
         <View style={styles.countBadge}>

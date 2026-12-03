@@ -2389,7 +2389,7 @@ export default function RecordsScreen() {
         partyPhone: expenseParty?.mobile || undefined,
         partyRole: amountNum === 0 ? 'Farm Owner / Self' : (expenseRecipientType === 'LABOUR' ? 'Labour Worker' : expenseRecipientType === 'SUPPLIER' ? 'Supplier / Trader' : 'Cash Vendor'),
         amount: amountNum,
-        paymentMode: amountNum === 0 ? 'FREE / 0 Expense' : (expensePaymentMode === 'CREDIT' ? 'CREDIT / Khata' : 'CASH / Direct'),
+        paymentMode: amountNum === 0 ? 'FREE / 0 Expense' : (expensePaymentMode === 'CREDIT' ? 'CREDIT / Account' : 'CASH / Direct'),
         categoryOrWorkType: (displayCategories || [])?.find((c) => c.id === activeCatId)?.labelEn || (expenseRecipientType === 'LABOUR' ? labourWorkType : 'Farm Expense'),
         description: combinedNotes,
       };
@@ -2431,13 +2431,6 @@ export default function RecordsScreen() {
   if (!isLoadingMyRealCrops && (myRealCrops?.length ?? 0) === 0 && farmerCrops.length === 0) {
     return (
       <View style={[styles.container, { backgroundColor: colors.bg }]}>
-        <LinearGradient colors={colors.headerGradient} style={styles.hero}>
-          <Text style={[styles.heroTitle, { color: isDark ? '#ffffff' : '#0f172a' }]}>Accounts</Text>
-          <Text style={[styles.heroSubtitle, { color: isDark ? 'rgba(255,255,255,0.85)' : '#334155' }]}>
-            Track sales revenue & combined farm expenses
-          </Text>
-        </LinearGradient>
-
         <ScrollView
           contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
@@ -2511,11 +2504,8 @@ export default function RecordsScreen() {
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
       {/* Header */}
       <LinearGradient colors={colors.headerGradient} style={styles.hero}>
-        <Text style={[styles.heroTitle, { color: isDark ? '#ffffff' : '#0f172a' }]}>Accounts</Text>
-        <Text style={[styles.heroSubtitle, { color: isDark ? 'rgba(255,255,255,0.85)' : '#334155' }]}>Track sales revenue & combined farm expenses</Text>
-
         {/* Tab Switcher */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ marginTop: 16 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <View style={[styles.subTabBar, { backgroundColor: isDark ? "rgba(0, 0, 0, 0.45)" : "#f1f5f9", borderColor: isDark ? colors.cardBorder : "#cbd5e1", borderWidth: 1 }]}>
             <Animated.View
               style={{
@@ -2539,7 +2529,7 @@ export default function RecordsScreen() {
                 onPress={() => { tap(); setRecordType('OVERVIEW'); }}
               >
                 <Ionicons name="bar-chart" size={14} color={recordType === 'OVERVIEW' ? (isDark ? '#00ff87' : '#15803d') : (isDark ? '#ffffff' : '#0f172a')} />
-                <Text style={[styles.subTabText, { color: isDark ? '#ffffff' : '#0f172a' }, recordType === 'OVERVIEW' && (isDark ? { color: '#00ff87', fontFamily: FONT.extraBold } : { color: '#15803d', fontFamily: FONT.extraBold })]}>{t('overview', 'Overview')}</Text>
+                <Text style={[styles.subTabText, { color: isDark ? '#ffffff' : '#0f172a' }, recordType === 'OVERVIEW' && (isDark ? { color: '#00ff87', fontFamily: FONT.extraBold } : { color: '#15803d', fontFamily: FONT.extraBold })]}>Overview</Text>
               </TouchableOpacity>
             )}
 
@@ -2551,7 +2541,7 @@ export default function RecordsScreen() {
                 onPress={() => { tap(); setRecordType('SALES'); }}
               >
                 <Ionicons name="trending-up" size={14} color={recordType === 'SALES' ? (isDark ? '#00ff87' : '#15803d') : (isDark ? '#ffffff' : '#0f172a')} />
-                <Text style={[styles.subTabText, { color: isDark ? '#ffffff' : '#0f172a' }, recordType === 'SALES' && (isDark ? { color: '#00ff87', fontFamily: FONT.extraBold } : { color: '#15803d', fontFamily: FONT.extraBold })]}>{t('sales', 'Sales')}</Text>
+                <Text style={[styles.subTabText, { color: isDark ? '#ffffff' : '#0f172a' }, recordType === 'SALES' && (isDark ? { color: '#00ff87', fontFamily: FONT.extraBold } : { color: '#15803d', fontFamily: FONT.extraBold })]}>Sales</Text>
               </TouchableOpacity>
             )}
 
@@ -2563,7 +2553,7 @@ export default function RecordsScreen() {
                 onPress={() => { tap(); setRecordType('EXPENSES'); }}
               >
                 <Ionicons name="receipt" size={14} color={recordType === 'EXPENSES' ? (isDark ? '#00ff87' : '#15803d') : (isDark ? '#ffffff' : '#0f172a')} />
-                <Text style={[styles.subTabText, { color: isDark ? '#ffffff' : '#0f172a' }, recordType === 'EXPENSES' && (isDark ? { color: '#00ff87', fontFamily: FONT.extraBold } : { color: '#15803d', fontFamily: FONT.extraBold })]}>{t('expenses', 'Expenses')}</Text>
+                <Text style={[styles.subTabText, { color: isDark ? '#ffffff' : '#0f172a' }, recordType === 'EXPENSES' && (isDark ? { color: '#00ff87', fontFamily: FONT.extraBold } : { color: '#15803d', fontFamily: FONT.extraBold })]}>Expenses</Text>
               </TouchableOpacity>
             )}
 
@@ -2575,7 +2565,7 @@ export default function RecordsScreen() {
                 onPress={() => { tap(); setRecordType('ANALYSIS'); }}
               >
                 <Ionicons name="stats-chart" size={14} color={recordType === 'ANALYSIS' ? (isDark ? '#00ff87' : '#15803d') : (isDark ? '#ffffff' : '#0f172a')} />
-                <Text style={[styles.subTabText, { color: isDark ? '#ffffff' : '#0f172a' }, recordType === 'ANALYSIS' && (isDark ? { color: '#00ff87', fontFamily: FONT.extraBold } : { color: '#15803d', fontFamily: FONT.extraBold })]}>{t('payments', 'Payments')}</Text>
+                <Text style={[styles.subTabText, { color: isDark ? '#ffffff' : '#0f172a' }, recordType === 'ANALYSIS' && (isDark ? { color: '#00ff87', fontFamily: FONT.extraBold } : { color: '#15803d', fontFamily: FONT.extraBold })]}>Payments</Text>
               </TouchableOpacity>
             )}
 
@@ -2587,7 +2577,7 @@ export default function RecordsScreen() {
                 onPress={() => { tap(); setRecordType('LABOUR'); }}
               >
                 <Ionicons name="people" size={14} color={recordType === 'LABOUR' ? (isDark ? '#00ff87' : '#15803d') : (isDark ? '#ffffff' : '#0f172a')} />
-                <Text style={[styles.subTabText, { color: isDark ? '#ffffff' : '#0f172a' }, recordType === 'LABOUR' && (isDark ? { color: '#00ff87', fontFamily: FONT.extraBold } : { color: '#15803d', fontFamily: FONT.extraBold })]}>{t('labour', 'Labour')}</Text>
+                <Text style={[styles.subTabText, { color: isDark ? '#ffffff' : '#0f172a' }, recordType === 'LABOUR' && (isDark ? { color: '#00ff87', fontFamily: FONT.extraBold } : { color: '#15803d', fontFamily: FONT.extraBold })]}>Labour</Text>
               </TouchableOpacity>
             )}
 
@@ -2599,7 +2589,7 @@ export default function RecordsScreen() {
                 onPress={() => { tap(); setRecordType('PARTIES'); }}
               >
                 <Ionicons name="people-circle-outline" size={14} color={recordType === 'PARTIES' ? (isDark ? '#00ff87' : '#15803d') : (isDark ? '#ffffff' : '#0f172a')} />
-                <Text style={[styles.subTabText, { color: isDark ? '#ffffff' : '#0f172a' }, recordType === 'PARTIES' && (isDark ? { color: '#00ff87', fontFamily: FONT.extraBold } : { color: '#15803d', fontFamily: FONT.extraBold })]}>{t('parties', 'Parties')}</Text>
+                <Text style={[styles.subTabText, { color: isDark ? '#ffffff' : '#0f172a' }, recordType === 'PARTIES' && (isDark ? { color: '#00ff87', fontFamily: FONT.extraBold } : { color: '#15803d', fontFamily: FONT.extraBold })]}>Parties</Text>
               </TouchableOpacity>
             )}
           </View>

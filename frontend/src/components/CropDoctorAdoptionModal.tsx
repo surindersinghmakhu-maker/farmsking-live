@@ -659,14 +659,14 @@ export function CropDoctorAdoptionModal({
             ) : isLoading ? (
               <View style={styles.loadingBox}>
                 <ActivityIndicator size="large" color="#00ff87" />
-                <Text style={styles.loadingText}>Finding certified specialists for {crop.category || crop.cropName}...</Text>
+                <Text style={styles.loadingText}>Finding FarmsKing Certified specialists for {crop.category || crop.cropName}...</Text>
               </View>
             ) : !advisors || advisors.length === 0 ? (
               <View style={styles.emptyBox}>
                 <Ionicons name="alert-circle-outline" size={44} color="#f59e0b" />
                 <Text style={styles.emptyTitle}>No Matching Specialists Found</Text>
                 <Text style={styles.emptyDesc}>
-                  Currently no certified doctors have registered for the {crop.category || crop.cropName} category. Please contact FarmsKing Agronomy Support.
+                  Currently no FarmsKing Certified doctors have registered for the {crop.category || crop.cropName} category. Please contact FarmsKing Agronomy Support.
                 </Text>
               </View>
             ) : (
@@ -691,7 +691,7 @@ export function CropDoctorAdoptionModal({
                           ) : null}
                         </View>
                         <Text style={styles.cropTargetSub}>
-                          {crop.plot?.name ? `Plot: ${crop.plot.name} · ` : ''}Select a certified Crop Doctor to guide spray charts and diagnosis
+                          {crop.plot?.name ? `Plot: ${crop.plot.name} · ` : ''}Select a FarmsKing Certified Crop Doctor to guide spray charts and diagnosis
                         </Text>
                       </View>
                     </View>
@@ -1286,7 +1286,7 @@ export function CropDoctorAdoptionModal({
                       <View style={styles.statutoryRow}>
                         <View style={{ flex: 1, paddingRight: 10 }}>
                           <Text style={styles.statutoryLabel}>
-                            {isSecondOpinion ? 'Quick Consultation Fee' : 'Certified Doctor Agronomy Fee'}
+                            {isSecondOpinion ? 'Quick Consultation Fee' : 'FarmsKing Certified Doctor Agronomy Fee'}
                           </Text>
                           <Text style={styles.statutorySub}>
                             Professional advisory fee decided by Dr. {selectedDoctor.name}

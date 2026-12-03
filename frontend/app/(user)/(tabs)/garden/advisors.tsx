@@ -78,7 +78,7 @@ export default function AdvisorsMarketplaceScreen() {
           <Text style={styles.headerTitle}>Garden Advisors</Text>
           <View style={{ width: 24 }} />
         </View>
-        <Text style={styles.headerSubtitle}>Hire a certified expert to guide your garden.</Text>
+        <Text style={styles.headerSubtitle}>Hire a FarmsKing Certified expert to guide your garden.</Text>
         
         {/* Filters */}
         <View style={styles.filterRow}>

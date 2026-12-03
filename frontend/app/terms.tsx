@@ -159,7 +159,7 @@ export default function TermsOfServiceScreen() {
               </Text>
             </View>
             <Text style={[styles.bodyText, isDay ? styles.bodyTextDay : styles.bodyTextNight]}>
-              Our AI image diagnostics and certified agronomist consultations provide scientific recommendations benchmarked against Indian Council of Agricultural Research (ICAR) protocols and State Agricultural University standards.
+              Our AI image diagnostics and FarmsKing Certified agronomist consultations provide scientific recommendations benchmarked against Indian Council of Agricultural Research (ICAR) protocols and State Agricultural University standards.
             </Text>
             <Text style={[styles.bodyText, isDay ? styles.bodyTextDay : styles.bodyTextNight]}>
               Because soil micro-climates, water salinity, and application timing vary per farm, cultivators must follow manufacturer label instructions and adhere strictly to statutory pre-harvest intervals (PHI).
@@ -230,7 +230,7 @@ export default function TermsOfServiceScreen() {
               </Text>
             </View>
             <Text style={[styles.bodyText, isDay ? styles.bodyTextDay : styles.bodyTextNight]}>
-              FarmsKing offers two distinct plan models: (1) <Text style={{ fontFamily: FONT.bold }}>Farmer Plan (Farm Records &amp; Account Management)</Text> for crop cultivation logs, acreage tracking, yield estimates, daily expenditure, digital Bahi-Khata bookkeeping, Arhtiya interest calculations, and mandi conversion records; and (2) <Text style={{ fontFamily: FONT.bold }}>Crop Care Plan (Doctor &amp; Advisor Consultation)</Text> where certified Crop Doctors and Farm/Garden Advisors provide paid consultation, spray schedules, disease diagnosis, and treatment recommendations throughout the crop cycle:
+              FarmsKing offers two distinct plan models: (1) <Text style={{ fontFamily: FONT.bold }}>Farmer Plan (Farm Records &amp; Account Management)</Text> for crop cultivation logs, acreage tracking, yield estimates, daily expenditure, digital Bahi-Khata bookkeeping, Arhtiya interest calculations, and mandi conversion records; and (2) <Text style={{ fontFamily: FONT.bold }}>Crop Care Plan (Doctor &amp; Advisor Consultation)</Text> where FarmsKing Certified Crop Doctors and Farm/Garden Advisors provide paid consultation, spray schedules, disease diagnosis, and treatment recommendations throughout the crop cycle:
             </Text>
             <View style={styles.bulletList}>
               <View style={styles.bulletItem}>

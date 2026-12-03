@@ -302,7 +302,7 @@ export default function UniversalMembershipPass({
                 🌿 Dedicated Garden Advisor Support
               </Text>
               <Text style={{ fontSize: 13, fontFamily: FONT.medium, color: '#64748b', textAlign: 'center', lineHeight: 20 }}>
-                FarmsKing VIP software plans are designed for farm crop management. For your garden and plants, certified Garden Advisors are available to assist you with customized care schedules, plant health, and pest management.
+                FarmsKing VIP software plans are designed for farm crop management. For your garden and plants, FarmsKing Certified Garden Advisors are available to assist you with customized care schedules, plant health, and pest management.
               </Text>
               <TouchableOpacity
                 style={[styles.upgradeBtn, { backgroundColor: '#16a34a', width: '100%', marginTop: 8 }]}
@@ -561,7 +561,7 @@ export default function UniversalMembershipPass({
                         <Text style={[styles.featureItem, { color: isDark ? '#cbd5e1' : '#334155' }]}>✅ GPS Field Mapping & Polygon Boundary 📍</Text>
                         <Text style={[styles.featureItem, { color: isDark ? '#cbd5e1' : '#334155' }]}>✅ Live Mandi Rates Index & Price Telemetry 📊</Text>
                         <Text style={[styles.featureItem, { color: isDark ? '#cbd5e1' : '#334155' }]}>✅ ISRO Satellite Weather & NDVI Heatmaps 🛰️</Text>
-                        <Text style={[styles.featureItem, { color: isDark ? '#cbd5e1' : '#334155' }]}>✅ Certified Agri-Doctor Directory & Listing 🩺</Text>
+                        <Text style={[styles.featureItem, { color: isDark ? '#cbd5e1' : '#334155' }]}>✅ FarmsKing Certified Agri-Doctor Directory & Listing 🩺</Text>
                         <Text style={[styles.featureItem, { color: isDark ? '#cbd5e1' : '#334155' }]}>✅ Complete Farm Bookkeeping & Ledger 🧾</Text>
                       </View>
                       <View style={{ backgroundColor: isDark ? 'rgba(56, 189, 248, 0.1)' : '#f0f9ff', padding: 8, borderRadius: RADIUS.sm, borderWidth: 1, borderColor: isDark ? 'rgba(56, 189, 248, 0.2)' : '#bae6fd', marginVertical: 4 }}>
@@ -727,7 +727,7 @@ export default function UniversalMembershipPass({
               </View>
 
               <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: isDark ? '#cbd5e1' : '#475569', lineHeight: 16 }}>
-                Direct VOIP consultation with certified crop doctors for emergency diagnosis and spray prescriptions.
+                Direct VOIP consultation with FarmsKing Certified crop doctors for emergency diagnosis and spray prescriptions.
               </Text>
 
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 2, flexWrap: 'wrap' }}>
@@ -949,7 +949,7 @@ export default function UniversalMembershipPass({
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, { backgroundColor: isDark ? '#061a0e' : '#ffffff', borderColor: isDark ? 'rgba(0, 255, 135, 0.25)' : '#cbd5e1', borderWidth: 1 }]}>
             <View style={styles.modalHeaderRow}>
-              <Text style={[styles.modalTitle, { color: isDark ? '#ffffff' : '#0f172a' }]}>🩺 Certified Crop Doctors & Agronomists</Text>
+              <Text style={[styles.modalTitle, { color: isDark ? '#ffffff' : '#0f172a' }]}>🩺 FarmsKing Certified Crop Doctors & Agronomists</Text>
               <TouchableOpacity onPress={() => setIsChoosingAdvisor(false)}>
                 <Ionicons name="close-circle" size={24} color="#64748b" />
               </TouchableOpacity>
@@ -973,7 +973,7 @@ export default function UniversalMembershipPass({
                         ) : null}
                       </View>
                       <Text style={[styles.advisorSub, { color: isDark ? colors.textMuted : '#334155' }]}>
-                        {adv.specialization || 'Crop Protection Specialist'} · ⭐ {adv.ratingLabel || (adv.rating ? `${adv.rating} ★ (${adv.ratingCount || 1})` : 'Certified')} · 📍 {adv.district || 'Pan-India'}
+                        {adv.specialization || 'Crop Protection Specialist'} · ⭐ {adv.ratingLabel || (adv.rating ? `${adv.rating} ★ (${adv.ratingCount || 1})` : 'FarmsKing Certified')} · 📍 {adv.district || 'Pan-India'}
                       </Text>
                       {adv.specializedCrops && adv.specializedCrops.length > 0 ? (
                         <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: '#16a34a' }}>

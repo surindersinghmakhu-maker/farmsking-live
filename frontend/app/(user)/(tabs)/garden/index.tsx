@@ -470,7 +470,7 @@ export default function GardensScreen() {
                   <Ionicons name="person" size={22} color="#0284c7" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.serviceTitle, { color: '#0c4a6e' }]}>Certified Garden Doctors</Text>
+                  <Text style={[styles.serviceTitle, { color: '#0c4a6e' }]}>FarmsKing Certified Garden Doctors</Text>
                   <Text style={[styles.serviceDescription, { color: '#0369a1' }]}>
                     Hire professional agronomists for monthly custom garden visits, layouts, and care plans.
                   </Text>

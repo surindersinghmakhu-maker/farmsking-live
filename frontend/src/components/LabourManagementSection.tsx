@@ -41,7 +41,6 @@ import { Avatar } from '@/src/components/Avatar';
 import { useMyCrops } from '@/src/hooks/useCrops';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { useAuth } from '@/src/store/auth-context';
-import { LabourFamilySwitcher } from '@/src/components/LabourFamilySwitcher';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { useLanguage } from '@/src/store/language-context';
 
@@ -86,8 +85,6 @@ export function LabourManagementSection() {
   const [showAddWorkModal, setShowAddWorkModal] = useState(false);
   const [showAddPaymentModal, setShowAddPaymentModal] = useState(false);
   const [selectedStatementWorkerId, setSelectedStatementWorkerId] = useState<string | null>(null);
-  const [selectedWorkerId, setSelectedWorkerId] = useState<string | null>(null);
-  const [selectedFarmerId, setSelectedFarmerId] = useState<string | null>(null);
 
   // Form States - Worker
   const [workerName, setWorkerName] = useState('');
@@ -433,10 +430,10 @@ export function LabourManagementSection() {
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[styles.summaryTitle, { fontSize: 16.5, fontFamily: FONT.extraBold, color: isDark ? '#ffffff' : '#0f172a' }]} numberOfLines={1}>
-                👷 Labour & Workforce Hub
+                👷 Labour
               </Text>
               <Text style={[styles.summarySubtitle, { color: isDark ? 'rgba(255,255,255,0.7)' : '#166534', fontFamily: FONT.semiBold }]} numberOfLines={1}>
-                {totalWorkersCount} Worker{totalWorkersCount === 1 ? '' : 's'} Registered · Attendance, Wages & Khata
+                {totalWorkersCount} Worker{totalWorkersCount === 1 ? '' : 's'} Registered · Attendance, Wages & Ledger
               </Text>
             </View>
           </View>
@@ -447,36 +444,13 @@ export function LabourManagementSection() {
               onPress={handleOpenAddWorker}
             >
               <Ionicons name="person-add" size={14} color="#ffffff" />
-              <Text style={styles.addWorkerTopBtnText}>{t('addWorker', '+ Add Worker')}</Text>
+              <Text style={styles.addWorkerTopBtnText}>+ Add Worker</Text>
             </TouchableOpacity>
           )}
         </View>
       </LinearGradient>
 
-      {/* 2. Quick Action Bar */}
-      {canAddLabour && (
-        <View style={styles.quickActionRow}>
-          <TouchableOpacity
-            style={[styles.quickActionBtn, isDark ? { backgroundColor: 'rgba(234, 88, 12, 0.15)', borderColor: 'rgba(234, 88, 12, 0.35)' } : { backgroundColor: '#fff7ed', borderColor: '#ffedd5' }]}
-            activeOpacity={0.8}
-            onPress={() => handleOpenAddWork()}
-          >
-            <Ionicons name="hammer-outline" size={16} color="#ea580c" />
-            <Text style={[styles.quickActionBtnText, { color: isDark ? '#fb923c' : '#c2410c' }]}>{t('markAttendance', '+ Log Work')}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.quickActionBtn, isDark ? { backgroundColor: 'rgba(22, 163, 74, 0.15)', borderColor: 'rgba(22, 163, 74, 0.35)' } : { backgroundColor: '#f0fdf4', borderColor: '#bbf7d0' }]}
-            activeOpacity={0.8}
-            onPress={() => handleOpenAddPayment()}
-          >
-            <Ionicons name="cash-outline" size={16} color="#16a34a" />
-            <Text style={[styles.quickActionBtnText, { color: isDark ? '#4ade80' : '#166534' }]}>{t('recordPaymentBtn', '+ Give Payment')}</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {/* 3. Sub Tabs Bar */}
+      {/* 2. Sub Tabs Bar */}
       <View style={[styles.subTabRow, isDark && { backgroundColor: 'rgba(0, 0, 0, 0.45)', borderWidth: 1, borderColor: colors.cardBorder }]}>
         <TouchableOpacity
           style={[styles.subTabChip, subTab === 'WORKERS' && styles.subTabChipActive]}
@@ -492,7 +466,7 @@ export function LabourManagementSection() {
             color={subTab === 'WORKERS' ? '#ffffff' : (isDark ? colors.textMuted : '#475569')}
           />
           <Text style={[styles.subTabText, isDark && { color: colors.textMuted }, subTab === 'WORKERS' && styles.subTabTextActive]}>
-            {t('workersList', 'Workers List')} ({workers.length})
+            Worker ({workers.length})
           </Text>
         </TouchableOpacity>
 
@@ -510,7 +484,7 @@ export function LabourManagementSection() {
             color={subTab === 'WORK_ENTRIES' ? '#ffffff' : (isDark ? colors.textMuted : '#475569')}
           />
           <Text style={[styles.subTabText, isDark && { color: colors.textMuted }, subTab === 'WORK_ENTRIES' && styles.subTabTextActive]}>
-            {t('workEntries', 'Work Log')} ({workEntries.length})
+            Daily Work ({workEntries.length})
           </Text>
         </TouchableOpacity>
 
@@ -528,7 +502,7 @@ export function LabourManagementSection() {
             color={subTab === 'PAYMENTS' ? '#ffffff' : (isDark ? colors.textMuted : '#475569')}
           />
           <Text style={[styles.subTabText, isDark && { color: colors.textMuted }, subTab === 'PAYMENTS' && styles.subTabTextActive]}>
-            {t('paymentsList', 'Payments')} ({payments.length})
+            Payments ({payments.length})
           </Text>
         </TouchableOpacity>
       </View>
@@ -551,16 +525,7 @@ export function LabourManagementSection() {
           </View>
         ) : (
           <View style={{ gap: 10 }}>
-            <LabourFamilySwitcher
-              workers={workers}
-              selectedWorkerId={selectedWorkerId}
-              onSelectWorker={(w) => setSelectedWorkerId(w.id)}
-              selectedFarmerId={selectedFarmerId}
-              onSelectFarmer={(fId) => setSelectedFarmerId(fId)}
-            />
-            {workers
-              .filter((w) => !selectedFarmerId || (w as any).farmerId === selectedFarmerId || (w as any).farmer?.id === selectedFarmerId)
-              .map((w) => {
+            {workers.map((w) => {
               const pending = w.pendingBalance ?? 0;
               return (
                 <View key={w.id} style={[styles.workerCard, isDark && { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }, premiumShadow('#0f172a', 'sm')]}>
@@ -1689,7 +1654,7 @@ export function LabourManagementSection() {
 }
 
 /** Professional Multi-Page Worker Statement Modal Component */
-function WorkerStatementModal({
+export function WorkerStatementModal({
   workerId,
   onClose,
 }: {
@@ -1715,33 +1680,21 @@ function WorkerStatementModal({
   const farmerMobile = user?.farmMobile || user?.mobile || '';
   const farmerVillage = user?.farmAddress || user?.village || '';
 
-  // Sort timeline chronologically (latest entries properly processed)
+  // Sort timeline newest-first (latest entries on top, older entries below; runningBalance stays accurate)
   const timeline = useMemo(() => {
-    return [...rawTimeline].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    return [...rawTimeline]
+      .map((item, idx) => ({ item, idx }))
+      .sort((a, b) => {
+        const diff = new Date(b.item.date).getTime() - new Date(a.item.date).getTime();
+        return diff !== 0 ? diff : b.idx - a.idx;
+      })
+      .map((x) => x.item);
   }, [rawTimeline]);
 
-  // Single Page / Compact Pagination for JPG & View
-  const ITEMS_PER_PAGE = 22;
-  const pages = useMemo(() => {
-    if (timeline.length === 0) return [[]];
-    const chunked: (typeof timeline)[] = [];
-    for (let i = 0; i < timeline.length; i += ITEMS_PER_PAGE) {
-      chunked.push(timeline.slice(i, i + ITEMS_PER_PAGE));
-    }
-    return chunked;
-  }, [timeline]);
+  // Mini Statement (single JPG): latest 10 entries that fit cleanly in one image
+  const miniTimeline = useMemo(() => timeline.slice(0, 10), [timeline]);
 
   if (!workerId) return null;
-
-  const handleShareWhatsapp = () => {
-    if (!worker) return;
-    const text = `📋 Worker Statement for ${worker.name}\nTotal Earned: ${formatInr(
-      totalEarned
-    )}\nTotal Paid: ${formatInr(totalPaid)}\nBalance: ${formatInr(
-      pendingBalance
-    )}\n\nFarmsKing`;
-    Linking.openURL(`https://wa.me/?text=${encodeURIComponent(text)}`);
-  };
 
   const handleDownloadJpg = async () => {
     if (!statementShotRef.current) return;
@@ -1752,15 +1705,35 @@ function WorkerStatementModal({
       const uri = await captureRef(statementShotRef, {
         format: 'jpg',
         quality: 0.95,
+        result: Platform.OS === 'web' ? 'data-uri' : 'tmpfile',
       });
 
       const fileName = `Worker-Statement-${(worker?.name || 'Worker').replace(/\s+/g, '-')}.jpg`;
 
       if (Platform.OS === 'web') {
-        const link = document.createElement('a');
-        link.href = uri;
-        link.download = fileName;
-        link.click();
+        const dataUri = uri.startsWith('data:') ? uri : `data:image/jpeg;base64,${uri}`;
+        let shared = false;
+        if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof navigator.canShare === 'function') {
+          try {
+            const res = await fetch(dataUri);
+            const blob = await res.blob();
+            const file = new File([blob], fileName, { type: 'image/jpeg' });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], title: `${worker?.name || 'Worker'} Mini Statement` });
+              shared = true;
+            }
+          } catch (shareErr: any) {
+            if (shareErr?.name === 'AbortError') return;
+          }
+        }
+        if (!shared) {
+          const link = document.createElement('a');
+          link.href = dataUri;
+          link.download = fileName;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        }
       } else {
         await Sharing.shareAsync(uri, {
           mimeType: 'image/jpeg',
@@ -1798,6 +1771,10 @@ function WorkerStatementModal({
         if (printWindow) {
           printWindow.document.write(pdfHtml);
           printWindow.document.close();
+          try {
+            printWindow.history.replaceState(null, '', '/FarmsKing.in-Generated-Statement');
+          } catch {}
+          printWindow.document.title = 'FarmsKing.in Generated Statement';
           printWindow.focus();
           setTimeout(() => printWindow.print(), 500);
         }
@@ -1823,7 +1800,7 @@ function WorkerStatementModal({
           <View style={styles.modalHeader}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Ionicons name="document-text" size={20} color="#16a34a" />
-              <Text style={styles.modalTitle}>Worker Statement ({pages.length} Page{pages.length > 1 ? 's' : ''})</Text>
+              <Text style={styles.modalTitle}>Worker Statement</Text>
             </View>
             <TouchableOpacity onPress={onClose}>
               <Ionicons name="close" size={22} color="#64748b" />
@@ -1847,313 +1824,310 @@ function WorkerStatementModal({
             </View>
           ) : (
             <ScrollView style={{ maxHeight: Math.round(windowHeight * 0.78) }} showsVerticalScrollIndicator={false}>
-              {/* Printable Statement Container Captured by ViewShot */}
+              {/* Printable Mini Statement Container Captured by ViewShot */}
               <ViewShot
                 ref={statementShotRef}
                 options={{ format: 'jpg', quality: 0.95 }}
-                style={{ backgroundColor: '#ffffff', padding: 8, borderRadius: RADIUS.md }}
+                style={{ backgroundColor: '#ffffff', padding: 6, borderRadius: RADIUS.md }}
               >
-                {pages.map((pageItems, pageIdx) => {
-                  const isFirstPage = pageIdx === 0;
+                <View
+                  style={{
+                    backgroundColor: '#ffffff',
+                    padding: 12,
+                    borderRadius: RADIUS.md,
+                    borderWidth: 1,
+                    borderColor: '#cbd5e1',
+                  }}
+                >
+                  {/* 1. COMPACT BRAND HEADER: Small Logo + Highlighted WORKER STATEMENT + Date */}
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      borderBottomWidth: 2,
+                      borderBottomColor: '#16a34a',
+                      paddingBottom: 7,
+                      marginBottom: 9,
+                      gap: 6,
+                    }}
+                  >
+                    <BrandLogo size={24} emblem />
 
-                  return (
                     <View
-                      key={`page-${pageIdx}`}
                       style={{
-                        backgroundColor: '#ffffff',
-                        padding: 14,
-                        borderRadius: RADIUS.md,
+                        backgroundColor: '#f0fdf4',
                         borderWidth: 1,
-                        borderColor: '#cbd5e1',
-                        marginBottom: pages.length > 1 ? 16 : 0,
+                        borderColor: '#86efac',
+                        paddingHorizontal: 10,
+                        paddingVertical: 3,
+                        borderRadius: 999,
                       }}
                     >
-                      {/* 1. BRAND HEADER: FarmsKing with Logo */}
-                      <View
+                      <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#15803d', letterSpacing: 0.5 }}>
+                        WORKER STATEMENT
+                      </Text>
+                    </View>
+
+                    <Text style={{ fontSize: 9, fontFamily: FONT.bold, color: '#475569' }}>
+                      {new Date().toLocaleDateString('en-IN')}
+                    </Text>
+                  </View>
+
+                  {/* 2. FARMER & WORKER DETAILS BOX (SIDE-BY-SIDE, NO FARMER ADDRESS) */}
+                  <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+                    <View
+                      style={{
+                        flex: 1,
+                        backgroundColor: '#f0fdf4',
+                        paddingVertical: 6,
+                        paddingHorizontal: 8,
+                        borderRadius: RADIUS.sm,
+                        borderWidth: 1,
+                        borderColor: '#bbf7d0',
+                      }}
+                    >
+                      <Text style={{ fontSize: 8.5, fontFamily: FONT.extraBold, color: '#15803d', marginBottom: 2 }}>
+                        FARMER DETAILS
+                      </Text>
+                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#0f172a' }} numberOfLines={1}>
+                        {farmerName}
+                      </Text>
+                      {farmerMobile ? (
+                        <Text style={{ fontSize: 9, fontFamily: FONT.medium, color: '#475569', marginTop: 1 }}>
+                          📱 {farmerMobile}
+                        </Text>
+                      ) : null}
+                    </View>
+
+                    <View
+                      style={{
+                        flex: 1,
+                        backgroundColor: '#f8fafc',
+                        paddingVertical: 6,
+                        paddingHorizontal: 8,
+                        borderRadius: RADIUS.sm,
+                        borderWidth: 1,
+                        borderColor: '#e2e8f0',
+                      }}
+                    >
+                      <Text style={{ fontSize: 8.5, fontFamily: FONT.extraBold, color: '#475569', marginBottom: 2 }}>
+                        WORKER DETAILS
+                      </Text>
+                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#0f172a' }} numberOfLines={1}>
+                        {worker.name}
+                      </Text>
+                      {worker.mobile ? (
+                        <Text style={{ fontSize: 9, fontFamily: FONT.medium, color: '#475569', marginTop: 1 }}>
+                          📱 {worker.mobile}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </View>
+
+                  {/* 3. COMPACT PREMIUM SUMMARY METRICS (MAIN HIGHLIGHT ON BALANCE) */}
+                  <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 6, marginBottom: 9 }}>
+                    <View
+                      style={{
+                        flex: 0.9,
+                        backgroundColor: '#fff7ed',
+                        paddingVertical: 5,
+                        paddingHorizontal: 6,
+                        borderRadius: RADIUS.sm,
+                        borderWidth: 1,
+                        borderColor: '#fed7aa',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Text style={{ fontSize: 8.5, fontFamily: FONT.bold, color: '#c2410c' }}>Total Earned</Text>
+                      <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#c2410c', marginTop: 1 }}>
+                        {formatInr(totalEarned)}
+                      </Text>
+                    </View>
+
+                    <View
+                      style={{
+                        flex: 0.9,
+                        backgroundColor: '#f0fdf4',
+                        paddingVertical: 5,
+                        paddingHorizontal: 6,
+                        borderRadius: RADIUS.sm,
+                        borderWidth: 1,
+                        borderColor: '#bbf7d0',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Text style={{ fontSize: 8.5, fontFamily: FONT.bold, color: '#15803d' }}>Total Paid</Text>
+                      <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#15803d', marginTop: 1 }}>
+                        {formatInr(totalPaid)}
+                      </Text>
+                    </View>
+
+                    <View
+                      style={{
+                        flex: 1.25,
+                        backgroundColor: pendingBalance > 0 ? '#fef2f2' : '#ecfdf5',
+                        paddingVertical: 6,
+                        paddingHorizontal: 8,
+                        borderRadius: RADIUS.sm,
+                        borderWidth: 1.8,
+                        borderColor: pendingBalance > 0 ? '#ef4444' : '#16a34a',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Text
                         style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          borderBottomWidth: 2,
-                          borderBottomColor: '#16a34a',
-                          paddingBottom: 8,
-                          marginBottom: 10,
+                          fontSize: 9,
+                          fontFamily: FONT.extraBold,
+                          color: pendingBalance > 0 ? '#b91c1c' : '#15803d',
+                          letterSpacing: 0.3,
                         }}
                       >
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                          <BrandLogo size={32} useHdQuality />
-                          <View>
-                            <Text style={{ fontSize: 16, fontFamily: FONT.extraBold, color: '#15803d', letterSpacing: -0.3 }}>
-                              FarmsKing
-                            </Text>
-                            <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#64748b' }}>
-                              WORKER STATEMENT
-                            </Text>
-                          </View>
-                        </View>
-
-                        <View style={{ alignItems: 'flex-end' }}>
-                          <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#334155' }}>
-                            Date: {new Date().toLocaleDateString('en-IN')}
-                          </Text>
-                          <Text style={{ fontSize: 9, fontFamily: FONT.bold, color: '#16a34a' }}>
-                            Page {pageIdx + 1} of {pages.length}
-                          </Text>
-                        </View>
-                      </View>
-
-                      {/* 2. FARMER & WORKER DETAILS BOX (SIDE-BY-SIDE) */}
-                      {isFirstPage && (
-                        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
-                          {/* Farmer Details */}
-                          <View
-                            style={{
-                              flex: 1,
-                              backgroundColor: '#f0fdf4',
-                              padding: 8,
-                              borderRadius: RADIUS.sm,
-                              borderWidth: 1,
-                              borderColor: '#bbf7d0',
-                            }}
-                          >
-                            <Text style={{ fontSize: 9, fontFamily: FONT.extraBold, color: '#15803d', marginBottom: 2 }}>
-                              👨‍🌾 FARMER DETAILS
-                            </Text>
-                            <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#0f172a' }}>{farmerName}</Text>
-                            {farmerMobile ? (
-                              <Text style={{ fontSize: 9.5, fontFamily: FONT.medium, color: '#475569', marginTop: 1 }}>
-                                📱 {farmerMobile}
-                              </Text>
-                            ) : null}
-                            {farmerVillage ? (
-                              <Text style={{ fontSize: 9.5, fontFamily: FONT.medium, color: '#475569', marginTop: 1 }}>
-                                📍 {farmerVillage}
-                              </Text>
-                            ) : null}
-                          </View>
-
-                          {/* Worker Details */}
-                          <View
-                            style={{
-                              flex: 1,
-                              backgroundColor: '#f8fafc',
-                              padding: 8,
-                              borderRadius: RADIUS.sm,
-                              borderWidth: 1,
-                              borderColor: '#e2e8f0',
-                            }}
-                          >
-                            <Text style={{ fontSize: 9, fontFamily: FONT.extraBold, color: '#475569', marginBottom: 2 }}>
-                              👤 WORKER DETAILS
-                            </Text>
-                            <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#0f172a' }}>{worker.name}</Text>
-                            {worker.mobile ? (
-                              <Text style={{ fontSize: 9.5, fontFamily: FONT.medium, color: '#475569', marginTop: 1 }}>
-                                📱 {worker.mobile}
-                              </Text>
-                            ) : null}
-                          </View>
-                        </View>
-                      )}
-
-                      {/* 3. FINANCIAL SUMMARY METRICS */}
-                      {isFirstPage && (
-                        <View style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>
-                          <View
-                            style={{
-                              flex: 1,
-                              backgroundColor: '#fff7ed',
-                              padding: 6,
-                              borderRadius: RADIUS.sm,
-                              borderWidth: 1,
-                              borderColor: '#ffedd5',
-                              alignItems: 'center',
-                            }}
-                          >
-                            <Text style={{ fontSize: 9, fontFamily: FONT.bold, color: '#c2410c' }}>Total Earned</Text>
-                            <Text style={{ fontSize: 12.5, fontFamily: FONT.extraBold, color: '#c2410c', marginTop: 1 }}>
-                              {formatInr(totalEarned)}
-                            </Text>
-                          </View>
-
-                          <View
-                            style={{
-                              flex: 1,
-                              backgroundColor: '#f0fdf4',
-                              padding: 6,
-                              borderRadius: RADIUS.sm,
-                              borderWidth: 1,
-                              borderColor: '#bbf7d0',
-                              alignItems: 'center',
-                            }}
-                          >
-                            <Text style={{ fontSize: 9, fontFamily: FONT.bold, color: '#15803d' }}>Total Paid</Text>
-                            <Text style={{ fontSize: 12.5, fontFamily: FONT.extraBold, color: '#15803d', marginTop: 1 }}>
-                              {formatInr(totalPaid)}
-                            </Text>
-                          </View>
-
-                          <View
-                            style={{
-                              flex: 1,
-                              backgroundColor: pendingBalance > 0 ? '#fef2f2' : '#f0fdf4',
-                              padding: 6,
-                              borderRadius: RADIUS.sm,
-                              borderWidth: 1,
-                              borderColor: pendingBalance > 0 ? '#fecdd3' : '#bbf7d0',
-                              alignItems: 'center',
-                            }}
-                          >
-                            <Text
-                              style={{
-                                fontSize: 9,
-                                fontFamily: FONT.bold,
-                                color: pendingBalance > 0 ? '#b91c1c' : '#15803d',
-                              }}
-                            >
-                              Balance
-                            </Text>
-                            <Text
-                              style={{
-                                fontSize: 12.5,
-                                fontFamily: FONT.extraBold,
-                                color: pendingBalance > 0 ? '#dc2626' : '#16a34a',
-                                marginTop: 1,
-                              }}
-                            >
-                              {formatInr(pendingBalance)}
-                            </Text>
-                          </View>
-                        </View>
-                      )}
-
-                      {/* 4. T-LEDGER TABLE */}
-                      <View style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: RADIUS.sm, overflow: 'hidden' }}>
-                        {/* Table Header */}
-                        <View
-                          style={{
-                            flexDirection: 'row',
-                            backgroundColor: '#334155',
-                            paddingVertical: 5,
-                            paddingHorizontal: 8,
-                          }}
-                        >
-                          <Text style={{ width: 68, fontSize: 9.5, fontFamily: FONT.bold, color: '#ffffff' }}>Date</Text>
-                          <Text style={{ flex: 2.2, fontSize: 9.5, fontFamily: FONT.bold, color: '#ffffff' }}>
-                            Particulars
-                          </Text>
-                          <Text style={{ flex: 1, fontSize: 9.5, fontFamily: FONT.bold, color: '#ffedd5', textAlign: 'right' }}>
-                            Earned (+)
-                          </Text>
-                          <Text style={{ flex: 1, fontSize: 9.5, fontFamily: FONT.bold, color: '#bbf7d0', textAlign: 'right' }}>
-                            Paid (-)
-                          </Text>
-                          <Text style={{ flex: 1.1, fontSize: 9.5, fontFamily: FONT.bold, color: '#ffffff', textAlign: 'right' }}>
-                            Balance
-                          </Text>
-                        </View>
-
-                        {/* Table Rows */}
-                        {pageItems.length === 0 ? (
-                          <View style={{ paddingVertical: 14, alignItems: 'center', backgroundColor: '#ffffff' }}>
-                            <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#94a3b8' }}>
-                              No entries found.
-                            </Text>
-                          </View>
-                        ) : (
-                          pageItems.map((row, idx) => {
-                            const isWork = row.type === 'WORK';
-                            const isEven = idx % 2 === 0;
-                            const isUpi = /upi|online|gpay|phonepe|paytm|netbanking/i.test(
-                              `${row.notes || ''} ${row.description || ''} ${row.title || ''}`
-                            );
-                            const paymentText = isUpi ? 'Payment (UPI)' : 'Payment (Cash)';
-
-                            return (
-                              <View
-                                key={row.id}
-                                style={{
-                                  flexDirection: 'row',
-                                  alignItems: 'center',
-                                  paddingHorizontal: 8,
-                                  paddingVertical: 5,
-                                  backgroundColor: isEven ? '#ffffff' : '#f8fafc',
-                                  borderBottomWidth: 1,
-                                  borderBottomColor: '#f1f5f9',
-                                }}
-                              >
-                                <Text style={{ width: 68, fontSize: 9, fontFamily: FONT.bold, color: '#475569' }}>
-                                  {new Date(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
-                                </Text>
-
-                                {/* PARTICULAR COLUMN */}
-                                <View style={{ flex: 2.2, paddingRight: 6 }}>
-                                  {isWork ? (
-                                    <>
-                                      <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#0f172a' }}>
-                                        {row.title}
-                                      </Text>
-                                      {row.description ? (
-                                        <Text style={{ fontSize: 8.5, fontFamily: FONT.medium, color: '#64748b', marginTop: 1 }}>
-                                          {row.description}
-                                        </Text>
-                                      ) : null}
-                                    </>
-                                  ) : (
-                                    <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#0f172a' }}>
-                                      {paymentText}
-                                    </Text>
-                                  )}
-                                </View>
-
-                                <Text style={{ flex: 1, fontSize: 9.5, fontFamily: FONT.bold, color: '#c2410c', textAlign: 'right' }}>
-                                  {isWork ? `+${formatInr(row.amount)}` : '—'}
-                                </Text>
-
-                                <Text style={{ flex: 1, fontSize: 9.5, fontFamily: FONT.bold, color: '#16a34a', textAlign: 'right' }}>
-                                  {!isWork ? `-${formatInr(row.amount)}` : '—'}
-                                </Text>
-
-                                <Text
-                                  style={{
-                                    flex: 1.1,
-                                    fontSize: 9.5,
-                                    fontFamily: FONT.extraBold,
-                                    color: row.runningBalance > 0 ? '#dc2626' : '#16a34a',
-                                    textAlign: 'right',
-                                  }}
-                                >
-                                  ₹{row.runningBalance.toLocaleString('en-IN')}
-                                </Text>
-                              </View>
-                            );
-                          })
-                        )}
-                      </View>
-
-                      {/* Footer Page Counter */}
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6, paddingTop: 5, borderTopWidth: 1, borderTopColor: '#f1f5f9' }}>
-                        <Text style={{ fontSize: 8.5, fontFamily: FONT.medium, color: '#94a3b8' }}>
-                          Generated via FarmsKing App
-                        </Text>
-                        <Text style={{ fontSize: 9, fontFamily: FONT.bold, color: '#64748b' }}>
-                          Page {pageIdx + 1} of {pages.length}
-                        </Text>
-                      </View>
+                        BALANCE
+                      </Text>
+                      <Text
+                        style={{
+                          fontSize: 14.5,
+                          fontFamily: FONT.extraBold,
+                          color: pendingBalance > 0 ? '#dc2626' : '#16a34a',
+                          marginTop: 1,
+                        }}
+                      >
+                        {formatInr(pendingBalance)}
+                      </Text>
                     </View>
-                  );
-                })}
+                  </View>
+
+                  {/* 4. PREMIUM CLEAR LEDGER TABLE (LATEST ENTRIES FIRST) */}
+                  <View style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: RADIUS.sm, overflow: 'hidden' }}>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        backgroundColor: '#1e293b',
+                        paddingVertical: 6,
+                        paddingHorizontal: 8,
+                      }}
+                    >
+                      <Text style={{ width: 46, fontSize: 9, fontFamily: FONT.bold, color: '#e2e8f0' }} numberOfLines={1}>
+                        Date
+                      </Text>
+                      <Text style={{ flex: 1, fontSize: 9, fontFamily: FONT.bold, color: '#ffffff', paddingRight: 4 }} numberOfLines={1}>
+                        Details
+                      </Text>
+                      <Text style={{ width: 54, fontSize: 9, fontFamily: FONT.bold, color: '#fed7aa', textAlign: 'right' }} numberOfLines={1}>
+                        Earned
+                      </Text>
+                      <Text style={{ width: 50, fontSize: 9, fontFamily: FONT.bold, color: '#bbf7d0', textAlign: 'right' }} numberOfLines={1}>
+                        Paid
+                      </Text>
+                      <Text style={{ width: 58, fontSize: 9, fontFamily: FONT.bold, color: '#ffffff', textAlign: 'right' }} numberOfLines={1}>
+                        Balance
+                      </Text>
+                    </View>
+
+                    {miniTimeline.length === 0 ? (
+                      <View style={{ paddingVertical: 14, alignItems: 'center', backgroundColor: '#ffffff' }}>
+                        <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#94a3b8' }}>
+                          No entries found.
+                        </Text>
+                      </View>
+                    ) : (
+                      miniTimeline.map((row, idx) => {
+                        const isWork = row.type === 'WORK';
+                        const isEven = idx % 2 === 0;
+                        const isUpi = /upi|online|gpay|phonepe|paytm|netbanking/i.test(
+                          `${row.notes || ''} ${row.description || ''} ${row.title || ''}`
+                        );
+                        const paymentText = isUpi ? 'Payment (UPI)' : 'Payment (Cash)';
+
+                        return (
+                          <View
+                            key={row.id}
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              paddingHorizontal: 8,
+                              paddingVertical: 5.5,
+                              backgroundColor: isEven ? '#ffffff' : '#f8fafc',
+                              borderBottomWidth: idx === miniTimeline.length - 1 ? 0 : 1,
+                              borderBottomColor: '#e2e8f0',
+                            }}
+                          >
+                            <Text style={{ width: 46, fontSize: 8.5, fontFamily: FONT.semiBold, color: '#475569' }} numberOfLines={1}>
+                              {new Date(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
+                            </Text>
+
+                            <View style={{ flex: 1, paddingRight: 4, minWidth: 0 }}>
+                              {isWork ? (
+                                <>
+                                  <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#0f172a' }} numberOfLines={1}>
+                                    {row.title}
+                                  </Text>
+                                  {row.description ? (
+                                    <Text style={{ fontSize: 8, fontFamily: FONT.medium, color: '#64748b', marginTop: 1 }} numberOfLines={1}>
+                                      {row.description}
+                                    </Text>
+                                  ) : null}
+                                </>
+                              ) : (
+                                <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#0f172a' }} numberOfLines={1}>
+                                  {paymentText}
+                                </Text>
+                              )}
+                            </View>
+
+                            <Text style={{ width: 54, fontSize: 9, fontFamily: FONT.bold, color: '#c2410c', textAlign: 'right' }} numberOfLines={1}>
+                              {isWork ? `+${formatInr(row.amount)}` : '—'}
+                            </Text>
+
+                            <Text style={{ width: 50, fontSize: 9, fontFamily: FONT.bold, color: '#16a34a', textAlign: 'right' }} numberOfLines={1}>
+                              {!isWork ? `-${formatInr(row.amount)}` : '—'}
+                            </Text>
+
+                            <Text
+                              style={{
+                                width: 58,
+                                fontSize: 9,
+                                fontFamily: FONT.extraBold,
+                                color: row.runningBalance > 0 ? '#dc2626' : '#16a34a',
+                                textAlign: 'right',
+                              }}
+                              numberOfLines={1}
+                            >
+                              ₹{row.runningBalance.toLocaleString('en-IN')}
+                            </Text>
+                          </View>
+                        );
+                      })
+                    )}
+                  </View>
+
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6, paddingTop: 4, borderTopWidth: 1, borderTopColor: '#f1f5f9' }}>
+                    <Text style={{ fontSize: 8, fontFamily: FONT.medium, color: '#94a3b8' }}>
+                      Generated via FarmsKing App
+                    </Text>
+                    {timeline.length > 10 ? (
+                      <Text style={{ fontSize: 8, fontFamily: FONT.semiBold, color: '#64748b' }}>
+                        Showing latest 10 of {timeline.length} entries
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
               </ViewShot>
 
-              {/* Action Buttons Row: Download JPG | Download PDF | Share WhatsApp */}
-              <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+              {/* Action Buttons Row: Share Mini Statement (JPG) | Share Full Statement (PDF) */}
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
                 <TouchableOpacity
                   style={{
                     flex: 1,
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: 4,
+                    gap: 6,
                     backgroundColor: '#16a34a',
                     paddingVertical: 10,
                     borderRadius: RADIUS.md,
@@ -2166,8 +2140,8 @@ function WorkerStatementModal({
                     <ActivityIndicator color="#ffffff" size="small" />
                   ) : (
                     <>
-                      <Ionicons name="image-outline" size={16} color="#ffffff" />
-                      <Text style={{ color: '#ffffff', fontFamily: FONT.bold, fontSize: 12 }}>Download (JPG)</Text>
+                      <Ionicons name="share-social-outline" size={16} color="#ffffff" />
+                      <Text style={{ color: '#ffffff', fontFamily: FONT.bold, fontSize: 12 }}>Mini Statement</Text>
                     </>
                   )}
                 </TouchableOpacity>
@@ -2178,7 +2152,7 @@ function WorkerStatementModal({
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: 4,
+                    gap: 6,
                     backgroundColor: '#0284c7',
                     paddingVertical: 10,
                     borderRadius: RADIUS.md,
@@ -2191,28 +2165,10 @@ function WorkerStatementModal({
                     <ActivityIndicator color="#ffffff" size="small" />
                   ) : (
                     <>
-                      <Ionicons name="document-text-outline" size={16} color="#ffffff" />
-                      <Text style={{ color: '#ffffff', fontFamily: FONT.bold, fontSize: 12 }}>Download (PDF)</Text>
+                      <Ionicons name="share-social-outline" size={16} color="#ffffff" />
+                      <Text style={{ color: '#ffffff', fontFamily: FONT.bold, fontSize: 12 }}>Full Statement</Text>
                     </>
                   )}
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={{
-                    flex: 1,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 4,
-                    backgroundColor: '#25d366',
-                    paddingVertical: 10,
-                    borderRadius: RADIUS.md,
-                  }}
-                  activeOpacity={0.8}
-                  onPress={handleShareWhatsapp}
-                >
-                  <Ionicons name="logo-whatsapp" size={16} color="#ffffff" />
-                  <Text style={{ color: '#ffffff', fontFamily: FONT.bold, fontSize: 12 }}>WhatsApp</Text>
                 </TouchableOpacity>
               </View>
             </ScrollView>
@@ -2256,47 +2212,41 @@ function generateWorkerStatementPdfHtml({
 
     pagesHtml += `
       <div style="page-break-after: ${isLastPage ? 'auto' : 'always'}; padding: 12px 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a;">
-        <!-- Brand Header -->
+        <!-- Compact Header -->
         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #16a34a; padding-bottom: 6px; margin-bottom: 8px;">
-          <div>
-            <h1 style="margin: 0; font-size: 16px; font-weight: 800; color: #15803d; letter-spacing: -0.3px;">👑 FarmsKing</h1>
-            <p style="margin: 2px 0 0 0; font-size: 9.5px; font-weight: 700; color: #64748b; text-transform: uppercase;">WORKER STATEMENT</p>
-          </div>
-          <div style="text-align: right;">
-            <p style="margin: 0; font-size: 9.5px; font-weight: 700; color: #334155;">Date: ${new Date().toLocaleDateString('en-IN')}</p>
-            <p style="margin: 2px 0 0 0; font-size: 9px; color: #16a34a; font-weight: 700;">Page ${p + 1} of ${pageCount}</p>
-          </div>
+          <div style="min-width: 65px;"></div>
+          <div style="background: #f0fdf4; border: 1px solid #86efac; padding: 3px 12px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #15803d; letter-spacing: 0.4px;">WORKER STATEMENT</div>
+          <div style="text-align: right; font-size: 9.5px; font-weight: 700; color: #334155;">Date: ${new Date().toLocaleDateString('en-IN')}</div>
         </div>
 
-        <!-- Farmer & Worker Info Box -->
+        <!-- Farmer & Worker Info Box (No Farmer Address) -->
         <div style="display: flex; gap: 8px; margin-bottom: 8px;">
           <div style="flex: 1; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 6px 8px;">
-            <p style="margin: 0 0 2px 0; font-size: 8.5px; font-weight: 800; color: #15803d; text-transform: uppercase;">👨‍🌾 Farmer Details</p>
-            <p style="margin: 0; font-size: 11.5px; font-weight: 700; color: #0f172a;">${farmerName}</p>
-            ${farmerMobile ? `<p style="margin: 1px 0 0 0; font-size: 9.5px; color: #475569;">📱 ${farmerMobile}</p>` : ''}
-            ${farmerVillage ? `<p style="margin: 1px 0 0 0; font-size: 9.5px; color: #475569;">📍 ${farmerVillage}</p>` : ''}
+            <p style="margin: 0 0 2px 0; font-size: 8.5px; font-weight: 800; color: #15803d; text-transform: uppercase;">Farmer Details</p>
+            <p style="margin: 0; font-size: 11px; font-weight: 700; color: #0f172a;">${farmerName}</p>
+            ${farmerMobile ? `<p style="margin: 1px 0 0 0; font-size: 9px; color: #475569;">📱 ${farmerMobile}</p>` : ''}
           </div>
 
           <div style="flex: 1; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 8px;">
-            <p style="margin: 0 0 2px 0; font-size: 8.5px; font-weight: 800; color: #475569; text-transform: uppercase;">👤 Worker Details</p>
-            <p style="margin: 0; font-size: 11.5px; font-weight: 700; color: #0f172a;">${workerName}</p>
-            ${workerMobile ? `<p style="margin: 1px 0 0 0; font-size: 9.5px; color: #475569;">📱 ${workerMobile}</p>` : ''}
+            <p style="margin: 0 0 2px 0; font-size: 8.5px; font-weight: 800; color: #475569; text-transform: uppercase;">Worker Details</p>
+            <p style="margin: 0; font-size: 11px; font-weight: 700; color: #0f172a;">${workerName}</p>
+            ${workerMobile ? `<p style="margin: 1px 0 0 0; font-size: 9px; color: #475569;">📱 ${workerMobile}</p>` : ''}
           </div>
         </div>
 
-        <!-- Financial Summary Banner -->
+        <!-- Financial Summary Banner (Highlight Balance) -->
         <div style="display: flex; gap: 6px; margin-bottom: 8px;">
-          <div style="flex: 1; background: #fff7ed; border: 1px solid #ffedd5; border-radius: 6px; padding: 5px; text-align: center;">
+          <div style="flex: 0.9; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 6px; padding: 5px; text-align: center;">
             <p style="margin: 0; font-size: 8.5px; font-weight: 700; color: #c2410c;">Total Earned</p>
-            <p style="margin: 2px 0 0 0; font-size: 12.5px; font-weight: 800; color: #c2410c;">₹${totalEarned.toLocaleString('en-IN')}</p>
+            <p style="margin: 2px 0 0 0; font-size: 11.5px; font-weight: 800; color: #c2410c;">₹${totalEarned.toLocaleString('en-IN')}</p>
           </div>
-          <div style="flex: 1; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 5px; text-align: center;">
+          <div style="flex: 0.9; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 5px; text-align: center;">
             <p style="margin: 0; font-size: 8.5px; font-weight: 700; color: #15803d;">Total Paid</p>
-            <p style="margin: 2px 0 0 0; font-size: 12.5px; font-weight: 800; color: #15803d;">₹${totalPaid.toLocaleString('en-IN')}</p>
+            <p style="margin: 2px 0 0 0; font-size: 11.5px; font-weight: 800; color: #15803d;">₹${totalPaid.toLocaleString('en-IN')}</p>
           </div>
-          <div style="flex: 1; background: ${pendingBalance > 0 ? '#fef2f2' : '#f0fdf4'}; border: 1px solid ${pendingBalance > 0 ? '#fecdd3' : '#bbf7d0'}; border-radius: 6px; padding: 5px; text-align: center;">
-            <p style="margin: 0; font-size: 8.5px; font-weight: 700; color: ${pendingBalance > 0 ? '#b91c1c' : '#15803d'};">Balance</p>
-            <p style="margin: 2px 0 0 0; font-size: 12.5px; font-weight: 800; color: ${pendingBalance > 0 ? '#dc2626' : '#16a34a'};">
+          <div style="flex: 1.25; background: ${pendingBalance > 0 ? '#fef2f2' : '#ecfdf5'}; border: 2px solid ${pendingBalance > 0 ? '#ef4444' : '#16a34a'}; border-radius: 6px; padding: 5px; text-align: center;">
+            <p style="margin: 0; font-size: 9px; font-weight: 800; color: ${pendingBalance > 0 ? '#b91c1c' : '#15803d'};">BALANCE</p>
+            <p style="margin: 2px 0 0 0; font-size: 14px; font-weight: 800; color: ${pendingBalance > 0 ? '#dc2626' : '#16a34a'};">
               ₹${pendingBalance.toLocaleString('en-IN')}
             </p>
           </div>
@@ -2358,7 +2308,7 @@ function generateWorkerStatementPdfHtml({
 
         <!-- Page Footer -->
         <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #e2e8f0; padding-top: 5px; font-size: 8px; color: #64748b;">
-          <div>Generated via <strong>FarmsKing App</strong> — Official Worker Khata Ledger</div>
+          <div><strong>FarmsKing.in</strong> Generated Statement</div>
           <div>Page ${p + 1} of ${pageCount}</div>
         </div>
       </div>
@@ -2370,9 +2320,17 @@ function generateWorkerStatementPdfHtml({
     <html>
       <head>
         <meta charset="utf-8">
-        <title>Worker Statement - ${workerName}</title>
+        <title>FarmsKing.in Generated Statement</title>
         <style>
-          @page { size: A4 portrait; margin: 12mm 15mm; }
+          @page {
+            size: A4 portrait;
+            margin: 12mm 15mm;
+            @bottom-left {
+              content: "FarmsKing.in Generated Statement";
+              font-size: 8pt;
+              color: #64748b;
+            }
+          }
           * { box-sizing: border-box; }
           body { margin: 0; padding: 0; background: #ffffff; }
         </style>

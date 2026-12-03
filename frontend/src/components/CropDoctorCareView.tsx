@@ -1093,7 +1093,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
               {t('chooseAdvisor', 'Choose Your Crop Doctor')}
             </Text>
             <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#475569', textAlign: 'center', marginTop: 4 }}>
-              {t('chooseAdvisorSub', 'Select a certified crop doctor or agronomist below to consult.')}
+              {t('chooseAdvisorSub', 'Select a FarmsKing Certified crop doctor or agronomist below to consult.')}
             </Text>
           </View>
 
@@ -1282,7 +1282,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                     fontFamily: FONT.medium,
                     color: colors.textMuted,
                   }}>
-                    Active certified crop doctors supervising your farm & crops
+                    Active FarmsKing Certified crop doctors supervising your farm & crops
                   </Text>
                 </View>
               </View>
@@ -2805,7 +2805,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                     🌾 {ratingCrop.cropName} {ratingCrop.variety ? `(${ratingCrop.variety})` : ''}
                   </Text>
                   <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: colors.textMuted, marginTop: 2 }}>
-                    Doctor: Dr. {ratingCrop.assignedAdvisor?.name || 'Certified Specialist'}
+                    Doctor: Dr. {ratingCrop.assignedAdvisor?.name || 'FarmsKing Certified Specialist'}
                   </Text>
                   {ratingCrop.assignedSchedule ? (
                     <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#10b981', marginTop: 4 }}>

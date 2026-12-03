@@ -985,7 +985,7 @@ export const AdminExecutiveOverview: React.FC = () => {
                 </View>
                 <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
                   <View style={styles.compactOnlineDot} />
-                  <Text style={[styles.compactChipNum, { color: isLight ? '#b45309' : '#fbbf24' }]}>{(liveWeb > 0 ? liveWeb : online).toLocaleString()}</Text>
+                  <Text style={[styles.compactChipNum, { color: isLight ? '#b45309' : '#fbbf24' }]}>{liveWeb.toLocaleString()}</Text>
                   <Text style={[styles.compactChipLabel, { color: subTextColor }]}>Live</Text>
                 </View>
                 <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>

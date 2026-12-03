@@ -624,6 +624,8 @@ export interface ProjectMasterDataConfig {
   activityDescription: string;
   logoUrl: string;
   faviconUrl: string;
+  adminLogoUrl?: string;
+  partnerLogoUrl?: string;
 
   premisesName: string;
   landmark: string;
@@ -803,6 +805,8 @@ export const DEFAULT_PROJECT_MASTER_DATA: ProjectMasterDataConfig = {
   activityDescription: 'Providing software support and maintenance to clients, supporting activities for crop production & smart farming',
   logoUrl: 'https://farmsking.in/brand_logo.png',
   faviconUrl: 'https://farmsking.in/favicon.png',
+  adminLogoUrl: '/admin-app-icon.png',
+  partnerLogoUrl: '/partner-app-icon.png',
 
   premisesName: 'C/o BALDEV SINGH',
   landmark: 'VILLAGE BOOH',

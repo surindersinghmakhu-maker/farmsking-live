@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "FarmsKing",
-    "slug": "farmsking",
+    "name": "FarmsKing Admin",
+    "slug": "farmsking-admin",
     "version": "2.0.1",
     "platforms": [
       "ios",
@@ -9,12 +9,12 @@
       "web"
     ],
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
-    "scheme": "farmsking",
+    "icon": "./assets/images/admin-app-icon.png",
+    "scheme": "farmsking-admin",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.farmsking.app",
+      "bundleIdentifier": "com.farmsking.admin",
       "infoPlist": {
         "NSCameraUsageDescription": "FarmsKing requires camera access to scan crop diseases and upload product photos.",
         "NSPhotoLibraryUsageDescription": "FarmsKing requires photo library access to upload crop and profile images.",
@@ -24,12 +24,12 @@
     },
     "android": {
       "jsEngine": "hermes",
-      "package": "com.farmsking.app",
+      "package": "com.farmsking.admin",
       "versionCode": 2,
       "targetSdkVersion": 34,
       "compileSdkVersion": 34,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "foregroundImage": "./assets/images/admin-app-icon.png",
         "backgroundColor": "#ffffff"
       },
       "permissions": [
@@ -52,8 +52,8 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/favicon.png",
-          "imageWidth": 96,
+          "image": "./assets/images/admin-app-icon.png",
+          "imageWidth": 110,
           "resizeMode": "contain",
           "backgroundColor": "#022c22"
         }

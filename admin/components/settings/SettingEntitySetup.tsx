@@ -125,9 +125,13 @@ export default function SettingEntitySetup() {
 
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [isUploadingFavicon, setIsUploadingFavicon] = useState(false);
+  const [isUploadingAdminLogo, setIsUploadingAdminLogo] = useState(false);
+  const [isUploadingPartnerLogo, setIsUploadingPartnerLogo] = useState(false);
   const [isSavingFavicon, setIsSavingFavicon] = useState(false);
   const [isSavingLogo, setIsSavingLogo] = useState(false);
   const [favImageError, setFavImageError] = useState(false);
+  const [adminLogoError, setAdminLogoError] = useState(false);
+  const [partnerLogoError, setPartnerLogoError] = useState(false);
 
   useEffect(() => {
     if (remoteConfig) {
@@ -155,6 +159,16 @@ export default function SettingEntitySetup() {
     const resolved = resolveMediaUrl(raw) || raw;
     return resolved;
   }, [masterData.logoUrl]);
+
+  const resolvedAdminLogoUri = useMemo(() => {
+    const raw = masterData.adminLogoUrl || '/admin-app-icon.png';
+    return resolveMediaUrl(raw) || raw;
+  }, [masterData.adminLogoUrl]);
+
+  const resolvedPartnerLogoUri = useMemo(() => {
+    const raw = masterData.partnerLogoUrl || '/partner-app-icon.png';
+    return resolveMediaUrl(raw) || raw;
+  }, [masterData.partnerLogoUrl]);
 
   const handleUpdateMasterField = (field: keyof ProjectMasterDataConfig, value: any) => {
     setLocalConfig((prev) => ({
@@ -437,6 +451,92 @@ export default function SettingEntitySetup() {
     } finally {
       setIsSavingFavicon(false);
     }
+  };
+
+  const handlePickAndUploadRoleLogo = async (
+    field: 'adminLogoUrl' | 'partnerLogoUrl',
+    label: string,
+    setUploading: (v: boolean) => void,
+    setImgError: (v: boolean) => void
+  ) => {
+    const saveRoleUrl = async (resolved: string) => {
+      handleUpdateMasterField(field, resolved);
+      setImgError(false);
+      await updateMutation.mutateAsync({
+        projectMasterData: {
+          ...(localConfig.projectMasterData || DEFAULT_PROJECT_MASTER_DATA),
+          [field]: resolved,
+        },
+      });
+      showToast(`✅ ${label} uploaded & saved in FK Settings!`);
+    };
+
+    try {
+      setUploading(true);
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg';
+        input.onchange = async () => {
+          const file = input.files?.[0];
+          if (!file) {
+            setUploading(false);
+            return;
+          }
+          try {
+            const formData = new FormData();
+            formData.append('file', file);
+            const { data } = await apiClient.post<UploadResponse>('/uploads', formData, {
+              headers: { 'Content-Type': 'multipart/form-data' },
+            });
+            const resolved = resolveMediaUrl(data.fileUrl) || data.fileUrl;
+            await saveRoleUrl(resolved);
+          } catch (e: any) {
+            Alert.alert('Upload Failed', e?.message || `Could not upload ${label}`);
+          } finally {
+            setUploading(false);
+          }
+        };
+        input.oncancel = () => setUploading(false);
+        input.click();
+      } else {
+        const result = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ImagePicker.MediaTypeOptions.Images,
+          allowsEditing: false,
+          quality: 0.95,
+        });
+        if (result.canceled || !result.assets || !result.assets[0]) {
+          setUploading(false);
+          return;
+        }
+        const uploaded = await uploadPhoto(result.assets[0].uri);
+        const resolved = resolveMediaUrl(uploaded.fileUrl) || uploaded.fileUrl;
+        await saveRoleUrl(resolved);
+        setUploading(false);
+      }
+    } catch (err: any) {
+      setUploading(false);
+      Alert.alert('Upload Failed', err?.message || 'Could not open file picker');
+    }
+  };
+
+  const handleResetRoleLogo = async (
+    field: 'adminLogoUrl' | 'partnerLogoUrl',
+    defaultUrl: string,
+    label: string,
+    setImgError: (v: boolean) => void
+  ) => {
+    handleUpdateMasterField(field, defaultUrl);
+    setImgError(false);
+    try {
+      await updateMutation.mutateAsync({
+        projectMasterData: {
+          ...(localConfig.projectMasterData || DEFAULT_PROJECT_MASTER_DATA),
+          [field]: defaultUrl,
+        },
+      });
+      showToast(`✅ ${label} reset to default!`);
+    } catch {}
   };
 
   const handleResetFavicon = async () => {
@@ -1181,6 +1281,187 @@ export default function SettingEntitySetup() {
                         setFavImageError(false);
                       }}
                       placeholder="https://farmsking.in/favicon.png"
+                      placeholderTextColor={subTextColor}
+                    />
+                  </View>
+                </View>
+              </View>
+
+              {/* 3 & 4. Admin App Logo & Partner App Logo Cards */}
+              <View style={[styles.row, !isDesktop && { flexDirection: 'column' }, { gap: 16, marginTop: 16 }]}>
+                {/* 3. Admin App Logo */}
+                <View style={[styles.col, { backgroundColor: innerBg, borderRadius: 10, padding: 14, borderWidth: 1, borderColor: cardBorder }]}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Ionicons name="shield-checkmark-outline" size={16} color="#f59e0b" />
+                      <Text style={[styles.inputLabel, { color: textColor, fontWeight: '700', marginBottom: 0 }]}>
+                        Admin App Logo
+                      </Text>
+                    </View>
+                    {masterData.adminLogoUrl && masterData.adminLogoUrl !== '/admin-app-icon.png' ? (
+                      <TouchableOpacity
+                        onPress={() => handleResetRoleLogo('adminLogoUrl', '/admin-app-icon.png', 'Admin App Logo', setAdminLogoError)}
+                        activeOpacity={0.7}
+                      >
+                        <Text style={{ fontSize: 11, color: '#ef4444', fontWeight: '600' }}>Reset Default</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+
+                  <View style={{
+                    height: 110,
+                    backgroundColor: isLight ? '#ffffff' : 'rgba(0, 0, 0, 0.35)',
+                    borderRadius: 8,
+                    borderWidth: 1.5,
+                    borderColor: isLight ? '#e2e8f0' : 'rgba(255, 255, 255, 0.12)',
+                    borderStyle: 'dashed',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginBottom: 10,
+                    padding: 8,
+                    position: 'relative',
+                  }}>
+                    <Image
+                      source={
+                        adminLogoError
+                          ? require('@/assets/images/admin-app-icon.png')
+                          : { uri: resolvedAdminLogoUri }
+                      }
+                      style={{ width: 72, height: 72, borderRadius: 14 }}
+                      resizeMode="contain"
+                      onError={() => setAdminLogoError(true)}
+                    />
+                    <View style={{ position: 'absolute', bottom: 5, right: 6, backgroundColor: 'rgba(0,0,0,0.65)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 3 }}>
+                      <Text style={{ fontSize: 8.5, color: '#ffffff', fontWeight: '700' }}>ADMIN ICON PREVIEW</Text>
+                    </View>
+                  </View>
+
+                  <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+                    <TouchableOpacity
+                      style={{
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 6,
+                        backgroundColor: '#10b981',
+                        paddingVertical: 8,
+                        borderRadius: 7,
+                      }}
+                      onPress={() => handlePickAndUploadRoleLogo('adminLogoUrl', 'Admin App Logo', setIsUploadingAdminLogo, setAdminLogoError)}
+                      disabled={isUploadingAdminLogo}
+                      activeOpacity={0.85}
+                    >
+                      {isUploadingAdminLogo ? (
+                        <ActivityIndicator size="small" color="#022c22" />
+                      ) : (
+                        <Ionicons name="cloud-upload-outline" size={15} color="#022c22" />
+                      )}
+                      <Text style={{ color: '#022c22', fontSize: 12, fontWeight: '700' }}>
+                        {isUploadingAdminLogo ? 'Uploading...' : 'Upload Admin Logo'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  <View style={[styles.inputBox, { backgroundColor: cardBg, borderColor: cardBorder, height: 34 }]}>
+                    <Ionicons name="link-outline" size={13} color={subTextColor} style={{ marginRight: 6 }} />
+                    <TextInput
+                      style={[styles.input, { color: textColor, fontSize: 11 }]}
+                      value={masterData.adminLogoUrl || ''}
+                      onChangeText={(txt) => {
+                        handleUpdateMasterField('adminLogoUrl', txt);
+                        setAdminLogoError(false);
+                      }}
+                      placeholder="/admin-app-icon.png"
+                      placeholderTextColor={subTextColor}
+                    />
+                  </View>
+                </View>
+
+                {/* 4. Partner App Logo */}
+                <View style={[styles.col, { backgroundColor: innerBg, borderRadius: 10, padding: 14, borderWidth: 1, borderColor: cardBorder }]}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Ionicons name="briefcase-outline" size={16} color="#10b981" />
+                      <Text style={[styles.inputLabel, { color: textColor, fontWeight: '700', marginBottom: 0 }]}>
+                        Partner App Logo
+                      </Text>
+                    </View>
+                    {masterData.partnerLogoUrl && masterData.partnerLogoUrl !== '/partner-app-icon.png' ? (
+                      <TouchableOpacity
+                        onPress={() => handleResetRoleLogo('partnerLogoUrl', '/partner-app-icon.png', 'Partner App Logo', setPartnerLogoError)}
+                        activeOpacity={0.7}
+                      >
+                        <Text style={{ fontSize: 11, color: '#ef4444', fontWeight: '600' }}>Reset Default</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+
+                  <View style={{
+                    height: 110,
+                    backgroundColor: isLight ? '#ffffff' : 'rgba(0, 0, 0, 0.35)',
+                    borderRadius: 8,
+                    borderWidth: 1.5,
+                    borderColor: isLight ? '#e2e8f0' : 'rgba(255, 255, 255, 0.12)',
+                    borderStyle: 'dashed',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginBottom: 10,
+                    padding: 8,
+                    position: 'relative',
+                  }}>
+                    <Image
+                      source={
+                        partnerLogoError
+                          ? require('@/assets/images/partner-app-icon.png')
+                          : { uri: resolvedPartnerLogoUri }
+                      }
+                      style={{ width: 72, height: 72, borderRadius: 14 }}
+                      resizeMode="contain"
+                      onError={() => setPartnerLogoError(true)}
+                    />
+                    <View style={{ position: 'absolute', bottom: 5, right: 6, backgroundColor: 'rgba(0,0,0,0.65)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 3 }}>
+                      <Text style={{ fontSize: 8.5, color: '#ffffff', fontWeight: '700' }}>PARTNER ICON PREVIEW</Text>
+                    </View>
+                  </View>
+
+                  <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+                    <TouchableOpacity
+                      style={{
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 6,
+                        backgroundColor: '#10b981',
+                        paddingVertical: 8,
+                        borderRadius: 7,
+                      }}
+                      onPress={() => handlePickAndUploadRoleLogo('partnerLogoUrl', 'Partner App Logo', setIsUploadingPartnerLogo, setPartnerLogoError)}
+                      disabled={isUploadingPartnerLogo}
+                      activeOpacity={0.85}
+                    >
+                      {isUploadingPartnerLogo ? (
+                        <ActivityIndicator size="small" color="#022c22" />
+                      ) : (
+                        <Ionicons name="cloud-upload-outline" size={15} color="#022c22" />
+                      )}
+                      <Text style={{ color: '#022c22', fontSize: 12, fontWeight: '700' }}>
+                        {isUploadingPartnerLogo ? 'Uploading...' : 'Upload Partner Logo'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  <View style={[styles.inputBox, { backgroundColor: cardBg, borderColor: cardBorder, height: 34 }]}>
+                    <Ionicons name="link-outline" size={13} color={subTextColor} style={{ marginRight: 6 }} />
+                    <TextInput
+                      style={[styles.input, { color: textColor, fontSize: 11 }]}
+                      value={masterData.partnerLogoUrl || ''}
+                      onChangeText={(txt) => {
+                        handleUpdateMasterField('partnerLogoUrl', txt);
+                        setPartnerLogoError(false);
+                      }}
+                      placeholder="/partner-app-icon.png"
                       placeholderTextColor={subTextColor}
                     />
                   </View>

@@ -27,6 +27,13 @@ frontend/*.key
 frontend/*.mobileprovision
 frontend/android/
 frontend/ios/
+admin/.expo/
+admin/web-build/
+admin/android/
+admin/ios/
+*.aab
+*.apk
+*.keystore
 
 # Logs
 npm-debug.log*

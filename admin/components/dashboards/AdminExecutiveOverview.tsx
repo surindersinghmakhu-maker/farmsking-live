@@ -789,6 +789,8 @@ export const AdminExecutiveOverview: React.FC = () => {
         const online = visitorStats?.liveActiveEstimate || 0;
         const appVisits = visitorStats?.appVisits ?? 0;
         const todayAppVisits = visitorStats?.todayAppVisits ?? 0;
+        const webVisits = visitorStats?.webVisits ?? Math.max(0, total - appVisits);
+        const todayWebVisits = visitorStats?.todayWebVisits ?? Math.max(0, today - todayAppVisits);
         const liveApp = visitorStats?.liveAppUsers ?? 0;
         const liveWeb = visitorStats?.liveWebUsers ?? 0;
         const appUsageSec = visitorStats?.appUsageSeconds ?? 0;
@@ -813,6 +815,7 @@ export const AdminExecutiveOverview: React.FC = () => {
           <TouchableOpacity
             style={[
               styles.compactVisitorStrip,
+              { flexDirection: 'column', alignItems: 'stretch', gap: 8, paddingVertical: 9 },
               isLight && styles.compactVisitorStripLight,
               isDarkTheme && styles.compactVisitorStripDark,
             ]}
@@ -822,147 +825,150 @@ export const AdminExecutiveOverview: React.FC = () => {
             }}
             activeOpacity={0.85}
           >
-            {/* Left: Indicator & Title */}
-            <View style={styles.compactVisitorLeft}>
-              <View style={styles.compactVisitorGlobeWrap}>
-                <Ionicons name="globe-outline" size={13} color="#38bdf8" />
+            {/* Row 1: Compact Header + Users + Geo Details + Refresh */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+              <View style={styles.compactVisitorLeft}>
+                <View style={styles.compactVisitorGlobeWrap}>
+                  <Ionicons name="globe-outline" size={13} color="#38bdf8" />
+                </View>
+                <Text style={[styles.compactVisitorTitle, { color: textColor }]}>
+                  Live Website &amp; App Telemetry
+                </Text>
+                <View style={styles.compactLiveBadge}>
+                  <View style={styles.compactPulseDot} />
+                  <Text style={styles.compactLiveText}>LIVE</Text>
+                </View>
+                <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
+                  <Ionicons name="people-outline" size={10} color="#a855f7" />
+                  <Text style={[styles.compactChipNum, { color: isLight ? '#6d28d9' : '#c084fc' }]}>
+                    {registered.toLocaleString()}
+                  </Text>
+                  <Text style={[styles.compactChipLabel, { color: subTextColor }]}>Users</Text>
+                </View>
               </View>
-              <Text style={[styles.compactVisitorTitle, { color: textColor }]}>
-                Live Website &amp; App Telemetry
-              </Text>
-              <View style={styles.compactLiveBadge}>
-                <View style={styles.compactPulseDot} />
-                <Text style={styles.compactLiveText}>LIVE</Text>
+
+              <View style={styles.compactVisitorRight}>
+                <TouchableOpacity
+                  style={styles.geoInspectorBtn}
+                  onPress={(e) => {
+                    e?.stopPropagation?.();
+                    tap();
+                    setShowGeoModal(true);
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="location" size={11} color="#38bdf8" />
+                  <Text style={styles.geoInspectorBtnText}>State &amp; Area Details ❯</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.compactSyncBtn,
+                    { backgroundColor: isLight ? '#f1f5f9' : 'rgba(56, 189, 248, 0.12)' },
+                  ]}
+                  onPress={(e) => {
+                    e?.stopPropagation?.();
+                    tap();
+                    refetchVisitorStats();
+                  }}
+                >
+                  <Ionicons
+                    name={isFetchingVisitorStats ? 'sync' : 'refresh-outline'}
+                    size={13}
+                    color={isLight ? '#0284c7' : '#38bdf8'}
+                  />
+                </TouchableOpacity>
               </View>
             </View>
 
-            {/* Center: Inline Real Value Metrics */}
-            <View style={styles.compactVisitorChipsRow}>
-              {/* Total Visits */}
-              <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
-                <Ionicons name="eye-outline" size={11} color="#38bdf8" />
-                <Text style={[styles.compactChipNum, { color: isLight ? '#0284c7' : '#38bdf8' }]}>
-                  {total.toLocaleString()}
-                </Text>
-                <Text style={[styles.compactChipLabel, { color: subTextColor }]}>Visits</Text>
-              </View>
-
-              {/* Today Visits */}
-              <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
-                <Ionicons name="today-outline" size={11} color="#10b981" />
-                <Text style={[styles.compactChipNum, { color: isLight ? '#047857' : '#34d399' }]}>
-                  {today.toLocaleString()}
-                </Text>
-                <Text style={[styles.compactChipLabel, { color: subTextColor }]}>Today</Text>
-              </View>
-
-              {/* App Visitors */}
-              <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
-                <Ionicons name="apps-outline" size={11} color="#10b981" />
-                <Text style={[styles.compactChipNum, { color: isLight ? '#047857' : '#34d399' }]}>
-                  {appVisits.toLocaleString()}
-                </Text>
-                <Text style={[styles.compactChipLabel, { color: subTextColor }]}>
-                  App ({todayAppVisits} today)
-                </Text>
-              </View>
-
-              {/* Registered Users */}
-              <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
-                <Ionicons name="people-outline" size={11} color="#a855f7" />
-                <Text style={[styles.compactChipNum, { color: isLight ? '#6d28d9' : '#c084fc' }]}>
-                  {registered.toLocaleString()}
-                </Text>
-                <Text style={[styles.compactChipLabel, { color: subTextColor }]}>Users</Text>
-              </View>
-
-              {/* Live App Status */}
-              <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
-                <View style={[styles.compactOnlineDot, { backgroundColor: '#10b981' }]} />
-                <Text style={[styles.compactChipNum, { color: isLight ? '#047857' : '#34d399' }]}>
-                  {liveApp.toLocaleString()}
-                </Text>
-                <Text style={[styles.compactChipLabel, { color: subTextColor }]}>Live App</Text>
-              </View>
-
-              {/* Live Web / Total Active */}
-              <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
-                <View style={styles.compactOnlineDot} />
-                <Text style={[styles.compactChipNum, { color: isLight ? '#b45309' : '#fbbf24' }]}>
-                  {(liveWeb > 0 ? liveWeb : online).toLocaleString()}
-                </Text>
-                <Text style={[styles.compactChipLabel, { color: subTextColor }]}>
-                  {liveWeb > 0 ? 'Live Web' : 'Live Active'}
-                </Text>
-              </View>
-
-              {/* App Open Time (Today / Total) */}
-              <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
-                <Ionicons name="time-outline" size={11} color="#10b981" />
-                <Text style={[styles.compactChipNum, { color: isLight ? '#047857' : '#34d399' }]}>
-                  {fmtDur(todayAppUsageSec)}
-                </Text>
-                <Text style={[styles.compactChipLabel, { color: subTextColor }]}>
-                  App Today ({fmtDur(appUsageSec)} total)
-                </Text>
-              </View>
-
-              {/* Web Open Time (Today / Total) */}
-              <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
-                <Ionicons name="hourglass-outline" size={11} color="#38bdf8" />
-                <Text style={[styles.compactChipNum, { color: isLight ? '#0284c7' : '#38bdf8' }]}>
-                  {fmtDur(todayWebUsageSec)}
-                </Text>
-                <Text style={[styles.compactChipLabel, { color: subTextColor }]}>
-                  Web Today ({fmtDur(webUsageSec)} total)
-                </Text>
-              </View>
-
-              {/* Device Ratio */}
-              <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
-                <Ionicons name="phone-portrait-outline" size={10} color="#10b981" />
-                <Text style={[styles.compactChipLabel, { color: textColor }]}>
-                  {mobilePct}% M · {desktopPct}% D
-                </Text>
-              </View>
-
-              {/* 📍 View State & Area Details Action Button */}
-              <TouchableOpacity
-                style={styles.geoInspectorBtn}
-                onPress={(e) => {
-                  e?.stopPropagation?.();
-                  tap();
-                  setShowGeoModal(true);
+            {/* Row 2: Separated Compact Website & Mobile App Lanes */}
+            <View style={{ flexDirection: isDesktop ? 'row' : 'column', gap: 8 }}>
+              {/* WEBSITE TELEMETRY LANE */}
+              <View
+                style={{
+                  flex: 1,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 6,
+                  paddingHorizontal: 9,
+                  paddingVertical: 6,
+                  borderRadius: RADIUS.sm,
+                  borderWidth: 1,
+                  backgroundColor: isLight ? '#f0f9ff' : 'rgba(56, 189, 248, 0.06)',
+                  borderColor: isLight ? '#bae6fd' : 'rgba(56, 189, 248, 0.22)',
                 }}
-                activeOpacity={0.8}
               >
-                <Ionicons name="location" size={11} color="#38bdf8" />
-                <Text style={styles.geoInspectorBtnText}>📍 View State & Area Details ❯</Text>
-              </TouchableOpacity>
-            </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: 2 }}>
+                  <Ionicons name="globe" size={11} color="#0284c7" />
+                  <Text style={{ fontSize: 10, fontFamily: FONT.extraBold, color: isLight ? '#0369a1' : '#38bdf8', letterSpacing: 0.4 }}>
+                    WEBSITE
+                  </Text>
+                </View>
 
-            {/* Right: Instant Refresh + ISO 27001 Seal */}
-            <View style={styles.compactVisitorRight}>
-              <TouchableOpacity
-                style={[
-                  styles.compactSyncBtn,
-                  { backgroundColor: isLight ? '#f1f5f9' : 'rgba(56, 189, 248, 0.12)' },
-                ]}
-                onPress={(e) => {
-                  e?.stopPropagation?.();
-                  refetchVisitorStats();
+                <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
+                  <Text style={[styles.compactChipNum, { color: isLight ? '#0284c7' : '#38bdf8' }]}>{webVisits.toLocaleString()}</Text>
+                  <Text style={[styles.compactChipLabel, { color: subTextColor }]}>Visits</Text>
+                </View>
+                <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
+                  <Text style={[styles.compactChipNum, { color: isLight ? '#0369a1' : '#7dd3fc' }]}>{todayWebVisits.toLocaleString()}</Text>
+                  <Text style={[styles.compactChipLabel, { color: subTextColor }]}>Today</Text>
+                </View>
+                <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
+                  <View style={styles.compactOnlineDot} />
+                  <Text style={[styles.compactChipNum, { color: isLight ? '#b45309' : '#fbbf24' }]}>{(liveWeb > 0 ? liveWeb : online).toLocaleString()}</Text>
+                  <Text style={[styles.compactChipLabel, { color: subTextColor }]}>Live</Text>
+                </View>
+                <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
+                  <Ionicons name="hourglass-outline" size={10} color="#38bdf8" />
+                  <Text style={[styles.compactChipNum, { color: isLight ? '#0284c7' : '#38bdf8' }]}>{fmtDur(todayWebUsageSec)}</Text>
+                  <Text style={[styles.compactChipLabel, { color: subTextColor }]}>Today / {fmtDur(webUsageSec)}</Text>
+                </View>
+                <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
+                  <Text style={[styles.compactChipLabel, { color: textColor }]}>{mobilePct}%M · {desktopPct}%D</Text>
+                </View>
+              </View>
+
+              {/* MOBILE APP TELEMETRY LANE */}
+              <View
+                style={{
+                  flex: 1,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 6,
+                  paddingHorizontal: 9,
+                  paddingVertical: 6,
+                  borderRadius: RADIUS.sm,
+                  borderWidth: 1,
+                  backgroundColor: isLight ? '#f0fdf4' : 'rgba(16, 185, 129, 0.06)',
+                  borderColor: isLight ? '#bbf7d0' : 'rgba(16, 185, 129, 0.22)',
                 }}
-                activeOpacity={0.7}
               >
-                {isFetchingVisitorStats ? (
-                  <ActivityIndicator size="small" color="#38bdf8" />
-                ) : (
-                  <Ionicons name="sync-outline" size={12} color={isLight ? '#0284c7' : '#38bdf8'} />
-                )}
-              </TouchableOpacity>
-              <View style={styles.compactIsoBadge}>
-                <Ionicons name="shield-checkmark" size={10} color="#10b981" />
-                <Text style={[styles.compactIsoText, { color: subTextColor }]}>ISO 27001</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: 2 }}>
+                  <Ionicons name="phone-portrait" size={11} color="#16a34a" />
+                  <Text style={{ fontSize: 10, fontFamily: FONT.extraBold, color: isLight ? '#15803d' : '#34d399', letterSpacing: 0.4 }}>
+                    APP
+                  </Text>
+                </View>
+
+                <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
+                  <Text style={[styles.compactChipNum, { color: isLight ? '#047857' : '#34d399' }]}>{appVisits.toLocaleString()}</Text>
+                  <Text style={[styles.compactChipLabel, { color: subTextColor }]}>Opens</Text>
+                </View>
+                <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
+                  <Text style={[styles.compactChipNum, { color: isLight ? '#15803d' : '#6ee7b7' }]}>{todayAppVisits.toLocaleString()}</Text>
+                  <Text style={[styles.compactChipLabel, { color: subTextColor }]}>Today</Text>
+                </View>
+                <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
+                  <View style={[styles.compactOnlineDot, { backgroundColor: '#10b981' }]} />
+                  <Text style={[styles.compactChipNum, { color: isLight ? '#047857' : '#34d399' }]}>{liveApp.toLocaleString()}</Text>
+                  <Text style={[styles.compactChipLabel, { color: subTextColor }]}>Live</Text>
+                </View>
+                <View style={[styles.compactChip, isLight ? styles.compactChipLight : styles.compactChipDark]}>
+                  <Ionicons name="time-outline" size={10} color="#10b981" />
+                  <Text style={[styles.compactChipNum, { color: isLight ? '#047857' : '#34d399' }]}>{fmtDur(todayAppUsageSec)}</Text>
+                  <Text style={[styles.compactChipLabel, { color: subTextColor }]}>Today / {fmtDur(appUsageSec)}</Text>
+                </View>
               </View>
             </View>
           </TouchableOpacity>

@@ -6813,19 +6813,19 @@ function HotDealPopupModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.75)', justifyContent: 'center', alignItems: 'center', padding: 16 }}>
-        <View style={{ width: '100%', maxWidth: 440, backgroundColor: '#ffffff', borderRadius: 20, overflow: 'hidden', borderWidth: 2, borderColor: '#ea580c', ...premiumShadow('#0f172a', 'md') }}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.75)', justifyContent: 'center', alignItems: 'center', padding: 14 }}>
+        <View style={{ width: '100%', maxWidth: 290, backgroundColor: '#ffffff', borderRadius: 14, overflow: 'hidden', borderWidth: 1.5, borderColor: '#ea580c', ...premiumShadow('#0f172a', 'md') }}>
           
           {/* Fire Orange Gradient Header */}
-          <LinearGradient colors={['#ea580c', '#c2410c']} style={{ paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, paddingRight: 8 }}>
-              <Ionicons name="flame" size={24} color="#fef08a" />
-              <View>
-                <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: '#ffffff', letterSpacing: 0.2 }} numberOfLines={1}>
+          <LinearGradient colors={['#ea580c', '#c2410c']} style={{ paddingVertical: 8, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, paddingRight: 6 }}>
+              <Ionicons name="flame" size={16} color="#fef08a" />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#ffffff', letterSpacing: 0.2 }} numberOfLines={1}>
                   {headlineTitle || '🔥 LIMITED TIME HOT DEAL OFFER!'}
                 </Text>
-                <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: '#fed7aa' }}>
-                  Special Farmer Offer · Express Village Delivery
+                <Text style={{ fontSize: 9, fontFamily: FONT.medium, color: '#fed7aa' }} numberOfLines={1}>
+                  Special Farmer Offer · Express Delivery
                 </Text>
               </View>
             </View>
@@ -6836,19 +6836,19 @@ function HotDealPopupModal({
                 tap();
                 onClose();
               }}
-              style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(255, 255, 255, 0.25)', alignItems: 'center', justifyContent: 'center' }}
+              style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(255, 255, 255, 0.25)', alignItems: 'center', justifyContent: 'center' }}
             >
-              <Ionicons name="close" size={20} color="#ffffff" />
+              <Ionicons name="close" size={15} color="#ffffff" />
             </TouchableOpacity>
           </LinearGradient>
 
           {/* Modal Body Card */}
-          <View style={{ padding: 16, alignItems: 'center', gap: 12 }}>
+          <View style={{ padding: 10, alignItems: 'center', gap: 6 }}>
             
             {/* Discount Badge */}
-            <View style={{ alignSelf: 'flex-start', backgroundColor: '#fff7ed', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, borderWidth: 1, borderColor: '#ffedd5', flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Ionicons name="sparkles" size={14} color="#ea580c" />
-              <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#c2410c' }}>
+            <View style={{ alignSelf: 'flex-start', backgroundColor: '#fff7ed', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 5, borderWidth: 1, borderColor: '#ffedd5', flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+              <Ionicons name="sparkles" size={11} color="#ea580c" />
+              <Text style={{ fontSize: 9.5, fontFamily: FONT.extraBold, color: '#c2410c' }}>
                 🔥 SAVE {discountPercent > 0 ? discountPercent : 35}% OFF TODAY!
               </Text>
             </View>
@@ -6857,69 +6857,69 @@ function HotDealPopupModal({
             {(() => {
               const displayImg = getProductDisplayImage(featuredProduct);
               return displayImg ? (
-                <Image source={{ uri: displayImg }} style={{ width: '100%', height: 180, borderRadius: 12 }} resizeMode="contain" />
+                <Image source={{ uri: displayImg }} style={{ width: '100%', height: 76, borderRadius: 8 }} resizeMode="contain" />
               ) : (
-                <View style={{ width: '100%', height: 150, borderRadius: 12, backgroundColor: '#f0fdf4', alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons name="leaf" size={56} color="#15803d" />
+                <View style={{ width: '100%', height: 68, borderRadius: 8, backgroundColor: '#f0fdf4', alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="leaf" size={30} color="#15803d" />
                 </View>
               );
             })()}
 
             {/* Product Title & Brand */}
-            <View style={{ width: '100%', alignItems: 'center', gap: 2 }}>
-              <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#0284c7', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+            <View style={{ width: '100%', alignItems: 'center', gap: 1 }}>
+              <Text style={{ fontSize: 9, fontFamily: FONT.bold, color: '#0284c7', textTransform: 'uppercase', letterSpacing: 0.4 }} numberOfLines={1}>
                 {(featuredProduct as any).brand || 'FarmsKing Certified Hot Sale'}
               </Text>
-              <Text style={{ fontSize: 15.5, fontFamily: FONT.bold, color: '#0f172a', textAlign: 'center' }} numberOfLines={2}>
+              <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: '#0f172a', textAlign: 'center' }} numberOfLines={1}>
                 {featuredProduct.name}
               </Text>
             </View>
 
             {/* Pricing Section */}
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, backgroundColor: '#f8fafc', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: '#e2e8f0' }}>
-              <Text style={{ fontSize: 24, fontFamily: FONT.extraBold, color: '#16a34a' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, backgroundColor: '#f8fafc', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: '#e2e8f0' }}>
+              <Text style={{ fontSize: 16, fontFamily: FONT.extraBold, color: '#16a34a' }}>
                 ₹{sellingPrice.toLocaleString('en-IN')}
               </Text>
-              <Text style={{ fontSize: 13, fontFamily: FONT.medium, color: '#94a3b8', textDecorationLine: 'line-through' }}>
+              <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: '#94a3b8', textDecorationLine: 'line-through' }}>
                 M.R.P. ₹{mrpPrice.toLocaleString('en-IN')}
               </Text>
-              <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#ea580c' }}>
+              <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#ea580c' }}>
                 / {featuredProduct.unit}
               </Text>
             </View>
 
             {/* Urgency Stock Tag */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Ionicons name="time" size={14} color="#b45309" />
-              <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#b45309' }}>
-                ⚡ Limited Stock Offer! Only a few units remaining.
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+              <Ionicons name="time" size={11} color="#b45309" />
+              <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#b45309' }}>
+                ⚡ Limited Stock Offer!
               </Text>
             </View>
 
             {/* Action Buttons */}
-            <View style={{ width: '100%', gap: 8, marginTop: 4 }}>
+            <View style={{ width: '100%', gap: 5, marginTop: 2 }}>
               <TouchableOpacity
-                style={{ backgroundColor: '#15803d', paddingVertical: 13, borderRadius: 12, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, ...premiumShadow('#15803d', 'sm') }}
+                style={{ backgroundColor: '#15803d', paddingVertical: 8, borderRadius: 9, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5, ...premiumShadow('#15803d', 'sm') }}
                 onPress={() => {
                   tap();
                   onAddToCartAndBuy(featuredProduct);
                 }}
               >
-                <Ionicons name="cart" size={18} color="#ffffff" />
-                <Text style={{ color: '#ffffff', fontSize: 14, fontFamily: FONT.extraBold }}>
-                  🛒 Add to Cart & Buy Now (₹{sellingPrice.toLocaleString('en-IN')})
+                <Ionicons name="cart" size={14} color="#ffffff" />
+                <Text style={{ color: '#ffffff', fontSize: 11.5, fontFamily: FONT.extraBold }}>
+                  Add to Cart &amp; Buy (₹{sellingPrice.toLocaleString('en-IN')})
                 </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={{ backgroundColor: '#f1f5f9', paddingVertical: 9, borderRadius: 10, alignItems: 'center', justifyContent: 'center' }}
+                style={{ backgroundColor: '#f1f5f9', paddingVertical: 6, borderRadius: 8, alignItems: 'center', justifyContent: 'center' }}
                 onPress={() => {
                   tap();
                   onClose();
                 }}
               >
-                <Text style={{ color: '#64748b', fontSize: 11.5, fontFamily: FONT.bold }}>
-                  ❌ Dismiss & Continue Browsing Store
+                <Text style={{ color: '#64748b', fontSize: 10, fontFamily: FONT.bold }}>
+                  Dismiss
                 </Text>
               </TouchableOpacity>
             </View>

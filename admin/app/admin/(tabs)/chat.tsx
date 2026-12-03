@@ -16,6 +16,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useConversations, useConversationsPresenceSync } from '@/src/hooks/useChat';
+import { useAdminConversations } from '@/src/hooks/useAdminChat';
+import { AdminSupportModal } from '@/src/components/AdminSupportModal';
 import { Avatar } from '@/src/components/Avatar';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 
@@ -36,10 +38,17 @@ export default function ChatScreen() {
   const { colors, isLight, isDarkTheme, cardBg, cardBorder, textColor, subTextColor } = useExecutiveTheme();
   
   const { data: conversations, isLoading, refetch, isFetching } = useConversations();
+  const {
+    data: adminSupportList = [],
+    isLoading: isLoadingSupport,
+    refetch: refetchSupport,
+    isFetching: isFetchingSupport,
+  } = useAdminConversations();
   useConversationsPresenceSync(true);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState<'ALL' | 'UNREAD' | 'ONLINE'>('ALL');
+  const [supportModalTarget, setSupportModalTarget] = useState<{ farmerId: string; farmerName: string } | null>(null);
 
   // Animated sliding pill for chat filter tabs
   const chatFilterSlideAnim = useRef(new Animated.Value(0)).current;
@@ -54,8 +63,27 @@ export default function ChatScreen() {
     }).start();
   }, [filterMode]);
 
-  const unreadTotal = (conversations ?? []).reduce((sum, c) => sum + (c.unreadCount || 0), 0);
+  const adminSupportUnread = adminSupportList.reduce((sum: number, c: any) => sum + (c.unreadCount || 0), 0);
+  const unreadTotal = (conversations ?? []).reduce((sum, c) => sum + (c.unreadCount || 0), 0) + adminSupportUnread;
   const onlineTotal = (conversations ?? []).filter((c) => !!c.isOnline).length;
+
+  const filteredSupportConversations = useMemo(() => {
+    let list = adminSupportList ?? [];
+    if (filterMode === 'UNREAD') {
+      list = list.filter((c: any) => (c.unreadCount || 0) > 0);
+    } else if (filterMode === 'ONLINE') {
+      return [];
+    }
+    if (!searchQuery.trim()) return list;
+    const q = searchQuery.trim().toLowerCase();
+    return list.filter((c: any) => {
+      const name = (c.farmerName || c.farmer?.name || '').toLowerCase();
+      const mobile = (c.farmerMobile || c.farmer?.mobile || '').toLowerCase();
+      const kingId = (c.kingId || c.farmer?.kingId || '').toLowerCase();
+      const lastMsg = (c.lastMessage || '').toLowerCase();
+      return name.includes(q) || mobile.includes(q) || kingId.includes(q) || lastMsg.includes(q);
+    });
+  }, [adminSupportList, filterMode, searchQuery]);
 
   const filteredConversations = useMemo(() => {
     let list = conversations ?? [];
@@ -110,11 +138,14 @@ export default function ChatScreen() {
 
           <TouchableOpacity
             style={[styles.refreshBtn, isLight && { backgroundColor: 'rgba(255,255,255,0.12)' }]}
-            onPress={() => refetch()}
+            onPress={() => {
+              refetch();
+              refetchSupport();
+            }}
             activeOpacity={0.8}
           >
-            <Ionicons name="refresh" size={16} color={isFetching ? '#22c55e' : '#ffffff'} />
-            {isDesktop && <Text style={styles.refreshBtnText}>{isFetching ? 'Syncing...' : 'Refresh'}</Text>}
+            <Ionicons name="refresh" size={16} color={isFetching || isFetchingSupport ? '#22c55e' : '#ffffff'} />
+            {isDesktop && <Text style={styles.refreshBtnText}>{isFetching || isFetchingSupport ? 'Syncing...' : 'Refresh'}</Text>}
           </TouchableOpacity>
         </View>
 
@@ -154,7 +185,7 @@ export default function ChatScreen() {
             activeOpacity={0.8}
           >
             <Text style={[styles.filterChipText, filterMode === 'ALL' && styles.filterChipTextActive]}>
-              All ({conversations?.length || 0})
+              All ({(conversations?.length || 0) + adminSupportList.length})
             </Text>
           </TouchableOpacity>
 
@@ -182,7 +213,7 @@ export default function ChatScreen() {
       </LinearGradient>
 
       {/* ── Conversations List ────────────────────────────────────────────── */}
-      {isLoading ? (
+      {isLoading && isLoadingSupport ? (
         <View style={styles.loadingBox}>
           <ActivityIndicator color={isLight ? '#16a34a' : '#00ff87'} size="large" />
           <Text style={[styles.loadingText, { color: subTextColor }]}>Loading client conversations...</Text>
@@ -192,7 +223,116 @@ export default function ChatScreen() {
           contentContainerStyle={[styles.list, { paddingHorizontal: isDesktop ? 20 : 12 }]}
           showsVerticalScrollIndicator={false}
         >
-          {filteredConversations.length === 0 ? (
+          {/* Admin Support Desk & Visitor Requests Section */}
+          {filteredSupportConversations.length > 0 && (
+            <View style={{ marginBottom: 14, gap: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 }}>
+                <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: isLight ? '#0284c7' : '#38bdf8', textTransform: 'uppercase', letterSpacing: 0.4 }}>
+                  Farmer Support Queries ({filteredSupportConversations.length})
+                </Text>
+                {adminSupportUnread > 0 ? (
+                  <View style={{ backgroundColor: '#ef4444', paddingHorizontal: 8, paddingVertical: 2, borderRadius: RADIUS.pill }}>
+                    <Text style={{ fontSize: 10, fontFamily: FONT.extraBold, color: '#ffffff' }}>{adminSupportUnread} New</Text>
+                  </View>
+                ) : null}
+              </View>
+
+              {filteredSupportConversations.map((sc: any) => {
+                const hasUnread = (sc.unreadCount || 0) > 0;
+                const displayName = sc.farmerName || sc.farmer?.name || 'Farmer / Visitor';
+                const displayMobile = sc.farmerMobile || sc.farmer?.mobile || '';
+                const displayKingId = sc.kingId || sc.farmer?.kingId;
+                return (
+                  <TouchableOpacity
+                    key={`support-${sc.farmerId}`}
+                    style={[
+                      styles.chatCard,
+                      {
+                        backgroundColor: cardBg,
+                        borderColor: hasUnread ? '#0284c7' : cardBorder,
+                        borderWidth: hasUnread ? 1.5 : 1,
+                      },
+                      hasUnread && (isLight ? { backgroundColor: '#f0f9ff' } : { backgroundColor: 'rgba(2, 132, 199, 0.08)' }),
+                      premiumShadow('#0f172a', 'xs'),
+                    ]}
+                    activeOpacity={0.75}
+                    onPress={() =>
+                      setSupportModalTarget({
+                        farmerId: sc.farmerId,
+                        farmerName: displayName,
+                      })
+                    }
+                  >
+                    <View style={styles.avatarWrap}>
+                      <Avatar uri={sc.photoUrl || sc.farmer?.photoUrl} size={46} />
+                      <View
+                        style={[
+                          styles.presenceDot,
+                          {
+                            backgroundColor: hasUnread ? '#0284c7' : '#22c55e',
+                            borderColor: cardBg,
+                          },
+                        ]}
+                      />
+                    </View>
+
+                    <View style={styles.infoCol}>
+                      <View style={styles.nameRow}>
+                        <Text style={[styles.nameText, { color: textColor }]} numberOfLines={1}>
+                          {displayName}
+                        </Text>
+                        <View style={{ backgroundColor: 'rgba(2, 132, 199, 0.14)', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 5 }}>
+                          <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#0284c7' }}>SUPPORT</Text>
+                        </View>
+                        {displayKingId ? (
+                          <View style={[styles.kingIdBadge, isLight && { backgroundColor: '#f1f5f9' }]}>
+                            <Text style={styles.kingIdText}>#{displayKingId}</Text>
+                          </View>
+                        ) : null}
+                      </View>
+
+                      {displayMobile ? (
+                        <Text style={[styles.metaPhone, { color: subTextColor }]} numberOfLines={1}>
+                          📱 {displayMobile}
+                        </Text>
+                      ) : null}
+
+                      <Text
+                        style={[
+                          styles.messageSnippet,
+                          { color: subTextColor },
+                          hasUnread && { color: isLight ? '#0f172a' : '#ffffff', fontFamily: FONT.bold },
+                        ]}
+                        numberOfLines={2}
+                      >
+                        {sc.lastMessage || 'Support inquiry'}
+                      </Text>
+                    </View>
+
+                    <View style={styles.trailingCol}>
+                      {sc.lastMessageDate ? (
+                        <Text style={[styles.timeText, { color: subTextColor }]}>
+                          {timeAgo(sc.lastMessageDate)}
+                        </Text>
+                      ) : null}
+
+                      {hasUnread ? (
+                        <View style={[styles.unreadBadge, { backgroundColor: '#0284c7' }]}>
+                          <Text style={styles.unreadBadgeText}>
+                            {(sc.unreadCount || 0) > 9 ? '9+' : sc.unreadCount}
+                          </Text>
+                        </View>
+                      ) : (
+                        <Ionicons name="chevron-forward" size={16} color={subTextColor} />
+                      )}
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
+
+          {filteredConversations.length === 0 && filteredSupportConversations.length === 0 ? (
             <View style={styles.emptyCenter}>
               <View style={[styles.emptyIconCircle, { backgroundColor: isLight ? '#f1f5f9' : 'rgba(255,255,255,0.05)' }]}>
                 <Ionicons name="chatbubbles-outline" size={38} color="#94a3b8" />
@@ -294,6 +434,16 @@ export default function ChatScreen() {
           )}
         </ScrollView>
       )}
+
+      <AdminSupportModal
+        visible={!!supportModalTarget}
+        initialFarmerId={supportModalTarget?.farmerId}
+        initialFarmerName={supportModalTarget?.farmerName}
+        onClose={() => {
+          setSupportModalTarget(null);
+          refetchSupport();
+        }}
+      />
     </View>
   );
 }

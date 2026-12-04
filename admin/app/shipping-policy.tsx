@@ -23,10 +23,11 @@ export default function AdminShippingPolicyScreen() {
             <Text style={styles.title}>Shipping & Delivery Policy</Text>
             <Text style={styles.sub}>FARMSKING TECHNOLOGIES PRIVATE LIMITED • CIN: U62013PB2026PTC070389 • PAN: AAHCF3566C</Text>
             <Text style={styles.body}>
-              • Dispatch Window: Orders verified before 2:00 PM IST are packed and dispatched within 24–48 business hours.{'\n\n'}
-              • Delivery Timelines: 2–5 business days across Punjab/North India and 4–7 business days Pan-India via Shiprocket/Delhivery/BlueDart/Xpressbees/India Post.{'\n\n'}
-              • Shipping & Heavy Inputs: Free delivery applies over ₹499 where eligible; heavy bags (25 kg+) and liquid sprays require prepaid checkout (Cashfree, Razorpay, PhonePe, UPI).{'\n\n'}
-              • Support: farmskingindia@gmail.com • +91 95776-22000 • Regd. Office: C/o BALDEV SINGH, VILLAGE BOOH, Kapurthala, Punjab - 144601 • HQ: Makhu, Ferozepur, Punjab - 142044.
+              • Dispatch & Processing: Orders are processed after verification and seller confirmation on working days (excluding Sundays/holidays); dispatch timelines are indicative.{'\n\n'}
+              • Delivery Estimates: Typically 3–8 business days (longer for remote PIN codes) via third-party carriers. Timelines are approximate and not liable for courier, weather, or force majeure delays.{'\n\n'}
+              • Shipping & RTO: Applicable shipping/handling fees appear at checkout; heavy or liquid agri-inputs may require prepaid confirmation. Undelivered/refused orders (RTO) may incur logistics deductions.{'\n\n'}
+              • Claims: Any transit issue must be reported within 24 hours with a continuous, unedited unboxing video, subject to verification and company discretion.{'\n\n'}
+              • Support: farmskingindia@gmail.com • +91 95776-22000 • Regd. Office: C/o BALDEV SINGH, VILLAGE BOOH, Kapurthala, Punjab - 144601.
             </Text>
           </View>
         </View>

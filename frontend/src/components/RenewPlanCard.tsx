@@ -83,7 +83,7 @@ export function RenewModal({ visible, onClose, farmerId }: { visible: boolean; o
 
           <View style={styles.tabRow}>
             <TouchableOpacity style={[styles.tabBtn, mode === 'upi' && styles.tabBtnActive]} onPress={() => setMode('upi')}>
-              <Text style={[styles.tabBtnText, mode === 'upi' && styles.tabBtnTextActive]}>Pay via UPI</Text>
+              <Text style={[styles.tabBtnText, mode === 'upi' && styles.tabBtnTextActive]}>Online Payment</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.tabBtn, mode === 'code' && styles.tabBtnActive]} onPress={() => setMode('code')}>
               <Text style={[styles.tabBtnText, mode === 'code' && styles.tabBtnTextActive]}>Have a Code</Text>
@@ -118,9 +118,24 @@ function UpiPaymentFlow({ farmerId, onDone }: { farmerId?: string; onDone: () =>
     setError(null);
     try {
       const res = await initiate.mutateAsync(farmerId);
+      const gatewayUrl =
+        (res as any)?.paymentLink ||
+        (res as any)?.phonepeRedirectUrl ||
+        (res as any)?.cashfreePaymentLink ||
+        (res?.cashfreeSessionId ? `https://payments.cashfree.com/order/#${res.cashfreeSessionId}` : null) ||
+        (res as any)?.razorpayShortUrl;
+
+      if (typeof gatewayUrl === 'string' && (gatewayUrl.startsWith('https://') || gatewayUrl.startsWith('http://'))) {
+        if (Platform.OS === 'web' && typeof window !== 'undefined') {
+          window.location.href = gatewayUrl;
+        } else {
+          await Linking.openURL(gatewayUrl);
+        }
+        return;
+      }
       setRequest(res);
     } catch (err: any) {
-      setError(err?.response?.data?.message ?? 'Could not start payment. Try again.');
+      setError(err?.response?.data?.message ?? 'Could not connect to Online Payment Gateway. Please try again.');
     }
   };
 
@@ -176,6 +191,7 @@ function UpiPaymentFlow({ farmerId, onDone }: { farmerId?: string; onDone: () =>
       (request as any).paymentLink ||
       (request as any).phonepeRedirectUrl ||
       (request as any).cashfreePaymentLink ||
+      (request.cashfreeSessionId ? `https://payments.cashfree.com/order/#${request.cashfreeSessionId}` : null) ||
       (request as any).razorpayShortUrl;
 
     return (
@@ -200,40 +216,6 @@ function UpiPaymentFlow({ farmerId, onDone }: { farmerId?: string; onDone: () =>
           >
             <Text style={styles.submitBtnText}>Pay ₹{request.amount} via Online Gateway</Text>
           </TouchableOpacity>
-        ) : request.upiLink ? (
-          <View style={{ gap: 10 }}>
-            {Platform.OS !== 'web' ? (
-              <TouchableOpacity style={styles.submitBtn} onPress={handleOpenUpiApp}>
-                <Text style={styles.submitBtnText}>Pay ₹{request.amount} via UPI App</Text>
-              </TouchableOpacity>
-            ) : null}
-            <View style={{ alignItems: 'center', padding: 10, backgroundColor: '#ffffff', borderRadius: 10 }}>
-              <QRCode value={request.upiLink} size={140} />
-              <Text style={{ fontSize: 12, color: '#334155', marginTop: 8 }}>
-                UPI ID: {request.payeeVpa}
-              </Text>
-              <TouchableOpacity onPress={() => handleCopyVpa(request.payeeVpa)} style={{ marginTop: 4 }}>
-                <Text style={{ fontSize: 12, color: '#16a34a', fontWeight: '700' }}>
-                  {copiedVpa ? 'Copied UPI ID!' : 'Copy UPI ID'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-            <TextInput
-              style={styles.input}
-              value={utr}
-              onChangeText={setUtr}
-              placeholder="Enter 12-digit UPI UTR / Reference No."
-              placeholderTextColor="#94a3b8"
-            />
-            {error ? <Text style={styles.errorText}>{error}</Text> : null}
-            <TouchableOpacity style={styles.submitBtn} disabled={submit.isPending} onPress={handleSubmit}>
-              {submit.isPending ? (
-                <ActivityIndicator color="#ffffff" />
-              ) : (
-                <Text style={styles.submitBtnText}>Submit UTR for Verification</Text>
-              )}
-            </TouchableOpacity>
-          </View>
         ) : (
           <Text style={styles.errorText}>Online payment gateway is temporarily unavailable. Please try again.</Text>
         )}
@@ -243,10 +225,16 @@ function UpiPaymentFlow({ farmerId, onDone }: { farmerId?: string; onDone: () =>
 
   return (
     <View style={{ gap: 10 }}>
-      <Text style={styles.label}>Pay the fixed VIP Pass amount via UPI QR. An admin verifies your UTR to confirm your renewal.</Text>
+      <Text style={styles.label}>
+        Pay securely via Online Payment Gateway (UPI, Debit/Credit Card, Netbanking). Your plan activates immediately upon confirmation.
+      </Text>
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
       <TouchableOpacity style={styles.submitBtn} disabled={initiate.isPending} onPress={handleGenerate}>
-        {initiate.isPending ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.submitBtnText}>Get UPI Payment QR</Text>}
+        {initiate.isPending ? (
+          <ActivityIndicator color="#ffffff" />
+        ) : (
+          <Text style={styles.submitBtnText}>Pay via Online Payment Gateway</Text>
+        )}
       </TouchableOpacity>
     </View>
   );

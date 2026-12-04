@@ -303,11 +303,6 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
         {/* Compact Header Bar */}
         <View style={styles.headerRow}>
           <View style={styles.headerLeft}>
-            <View style={[styles.liveTag, { backgroundColor: colors.primary }]}>
-              <Text style={styles.liveTagText}>
-                {user?.locationPreference === 'GPS' ? '📡 LIVE GPS SATELLITE' : '🏠 PIN WEATHER'}
-              </Text>
-            </View>
             {onPressLocation ? (
               <TouchableOpacity
                 style={[

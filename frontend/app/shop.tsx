@@ -475,7 +475,7 @@ export default function ShopScreen() {
     [user?.village, user?.district, user?.state].filter(Boolean).join(', ')
   );
   const isStoreTestMode = (settings as any)?.ecommerceStoreGateway === 'TEST_MODE' || (settings as any)?.activePaymentGateway === 'TEST_MODE' || (settings as any)?.paymentGateway?.routing?.ecommerceStoreGateway === 'TEST_MODE';
-  const [paymentMethod, setPaymentMethod] = useState<'TEST_MODE' | 'DIRECT_QR' | 'COD' | 'ONLINE'>(isStoreTestMode ? 'TEST_MODE' : 'DIRECT_QR');
+  const [paymentMethod, setPaymentMethod] = useState<'TEST_MODE' | 'DIRECT_QR' | 'COD' | 'ONLINE'>(isStoreTestMode ? 'TEST_MODE' : 'ONLINE');
   const [utrTransactionId, setUtrTransactionId] = useState('');
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
@@ -501,7 +501,7 @@ export default function ShopScreen() {
       const remoteCod = ((settings as any)?.featureFlags as any)?.storeCodEnabled ?? true;
       setCodEnabled(remoteCod);
       if (!remoteCod && paymentMethod === 'COD') {
-        setPaymentMethod('DIRECT_QR');
+        setPaymentMethod('ONLINE');
       }
     }
   }, [settings, paymentMethod]);
@@ -667,7 +667,7 @@ export default function ShopScreen() {
   const [appliedDiscount, setAppliedDiscount] = useState<{ code: string; amount: number } | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
   // 2-Step Checkout Wizard Step State
-  const [checkoutStep, setCheckoutStep] = useState<1 | 2>(1);
+  const [checkoutStep, setCheckoutStep] = useState<1 | 2>(2);
   const [legalModalVisible, setLegalModalVisible] = useState(false);
   const [legalPolicyType, setLegalPolicyType] = useState<PolicyType>('TERMS_OF_SERVICE');
 
@@ -1479,7 +1479,7 @@ export default function ShopScreen() {
       setUtrTransactionId('');
       setCouponCode('');
       setAppliedDiscount(null);
-      setCheckoutStep(1);
+      setCheckoutStep(2);
 
       const msg = isTestOrder
         ? `🎉 Test Payment Successful! Order #${placedOrderNum} confirmed and marked as PAID.`
@@ -1490,17 +1490,11 @@ export default function ShopScreen() {
         Alert.alert(isTestOrder ? 'Test Order Paid 🎉' : 'Order Confirmed 🎉', msg);
       }
 
-      // Switch to My Orders subtab inside shop
-      setActiveSubTab('ORDERS');
-
-      // Prompt WhatsApp notification to shop
-      const shopPhone = (settings as any)?.phone || '919577622000';
-      const waMsg = `Hello FarmsKing! I have confirmed Order #${placedOrderNum} for ₹${finalPayableAmount.toLocaleString('en-IN')}.
-Address: ${deliveryAddress.trim()}
-Payment: ${paymentMethod}${utrSubmitted ? ` (UTR: ${utrSubmitted})` : ''}`;
-      setTimeout(() => {
-        Linking.openURL(`https://wa.me/${shopPhone}?text=${encodeURIComponent(waMsg)}`).catch(() => { });
-      }, 600);
+      // Redirect to Products tab after order completion
+      setActiveCategory('All');
+      setAppliedSearchQuery('');
+      setIsCategoryListDropdownOpen(false);
+      setActiveSubTab('CATALOG');
 
     } catch (err: any) {
       console.error('Order placement failed:', err);
@@ -2397,20 +2391,14 @@ Payment: ${paymentMethod}${utrSubmitted ? ` (UTR: ${utrSubmitted})` : ''}`;
                 onPress={() => {
                   tap();
                   setActiveSubTab('CATALOG');
-                  setIsCategoryListDropdownOpen((prev) => !prev);
+                  setIsCategoryListDropdownOpen(false);
                 }}
                 activeOpacity={0.8}
               >
-                <Ionicons name="grid-outline" size={15} color={activeSubTab === 'CATALOG' ? '#047857' : '#64748b'} />
+                <Ionicons name="storefront-outline" size={15} color={activeSubTab === 'CATALOG' ? '#047857' : '#64748b'} />
                 <Text style={[styles.storeNavTabText, activeSubTab === 'CATALOG' && styles.storeNavTabTextActive]} numberOfLines={1}>
-                  {activeCategory === 'All' ? 'Category' : activeCategory}
+                  Products
                 </Text>
-                <Ionicons
-                  name={isCategoryListDropdownOpen ? 'chevron-up' : 'chevron-down'}
-                  size={14}
-                  color={activeSubTab === 'CATALOG' ? '#047857' : '#64748b'}
-                  style={{ marginLeft: 2 }}
-                />
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -2590,15 +2578,38 @@ Payment: ${paymentMethod}${utrSubmitted ? ` (UTR: ${utrSubmitted})` : ''}`;
               {/* Layout View Mode Bar (Grid vs List Toggle) with Search Input */}
               <View style={{ width: '100%', backgroundColor: '#ffffff', borderBottomWidth: 1, borderBottomColor: '#e2e8f0' }}>
                 <View style={[styles.layoutModeBar, { flexWrap: 'wrap', gap: 10, paddingVertical: 8 }]}>
-                  {/* Left: Products Count Pill */}
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#1e293b' }}>
-                      {activeCategory === '🔴 Hidden / Off Products' ? 'Hidden' : 'Products'}
+                  {/* Left: Interactive Category Selector + Count Pill */}
+                  <TouchableOpacity
+                    onPress={() => {
+                      tap();
+                      setIsCategoryListDropdownOpen((prev) => !prev);
+                    }}
+                    activeOpacity={0.8}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 6,
+                      paddingHorizontal: 10,
+                      paddingVertical: 5,
+                      borderRadius: 8,
+                      borderWidth: 1,
+                      backgroundColor: '#f8fafc',
+                      borderColor: '#cbd5e1',
+                    }}
+                  >
+                    <Ionicons name="grid-outline" size={14} color="#047857" />
+                    <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#1e293b', maxWidth: 140 }} numberOfLines={1}>
+                      {activeCategory === '🔴 Hidden / Off Products' ? 'Hidden' : (activeCategory === 'All' ? 'Category' : activeCategory)}
                     </Text>
                     <View style={styles.productCountPill}>
                       <Text style={styles.productCountPillText}>{filteredProducts.length}</Text>
                     </View>
-                  </View>
+                    <Ionicons
+                      name={isCategoryListDropdownOpen ? 'chevron-up' : 'chevron-down'}
+                      size={14}
+                      color="#64748b"
+                    />
+                  </TouchableOpacity>
 
                   {/* Right Group: Search Bar placed immediately to the left of Grid/List View Buttons */}
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, justifyContent: 'flex-end' }}>
@@ -2931,15 +2942,15 @@ Payment: ${paymentMethod}${utrSubmitted ? ` (UTR: ${utrSubmitted})` : ''}`;
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <Ionicons name="location" size={22} color="#ffffff" />
                         <View>
-                          <Text style={{ fontSize: 14, fontFamily: FONT.extraBold, color: '#ffffff' }}>⚡ Checkout — Step 2 of 2</Text>
+                          <Text style={{ fontSize: 14, fontFamily: FONT.extraBold, color: '#ffffff' }}>⚡ Checkout</Text>
                           <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: '#dcfce7' }}>Select Address & Payment Mode</Text>
                         </View>
                       </View>
                       <TouchableOpacity
                         style={{ backgroundColor: '#ffffff22', paddingHorizontal: 10, paddingVertical: 4, borderRadius: RADIUS.pill }}
-                        onPress={() => { tap(); setCheckoutStep(1); }}
+                        onPress={() => { tap(); setActiveSubTab('CATALOG'); }}
                       >
-                        <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#ffffff' }}>← Edit Bill</Text>
+                        <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#ffffff' }}>← Products</Text>
                       </TouchableOpacity>
                     </View>
 
@@ -3150,33 +3161,6 @@ Payment: ${paymentMethod}${utrSubmitted ? ` (UTR: ${utrSubmitted})` : ''}`;
                           </TouchableOpacity>
                         )}
 
-                        <TouchableOpacity
-                          style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: 10,
-                            padding: 12,
-                            borderRadius: RADIUS.md,
-                            borderWidth: 1.5,
-                            borderColor: paymentMethod === 'DIRECT_QR' ? '#0284c7' : '#cbd5e1',
-                            backgroundColor: paymentMethod === 'DIRECT_QR' ? '#f0f9ff' : '#ffffff',
-                          }}
-                          onPress={() => {
-                            tap();
-                            setPaymentMethod('DIRECT_QR');
-                          }}
-                        >
-                          <Ionicons name={paymentMethod === 'DIRECT_QR' ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={paymentMethod === 'DIRECT_QR' ? '#0284c7' : '#94a3b8'} />
-                          <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: paymentMethod === 'DIRECT_QR' ? '#0369a1' : '#0f172a' }}>
-                              📱 Direct UPI QR Code Payment (Cashfree / GPay / Paytm)
-                            </Text>
-                            <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#64748b', marginTop: 1 }}>
-                              Instant payment via QR Code scan. Enter 12-digit UTR to confirm order immediately.
-                            </Text>
-                          </View>
-                        </TouchableOpacity>
-
                         {onlinePayEnabled && (
                           <TouchableOpacity
                             style={{
@@ -3336,7 +3320,7 @@ Payment: ${paymentMethod}${utrSubmitted ? ` (UTR: ${utrSubmitted})` : ''}`;
                     <View style={{ flexDirection: 'row', gap: 10 }}>
                       <TouchableOpacity
                         style={{ flex: 1, backgroundColor: '#e2e8f0', borderRadius: RADIUS.md, alignItems: 'center', justifyContent: 'center', paddingVertical: 14, borderWidth: 1, borderColor: '#cbd5e1' }}
-                        onPress={() => { tap(); setCheckoutStep(1); }}
+                        onPress={() => { tap(); setActiveSubTab('CATALOG'); }}
                       >
                         <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#475569' }}>← Back</Text>
                       </TouchableOpacity>

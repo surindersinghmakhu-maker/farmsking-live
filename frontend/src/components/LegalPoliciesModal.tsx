@@ -304,26 +304,26 @@ export function LegalPoliciesModal({
             {activeTab === 'SHIPPING_POLICY' && (
               <View style={styles.sectionWrap}>
                 <View style={styles.sectionBlock}>
-                  <Text style={styles.head}>1. Order Dispatch & Packaging Standards</Text>
+                  <Text style={styles.head}>1. Order Processing & Indicative Dispatch</Text>
                   <Text style={styles.bodyText}>
-                    • Orders placed before 2:00 PM IST on working days (Monday through Saturday) are packed and dispatched within <Text style={styles.boldText}>24 to 48 business hours</Text>.{'\n'}
-                    • Agri-inputs (seeds, bio-nutrients, equipment) are packaged in moisture-proof, tamper-evident containers meeting pan-India agricultural transport safety protocols.
+                    • Orders are processed after verification and seller confirmation on working days (excluding Sundays and public holidays).{'\n'}
+                    • Dispatch timelines are indicative and may vary based on product availability, packaging requirements, and operational conditions.
                   </Text>
                 </View>
 
                 <View style={styles.sectionBlock}>
-                  <Text style={styles.head}>2. Delivery Timelines & Logistics Partners</Text>
+                  <Text style={styles.head}>2. Delivery Estimates & Third-Party Carriers</Text>
                   <Text style={styles.bodyText}>
-                    • Delivery typically takes <Text style={styles.boldText}>3 to 7 working days</Text> depending on village / PIN code accessibility.{'\n'}
-                    • We partner with certified tier-1 logistics carriers including Blue Dart, Delhivery, DTDC, and India Post Speed Post for rural reach.{'\n'}
-                    • Real-time SMS and King ID live tracking links are dispatched immediately upon shipment handover.
+                    • Estimated delivery typically ranges between <Text style={styles.boldText}>3 to 8 business days</Text> (longer for remote/rural PIN codes) via independent logistics partners.{'\n'}
+                    • Delivery timelines are approximate; FarmsKing is not liable for courier delays, weather disruptions, or force majeure events.
                   </Text>
                 </View>
 
                 <View style={styles.sectionBlock}>
-                  <Text style={styles.head}>3. Delivery Inquiries & Support</Text>
+                  <Text style={styles.head}>3. Address Accuracy, RTO & Verification Claims</Text>
                   <Text style={styles.bodyText}>
-                    For any delivery delays or transit inquiries, contact FarmsKing Support via WhatsApp or email at farmskingindia@gmail.com quoting your Order ID.
+                    • Customers must provide accurate address and active contact details; failed/refused deliveries (RTO) may incur logistics deductions.{'\n'}
+                    • Any transit issue must be reported within 24 hours with a continuous, unedited unboxing video, subject to verification and company discretion. For assistance, email farmskingindia@gmail.com.
                   </Text>
                 </View>
               </View>

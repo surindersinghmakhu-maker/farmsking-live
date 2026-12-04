@@ -78,43 +78,41 @@ export default function ShippingPolicyScreen() {
 
           <View style={[styles.sectionCard, isDay ? styles.sectionCardDay : styles.sectionCardNight]}>
             <Text style={[styles.cardTitle, isDay ? styles.cardTitleDay : styles.cardTitleNight]}>
-              1. Order Dispatch & Processing Window
+              1. Order Processing & Dispatch Window
             </Text>
             <Text style={[styles.bodyText, isDay ? styles.bodyTextDay : styles.bodyTextNight]}>
-              • All verified orders placed before 2:00 PM IST on working days (Monday to Saturday) are packed and dispatched within 24 to 48 business hours.{'\n'}
-              • Orders placed on Sundays or National Holidays are processed on the next working day.{'\n'}
-              • Verified marketplace sellers dispatch consignments directly from their registered pickup warehouses under tamper-evident FarmsKing quality seals.
+              • Orders are processed only after payment/order verification and seller confirmation during regular working days (Monday to Saturday, excluding public holidays).{'\n'}
+              • Dispatch timelines are indicative and may vary depending on inventory readiness, seller location, and operational conditions.
             </Text>
           </View>
 
           <View style={[styles.sectionCard, isDay ? styles.sectionCardDay : styles.sectionCardNight]}>
             <Text style={[styles.cardTitle, isDay ? styles.cardTitleDay : styles.cardTitleNight]}>
-              2. Estimated Delivery Timelines & Courier Partners
+              2. Estimated Delivery & Logistics Partners
             </Text>
             <Text style={[styles.bodyText, isDay ? styles.bodyTextDay : styles.bodyTextNight]}>
-              • <Text style={{ fontFamily: FONT.bold }}>Punjab, Haryana, Himachal & North India:</Text> 2 to 5 business days.{'\n'}
-              • <Text style={{ fontFamily: FONT.bold }}>Rest of India (Metro & Tier 2/3 Villages):</Text> 4 to 7 business days via Shiprocket, Delhivery, BlueDart, Xpressbees, Ecom Express, or India Post Speed Parcel for remote pin codes.{'\n'}
-              • Live AWB tracking links are sent automatically via SMS, WhatsApp, and your in-app Orders tab once shipped.
+              • Deliveries are fulfilled through independent third-party courier and transport partners. Typical delivery windows are <Text style={{ fontFamily: FONT.bold }}>3 to 8 business days</Text> (or longer for remote/rural PIN codes).{'\n'}
+              • All delivery dates are approximate estimates; FarmsKing is not liable for transit delays caused by courier operations, weather, regional restrictions, or force majeure events.
             </Text>
           </View>
 
           <View style={[styles.sectionCard, isDay ? styles.sectionCardDay : styles.sectionCardNight]}>
             <Text style={[styles.cardTitle, isDay ? styles.cardTitleDay : styles.cardTitleNight]}>
-              3. Shipping Charges, Free Delivery & Bulk Inputs (COD Rules)
+              3. Shipping Charges & Serviceability
             </Text>
             <Text style={[styles.bodyText, isDay ? styles.bodyTextDay : styles.bodyTextNight]}>
-              • <Text style={{ fontFamily: FONT.bold }}>Standard Orders:</Text> Free delivery applies on eligible cart totals above ₹499 (otherwise ₹40–₹90 depending on weight/zone shown cleanly at checkout before payment).{'\n'}
-              • <Text style={{ fontFamily: FONT.bold }}>Heavy Fertilizers & Restricted Liquid Sprays (25 kg+):</Text> Heavy agricultural consignments require prepaid online checkout (Cashfree, Razorpay, PhonePe, or UPI) to prevent transit return losses.
+              • Applicable shipping, handling, or weight-based fees (if any) are shown at checkout prior to order confirmation.{'\n'}
+              • Bulk, heavy, liquid, or specialized agricultural items may require prepaid checkout and remain subject to courier serviceability.
             </Text>
           </View>
 
           <View style={[styles.sectionCard, isDay ? styles.sectionCardDay : styles.sectionCardNight]}>
             <Text style={[styles.cardTitle, isDay ? styles.cardTitleDay : styles.cardTitleNight]}>
-              4. Undelivered / RTO & Damaged-in-Transit Claims
+              4. Address Accuracy, RTO & Claim Verification
             </Text>
             <Text style={[styles.bodyText, isDay ? styles.bodyTextDay : styles.bodyTextNight]}>
-              • Ensure your village/tehsil address, postal PIN code, and active mobile number are accurate at checkout. Three delivery attempts are made before Return-to-Origin (RTO).{'\n'}
-              • For damaged, leaking, or wrong consignments, please record a clear unboxing photo/video within 24 hours of delivery via "My Orders" or call our support helpline for instant replacement or full refund.
+              • Customers must ensure accurate address, PIN code, and reachable phone details. Orders returned due to incorrect details, unavailability, or refusal (RTO) may incur forward/return shipping deductions.{'\n'}
+              • Any transit damage or discrepancy must be reported within 24 hours of delivery with a continuous, unedited unboxing video. All claims remain subject to verification and company discretion.
             </Text>
           </View>
 

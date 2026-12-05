@@ -234,12 +234,12 @@ export default function SuperUsersScreen() {
   const deleteUser = useDeleteUser();
 
   const allUsersList = allUsersData?.items ?? [];
-  const totalActiveUsersCount = allUsersList.filter((u) => !u.deletedAt).length;
-  const totalDeletedUsersCount = allUsersList.filter((u) => !!u.deletedAt).length;
+  const totalActiveUsersCount = allUsersList.filter((u) => !u.deletedAt && !u.isPermanentlyBlocked).length;
+  const totalDeletedUsersCount = allUsersList.filter((u) => Boolean(u.deletedAt) || Boolean(u.isPermanentlyBlocked)).length;
 
   const getSubCategoryCount = (subFilter: UserFilter): number => {
     return allUsersList.filter((u) => {
-      if (!!u.deletedAt) return false;
+      if (u.deletedAt || u.isPermanentlyBlocked) return false;
       if (classifyDirectoryBucket(u) !== group) return false;
       const activeRoles = getActiveRoleStrings(u);
       if (subFilter === 'ALL') return true;
@@ -265,7 +265,7 @@ export default function SuperUsersScreen() {
 
   const getGroupCount = (groupKey: UserGroup): number => {
     return allUsersList.filter((u) => {
-      if (!!u.deletedAt) return false;
+      if (u.deletedAt || u.isPermanentlyBlocked) return false;
       return classifyDirectoryBucket(u) === groupKey;
     }).length;
   };
@@ -287,6 +287,38 @@ export default function SuperUsersScreen() {
       return;
     }
     setBlockVerificationTarget(targetUser);
+  };
+
+  const handlePermanentDeleteUser = (targetUser: AdminUser) => {
+    if (targetUser.mobile === '9872066901') {
+      const msg = 'Primary Super Admin account 9872066901 cannot be deleted.';
+      if (Platform.OS === 'web') alert(msg);
+      else Alert.alert('Cannot Delete', msg);
+      return;
+    }
+    const runDelete = async () => {
+      try {
+        const res: any = await deleteUser.mutateAsync(targetUser.id);
+        const msg = res?.message || `Account for ${targetUser.name} permanently deleted.`;
+        if (Platform.OS === 'web') alert(msg);
+        else Alert.alert('Permanently Deleted', msg);
+      } catch (e: any) {
+        const errMsg = e?.response?.data?.message || e?.message || 'Failed to delete user permanently.';
+        if (Platform.OS === 'web') alert(errMsg);
+        else Alert.alert('Delete Failed', errMsg);
+      }
+    };
+    const confirmText = `Permanently delete ${targetUser.name} (${targetUser.mobile})?\n\nIf this account has zero records it will be removed from the database; otherwise all personal info will be permanently wiped.`;
+    if (Platform.OS === 'web') {
+      if (typeof window !== 'undefined' && window.confirm(confirmText)) {
+        void runDelete();
+      }
+    } else {
+      Alert.alert('Permanent Delete', confirmText, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Permanent Delete', style: 'destructive', onPress: () => { void runDelete(); } },
+      ]);
+    }
   };
 
   const currentRoleRawUsers = (data?.items ?? []).filter((u) => {
@@ -330,10 +362,10 @@ export default function SuperUsersScreen() {
     );
   });
 
-  const currentRoleActiveUsers = filteredUsers.filter((u) => !u.deletedAt);
+  const currentRoleActiveUsers = filteredUsers.filter((u) => !u.deletedAt && !u.isPermanentlyBlocked);
 
   const allDeletedUsers = allUsersList.filter((u) => {
-    if (!u.deletedAt) return false;
+    if (!u.deletedAt && !u.isPermanentlyBlocked) return false;
     if (!search.trim()) return true;
     const q = search.trim().toLowerCase();
     const cleanMob = stripDelMobile(u.mobile);
@@ -956,6 +988,11 @@ export default function SuperUsersScreen() {
                       canRestore={canRestoreUser}
                       onDeactivate={() => handleBlockUser(u)}
                       onReactivate={() => setRestoreTarget(u)}
+                      onPermanentDelete={
+                        isSuperAdmin && u.mobile !== '9872066901' && !u.isPermanentlyDeleted
+                          ? () => handlePermanentDeleteUser(u)
+                          : undefined
+                      }
                       onEditPermissions={isUserOperator ? () => setPermissionsTarget(u) : undefined}
                       onEditRoles={u.role !== 'SUPER_ADMIN' ? () => setRolesTarget(u) : undefined}
                       onOpenDetail={() => setDetailTargetId(u.id)}
@@ -2384,6 +2421,7 @@ function UserRow({
   canRestore = true,
   onDeactivate,
   onReactivate,
+  onPermanentDelete,
   onEditPermissions,
   onEditRoles,
   onOpenDetail,
@@ -2394,6 +2432,7 @@ function UserRow({
   canRestore?: boolean;
   onDeactivate: () => void;
   onReactivate: () => void;
+  onPermanentDelete?: () => void;
   onEditPermissions?: () => void;
   onEditRoles?: () => void;
   onOpenDetail?: () => void;
@@ -2604,27 +2643,52 @@ function UserRow({
           ) : null}
 
           {isDeactivated ? (
-            isBlocked ? (
-              <TouchableOpacity
-                style={[styles.actionBtnCompact, styles.actionBtnRestore]}
-                activeOpacity={0.8}
-                onPress={onReactivate}
-              >
-                <Ionicons name="lock-open-outline" size={12} color="#00ff87" />
-                <Text style={[styles.actionBtnTextCompact, { color: '#00ff87' }]}>
-                  Unblock
-                </Text>
-              </TouchableOpacity>
-            ) : isSelfDeleted ? (
-              !isGraceExpired ? (
+            <>
+              {isBlocked ? (
                 <TouchableOpacity
                   style={[styles.actionBtnCompact, styles.actionBtnRestore]}
                   activeOpacity={0.8}
                   onPress={onReactivate}
                 >
-                  <Ionicons name="refresh-outline" size={12} color="#00ff87" />
+                  <Ionicons name="lock-open-outline" size={12} color="#00ff87" />
                   <Text style={[styles.actionBtnTextCompact, { color: '#00ff87' }]}>
-                    Restore ({daysRemaining}d)
+                    Unblock
+                  </Text>
+                </TouchableOpacity>
+              ) : isSelfDeleted ? (
+                !isGraceExpired ? (
+                  <TouchableOpacity
+                    style={[styles.actionBtnCompact, styles.actionBtnRestore]}
+                    activeOpacity={0.8}
+                    onPress={onReactivate}
+                  >
+                    <Ionicons name="refresh-outline" size={12} color="#00ff87" />
+                    <Text style={[styles.actionBtnTextCompact, { color: '#00ff87' }]}>
+                      Restore ({daysRemaining}d)
+                    </Text>
+                  </TouchableOpacity>
+                ) : (
+                  <View
+                    style={[
+                      styles.actionBtnCompact,
+                      { backgroundColor: isLight ? '#f1f5f9' : 'rgba(100, 116, 139, 0.14)', borderColor: isLight ? '#cbd5e1' : 'rgba(100, 116, 139, 0.35)' },
+                    ]}
+                  >
+                    <Ionicons name="trash-outline" size={12} color={isLight ? '#64748b' : '#94a3b8'} />
+                    <Text style={[styles.actionBtnTextCompact, { color: isLight ? '#64748b' : '#94a3b8' }]}>
+                      Perm Deleted
+                    </Text>
+                  </View>
+                )
+              ) : canRestore ? (
+                <TouchableOpacity
+                  style={[styles.actionBtnCompact, styles.actionBtnRestore]}
+                  activeOpacity={0.8}
+                  onPress={onReactivate}
+                >
+                  <Ionicons name="lock-open-outline" size={12} color="#00ff87" />
+                  <Text style={[styles.actionBtnTextCompact, { color: '#00ff87' }]}>
+                    Unblock
                   </Text>
                 </TouchableOpacity>
               ) : (
@@ -2634,34 +2698,22 @@ function UserRow({
                     { backgroundColor: isLight ? '#f1f5f9' : 'rgba(100, 116, 139, 0.14)', borderColor: isLight ? '#cbd5e1' : 'rgba(100, 116, 139, 0.35)' },
                   ]}
                 >
-                  <Ionicons name="trash-outline" size={12} color={isLight ? '#64748b' : '#94a3b8'} />
-                  <Text style={[styles.actionBtnTextCompact, { color: isLight ? '#64748b' : '#94a3b8' }]}>
-                    Perm Deleted
-                  </Text>
+                  <Ionicons name="archive-outline" size={12} color={isLight ? '#64748b' : '#94a3b8'} />
+                  <Text style={[styles.actionBtnTextCompact, { color: isLight ? '#64748b' : '#94a3b8' }]}>Archived</Text>
                 </View>
-              )
-            ) : canRestore ? (
-              <TouchableOpacity
-                style={[styles.actionBtnCompact, styles.actionBtnRestore]}
-                activeOpacity={0.8}
-                onPress={onReactivate}
-              >
-                <Ionicons name="lock-open-outline" size={12} color="#00ff87" />
-                <Text style={[styles.actionBtnTextCompact, { color: '#00ff87' }]}>
-                  Unblock
-                </Text>
-              </TouchableOpacity>
-            ) : (
-              <View
-                style={[
-                  styles.actionBtnCompact,
-                  { backgroundColor: isLight ? '#f1f5f9' : 'rgba(100, 116, 139, 0.14)', borderColor: isLight ? '#cbd5e1' : 'rgba(100, 116, 139, 0.35)' },
-                ]}
-              >
-                <Ionicons name="archive-outline" size={12} color={isLight ? '#64748b' : '#94a3b8'} />
-                <Text style={[styles.actionBtnTextCompact, { color: isLight ? '#64748b' : '#94a3b8' }]}>Archived</Text>
-              </View>
-            )
+              )}
+
+              {onPermanentDelete && !user.isPermanentlyDeleted ? (
+                <TouchableOpacity
+                  style={[styles.actionBtnCompact, styles.actionBtnDeactivate]}
+                  activeOpacity={0.8}
+                  onPress={onPermanentDelete}
+                >
+                  <Ionicons name="trash-outline" size={12} color="#f87171" />
+                  <Text style={[styles.actionBtnTextCompact, { color: '#f87171' }]}>Perm Delete</Text>
+                </TouchableOpacity>
+              ) : null}
+            </>
           ) : !isPrimarySuperAdmin ? (
             <TouchableOpacity
               style={[styles.actionBtnCompact, styles.actionBtnDeactivate]}

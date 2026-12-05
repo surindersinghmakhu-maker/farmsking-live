@@ -108,7 +108,8 @@ export class UserSessionService {
     }
 
     this.userSessions.set(userId, sessions);
-    this.lastSeenAt.set(userId, Date.now());
+    this.lastSeenAt.set(userId, now);
+    this.flushPresenceToDb(userId, now, true);
     this.persistUserSessions(userId, sessions);
 
     const totalActiveSessions = sessions.length;

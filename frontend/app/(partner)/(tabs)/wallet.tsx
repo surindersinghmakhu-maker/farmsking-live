@@ -521,7 +521,12 @@ export default function WalletScreen() {
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={styles.claimBannerBtn}
+                  style={[
+                    styles.claimBannerBtn,
+                    showClaimBonusButton
+                      ? { backgroundColor: '#fffbe6', borderColor: '#fcd34d' }
+                      : { backgroundColor: '#15803d', borderColor: '#22c55e' },
+                  ]}
                   onPress={() => {
                     tap();
                     if (showClaimBonusButton) {
@@ -2018,10 +2023,17 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   claimBannerBtn: {
-    backgroundColor: '#ffffff',
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: '#15803d',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: RADIUS.pill,
+    borderWidth: 1.5,
+    borderColor: '#22c55e',
   },
   claimBannerBtnText: { fontSize: 11.5, fontFamily: FONT.extraBold, color: '#15803d' },
   cardClaimRow: {

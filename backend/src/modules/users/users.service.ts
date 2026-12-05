@@ -785,6 +785,7 @@ export class UsersService implements OnModuleInit {
         securityQuestion: null,
         securityAnswerHash: null,
         passwordHash: 'ACCOUNT_DELETED_PERMANENTLY',
+        isPermanentlyBlocked: true,
         deletedAt: new Date(),
       },
     });
@@ -2593,6 +2594,7 @@ export class UsersService implements OnModuleInit {
         securityQuestion: null,
         securityAnswerHash: null,
         passwordHash: 'ACCOUNT_DELETED_PERMANENTLY',
+        isPermanentlyBlocked: true,
         deletedAt: new Date(),
       },
     });

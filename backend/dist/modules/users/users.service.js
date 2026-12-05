@@ -683,6 +683,7 @@ let UsersService = UsersService_1 = class UsersService {
                 securityQuestion: null,
                 securityAnswerHash: null,
                 passwordHash: 'ACCOUNT_DELETED_PERMANENTLY',
+                isPermanentlyBlocked: true,
                 deletedAt: new Date(),
             },
         });
@@ -2128,6 +2129,7 @@ let UsersService = UsersService_1 = class UsersService {
                 securityQuestion: null,
                 securityAnswerHash: null,
                 passwordHash: 'ACCOUNT_DELETED_PERMANENTLY',
+                isPermanentlyBlocked: true,
                 deletedAt: new Date(),
             },
         });

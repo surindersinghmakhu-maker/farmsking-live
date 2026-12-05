@@ -3,7 +3,7 @@ import { WhatsappBotService } from '../whatsapp/whatsapp.service';
 import { SmsService } from '../sms/sms.service';
 import { ReferralsService } from '../referrals/referrals.service';
 import { randomBytes } from 'crypto';
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException, Optional, forwardRef } from '@nestjs/common';
 import { NotificationType, OrderStatus, OrderPaymentMode, OrderPaymentStatus, Prisma, Role, SellerPayoutStatus, SellerType, SubOrderStatus, RtoBearer, WalletTransactionType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -66,6 +66,7 @@ export class OrdersService {
     private readonly appSettingsService: AppSettingsService,
     private readonly phonePeService: PhonePeService,
     private readonly shiprocketService: ShiprocketService,
+    @Inject(forwardRef(() => CashfreeService))
     private readonly cashfreeService: CashfreeService,
     private readonly billingService: BillingService,
     private readonly emailService: EmailService,

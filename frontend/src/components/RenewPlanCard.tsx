@@ -6,8 +6,10 @@ import { RoleThemes } from '../../constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '../../constants/theme';
 import { useSubscriptionStatus } from '../hooks/useSubscriptionStatus';
 import { usePreviewFarmerPlanCoupon, useRedeemFarmerPlanCoupon } from '../hooks/useFarmerPlan';
+import { useQueryClient } from '@tanstack/react-query';
 import { useInitiatePlanPayment, useSubmitPlanPayment } from '../hooks/usePlanPayments';
 import { resolveGatewayCheckoutUrl } from '../services/cashfree-payment';
+import { openPaymentGateway } from '../utils/openPaymentGateway';
 import type { InitiatePlanPaymentResponse } from '../api/planPayments.api';
 
 const theme = RoleThemes.FARMER;
@@ -107,6 +109,7 @@ export function RenewModal({ visible, onClose, farmerId }: { visible: boolean; o
 
 /** Generates a fixed-amount UPI QR for the membership, displays on PC screen or opens on mobile, then lets them submit the 12-digit UTR for admin verification. */
 function UpiPaymentFlow({ farmerId, onDone }: { farmerId?: string; onDone: () => void }) {
+  const queryClient = useQueryClient();
   const initiate = useInitiatePlanPayment();
   const submit = useSubmitPlanPayment();
   const [request, setRequest] = useState<InitiatePlanPaymentResponse | null>(null);
@@ -122,11 +125,16 @@ function UpiPaymentFlow({ farmerId, onDone }: { farmerId?: string; onDone: () =>
       const gatewayUrl = resolveGatewayCheckoutUrl(res);
 
       if (typeof gatewayUrl === 'string' && (gatewayUrl.startsWith('https://') || gatewayUrl.startsWith('http://'))) {
-        if (Platform.OS === 'web' && typeof window !== 'undefined') {
-          window.location.href = gatewayUrl;
-        } else {
-          await Linking.openURL(gatewayUrl);
-        }
+        await openPaymentGateway(gatewayUrl, async (gatewayReturn) => {
+          await Promise.allSettled([
+            queryClient.invalidateQueries({ queryKey: ['subscription-status'] }),
+            queryClient.invalidateQueries({ queryKey: ['farmerPlan'] }),
+            queryClient.invalidateQueries({ queryKey: ['plan-payments'] }),
+          ]);
+          if (gatewayReturn?.verified) {
+            onDone();
+          }
+        });
         return;
       }
       setRequest(res);
@@ -198,11 +206,16 @@ function UpiPaymentFlow({ farmerId, onDone }: { farmerId?: string; onDone: () =>
           <TouchableOpacity
             style={styles.submitBtn}
             onPress={() => {
-              if (Platform.OS === 'web' && typeof window !== 'undefined') {
-                window.location.href = gatewayUrl;
-              } else {
-                Linking.openURL(gatewayUrl);
-              }
+              void openPaymentGateway(gatewayUrl, async (gatewayReturn) => {
+                await Promise.allSettled([
+                  queryClient.invalidateQueries({ queryKey: ['subscription-status'] }),
+                  queryClient.invalidateQueries({ queryKey: ['farmerPlan'] }),
+                  queryClient.invalidateQueries({ queryKey: ['plan-payments'] }),
+                ]);
+                if (gatewayReturn?.verified) {
+                  onDone();
+                }
+              });
             }}
           >
             <Text style={styles.submitBtnText}>Pay ₹{request.amount} via Online Gateway</Text>

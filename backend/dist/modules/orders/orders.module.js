@@ -33,7 +33,7 @@ exports.OrdersModule = OrdersModule = __decorate([
             app_settings_module_1.AppSettingsModule,
             phonepe_module_1.PhonePeModule,
             shiprocket_module_1.ShiprocketModule,
-            cashfree_module_1.CashfreeModule,
+            (0, common_1.forwardRef)(() => cashfree_module_1.CashfreeModule),
             referrals_module_1.ReferralsModule,
             whatsapp_module_1.WhatsappBotModule,
             sms_module_1.SmsModule,

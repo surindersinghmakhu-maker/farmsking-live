@@ -21,7 +21,9 @@ import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useFarmerPlan, useFarmerPlanPricing, useRedeemFarmerPlanCoupon, useActivateTrial } from '@/src/hooks/useFarmerPlan';
 import { ENABLE_COUPON_SYSTEM } from '@/src/constants/featureFlags';
 import { useInitiateFarmerPlanPayment } from '@/src/hooks/useFarmerPlanPayments';
+import { verifyFarmerPlanPayment } from '@/src/api/farmerPlanPayments.api';
 import { resolveGatewayCheckoutUrl } from '@/src/services/cashfree-payment';
+import { openPaymentGateway } from '@/src/utils/openPaymentGateway';
 import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { useMyAdvisor, useAvailableAdvisors, useChooseAdvisor, useMyPendingRequest } from '@/src/hooks/useAdvisorAssignments';
 import { useCrops } from '@/src/store/crops-context';
@@ -216,13 +218,19 @@ export default function UniversalMembershipPass({
 
       const isHttpGateway = typeof targetGatewayUrl === 'string' && (targetGatewayUrl.startsWith('https://') || targetGatewayUrl.startsWith('http://'));
       if (isHttpGateway) {
-        if (Platform.OS === 'web') {
-          window.location.href = targetGatewayUrl;
-        } else {
-          import('react-native').then(({ Linking }) => {
-            Linking.openURL(targetGatewayUrl);
-          });
-        }
+        await openPaymentGateway(targetGatewayUrl, async (gatewayReturn) => {
+          let isConfirmed = Boolean(gatewayReturn?.verified);
+          if (!isConfirmed && res?.id) {
+            try {
+              const verifyRes = await verifyFarmerPlanPayment(res.id);
+              isConfirmed = Boolean(verifyRes?.verified || verifyRes?.status === 'CONFIRMED');
+            } catch {}
+          }
+          refetchPlan();
+          if (isConfirmed) {
+            showToastSuccess(`${targetPlan} pass activated successfully!`, 'Pass Activated');
+          }
+        });
         return;
       }
 

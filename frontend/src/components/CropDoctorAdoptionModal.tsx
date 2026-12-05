@@ -21,8 +21,11 @@ import { resolveMediaUrl } from '@/src/api/client';
 import { useAvailableAdvisorsForCrop, useMyAdvisor } from '@/src/hooks/useAdvisorAssignments';
 import { useMyCrops, useSubmitCropToAdvisor } from '@/src/hooks/useCrops';
 import { useAppSettings } from '@/src/hooks/useAppSettings';
+import { useQueryClient } from '@tanstack/react-query';
 import { useInitiateFarmerPlanPayment, useSubmitFarmerPlanPayment } from '@/src/hooks/useFarmerPlanPayments';
+import { verifyFarmerPlanPayment } from '@/src/api/farmerPlanPayments.api';
 import { resolveGatewayCheckoutUrl } from '@/src/services/cashfree-payment';
+import { openPaymentGateway } from '@/src/utils/openPaymentGateway';
 import { validateCropGalleryCompleteness } from '@/src/utils/crop-media';
 import { CropCycle } from '@/src/types/api';
 import { showAppToast } from '@/src/components/GlobalToastHost';
@@ -368,11 +371,21 @@ export function CropDoctorAdoptionModal({
           (targetGatewayUrl.startsWith('https://') || targetGatewayUrl.startsWith('http://'));
 
         if (isHttpGateway) {
-          if (Platform.OS === 'web') {
-            window.location.href = targetGatewayUrl;
-          } else {
-            await Linking.openURL(targetGatewayUrl);
-          }
+          await openPaymentGateway(targetGatewayUrl, async (gatewayReturn) => {
+            let isConfirmed = Boolean(gatewayReturn?.verified);
+            if (!isConfirmed && res?.id) {
+              try {
+                const verifyRes = await verifyFarmerPlanPayment(res.id);
+                isConfirmed = Boolean(verifyRes?.verified || verifyRes?.status === 'CONFIRMED');
+              } catch {}
+            }
+            if (isConfirmed) {
+              const message = `Dr. ${selectedDoctor.name} is hired and active! "${crop.cropName}" has been sent to the doctor for review and 1st dose.`;
+              if (Platform.OS === 'web') showAppToast(message, 'success');
+              else Alert.alert('Plan Activated', message);
+              onClose();
+            }
+          });
           return;
         }
 

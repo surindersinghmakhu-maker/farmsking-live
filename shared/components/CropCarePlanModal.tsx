@@ -27,6 +27,7 @@ import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { useRedeemFarmerPlanCoupon } from '@/src/hooks/useFarmerPlan';
 import { useInitiateFarmerPlanPayment, useSubmitFarmerPlanPayment } from '@/src/hooks/useFarmerPlanPayments';
 import { verifyFarmerPlanPayment } from '@/src/api/farmerPlanPayments.api';
+import { openPaymentGateway } from '@/src/utils/openPaymentGateway';
 import { previewFarmerPlanCoupon, FarmerPlanCouponPreview } from '@/src/api/farmerPlans.api';
 import { resolveMediaUrl } from '@/src/api/client';
 import { validateCropGalleryCompleteness } from '@/src/utils/crop-media';
@@ -619,11 +620,9 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
         (targetGatewayUrl.startsWith('https://') || targetGatewayUrl.startsWith('http://'));
       if (isHttpGateway) {
         setPendingGatewayPaymentId(res.id);
-        if (Platform.OS === 'web') {
-          window.location.href = targetGatewayUrl;
-        } else {
-          await Linking.openURL(targetGatewayUrl);
-        }
+        await openPaymentGateway(targetGatewayUrl, () => {
+          void handleVerifyGatewayPayment(res.id);
+        });
         return;
       }
 
@@ -662,14 +661,15 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
     setTimeout(() => setCopiedVpa(false), 2500);
   };
 
-  // Handler: Verify Gateway Payment Status after returning from mobile browser
-  const handleVerifyGatewayPayment = async () => {
-    if (!pendingGatewayPaymentId) return;
+  // Handler: Verify Gateway Payment Status after returning from in-app payment modal
+  const handleVerifyGatewayPayment = async (overridePaymentId?: string) => {
+    const paymentIdToVerify = overridePaymentId || pendingGatewayPaymentId;
+    if (!paymentIdToVerify) return;
     tap();
     setIsVerifyingGateway(true);
     setStatusMessage(null);
     try {
-      const res = await verifyFarmerPlanPayment(pendingGatewayPaymentId);
+      const res = await verifyFarmerPlanPayment(paymentIdToVerify);
       if (res?.verified || res?.status === 'CONFIRMED') {
         await Promise.allSettled([
           queryClient.invalidateQueries({ queryKey: ['advisor-assignments'] }),
@@ -1760,7 +1760,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                           ? `Adopt Crop (Free · ₹0)`
                           : pricingData.isFree
                           ? 'Activate Free (₹0) 🎁'
-                          : `Proceed to Final Payment (₹${pricingData.totalPayable}) ➔`}
+                          : `Pay ₹${pricingData.totalPayable}`}
                       </Text>
                     </>
                   )}
@@ -2081,7 +2081,9 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                   <TouchableOpacity
                     style={[styles.primarySubmitBtn, { backgroundColor: '#16a34a' }]}
                     disabled={isVerifyingGateway}
-                    onPress={handleVerifyGatewayPayment}
+                    onPress={() => {
+                      void handleVerifyGatewayPayment();
+                    }}
                   >
                     {isVerifyingGateway ? (
                       <ActivityIndicator color="#ffffff" size="small" />

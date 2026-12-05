@@ -1151,6 +1151,7 @@ let OrdersService = class OrdersService {
 exports.OrdersService = OrdersService;
 exports.OrdersService = OrdersService = __decorate([
     (0, common_1.Injectable)(),
+    __param(7, (0, common_1.Inject)((0, common_1.forwardRef)(() => cashfree_service_1.CashfreeService))),
     __param(12, (0, common_1.Optional)()),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
         notifications_service_1.NotificationsService,

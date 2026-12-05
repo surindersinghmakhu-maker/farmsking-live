@@ -102,3 +102,8 @@ When the user types **`MYTEST`**, automatically execute the personal pre-release
 ## 14. Ready-to-Use Copy-Paste Prompt With Every Advisory (ਹਰ ਸਲਾਹ ਦੇ ਨਾਲ Copy-Paste Prompt ਦੇਣ ਦਾ ਨਿਯਮ)
 - **Mandatory Copy-Paste Prompt Block**: Whenever the AI gives any technical advice, upgrade suggestion, missing-gap warning, architecture recommendation, or UI/UX improvement idea to the user, it MUST ALWAYS include a clean, self-contained **Copy-Paste Prompt** (in a fenced code block) right below the advice so the user can copy, save, and reuse that exact instruction later without re-explaining context.
 - **Prompt Quality**: Keep each copy-paste prompt standalone, clear, actionable, and aligned with FarmsKing rules (100% pure easy English UI, Mobile + Web + Desktop parity, `tsc --noEmit` + bundle verification, no auto live deploy).
+
+## 15. No Repeated AAB / APK Builds or Deployments Without Explicit Command (ਵਾਰ-ਵਾਰ `.aab`/`.apk` ਬਿਲਡ ਜਾਂ deploy ਨਾ ਕਰਨ ਦਾ ਨਿਯਮ)
+- **Strict Explicit-Only Builds & Deployments**: NEVER automatically build `.aab` / `.apk` (`gradlew.bat bundleRelease` / `assembleRelease` / `eas build`) or run deployments (`npm run deploy` / `git push hostinger`) during normal feature, UI, or bug-fix tasks.
+- **Trigger Only When Told**: Execute `.aab`/`.apk` builds or live deployments **ONLY** when the user explicitly instructs (e.g. `aab file banao`, `LOCALAAB`, `AAB`, `MYTEST`, `APK`, `npm run deploy`, `live deploy kro`).
+- **Default Verification**: For regular coding tasks, verify with fast `tsc --noEmit` (and `expo export` only when needed) without triggering Gradle `.aab`/`.apk` builds or live deployments.

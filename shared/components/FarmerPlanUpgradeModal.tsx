@@ -28,7 +28,10 @@ import {
   useCancelFarmerPlan,
 } from '@/src/hooks/useFarmerPlan';
 import { ENABLE_COUPON_SYSTEM } from '@/src/constants/featureFlags';
+import { useQueryClient } from '@tanstack/react-query';
 import { useInitiateFarmerPlanPayment, useSubmitFarmerPlanPayment } from '@/src/hooks/useFarmerPlanPayments';
+import { verifyFarmerPlanPayment } from '@/src/api/farmerPlanPayments.api';
+import { openPaymentGateway } from '@/src/utils/openPaymentGateway';
 import { useAvailableAdvisors, useMyAdvisor } from '@/src/hooks/useAdvisorAssignments';
 import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { useMyWallet } from '@/src/hooks/useWallet';
@@ -90,6 +93,7 @@ export function FarmerPlanUpgradeModal({
   tiers?: FarmerPlanType[];
   initialMode?: 'GET_COUPON' | 'REDEEM_CODE';
 }) {
+  const queryClient = useQueryClient();
   const { plan: currentPlan, isExpired, inGrace, hasUsedTrial, startDate } = useFarmerPlan();
   const { data: rawPricing } = useFarmerPlanPricing();
   const { data: settings } = useAppSettings();
@@ -304,11 +308,27 @@ export function FarmerPlanUpgradeModal({
 
       const isHttpGateway = typeof targetGatewayUrl === 'string' && (targetGatewayUrl.startsWith('https://') || targetGatewayUrl.startsWith('http://'));
       if (isHttpGateway) {
-        if (Platform.OS === 'web' && typeof window !== 'undefined') {
-          window.location.href = targetGatewayUrl;
-        } else {
-          await Linking.openURL(targetGatewayUrl);
-        }
+        await openPaymentGateway(targetGatewayUrl, async (gatewayReturn) => {
+          let isConfirmed = Boolean(gatewayReturn?.verified);
+          if (!isConfirmed && res?.id) {
+            try {
+              const verifyRes = await verifyFarmerPlanPayment(res.id);
+              isConfirmed = Boolean(verifyRes?.verified || verifyRes?.status === 'CONFIRMED');
+            } catch {}
+          }
+          await Promise.allSettled([
+            queryClient.invalidateQueries({ queryKey: ['farmerPlan'] }),
+            queryClient.invalidateQueries({ queryKey: ['farmer-plan-payments'] }),
+            queryClient.invalidateQueries({ queryKey: ['wallet'] }),
+          ]);
+          refetchWallet();
+          if (isConfirmed) {
+            const msg = `🎉 ${pickedPlan} plan activated successfully!`;
+            if (Platform.OS === 'web') alert(msg);
+            else Alert.alert('Plan Activated', msg);
+            closeAndReset();
+          }
+        });
         return;
       }
 
@@ -839,7 +859,7 @@ export function FarmerPlanUpgradeModal({
                         ? 'Activate Free Demo Trial 🎁'
                         : finalPayable === 0
                         ? `⚡ Activate Instantly with ${pointsRedeemable} Points (₹0 to pay)`
-                        : `Proceed to Pay ₹${finalPayable} Securely`}
+                        : `Pay ₹${finalPayable}`}
                     </Text>
                   </View>
                 )}

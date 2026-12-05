@@ -172,6 +172,7 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
         this.rawCache = null;
         this.CACHE_TTL_MS = 60000;
         this.adminActionOtpStore = new Map();
+        this.visitWriteQueue = Promise.resolve();
     }
     clearCache() {
         this.cache = null;
@@ -1448,13 +1449,14 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
         return { success: true, ...updatedServiceConfig };
     }
     async getVisitorStats() {
-        const [settings, userCount] = await Promise.all([
+        const [settings, userCount, onlineAgg] = await Promise.all([
             this.prisma.appSetting.upsert({
                 where: { id: SINGLETON_ID },
                 update: {},
                 create: { id: SINGLETON_ID },
             }),
             this.prisma.user.count(),
+            this.prisma.user.aggregate({ _sum: { totalOnlineSeconds: true } }).catch(() => ({ _sum: { totalOnlineSeconds: 0 } })),
         ]);
         const flags = settings.featureFlags || {};
         const todayStr = new Date().toISOString().slice(0, 10);
@@ -1509,6 +1511,7 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
         stats.todayAppUsageSeconds = Number(stats.todayAppUsageSeconds) || 0;
         stats.webUsageSeconds = Number(stats.webUsageSeconds) || 0;
         stats.todayWebUsageSeconds = Number(stats.todayWebUsageSeconds) || 0;
+        stats.totalUserOnlineSeconds = Number(onlineAgg?._sum?.totalOnlineSeconds || 0);
         if (!Array.isArray(stats.stateBreakdown) || stats.stateBreakdown.length === 0) {
             stats.stateBreakdown = [
                 { state: 'Punjab', visits: Math.max(1, Math.round((stats.totalVisits || 48) * 0.62)), percentage: 62 },
@@ -1986,7 +1989,12 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
         }
         return stats;
     }
-    async recordVisit(dto, meta) {
+    recordVisit(dto, meta) {
+        const next = this.visitWriteQueue.then(() => this.recordVisitInternal(dto, meta));
+        this.visitWriteQueue = next.catch(() => { });
+        return next;
+    }
+    async recordVisitInternal(dto, meta) {
         const [settings, userCount] = await Promise.all([
             this.prisma.appSetting.upsert({
                 where: { id: SINGLETON_ID },
@@ -2054,7 +2062,7 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
             ? stats.liveSessions.filter((s) => s && typeof s.lastSeenAt === 'number' && nowMs - s.lastSeenAt <= LIVE_WINDOW_MS && s.id !== sessionKey)
             : [];
         liveSessions.push({ id: sessionKey, platform: visitPlatform, lastSeenAt: nowMs });
-        stats.liveSessions = liveSessions.slice(-100);
+        stats.liveSessions = liveSessions.slice(-500);
         stats.liveAppUsers = liveSessions.filter((s) => s.platform === 'APP').length;
         stats.liveWebUsers = liveSessions.filter((s) => s.platform === 'WEB').length;
         stats.liveActiveEstimate = Math.max(1, stats.liveAppUsers + stats.liveWebUsers);

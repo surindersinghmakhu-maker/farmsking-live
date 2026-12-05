@@ -18,6 +18,7 @@ export class AppSettingsService {
   private rawCache: { data: any; timestamp: number } | null = null;
   private readonly CACHE_TTL_MS = 60000; // 60s in-memory RAM cache (auto-cleared immediately on any update)
   private readonly adminActionOtpStore = new Map<string, { otp: string; expiresAt: number; attempts: number }>();
+  private visitWriteQueue: Promise<any> = Promise.resolve();
 
   private sanitizePublicFlags(flags: Record<string, any> | null | undefined): Record<string, any> {
     if (!flags || typeof flags !== 'object') return {};
@@ -1546,13 +1547,14 @@ export class AppSettingsService {
 
   /** Get live website visitor telemetry statistics */
   async getVisitorStats() {
-    const [settings, userCount] = await Promise.all([
+    const [settings, userCount, onlineAgg] = await Promise.all([
       this.prisma.appSetting.upsert({
         where: { id: SINGLETON_ID },
         update: {},
         create: { id: SINGLETON_ID },
       }),
       this.prisma.user.count(),
+      this.prisma.user.aggregate({ _sum: { totalOnlineSeconds: true } }).catch(() => ({ _sum: { totalOnlineSeconds: 0 } })),
     ]);
 
     const flags = ((settings as any).featureFlags as Record<string, any>) || {};
@@ -1614,6 +1616,7 @@ export class AppSettingsService {
     stats.todayAppUsageSeconds = Number(stats.todayAppUsageSeconds) || 0;
     stats.webUsageSeconds = Number(stats.webUsageSeconds) || 0;
     stats.todayWebUsageSeconds = Number(stats.todayWebUsageSeconds) || 0;
+    stats.totalUserOnlineSeconds = Number(onlineAgg?._sum?.totalOnlineSeconds || 0);
 
     // Ensure stateBreakdown, cityBreakdown, and recentVisitors exist
     if (!Array.isArray(stats.stateBreakdown) || stats.stateBreakdown.length === 0) {
@@ -2097,8 +2100,45 @@ export class AppSettingsService {
     return stats;
   }
 
-  /** Record a public website/app visit with geolocation details */
-  async recordVisit(
+  /** Record a public website/app visit with geolocation details (serialized so concurrent users never overwrite each other's online seconds) */
+  recordVisit(
+    dto: {
+      device?: string;
+      path?: string;
+      state?: string;
+      city?: string;
+      timezone?: string;
+      screen?: string;
+      browser?: string;
+      os?: string;
+      referrer?: string;
+      orientation?: string;
+      hardwareCores?: string;
+      deviceMemory?: string;
+      connectionType?: string;
+      rttLatency?: string;
+      downlinkSpeed?: string;
+      language?: string;
+      touchSupport?: string;
+      platform?: 'APP' | 'WEB';
+      sessionId?: string;
+      isHeartbeat?: boolean;
+    },
+    meta?: {
+      ip?: string;
+      cfCity?: string;
+      cfRegion?: string;
+      cfCountry?: string;
+      cfAsn?: string;
+      userAgent?: string;
+    }
+  ) {
+    const next = this.visitWriteQueue.then(() => this.recordVisitInternal(dto, meta));
+    this.visitWriteQueue = next.catch(() => {});
+    return next;
+  }
+
+  private async recordVisitInternal(
     dto: {
       device?: string;
       path?: string;
@@ -2204,7 +2244,7 @@ export class AppSettingsService {
       ? stats.liveSessions.filter((s: any) => s && typeof s.lastSeenAt === 'number' && nowMs - s.lastSeenAt <= LIVE_WINDOW_MS && s.id !== sessionKey)
       : [];
     liveSessions.push({ id: sessionKey, platform: visitPlatform, lastSeenAt: nowMs });
-    stats.liveSessions = liveSessions.slice(-100);
+    stats.liveSessions = liveSessions.slice(-500);
     stats.liveAppUsers = liveSessions.filter((s) => s.platform === 'APP').length;
     stats.liveWebUsers = liveSessions.filter((s) => s.platform === 'WEB').length;
     stats.liveActiveEstimate = Math.max(1, stats.liveAppUsers + stats.liveWebUsers);

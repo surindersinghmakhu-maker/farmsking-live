@@ -36,7 +36,7 @@ interface CropActivitiesModalProps {
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EST_COST_PREFIX = 'EST_RS:';
-const PAGE_SIZE = 6;
+const ACTIVITIES_BATCH_SIZE = 25;
 
 function toDateInputString(d: Date): string {
   const y = d.getFullYear();
@@ -187,7 +187,7 @@ export const CropActivitiesModal: React.FC<CropActivitiesModalProps> = ({
   const [workDetails, setWorkDetails] = useState('');
   const [estExpenseText, setEstExpenseText] = useState('');
   const [workDateStr, setWorkDateStr] = useState(() => toDateInputString(new Date()));
-  const [currentPage, setCurrentPage] = useState(1);
+  const [visibleCount, setVisibleCount] = useState(ACTIVITIES_BATCH_SIZE);
   const [isSaving, setIsSaving] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
 
@@ -206,7 +206,7 @@ export const CropActivitiesModal: React.FC<CropActivitiesModalProps> = ({
       setWorkDetails('');
       setEstExpenseText('');
       setWorkDateStr(toDateInputString(new Date()));
-      setCurrentPage(1);
+      setVisibleCount(ACTIVITIES_BATCH_SIZE);
     }
   }, [visible]);
 
@@ -286,12 +286,13 @@ export const CropActivitiesModal: React.FC<CropActivitiesModalProps> = ({
     return items.sort((a, b) => b.sortTime - a.sortTime);
   }, [crop, fullActivitiesQuery.data, salesRecords, cropActivitiesMap]);
 
-  const totalPages = Math.max(1, Math.ceil(unifiedActivities.length / PAGE_SIZE));
-  const safePage = Math.min(currentPage, totalPages);
-  const paginatedActivities = useMemo(() => {
-    const start = (safePage - 1) * PAGE_SIZE;
-    return unifiedActivities.slice(start, start + PAGE_SIZE);
-  }, [unifiedActivities, safePage]);
+  const totalActivities = unifiedActivities.length;
+  const visibleActivities = useMemo(
+    () => unifiedActivities.slice(0, visibleCount),
+    [unifiedActivities, visibleCount],
+  );
+  const remainingCount = Math.max(0, totalActivities - visibleActivities.length);
+  const nextBatchCount = Math.min(ACTIVITIES_BATCH_SIZE, remainingCount);
 
   // Step 1 -> Step 2: Fill Name of Work & click Add
   const handleProceedToDetails = () => {
@@ -351,7 +352,7 @@ export const CropActivitiesModal: React.FC<CropActivitiesModalProps> = ({
       setWorkDetails('');
       setEstExpenseText('');
       setWorkDateStr(toDateInputString(new Date()));
-      setCurrentPage(1);
+      setVisibleCount(ACTIVITIES_BATCH_SIZE);
       setLogStep(0);
     } catch {
       await addCropActivity(crop.id, {
@@ -367,7 +368,7 @@ export const CropActivitiesModal: React.FC<CropActivitiesModalProps> = ({
       setWorkDetails('');
       setEstExpenseText('');
       setWorkDateStr(toDateInputString(new Date()));
-      setCurrentPage(1);
+      setVisibleCount(ACTIVITIES_BATCH_SIZE);
       setLogStep(0);
     } finally {
       setIsSaving(false);
@@ -1133,7 +1134,7 @@ export const CropActivitiesModal: React.FC<CropActivitiesModalProps> = ({
                   </View>
 
                   {/* Table Rows */}
-                  {paginatedActivities.map((act, idx) => {
+                  {visibleActivities.map((act, idx) => {
                     const vis = getKindVisual(act.kind, isDark);
                     const rowBg = isDark
                       ? idx % 2 === 0
@@ -1152,7 +1153,7 @@ export const CropActivitiesModal: React.FC<CropActivitiesModalProps> = ({
                           paddingHorizontal: 10,
                           paddingVertical: 8,
                           backgroundColor: rowBg,
-                          borderBottomWidth: idx === paginatedActivities.length - 1 ? 0 : 1,
+                          borderBottomWidth: idx === visibleActivities.length - 1 ? 0 : 1,
                           borderBottomColor: isDark ? 'rgba(148, 163, 184, 0.12)' : '#e2e8f0',
                           borderLeftWidth: 3,
                           borderLeftColor: vis.color,
@@ -1233,69 +1234,60 @@ export const CropActivitiesModal: React.FC<CropActivitiesModalProps> = ({
                   })}
                 </View>
 
-                {/* PREMIUM PAGE X OF Y PAGINATION BAR */}
-                {totalPages > 1 && (
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      paddingHorizontal: 10,
-                      paddingVertical: 8,
-                      borderRadius: 10,
-                      borderWidth: 1,
-                      borderColor: cardBorder,
-                      backgroundColor: isDark ? '#0f172a' : '#f1f5f9',
-                      marginTop: 2,
-                    }}
-                  >
+                {/* TOTAL ENTRIES SUMMARY & SHOW MORE LINK (25 PER BATCH) */}
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: 8,
+                    paddingHorizontal: 12,
+                    paddingVertical: 9,
+                    borderRadius: 10,
+                    borderWidth: 1,
+                    borderColor: cardBorder,
+                    backgroundColor: isDark ? '#0f172a' : '#f1f5f9',
+                    marginTop: 2,
+                  }}
+                >
+                  <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: subTextColor }}>
+                    Showing {visibleActivities.length} of {totalActivities} Total Entries
+                  </Text>
+
+                  {remainingCount > 0 && (
                     <TouchableOpacity
-                      disabled={safePage <= 1}
-                      activeOpacity={0.8}
-                      onPress={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                      activeOpacity={0.75}
+                      onPress={() => setVisibleCount((prev) => prev + ACTIVITIES_BATCH_SIZE)}
                       style={{
                         flexDirection: 'row',
                         alignItems: 'center',
-                        gap: 3,
-                        paddingHorizontal: 10,
-                        paddingVertical: 5,
+                        gap: 4,
+                        paddingHorizontal: 12,
+                        paddingVertical: 6,
                         borderRadius: 8,
-                        backgroundColor: safePage <= 1 ? 'transparent' : cardBg,
+                        backgroundColor: isDark ? 'rgba(56, 189, 248, 0.14)' : '#e0f2fe',
                         borderWidth: 1,
-                        borderColor: safePage <= 1 ? 'transparent' : cardBorder,
-                        opacity: safePage <= 1 ? 0.4 : 1,
+                        borderColor: isDark ? 'rgba(56, 189, 248, 0.35)' : '#7dd3fc',
                       }}
                     >
-                      <Ionicons name="chevron-back" size={13} color={textColor} />
-                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: textColor }}>Prev</Text>
+                      <Text
+                        style={{
+                          fontSize: 11.5,
+                          fontFamily: FONT.extraBold,
+                          color: isDark ? '#38bdf8' : '#0284c7',
+                        }}
+                      >
+                        Show More (+{nextBatchCount})
+                      </Text>
+                      <Ionicons
+                        name="chevron-down"
+                        size={13}
+                        color={isDark ? '#38bdf8' : '#0284c7'}
+                      />
                     </TouchableOpacity>
-
-                    <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: textColor }}>
-                      Page {safePage} of {totalPages}
-                    </Text>
-
-                    <TouchableOpacity
-                      disabled={safePage >= totalPages}
-                      activeOpacity={0.8}
-                      onPress={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 3,
-                        paddingHorizontal: 10,
-                        paddingVertical: 5,
-                        borderRadius: 8,
-                        backgroundColor: safePage >= totalPages ? 'transparent' : cardBg,
-                        borderWidth: 1,
-                        borderColor: safePage >= totalPages ? 'transparent' : cardBorder,
-                        opacity: safePage >= totalPages ? 0.4 : 1,
-                      }}
-                    >
-                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: textColor }}>Next</Text>
-                      <Ionicons name="chevron-forward" size={13} color={textColor} />
-                    </TouchableOpacity>
-                  </View>
-                )}
+                  )}
+                </View>
               </View>
             )}
           </ScrollView>

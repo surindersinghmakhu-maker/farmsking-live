@@ -12,6 +12,7 @@ export declare class AppSettingsService {
     private rawCache;
     private readonly CACHE_TTL_MS;
     private readonly adminActionOtpStore;
+    private visitWriteQueue;
     private sanitizePublicFlags;
     requestAdminActionOtp(admin: AuthUser): Promise<{
         expiresInSeconds: number;
@@ -337,6 +338,7 @@ export declare class AppSettingsService {
         cfAsn?: string;
         userAgent?: string;
     }): Promise<any>;
+    private recordVisitInternal;
     updateVisitorStats(admin: AuthUser, dto: any): Promise<{
         success: boolean;
         stats: any;

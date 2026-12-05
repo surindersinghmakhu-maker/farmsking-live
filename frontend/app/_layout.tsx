@@ -549,11 +549,11 @@ export default function RootLayout() {
                   </CartProvider>
                 </CropsProvider>
               </RoleProvider>
+              <GlobalPaymentWebViewHost />
             </AuthProvider>
           </ExecutiveThemeProvider>
         </LanguageProvider>
         <GlobalToastHost />
-        <GlobalPaymentWebViewHost />
       </QueryClientProvider>
     </SafeAreaProvider>
   );

@@ -2629,33 +2629,57 @@ export default function RecordsScreen() {
                 )}
               </View>
 
-              {/* Sales List view mode */}
-              <View style={styles.salesViewModeRow}>
+              {/* Sales List view mode — Premium Horizontal Scrollable Tabs */}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.salesViewModeRow}
+                style={{ flexGrow: 0, marginBottom: 4 }}
+              >
                 {(
                   [
-                    { id: 'ALL', label: '🌐 All Time' },
-                    { id: 'MONTH', label: '📅 This Month' },
-                    { id: 'TODAY', label: '📆 Today' },
-                    { id: 'PERIOD', label: '🗓️ Custom Period' },
-                    { id: 'BUYER', label: '🤝 Buyer-wise' },
+                    { id: 'ALL', label: 'All Time', icon: 'globe-outline' },
+                    { id: 'MONTH', label: 'This Month', icon: 'calendar-outline' },
+                    { id: 'TODAY', label: 'Today', icon: 'today-outline' },
+                    { id: 'PERIOD', label: 'Custom Period', icon: 'options-outline' },
+                    { id: 'BUYER', label: 'Buyer-wise', icon: 'people-outline' },
                   ] as const
-                ).map((mode) => (
-                  <TouchableOpacity
-                    key={mode.id}
-                    style={[styles.salesViewModeChip, isDark && { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }, salesViewMode === mode.id && styles.salesViewModeChipActive]}
-                    activeOpacity={0.8}
-                    onPress={() => {
-                      tap();
-                      setSalesViewMode(mode.id);
-                      setExpandedSalesGroup(null);
-                    }}
-                  >
-                    <Text style={[styles.salesViewModeChipText, isDark && { color: colors.text }, salesViewMode === mode.id && styles.salesViewModeChipTextActive]}>
-                      {mode.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
+                ).map((mode) => {
+                  const isActive = salesViewMode === mode.id;
+                  return (
+                    <TouchableOpacity
+                      key={mode.id}
+                      style={[
+                        styles.salesViewModeChip,
+                        isDark && { backgroundColor: colors.cardBg, borderColor: colors.cardBorder },
+                        isActive && styles.salesViewModeChipActive,
+                      ]}
+                      activeOpacity={0.8}
+                      onPress={() => {
+                        tap();
+                        setSalesViewMode(mode.id);
+                        setExpandedSalesGroup(null);
+                      }}
+                    >
+                      <Ionicons
+                        name={mode.icon}
+                        size={13}
+                        color={isActive ? '#ffffff' : isDark ? colors.textMuted : '#64748b'}
+                      />
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          styles.salesViewModeChipText,
+                          isDark && { color: colors.text },
+                          isActive && styles.salesViewModeChipTextActive,
+                        ]}
+                      >
+                        {mode.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
 
               {/* Custom Period Date Range Bar */}
               {salesViewMode === 'PERIOD' && (
@@ -3725,11 +3749,16 @@ export default function RecordsScreen() {
               </View>
 
               {/* Expense List view mode */}
-              <View style={styles.salesViewModeRow}>
+              <View style={[styles.salesViewModeRow, { marginBottom: 4 }]}>
                 {(['ALL', 'CROP', 'VENDOR'] as const).map((mode) => (
                   <TouchableOpacity
                     key={mode}
-                    style={[styles.salesViewModeChip, isDark && { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }, expenseViewMode === mode && { backgroundColor: '#dc2626', borderColor: '#dc2626' }]}
+                    style={[
+                      styles.salesViewModeChip,
+                      { flex: 1 },
+                      isDark && { backgroundColor: colors.cardBg, borderColor: colors.cardBorder },
+                      expenseViewMode === mode && { backgroundColor: '#dc2626', borderColor: '#dc2626' },
+                    ]}
                     activeOpacity={0.8}
                     onPress={() => {
                       tap();
@@ -3737,7 +3766,14 @@ export default function RecordsScreen() {
                       setExpandedExpenseGroup(null);
                     }}
                   >
-                    <Text style={[styles.salesViewModeChipText, isDark && { color: colors.text }, expenseViewMode === mode && styles.salesViewModeChipTextActive]}>
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.salesViewModeChipText,
+                        isDark && { color: colors.text },
+                        expenseViewMode === mode && styles.salesViewModeChipTextActive,
+                      ]}
+                    >
                       {mode === 'ALL' ? 'All' : mode === 'CROP' ? 'Crop-wise' : 'Vendor-wise'}
                     </Text>
                   </TouchableOpacity>
@@ -5102,18 +5138,36 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#f0fdf4',
   },
-  salesViewModeRow: { flexDirection: 'row', gap: 8, paddingHorizontal: SPACING.lg, paddingTop: SPACING.sm },
-  salesViewModeChip: {
-    flex: 1,
+  salesViewModeRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 7,
-    borderRadius: RADIUS.pill,
+    gap: 8,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.sm,
+    paddingBottom: 4,
+  },
+  salesViewModeChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 8,
+    paddingHorizontal: 13,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: '#e2e8f0',
     backgroundColor: '#ffffff',
+    flexShrink: 0,
   },
-  salesViewModeChipActive: { backgroundColor: theme.primary, borderColor: theme.primary },
-  salesViewModeChipText: { fontSize: 11.5, fontFamily: FONT.bold, color: '#475569' },
+  salesViewModeChipActive: {
+    backgroundColor: theme.primary,
+    borderColor: theme.primary,
+  },
+  salesViewModeChipText: {
+    fontSize: 12,
+    fontFamily: FONT.bold,
+    color: '#475569',
+  },
   salesViewModeChipTextActive: { color: '#ffffff' },
   salesGroupBlock: { marginBottom: 10 },
   salesGroupHeader: {

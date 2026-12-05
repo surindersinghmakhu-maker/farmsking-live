@@ -372,11 +372,11 @@ export const MediaRecordHubView: React.FC<MediaRecordHubViewProps> = ({
 
                   {/* BOTTOM ROW: CYCLE DAYS & COMPACT ACTION BUTTONS */}
                   <View style={styles.cardActionsRow}>
-                    <Text style={[styles.cycleDateText, { color: subTextColor }]}>
+                    <Text style={[styles.cycleDateText, { color: subTextColor, flexShrink: 1 }]} numberOfLines={1}>
                       Day {dayOfCycle}/7 · {cw.daysRemaining}d left
                     </Text>
 
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 'auto' }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', flexShrink: 1, marginLeft: 'auto' }}>
                       <TouchableOpacity
                         style={[
                           styles.primaryCardBtn,
@@ -616,17 +616,19 @@ const styles = StyleSheet.create({
   cardActionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
     gap: 8,
   },
   primaryCardBtn: {
-    flex: 1.3,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 8,
-    paddingHorizontal: 8,
+    gap: 5,
+    paddingVertical: 7,
+    paddingHorizontal: 10,
     borderRadius: 8,
+    flexShrink: 0,
   },
   primaryCardBtnText: {
     fontSize: 11.5,
@@ -634,15 +636,15 @@ const styles = StyleSheet.create({
     color: '#ffffff',
   },
   secondaryCardBtn: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    paddingVertical: 8,
-    paddingHorizontal: 8,
+    gap: 4,
+    paddingVertical: 7,
+    paddingHorizontal: 9,
     borderRadius: 8,
     borderWidth: 1,
+    flexShrink: 0,
   },
   secondaryCardBtnText: {
     fontSize: 11,

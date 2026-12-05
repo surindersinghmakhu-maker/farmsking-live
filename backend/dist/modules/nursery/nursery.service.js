@@ -179,6 +179,9 @@ let NurseryService = class NurseryService {
         if (order.batch.ownerId !== ownerId) {
             throw new common_1.ForbiddenException('You are not authorized to update this order.');
         }
+        if (order.status !== 'BOOKED_ESCROW_PAID' && order.status !== 'DISPATCHED_IN_TRANSIT') {
+            throw new common_1.BadRequestException('Order payment must be verified in escrow before dispatch.');
+        }
         return this.prisma.plotNurseryOrder.update({
             where: { id: orderId },
             data: {
@@ -254,7 +257,7 @@ let NurseryService = class NurseryService {
                     deliveryOtp,
                     requestedDeliveryDate,
                     originalDeliveryDate: requestedDeliveryDate,
-                    status: 'BOOKED_ESCROW_PAID',
+                    status: 'PENDING_PAYMENT',
                 },
             }),
             this.prisma.plotNurseryBatch.update({
@@ -267,6 +270,23 @@ let NurseryService = class NurseryService {
             }),
         ]);
         return order;
+    }
+    async confirmOrderPayment(orderId, paidAmount) {
+        const order = await this.prisma.plotNurseryOrder.findFirst({
+            where: { OR: [{ id: orderId }, { orderNumber: orderId }] },
+        });
+        if (!order || order.status === 'BOOKED_ESCROW_PAID')
+            return order;
+        if (order.status !== 'PENDING_PAYMENT')
+            return order;
+        const expectedTotal = Number(order.orderSubtotal || 0) + Number(order.farmerPlatformFee || 0);
+        if (typeof paidAmount === 'number' && expectedTotal > 0 && paidAmount + 0.01 < expectedTotal) {
+            throw new common_1.BadRequestException('Paid amount does not match nursery booking total.');
+        }
+        return this.prisma.plotNurseryOrder.update({
+            where: { id: order.id },
+            data: { status: 'BOOKED_ESCROW_PAID' },
+        });
     }
     async getMyOrders(buyerId) {
         return this.prisma.plotNurseryOrder.findMany({

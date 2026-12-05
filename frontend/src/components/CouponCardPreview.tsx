@@ -237,6 +237,7 @@ export function useShareCouponAsJpg() {
 const cardStyles = StyleSheet.create({
   cardContainer: {
     width: 340,
+    maxWidth: '100%',
     backgroundColor: 'transparent',
     padding: 4,
   },

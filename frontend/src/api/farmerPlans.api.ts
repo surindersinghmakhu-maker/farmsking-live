@@ -423,9 +423,7 @@ export function checkCardPermission(
         return {
           allowed: false,
           requiredCard: 'Kisan Card',
-          message: isPa
-            ? 'ਦੂਜੇ ਰਾਜਾਂ (ਹਰਿਆਣਾ, ਰਾਜਸਥਾਨ, MP, ਦਿੱਲੀ) ਦੇ ਮੰਡੀ ਰੇਟ ਵੇਖਣ ਲਈ Kisan Card ਅਨਲੌਕ ਕਰੋ!'
-            : 'Unlock Kisan Card to view live Mandi rates of other states (Haryana, Rajasthan, MP, Delhi)!',
+          message: 'Unlock Kisan Card to view live Mandi rates of other states (Haryana, Rajasthan, MP, Delhi)!',
         };
       }
       return { allowed: true, requiredCard: 'Kisan Card', message: '' };
@@ -440,9 +438,7 @@ export function checkCardPermission(
         return {
           allowed: false,
           requiredCard: 'Kisan Card',
-          message: isPa
-            ? 'Free Pass ਵਿੱਚ 30 ਬਿਲਾਂ ਤੱਕ ਹੀ ਫ੍ਰੀ ਡਾਊਨਲੋਡ/ਸ਼ੇਅਰ ਮਿਲਦਾ ਹੈ। ਅਨਲਿਮਟਿਡ ਬਿਲਾਂ ਲਈ Kisan Card ਅਨਲੌਕ ਕਰੋ!'
-            : 'Free Pass includes up to 30 bill downloads/shares. Unlock Kisan Card for unlimited bills!',
+          message: 'Free Pass includes up to 30 bill downloads/shares. Unlock Kisan Card for unlimited bills!',
         };
       }
       return { allowed: true, requiredCard: 'Kisan Card', message: '' };
@@ -452,9 +448,7 @@ export function checkCardPermission(
         return {
           allowed: false,
           requiredCard: 'Boss Card',
-          message: isPa
-            ? 'ਮੈਕਸੀਮਮ 5 ਫਸਲਾਂ (Kisan Card) ਤੋਂ ਵੱਧ ਅਨਲਿਮਟਿਡ ਫਸਲਾਂ ਜੋੜਨ ਲਈ Boss Card ਅਪਗ੍ਰੇਡ ਕਰੋ!'
-            : 'Upgrade to Boss Card to manage unlimited active crops beyond the 5-crop limit!',
+          message: 'Upgrade to Boss Card to manage unlimited active crops beyond the 5-crop limit!',
         };
       }
       return { allowed: true, requiredCard: 'Boss Card', message: '' };
@@ -464,9 +458,7 @@ export function checkCardPermission(
         return {
           allowed: false,
           requiredCard: 'Boss Card',
-          message: isPa
-            ? 'ਫੋਟੋ ਅਪਲੋਡ (ਬੀਮਾਰ ਫਸਲ, ਬਿਲ ਸਕੈਨ) ਅਤੇ AI ਜਾਂਚ ਲਈ Boss Card ਅਪਗ੍ਰੇਡ ਕਰੋ!'
-            : 'Upgrade to Boss Card for crop disease photo uploads, bill scans, and AI diagnostics!',
+          message: 'Upgrade to Boss Card for crop disease photo uploads, bill scans, and AI diagnostics!',
         };
       }
       return { allowed: true, requiredCard: 'Boss Card', message: '' };
@@ -476,9 +468,7 @@ export function checkCardPermission(
         return {
           allowed: false,
           requiredCard: 'Boss Card',
-          message: isPa
-            ? 'ਮਜ਼ਦੂਰ/ਲੇਬਰ ਹਿਸਾਬ, ਹਾਜ਼ਰੀ ਅਤੇ Labour Login ਚਾਲੂ ਕਰਨ ਲਈ Boss Card ਅਪਗ੍ਰੇਡ ਕਰੋ!'
-            : 'Upgrade to Boss Card to enable labour records, attendance logs, and Labour Login!',
+          message: 'Upgrade to Boss Card to enable labour records, attendance logs, and Labour Login!',
         };
       }
       return { allowed: true, requiredCard: 'Boss Card', message: '' };
@@ -488,9 +478,7 @@ export function checkCardPermission(
         return {
           allowed: false,
           requiredCard: 'King Card',
-          message: isPa
-            ? 'ਆਪਣੇ ਨਾਲ 5 ਟੀਮ ਮੈਂਬਰ/ਸੁਪਰਵਾਈਜ਼ਰ ਜੋੜਨ ਲਈ King Card ਅਪਗ੍ਰੇਡ ਕਰੋ!'
-            : 'Upgrade to King Card to add 5 team members or supervisors to your agricultural estate!',
+          message: 'Upgrade to King Card to add 5 team members or supervisors to your agricultural estate!',
         };
       }
       return { allowed: true, requiredCard: 'King Card', message: '' };

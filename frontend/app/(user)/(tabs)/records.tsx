@@ -60,6 +60,7 @@ import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { useLanguage } from '@/src/store/language-context';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 const theme = RoleThemes.FARMER;
 
@@ -923,7 +924,7 @@ export default function RecordsScreen() {
         setShowSaleForm(false);
         resetSaleForm();
         if (Platform.OS === 'web') {
-          alert('Bill and statement entry deleted successfully.');
+          showAppToast('Bill and statement entry deleted successfully.', 'success');
         } else {
           Alert.alert('Deleted', 'Bill and statement entry deleted successfully.');
         }
@@ -1134,7 +1135,7 @@ export default function RecordsScreen() {
         ? `On the Free Pass you can download/share up to ${FREE_SHARE_LIMIT} sale bills. Upgrade your Kisan Card for unlimited bills!`
         : `On the Free Pass you can download/share up to ${FREE_SHARE_LIMIT} payment receipts. Upgrade your Kisan Card for unlimited receipts!`;
     if (Platform.OS === 'web') {
-      alert(`🔒 Upgrade Your Kisan Card\n\n${message}`);
+      showAppToast(`🔒 Upgrade Your Kisan Card\n\n${message}`, 'error');
     } else {
       Alert.alert('🔒 Upgrade Your Kisan Card', message);
     }
@@ -2608,9 +2609,9 @@ export default function RecordsScreen() {
             <View style={{ flex: 1 }}>
               {/* Sales Summary Bar */}
               <View style={[styles.summaryBar, isDark && { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, borderBottomColor: colors.cardBorder }]}>
-                <View>
-                  <Text style={[styles.totalLabel, isDark && { color: colors.textMuted }]}>Total Sales Revenue</Text>
-                  <Text style={styles.salesValue}>{formatInr(totalSalesRevenue)}</Text>
+                <View style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
+                  <Text style={[styles.totalLabel, isDark && { color: colors.textMuted }]} numberOfLines={1}>Total Sales Revenue</Text>
+                  <Text style={styles.salesValue} numberOfLines={1} adjustsFontSizeToFit>{formatInr(totalSalesRevenue)}</Text>
                 </View>
                 {canAddSales && (
                   <TouchableOpacity
@@ -2746,7 +2747,18 @@ export default function RecordsScreen() {
                   </ScrollView>
                 </View>
               ) : (
-                <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+                <ScrollView
+                  contentContainerStyle={styles.list}
+                  showsVerticalScrollIndicator={false}
+                  refreshControl={
+                    <RefreshControl
+                      refreshing={refreshing}
+                      onRefresh={onRefresh}
+                      tintColor="#16a34a"
+                      colors={['#16a34a', '#10b981']}
+                    />
+                  }
+                >
                   {salesByBuyer.map((group) => {
                     const isExpanded = expandedSalesGroup === group.name;
                     return (
@@ -3528,7 +3540,7 @@ export default function RecordsScreen() {
                                 {isSharingBill ? (
                                   <ActivityIndicator color="#ffffff" size="small" />
                                 ) : (
-                                  <Text style={styles.primaryButtonText}>📄 Share PDF</Text>
+                                  <Text style={styles.primaryButtonText}>📄 Download PDF</Text>
                                 )}
                               </View>
                             </TouchableOpacity>
@@ -3632,7 +3644,7 @@ export default function RecordsScreen() {
                                 {isSharingBill ? (
                                   <ActivityIndicator color="#ffffff" size="small" />
                                 ) : (
-                                  <Text style={styles.primaryButtonText}>📄 Share PDF</Text>
+                                  <Text style={styles.primaryButtonText}>📄 Download PDF</Text>
                                 )}
                               </View>
                             </TouchableOpacity>
@@ -3659,12 +3671,34 @@ export default function RecordsScreen() {
             </View>
           ) : recordType === 'LABOUR' ? (
             /* LABOUR MANAGEMENT TAB */
-            <ScrollView contentContainerStyle={{ padding: SPACING.md, paddingBottom: 160 }} showsVerticalScrollIndicator={false}>
+            <ScrollView
+              contentContainerStyle={{ padding: SPACING.md, paddingBottom: 160 }}
+              showsVerticalScrollIndicator={false}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={onRefresh}
+                  tintColor="#16a34a"
+                  colors={['#16a34a', '#10b981']}
+                />
+              }
+            >
               <LabourManagementSection />
             </ScrollView>
           ) : recordType === 'PARTIES' ? (
             /* ALL PEOPLE ACCOUNTS LIST TAB */
-            <ScrollView contentContainerStyle={{ padding: SPACING.md, paddingBottom: 160 }} showsVerticalScrollIndicator={false}>
+            <ScrollView
+              contentContainerStyle={{ padding: SPACING.md, paddingBottom: 160 }}
+              showsVerticalScrollIndicator={false}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={onRefresh}
+                  tintColor="#16a34a"
+                  colors={['#16a34a', '#10b981']}
+                />
+              }
+            >
               <AllPartiesSection />
             </ScrollView>
           ) : recordType === 'EXPENSES' ? (
@@ -3788,7 +3822,18 @@ export default function RecordsScreen() {
                   )}
                 />
               ) : (
-                <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+                <ScrollView
+                  contentContainerStyle={styles.list}
+                  showsVerticalScrollIndicator={false}
+                  refreshControl={
+                    <RefreshControl
+                      refreshing={refreshing}
+                      onRefresh={onRefresh}
+                      tintColor="#16a34a"
+                      colors={['#16a34a', '#10b981']}
+                    />
+                  }
+                >
                   {(expenseViewMode === 'CROP' ? expensesByCrop : expensesByVendor).map((group) => {
                     const isExpanded = expandedExpenseGroup === group.name;
                     return (
@@ -4327,6 +4372,8 @@ export default function RecordsScreen() {
               onOpenExpenseForm={() => {
                 setShowExpenseForm(true);
               }}
+              refreshing={refreshing}
+              onRefresh={onRefresh}
             />
             )
           ) : (
@@ -4441,6 +4488,14 @@ export default function RecordsScreen() {
                 data={filteredAccountsList}
                 keyExtractor={(item) => item.id}
                 contentContainerStyle={styles.list}
+                refreshControl={
+                  <RefreshControl
+                    refreshing={refreshing}
+                    onRefresh={onRefresh}
+                    tintColor="#16a34a"
+                    colors={['#16a34a', '#10b981']}
+                  />
+                }
                 ListEmptyComponent={
                   <View style={styles.center}>
                     <Ionicons name="people-outline" size={36} color={isDark ? '#334155' : '#cbd5e1'} />

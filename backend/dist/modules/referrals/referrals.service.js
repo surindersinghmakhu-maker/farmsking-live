@@ -25,15 +25,37 @@ let ReferralsService = class ReferralsService {
         const cleanInput = referrerKingId.trim();
         const rawDigits = cleanInput.replace(/\D/g, '');
         const cleanMobile = rawDigits.slice(-10);
-        const referrer = await this.prisma.user.findFirst({
+        let referrer = await this.prisma.user.findFirst({
             where: {
                 OR: [
+                    { id: cleanInput },
                     { kingId: { equals: cleanInput, mode: 'insensitive' } },
-                    ...(cleanMobile.length === 10 ? [{ mobile: cleanMobile }, { mobile: `+91${cleanMobile}` }] : []),
+                    ...(rawDigits
+                        ? [
+                            { kingId: rawDigits },
+                            { kingId: rawDigits.padStart(8, '0') },
+                            { kingId: { endsWith: rawDigits } },
+                        ]
+                        : []),
+                    ...(cleanMobile.length === 10
+                        ? [{ mobile: cleanMobile }, { mobile: `+91${cleanMobile}` }, { mobile: { endsWith: cleanMobile } }]
+                        : []),
                 ],
                 deletedAt: null,
             },
         });
+        if (!referrer) {
+            const coupon = await this.prisma.coupon.findFirst({
+                where: { code: { equals: cleanInput, mode: 'insensitive' } },
+                select: { createdById: true, businessPartnerId: true },
+            });
+            const ownerId = coupon?.createdById || coupon?.businessPartnerId;
+            if (ownerId) {
+                referrer = await this.prisma.user.findFirst({
+                    where: { id: ownerId, deletedAt: null },
+                });
+            }
+        }
         if (!referrer || referrer.id === referredUserId) {
             return null;
         }
@@ -71,18 +93,32 @@ let ReferralsService = class ReferralsService {
         return directRef;
     }
     async creditLifetimeRoyalty(sourceUserId, purchaseAmount, royaltyType, referenceCode) {
-        if (!purchaseAmount || purchaseAmount <= 0)
+        if (!sourceUserId || !purchaseAmount || purchaseAmount <= 0)
             return;
-        const referrals = await this.prisma.userReferral.findMany({
-            where: { referredUserId: sourceUserId },
-            include: { referrer: { select: { id: true, name: true, kingId: true } } },
-        });
         const sourceUser = await this.prisma.user.findUnique({
             where: { id: sourceUserId },
-            select: { name: true, kingId: true },
+            select: { id: true, name: true, kingId: true, referredById: true },
         });
-        const sourceLabel = sourceUser ? `${sourceUser.name} (${sourceUser.kingId || 'Farmer'})` : 'Referred Farmer';
+        if (!sourceUser)
+            return;
+        let referrals = await this.prisma.userReferral.findMany({
+            where: { referredUserId: sourceUserId },
+            select: { referrerId: true, level: true },
+        });
+        if (referrals.length === 0 && sourceUser.referredById && sourceUser.referredById !== sourceUserId) {
+            referrals = [{ referrerId: sourceUser.referredById, level: 1 }];
+        }
+        if (referrals.length === 0)
+            return;
+        const sourceLabel = `${sourceUser.name} (${sourceUser.kingId || 'Farmer'})`;
+        const actionLabel = royaltyType === 'PLAN_PURCHASE'
+            ? 'plan renewal'
+            : royaltyType === 'SERVICE_HIRE'
+                ? 'doctor care'
+                : 'shopping';
         for (const ref of referrals) {
+            if (!ref.referrerId || ref.referrerId === sourceUserId)
+                continue;
             let rate = 0;
             if (royaltyType === 'PLAN_PURCHASE') {
                 rate = ref.level === 1 ? 0.01 : 0.005;
@@ -91,8 +127,25 @@ let ReferralsService = class ReferralsService {
                 rate = ref.level === 1 ? 0.0001 : 0.00005;
             }
             const royaltyAmount = Math.round(purchaseAmount * rate * 100) / 100;
-            if (royaltyAmount > 0) {
-                await this.prisma.referralRoyalty.create({
+            if (royaltyAmount <= 0)
+                continue;
+            const label = royaltyType === 'PLAN_PURCHASE' ? (ref.level === 1 ? '1%' : '0.5%') : (ref.level === 1 ? '0.01%' : '0.005%');
+            await this.prisma.$transaction(async (tx) => {
+                await tx.$executeRaw `SELECT "id" FROM "users" WHERE "id" = ${ref.referrerId} FOR UPDATE`;
+                if (referenceCode) {
+                    const existing = await tx.referralRoyalty.findFirst({
+                        where: {
+                            userId: ref.referrerId,
+                            sourceUserId,
+                            royaltyType,
+                            referenceCode,
+                        },
+                        select: { id: true },
+                    });
+                    if (existing)
+                        return;
+                }
+                await tx.referralRoyalty.create({
                     data: {
                         userId: ref.referrerId,
                         sourceUserId,
@@ -101,9 +154,16 @@ let ReferralsService = class ReferralsService {
                         referenceCode: referenceCode || null,
                     },
                 });
-                const label = royaltyType === 'PLAN_PURCHASE' ? (ref.level === 1 ? '1%' : '0.5%') : (ref.level === 1 ? '0.01%' : '0.005%');
-                await this.walletService.credit(ref.referrerId, royaltyAmount, `Lifetime Royalty (${label}) for ${royaltyType === 'PLAN_PURCHASE' ? 'plan renewal' : 'shopping'} by ${sourceLabel}`, { relatedUserId: sourceUserId });
-            }
+                await tx.walletTransaction.create({
+                    data: {
+                        userId: ref.referrerId,
+                        type: 'CREDIT',
+                        amount: royaltyAmount,
+                        reason: `Lifetime Royalty (${label}) for ${actionLabel} by ${sourceLabel}`,
+                        relatedUserId: sourceUserId,
+                    },
+                });
+            });
         }
     }
     async checkAndRewardMilestoneFreeCoupon(referrerId, planTier = client_1.FarmerSubscriptionPlan.PRO) {
@@ -168,9 +228,13 @@ let ReferralsService = class ReferralsService {
         });
         const inviteKingId = currentUser?.kingId || user.id;
         const inviteUrl = `https://farmsking.in/register?ref=${inviteKingId}`;
+        const appDownloadUrl = `https://play.google.com/store/apps/details?id=com.farmsking.app&referrer=${encodeURIComponent(`ref=${inviteKingId}`)}`;
+        const appWebDownloadUrl = `https://farmsking.in/app?ref=${encodeURIComponent(inviteKingId)}`;
         return {
             kingId: inviteKingId,
             inviteUrl,
+            appDownloadUrl,
+            appWebDownloadUrl,
             directCount: directReferrals.length,
             extendedCount: extendedReferrals.length,
             totalNetworkCount: directReferrals.length + extendedReferrals.length,

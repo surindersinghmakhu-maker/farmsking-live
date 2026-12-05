@@ -33,6 +33,12 @@ import { WelcomeBonusModal } from '@/src/components/WelcomeBonusModal';
 import { BillingAdjustmentInfoModal } from '@/src/components/BillingAdjustmentInfoModal';
 import { UnderMaintenanceView } from '@/src/components/UnderMaintenanceView';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import {
+  buildAppDownloadUrl,
+  buildReferralShareLinksFooter,
+  buildReferralWebsiteUrl,
+} from '@/src/utils/referralTracking';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 type RoleTheme = (typeof RoleThemes)[keyof typeof RoleThemes];
 const staticTheme = RoleThemes.AGENT;
@@ -245,7 +251,8 @@ export function downloadJpgCouponCard({
       }).catch(() => {});
     }
   } catch {
-    alert('Could not generate JPG coupon.');
+    if (Platform.OS === 'web') showAppToast('Could not generate JPG coupon.', 'error');
+    else Alert.alert('Download Failed', 'Could not generate JPG coupon.');
   }
 }
 
@@ -276,11 +283,14 @@ export default function WalletScreen() {
 
   const welcomeRewardAmount = Number(appSettings?.newUserSignupBonusAmount ?? 10);
   const kingId = user?.kingId || user?.mobile?.slice(-6) || 'KING';
-  const inviteLink = `https://farmsking.in/register?ref=${kingId}`;
+  const inviteLink = buildReferralWebsiteUrl(kingId, '/register');
+  const inviteShareBlock = buildReferralShareLinksFooter(kingId, {
+    customAppUrl: appSettings?.appDownloadUrl,
+  });
 
   const handleCopyLink = async () => {
     tap();
-    await Clipboard.setStringAsync(inviteLink);
+    await Clipboard.setStringAsync(inviteShareBlock);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 3000);
   };
@@ -344,7 +354,11 @@ export default function WalletScreen() {
 
   const handleShareWhatsApp = async () => {
     tap();
-    const shareMessage = `🌾 *FarmsKing — Smart Digital Farming Platform* 🚜✨\n\nHello!\nI am using the FarmsKing App to manage my farm, crops, and crop health. Join for free and get:\n\n📊 *1. Live Mandi Rates & Weather Updates:*\nDaily crop rates across Mandis and accurate local weather.\n\n🩺 *2. AI Crop Doctor & Disease Scanner:*\nScan a crop leaf photo to detect diseases and get expert spray advice.\n\n🏪 *3. AgriStore & Direct Produce Sales:*\nOrder genuine seeds, fertilizers & sprays and sell your harvest directly.\n\n📘 *4. Digital Farm Ledger & Labour Manager:*\nTrack expenses, spray logs, and worker attendance easily.\n\n👇 *Download and register for free:*\n👉 ${inviteLink}\n\n---\n👑 *FarmsKing Platform* · _Smart Farming, Better Yield, Higher Profit!_ 🌾`;
+    const shareMessage =
+      `🌾 *FarmsKing — Smart Digital Farming Platform* 🚜✨\n\n` +
+      `Hello! Join me on FarmsKing for live crop mandi rates, local weather alerts, AI Crop Doctor, and verified Agri Store supplies:\n\n` +
+      `${inviteShareBlock}\n\n` +
+      `👑 *FarmsKing Platform* · _Smart Farming, Better Yield, Higher Profit!_ 🌾`;
     if (Platform.OS === 'web') {
       const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareMessage)}`;
       window.open(whatsappUrl, '_blank');
@@ -402,7 +416,7 @@ export default function WalletScreen() {
             >
               {/* Top Row: Balance & Action Buttons (Claim Bonus + Withdraw) */}
               <View style={styles.royalContentRow}>
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={styles.royalBalanceLabel}>Available Balance</Text>
                   {isLoadingWallet ? (
                     <ActivityIndicator color="#fbbf24" style={{ alignSelf: 'flex-start', marginVertical: 6 }} />
@@ -610,9 +624,18 @@ function ReferralInviteCard({
   const welcomeRewardAmount = appSettings?.newUserSignupBonusAmount ?? 10;
   const referralPaidPlanBonusAmount = appSettings?.referralPaidPlanBonusAmount ?? 50;
   const safeKingId = kingId || 'KING';
-  const inviteLink = `https://farmsking.in/register?ref=${safeKingId}`;
+  const inviteLink = buildReferralWebsiteUrl(safeKingId, '/register');
+  const inviteShareBlock = buildReferralShareLinksFooter(safeKingId, {
+    customAppUrl: appSettings?.appDownloadUrl,
+  });
 
-  const fullShareMessage = `*WELCOME TO FARMSKING (Smart Farming Platform)!*\n_Smart Farming · Better Yield · Higher Profits_\n\n*Special Welcome Offer*\nRegister using my referral link and claim your *₹${welcomeRewardAmount} Welcome Cash Bonus!*\n\n*Click link to register & claim bonus:*\n${inviteLink}\n\n*Referral Code / King ID:* \`${safeKingId}\`\n\n---\n*FarmsKing (Smart Farming Platform)* · _Smart Farming, Better Future!_`;
+  const fullShareMessage =
+    `*WELCOME TO FARMSKING (Smart Farming Platform)!*\n` +
+    `_Smart Farming · Better Yield · Higher Profits_\n\n` +
+    `*Special Welcome Offer*\n` +
+    `Register using my invite link or download the FarmsKing App and claim your *₹${welcomeRewardAmount} Welcome Cash Bonus!*\n\n` +
+    `${inviteShareBlock}\n\n` +
+    `---\n*FarmsKing Platform* · _Smart Farming, Better Future!_`;
 
   const handleCopyCode = async () => {
     tap();

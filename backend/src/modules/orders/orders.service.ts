@@ -1,8 +1,9 @@
 import { EmailService } from '../email/email.service';
 import { WhatsappBotService } from '../whatsapp/whatsapp.service';
 import { SmsService } from '../sms/sms.service';
+import { ReferralsService } from '../referrals/referrals.service';
 import { randomBytes } from 'crypto';
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { NotificationType, OrderStatus, OrderPaymentMode, OrderPaymentStatus, Prisma, Role, SellerPayoutStatus, SellerType, SubOrderStatus, RtoBearer, WalletTransactionType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -70,6 +71,7 @@ export class OrdersService {
     private readonly emailService: EmailService,
     private readonly whatsappBotService: WhatsappBotService,
     private readonly smsService: SmsService,
+    @Optional() private readonly referralsService?: ReferralsService,
   ) {}
 
   private resolveEffectiveUnitPrice(product: any, quantity: number): number {
@@ -212,7 +214,10 @@ export class OrdersService {
 
     const integrations = await this.appSettingsService.getIntegrations();
     const activeGateway = integrations?.gateway?.routing?.ecommerceStoreGateway || integrations?.gateway?.activeGateway || 'CASHFREE';
-    const isTestPaymentMode = activeGateway === 'TEST_MODE' || (dto.paymentMode as string) === 'TEST_MODE';
+    const allowTestEnv =
+      process.env.NODE_ENV !== 'production' || process.env.ALLOW_TEST_PAYMENTS === 'true';
+    const isTestPaymentMode =
+      allowTestEnv && (activeGateway === 'TEST_MODE' || (dto.paymentMode as string) === 'TEST_MODE');
     const isOnlineTest = isTestPaymentMode && (dto.paymentMode === OrderPaymentMode.ONLINE || (dto.paymentMode as string) === 'TEST_MODE');
 
     // Master Order & Vendor Sub-Orders Splitting (with atomic wallet check + debit)
@@ -643,7 +648,9 @@ export class OrdersService {
 
     const integrations = await this.appSettingsService.getIntegrations();
     const activeGateway = integrations?.gateway?.routing?.ecommerceStoreGateway || integrations?.gateway?.activeGateway || 'CASHFREE';
-    if (activeGateway === 'TEST_MODE') {
+    const allowTestEnv =
+      process.env.NODE_ENV !== 'production' || process.env.ALLOW_TEST_PAYMENTS === 'true';
+    if (allowTestEnv && activeGateway === 'TEST_MODE') {
       await this.prisma.customerOrder.update({
         where: { id },
         data: {
@@ -675,7 +682,7 @@ export class OrdersService {
         await this.prisma.customerOrder.update({
           where: { id },
           data: {
-            phonepeMerchantOrderId: phonePeRes.orderId,
+            phonepeMerchantOrderId: order.orderNumber,
             phonepePaymentState: phonePeRes.state,
             paymentStatus: OrderPaymentStatus.PENDING,
           },
@@ -733,19 +740,60 @@ export class OrdersService {
     return { paymentStatus };
   }
 
-  async markPaymentPaid(operator: AuthUser, id: string, transactionId?: string, paymentNotes?: string) {
-    const order = await this.findOneOrThrow(operator, id);
-    if (order.paymentStatus === OrderPaymentStatus.PAID) {
-      return order;
-    }
-    const updated = await this.prisma.customerOrder.update({
-      where: { id },
-      data: {
-        paymentStatus: OrderPaymentStatus.PAID,
-        phonepeMerchantOrderId: transactionId?.trim() || order.phonepeMerchantOrderId || `MANUAL-${Date.now()}`,
-        phonepePaymentState: paymentNotes?.trim() || 'VERIFIED_BY_ADMIN',
+  /**
+   * Unified idempotent Store Order fulfillment helper across PhonePe, Cashfree, Razorpay, Admin & Test payments.
+   * Atomically claims PAID transition, confirms CustomerOrder & SubOrders, generates SellerPayout rows
+   * using product/category commission + 0.5% Sec 52 TCS, credits affiliate coupon commission + lifetime
+   * referral royalty, triggers Shiprocket shipment creation, and notifies the customer once.
+   */
+  async fulfillPaidOrder(
+    orderIdentifier: string,
+    opts?: {
+      gatewayOrderId?: string;
+      state?: string;
+      paidAmount?: number;
+      source?: 'CASHFREE' | 'PHONEPE' | 'RAZORPAY' | 'MANUAL' | 'TEST_MODE';
+    },
+  ) {
+    const order = await this.prisma.customerOrder.findFirst({
+      where: {
+        OR: [
+          { id: orderIdentifier },
+          { orderNumber: orderIdentifier },
+          { phonepeMerchantOrderId: orderIdentifier },
+        ],
       },
       include: DETAIL_INCLUDE,
+    });
+    if (!order) {
+      return null;
+    }
+
+    if (typeof opts?.paidAmount === 'number' && Number(order.totalAmount) > 0) {
+      if (opts.paidAmount + 0.01 < Number(order.totalAmount)) {
+        throw new BadRequestException(
+          `Paid amount ₹${opts.paidAmount} is less than order total ₹${order.totalAmount}.`,
+        );
+      }
+    }
+
+    const claimed = await this.prisma.customerOrder.updateMany({
+      where: { id: order.id, paymentStatus: { not: OrderPaymentStatus.PAID } },
+      data: {
+        paymentStatus: OrderPaymentStatus.PAID,
+        status: order.status === OrderStatus.PLACED ? OrderStatus.CONFIRMED : order.status,
+        phonepeMerchantOrderId: opts?.gatewayOrderId?.trim() || order.phonepeMerchantOrderId || order.orderNumber,
+        phonepePaymentState: opts?.state?.trim() || 'PAID',
+      },
+    });
+
+    if (claimed.count === 0) {
+      return order;
+    }
+
+    await this.prisma.subOrder.updateMany({
+      where: { orderId: order.id, orderStatus: SubOrderStatus.PLACED },
+      data: { orderStatus: SubOrderStatus.ACCEPTED },
     });
 
     await this.ensurePendingSellerPayoutsForOrder(order.id).catch((err) =>
@@ -754,16 +802,37 @@ export class OrdersService {
     await this.creditCouponCommission(order.id).catch((err) =>
       console.warn('Paid order coupon commission credit notice:', err),
     );
+    if (this.referralsService && Number(order.totalAmount) > 0) {
+      await this.referralsService
+        .creditLifetimeRoyalty(order.customerId, Number(order.totalAmount), 'STORE_PURCHASE', `ORDER-${order.id}`)
+        .catch((err) => console.warn('Paid order lifetime royalty notice:', err));
+    }
+
+    this.triggerShiprocketSubOrders(order.id).catch((err) =>
+      console.warn('Shiprocket dispatch trigger notice for paid order:', err),
+    );
 
     await this.notifyCustomer(
       order.customerId,
       '💳 Payment Received',
       `Payment of ₹${order.totalAmount} for FarmsKing Order #${order.orderNumber} has been verified and confirmed.`,
-      id,
+      order.id,
       'ORDER_CONFIRMED_SMS',
     );
 
-    return updated;
+    return this.prisma.customerOrder.findUnique({ where: { id: order.id }, include: DETAIL_INCLUDE });
+  }
+
+  async markPaymentPaid(operator: AuthUser, id: string, transactionId?: string, paymentNotes?: string) {
+    const order = await this.findOneOrThrow(operator, id);
+    if (order.paymentStatus === OrderPaymentStatus.PAID) {
+      return order;
+    }
+    return this.fulfillPaidOrder(id, {
+      gatewayOrderId: transactionId?.trim() || order.phonepeMerchantOrderId || `MANUAL-${Date.now()}`,
+      state: paymentNotes?.trim() || 'VERIFIED_BY_ADMIN',
+      source: 'MANUAL',
+    });
   }
 
   async submitPaymentUtr(customer: AuthUser, id: string, utrNumber: string) {
@@ -773,23 +842,24 @@ export class OrdersService {
     }
     const integrations = await this.appSettingsService.getIntegrations();
     const activeGateway = integrations?.gateway?.routing?.ecommerceStoreGateway || integrations?.gateway?.activeGateway || 'CASHFREE';
-    const isTestPayment = activeGateway === 'TEST_MODE' || utrNumber.toUpperCase().includes('TEST') || utrNumber === '123456';
+    const allowTestEnv =
+      process.env.NODE_ENV !== 'production' || process.env.ALLOW_TEST_PAYMENTS === 'true';
+    const isTestPayment =
+      allowTestEnv &&
+      (activeGateway === 'TEST_MODE' || utrNumber.toUpperCase().includes('TEST') || utrNumber === '123456');
     if (isTestPayment) {
-      await this.prisma.subOrder.updateMany({
-        where: { orderId: id },
-        data: { orderStatus: SubOrderStatus.ACCEPTED },
+      return this.fulfillPaidOrder(id, {
+        gatewayOrderId: utrNumber.trim(),
+        state: 'PAYMENT_SUCCESS_TEST_MODE',
+        source: 'TEST_MODE',
       });
-      this.triggerShiprocketSubOrders(id).catch((err) =>
-        console.warn('Shiprocket dispatch notice for test-paid order:', err),
-      );
     }
     return this.prisma.customerOrder.update({
       where: { id },
       data: {
         phonepeMerchantOrderId: utrNumber.trim(),
-        phonepePaymentState: isTestPayment ? 'PAYMENT_SUCCESS_TEST_MODE' : 'UTR_SUBMITTED_BY_CUSTOMER',
-        paymentStatus: isTestPayment ? OrderPaymentStatus.PAID : OrderPaymentStatus.PENDING,
-        status: isTestPayment ? OrderStatus.CONFIRMED : order.status,
+        phonepePaymentState: 'UTR_SUBMITTED_BY_CUSTOMER',
+        paymentStatus: OrderPaymentStatus.PENDING,
       },
       include: DETAIL_INCLUDE,
     });
@@ -1117,6 +1187,11 @@ export class OrdersService {
     await this.ensurePendingSellerPayoutsForOrder(order.id).catch((err) =>
       console.warn('Delivered payout creation notice:', err),
     );
+    if (this.referralsService && updated.paymentStatus === OrderPaymentStatus.PAID && Number(updated.totalAmount) > 0) {
+      await this.referralsService
+        .creditLifetimeRoyalty(updated.customerId, Number(updated.totalAmount), 'STORE_PURCHASE', `ORDER-${updated.id}`)
+        .catch((err) => console.warn('Delivered order lifetime royalty notice:', err));
+    }
 
     await this.notifyCustomer(
       order.customerId,

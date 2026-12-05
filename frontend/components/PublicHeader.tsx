@@ -17,6 +17,7 @@ import { useRouter, usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/src/store/auth-context';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
+import { buildAppDownloadUrl, resolveShareKingId } from '@/src/utils/referralTracking';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -26,6 +27,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandLogo } from '@/src/components/BrandLogo';
 
 // ── Streamlined Top & Mobile Navigation: Single Source of Truth ──
@@ -130,6 +132,7 @@ export default function PublicHeader({
   const router = useRouter();
   const pathname = usePathname();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const isDesktop = width > 768;
   const isTablet = width > 768 && width <= 1024;
   const isMobile = width <= 768;
@@ -147,7 +150,7 @@ export default function PublicHeader({
   const [lang, setLang] = useState<'EN' | 'PA' | 'HI'>('EN');
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
       const savedTheme = localStorage.getItem('farmsking_theme_mode');
       if (savedTheme === 'night' || savedTheme === 'day') {
         setInternalTheme(savedTheme);
@@ -179,7 +182,7 @@ export default function PublicHeader({
 
   const handleToggleTheme = (mode: 'day' | 'night') => {
     setInternalTheme(mode);
-    if (typeof window !== 'undefined') {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
       localStorage.setItem('farmsking_theme_mode', mode);
       window.dispatchEvent(new Event('storage'));
     }
@@ -188,7 +191,7 @@ export default function PublicHeader({
 
   const handleLanguageChange = (l: 'EN' | 'PA' | 'HI') => {
     setLang(l);
-    if (typeof window !== 'undefined') {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
       localStorage.setItem('farmsking_user_language', l.toLowerCase());
       localStorage.setItem('farmsking_user_language_explicit', 'true');
       window.dispatchEvent(new Event('storage'));
@@ -331,7 +334,11 @@ export default function PublicHeader({
       )
     );
     if (activeRoles.includes('ADMIN') || activeRoles.includes('SUPER_ADMIN')) {
-      router.push('/admin' as any);
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        window.open('https://admin.farmsking.in', '_blank');
+      } else {
+        router.push('/(partner)/(tabs)' as any);
+      }
       return;
     }
     if (activeRoles.includes('SELLER')) {
@@ -438,10 +445,11 @@ export default function PublicHeader({
   }, []);
 
   const handleDownloadApp = () => {
+    const resolvedDownloadUrl = buildAppDownloadUrl(resolveShareKingId(user), appDownloadUrl);
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      window.open(appDownloadUrl, '_blank');
+      window.open(resolvedDownloadUrl, '_blank');
     } else {
-      Linking.openURL(appDownloadUrl).catch(() => {});
+      Linking.openURL(resolvedDownloadUrl).catch(() => {});
     }
   };
 
@@ -453,6 +461,7 @@ export default function PublicHeader({
           styles.header,
           isDay ? styles.headerDay : styles.headerNight,
           isMobile && styles.headerMobile,
+          isMobile && Platform.OS !== 'web' && { top: Math.max(insets.top + 4, 12) },
         ]}
       >
         {Platform.OS === 'web' && (
@@ -1109,6 +1118,7 @@ export default function PublicHeader({
           style={[
             styles.mobileBottomRibbon,
             isDay ? styles.mobileBottomRibbonDay : styles.mobileBottomRibbonNight,
+            Platform.OS !== 'web' && { height: 58 + insets.bottom, paddingBottom: Math.max(insets.bottom, 6) },
           ]}
           onLayout={(e) => {
             const w = e.nativeEvent.layout.width;
@@ -1481,6 +1491,7 @@ const styles = StyleSheet.create({
     top: 36,
     right: 0,
     width: 310,
+    maxWidth: '92%',
     borderRadius: 16,
     padding: 10,
     zIndex: 350,
@@ -2099,7 +2110,7 @@ const styles = StyleSheet.create({
 
   // Mobile Fixed Bottom Ribbon (Synchronized with MAIN_NAV_LINKS)
   mobileBottomRibbon: {
-    position: 'fixed' as any,
+    position: (Platform.OS === 'web' ? 'fixed' : 'absolute') as any,
     bottom: 0,
     left: 0,
     right: 0,

@@ -101,3 +101,12 @@ export async function rejectFarmerPlanPayment(id: string, reason?: string): Prom
   const { data } = await apiClient.post<FarmerPlanPaymentRequest>(`/farmer-plan-payments/${id}/reject`, { reason });
   return data;
 }
+
+export async function verifyFarmerPlanPayment(id: string): Promise<{
+  verified: boolean;
+  status: FarmerPlanPaymentStatus;
+  request: FarmerPlanPaymentRequest;
+}> {
+  const { data } = await apiClient.post(`/farmer-plan-payments/${id}/verify`);
+  return data;
+}

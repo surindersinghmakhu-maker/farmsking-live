@@ -18,6 +18,7 @@ import { useDoctorSettings, useUpdateDoctorSettings } from '@/src/hooks/useDocto
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import type { DoctorSettingsResponse } from '@/src/api/doctorSettings.api';
 import { INITIAL_CROPS_LIST, CROP_CATEGORIES } from '@/constants/cropCategoriesData';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 // All Indian crops available across FarmsKing
 const ALL_SYSTEM_CROPS_DEFAULT = INITIAL_CROPS_LIST.map((c) => c.name);
@@ -159,7 +160,7 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
       }
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Could not save doctor settings.';
-      if (Platform.OS === 'web') alert(msg);
+      if (Platform.OS === 'web') showAppToast(msg, 'info');
       else Alert.alert('Error', msg);
     }
   };

@@ -48,24 +48,11 @@ const STATIC_COMMANDS: CommandItem[] = [
   { id: 'super-users', title: 'Super Users Directory', subtitle: 'Manage all platform users, staff, and access roles', icon: 'people', portal: 'ADMIN_HQ', path: '/admin/(tabs)/super-users' },
   { id: 'wallet-ledger', title: 'Global Wallet & Accounts Ledger', subtitle: 'Master treasury, bank transactions, and payouts', icon: 'wallet', portal: 'ADMIN_HQ', path: '/admin/(tabs)/wallet' },
   { id: 'audit-logs', title: 'Security Audit Logs', subtitle: 'Track administrative logins, data mutations, and events', icon: 'shield-checkmark', portal: 'ADMIN_HQ', path: '/admin/(tabs)/super-audit-log' },
-
-  // Garden Commands
-  { id: 'garden-overview', title: 'GreenSpace™ Dashboard', subtitle: 'Horticulture advisory overview and active consultations', icon: 'flower', portal: 'GARDEN', path: '/garden/(tabs)' },
-  { id: 'garden-doses', title: 'Plant Nutrition & Dose Formulator', subtitle: 'Manage disease remedies, fertilizers, and sprays', icon: 'medkit', portal: 'GARDEN', path: '/garden/(tabs)/doses' },
-  { id: 'garden-advisors', title: 'Horticulture Advisors Network', subtitle: 'Verify specialist profiles and active consultations', icon: 'ribbon', portal: 'GARDEN', path: '/garden/(tabs)/advisors' },
-  { id: 'garden-store', title: 'Flora & Nursery Store', subtitle: 'Plant saplings, seeds, and specialized gardening tools', icon: 'basket', portal: 'GARDEN', path: '/garden/(tabs)/flora-store' },
-
-  // Shop Commands
-  { id: 'shop-catalog', title: 'Product Catalog Management', subtitle: 'Manage live products, inventory, prices, and stock', icon: 'cube', portal: 'SHOP', path: '/shop/(tabs)/products' },
-  { id: 'shop-orders', title: 'Commerce Orders Desk', subtitle: 'Process incoming orders, dispatch, and tracking', icon: 'cart', portal: 'SHOP', path: '/shop/(tabs)/orders' },
-  { id: 'shop-sellers', title: 'Verified Sellers & Directory', subtitle: 'Manage vendors, KYC compliance, and commission rates', icon: 'business', portal: 'SHOP', path: '/shop/(tabs)/sellers' },
-  { id: 'shop-coupons', title: 'VIP Passes & Coupons Hub', subtitle: 'Create promotional discount codes and vouchers', icon: 'pricetag', portal: 'SHOP', path: '/shop/(tabs)/coupons' },
-
-  // Farmer Commands
-  { id: 'farmer-hub', title: 'Agri-Hub Command', subtitle: 'Field analytics, mandi rates, and crop radar', icon: 'leaf', portal: 'FARMER', path: '/farmer/(tabs)' },
-  { id: 'crop-intelligence', title: 'Crop Intelligence Engine', subtitle: 'Sowing calendar, weather forecasts, and soil health', icon: 'analytics', portal: 'FARMER', path: '/farmer/(tabs)/crop-intelligence' },
-  { id: 'satellite-map', title: 'Satellite Farm Radar', subtitle: 'Field boundary mapping and NDVI moisture health', icon: 'planet', portal: 'FARMER', path: '/farmer/(tabs)/satellite-map' },
-  { id: 'farmer-workforce', title: 'Field Workforce & Supervisors', subtitle: 'Manage supervisors, farm labour, and field assignments', icon: 'people-circle', portal: 'FARMER', path: '/farmer/(tabs)/workforce' },
+  { id: 'garden-overview', title: 'Garden Care Governance', subtitle: 'Horticulture advisory overview and plant dose schedules', icon: 'flower', portal: 'ADMIN_HQ', path: '/admin/(tabs)/garden' },
+  { id: 'shop-catalog', title: 'Product Catalog Management', subtitle: 'Manage live products, inventory, prices, and stock', icon: 'cube', portal: 'ADMIN_HQ', path: '/admin/(tabs)/admin-products' },
+  { id: 'shop-orders', title: 'Commerce Orders Desk', subtitle: 'Process incoming orders, dispatch, and tracking', icon: 'cart', portal: 'ADMIN_HQ', path: '/admin/(tabs)/super-orders' },
+  { id: 'shop-sellers', title: 'Verified Sellers & Directory', subtitle: 'Manage vendors, KYC compliance, and commission rates', icon: 'business', portal: 'ADMIN_HQ', path: '/admin/(tabs)/admin-sellers' },
+  { id: 'shop-coupons', title: 'VIP Passes & Coupons Hub', subtitle: 'Create promotional discount codes and vouchers', icon: 'pricetag', portal: 'ADMIN_HQ', path: '/admin/(tabs)/super-coupons' },
 
   // Staff Commands
   { id: 'staff-desk', title: 'Operations Command Desk', subtitle: 'Fleet operations, dispatch, and field activities', icon: 'compass', portal: 'STAFF', path: '/staff/(tabs)' },
@@ -77,9 +64,6 @@ const STATIC_COMMANDS: CommandItem[] = [
 const SCOPES: { id: PortalId | 'ALL'; label: string }[] = [
   { id: 'ALL', label: 'All Portals' },
   { id: 'ADMIN_HQ', label: 'Admin HQ' },
-  { id: 'SHOP', label: 'Shop' },
-  { id: 'FARMER', label: 'Farmer' },
-  { id: 'GARDEN', label: 'Garden' },
   { id: 'STAFF', label: 'Staff' },
 ];
 
@@ -134,8 +118,8 @@ export function UniversalCommandPalette({ activePortalId }: { activePortalId?: P
       try {
         const promises: Promise<any>[] = [];
 
-        // 1. Search Products (Shop, HQ, or ALL)
-        if (selectedScope === 'ALL' || selectedScope === 'SHOP' || selectedScope === 'ADMIN_HQ') {
+        // 1. Search Products (HQ or ALL)
+        if (selectedScope === 'ALL' || selectedScope === 'ADMIN_HQ') {
           promises.push(
             listProducts(true)
               .then((products: Product[]) => {
@@ -151,7 +135,7 @@ export function UniversalCommandPalette({ activePortalId }: { activePortalId?: P
                     badgeText: `₹${p.price}`,
                     badgeColor: '#0284c7',
                     icon: 'cube',
-                    actionPath: `/shop/(tabs)/products`,
+                    actionPath: `/admin/(tabs)/admin-products`,
                   });
                 }
               })
@@ -159,8 +143,8 @@ export function UniversalCommandPalette({ activePortalId }: { activePortalId?: P
           );
         }
 
-        // 2. Search Orders (Shop, HQ, or ALL)
-        if (selectedScope === 'ALL' || selectedScope === 'SHOP' || selectedScope === 'ADMIN_HQ') {
+        // 2. Search Orders (HQ or ALL)
+        if (selectedScope === 'ALL' || selectedScope === 'ADMIN_HQ') {
           promises.push(
             listAllOrders()
               .then((orders: CustomerOrder[]) => {
@@ -182,7 +166,7 @@ export function UniversalCommandPalette({ activePortalId }: { activePortalId?: P
                     badgeColor:
                       o.status === 'DELIVERED' ? '#10b981' : o.status === 'CANCELLED' ? '#ef4444' : '#f59e0b',
                     icon: 'cart',
-                    actionPath: `/shop/(tabs)/orders`,
+                    actionPath: `/admin/(tabs)/super-orders`,
                   });
                 }
               })
@@ -190,8 +174,8 @@ export function UniversalCommandPalette({ activePortalId }: { activePortalId?: P
           );
         }
 
-        // 3. Search Users / Farmers (HQ, Farmer, Staff, or ALL)
-        if (selectedScope === 'ALL' || selectedScope === 'ADMIN_HQ' || selectedScope === 'FARMER' || selectedScope === 'STAFF') {
+        // 3. Search Users / Farmers (HQ, Staff, or ALL)
+        if (selectedScope === 'ALL' || selectedScope === 'ADMIN_HQ' || selectedScope === 'STAFF') {
           promises.push(
             listUsers({ search: trimmed, limit: 4 })
               .then((resp) => {
@@ -213,8 +197,8 @@ export function UniversalCommandPalette({ activePortalId }: { activePortalId?: P
           );
         }
 
-        // 4. Search Plant Doses & Catalog (Garden, HQ, or ALL)
-        if (selectedScope === 'ALL' || selectedScope === 'GARDEN' || selectedScope === 'ADMIN_HQ') {
+        // 4. Search Plant Doses & Catalog (HQ or ALL)
+        if (selectedScope === 'ALL' || selectedScope === 'ADMIN_HQ') {
           promises.push(
             searchSprayProductCatalog(trimmed)
               .then((items: SprayProductCatalogItem[]) => {

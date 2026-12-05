@@ -16,6 +16,7 @@ import * as Haptics from '@/src/utils/haptics';
 import * as Sharing from 'expo-sharing';
 import * as Print from 'expo-print';
 import ViewShot, { captureRef } from 'react-native-view-shot';
+import { A4_ASPECT_RATIO, downloadFileToDevice, shareFileToApps } from '@/src/utils/shareOrDownload';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { useAuth } from '@/src/store/auth-context';
 import { useAppSettings } from '@/src/hooks/useAppSettings';
@@ -83,24 +84,31 @@ export function CropPerformanceStatementModal({ visible, data, onClose }: CropPe
       });
 
       const cleanFileName = `Crop_Performance_Statement_${refNumber}.jpg`;
-
-      if (Platform.OS === 'web') {
-        const link = document.createElement('a');
-        link.href = uri;
-        link.download = cleanFileName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      } else {
-        await Sharing.shareAsync(uri, {
-          mimeType: 'image/jpeg',
-          dialogTitle: `Download / Share ${cleanFileName}`,
-          UTI: 'public.jpeg',
-        });
-      }
+      await downloadFileToDevice(uri, cleanFileName, 'image/jpeg');
     } catch (err) {
       console.error('Failed to capture JPG:', err);
-      Alert.alert('Capture Failed', 'Could not generate JPG statement. Please try again.');
+      Alert.alert('Download Failed', 'Could not generate A4 JPG statement. Please try again.');
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  // Share JPG
+  const handleShareJpg = async () => {
+    if (!shotRef.current) return;
+    tap();
+    setIsProcessing(true);
+    try {
+      const uri = await captureRef(shotRef, {
+        format: 'jpg',
+        quality: 1.0,
+        result: Platform.OS === 'web' ? 'data-uri' : 'tmpfile',
+      });
+      const cleanFileName = `Crop_Performance_Statement_${refNumber}.jpg`;
+      await shareFileToApps(uri, cleanFileName, 'image/jpeg', `${data.cropName} Performance Statement`, 'Share Statement');
+    } catch (err) {
+      console.error('Failed to share JPG:', err);
+      Alert.alert('Share Failed', 'Could not share statement right now.');
     } finally {
       setIsProcessing(false);
     }
@@ -118,6 +126,7 @@ export function CropPerformanceStatementModal({ visible, data, onClose }: CropPe
             <meta charset="utf-8" />
             <title>Crop Performance Statement - ${refNumber}</title>
             <style>
+              @page { size: A4 portrait; margin: 12mm 15mm; }
               body { font-family: 'Segoe UI', sans-serif; margin: 0; padding: 20px; background: #f8fafc; color: #0f172a; }
               .card { max-width: 550px; margin: 0 auto; background: #ffffff; border: 2px solid ${colors.primary}; border-radius: 12px; padding: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
               .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid ${colors.primary}; padding-bottom: 12px; margin-bottom: 14px; }
@@ -201,7 +210,8 @@ export function CropPerformanceStatementModal({ visible, data, onClose }: CropPe
           setTimeout(() => printWindow.print(), 300);
         }
       } else {
-        await Print.printAsync({ html });
+        const file = await Print.printToFileAsync({ html });
+        await downloadFileToDevice(file.uri, `Crop_Performance_Statement_${refNumber}.pdf`, 'application/pdf');
       }
     } catch (err) {
       console.error('Failed to generate PDF:', err);
@@ -228,7 +238,11 @@ export function CropPerformanceStatementModal({ visible, data, onClose }: CropPe
 
           {/* Printable / Capturable Card Slip */}
           <ScrollView contentContainerStyle={{ padding: 14 }}>
-            <ViewShot ref={shotRef} options={{ format: 'jpg', quality: 1.0 }} style={[styles.slipCard, { backgroundColor: '#ffffff', borderColor: colors.primary }]}>
+            <ViewShot
+              ref={shotRef}
+              options={{ format: 'jpg', quality: 1.0 }}
+              style={[styles.slipCard, { backgroundColor: '#ffffff', borderColor: colors.primary, aspectRatio: A4_ASPECT_RATIO, justifyContent: 'space-between' }]}
+            >
               {/* Slip Top Banner */}
               <LinearGradient colors={colors.headerGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.slipHeaderBanner}>
                 <View style={styles.brandRow}>
@@ -294,7 +308,7 @@ export function CropPerformanceStatementModal({ visible, data, onClose }: CropPe
             </ViewShot>
           </ScrollView>
 
-          {/* Action Buttons: Download PDF & Download JPG */}
+          {/* Action Buttons: Download PDF, Download JPG & Share */}
           <View style={[styles.actionsRow, { borderTopColor: colors.cardBorder }]}>
             <TouchableOpacity
               style={[styles.btn, styles.pdfBtn]}
@@ -305,7 +319,7 @@ export function CropPerformanceStatementModal({ visible, data, onClose }: CropPe
                 <ActivityIndicator color="#ffffff" size="small" />
               ) : (
                 <>
-                  <Ionicons name="document-text-outline" size={18} color="#ffffff" />
+                  <Ionicons name="document-text-outline" size={16} color="#ffffff" />
                   <Text style={styles.btnText}>Download PDF</Text>
                 </>
               )}
@@ -320,10 +334,19 @@ export function CropPerformanceStatementModal({ visible, data, onClose }: CropPe
                 <ActivityIndicator color="#ffffff" size="small" />
               ) : (
                 <>
-                  <Ionicons name="download-outline" size={18} color="#ffffff" />
-                  <Text style={styles.btnText}>Download Image / JPG</Text>
+                  <Ionicons name="download-outline" size={16} color="#ffffff" />
+                  <Text style={styles.btnText}>Download JPG</Text>
                 </>
               )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.btn, { backgroundColor: '#7c3aed', flex: 0.7 }]}
+              disabled={isProcessing}
+              onPress={handleShareJpg}
+            >
+              <Ionicons name="share-social-outline" size={16} color="#ffffff" />
+              <Text style={styles.btnText}>Share</Text>
             </TouchableOpacity>
           </View>
         </View>

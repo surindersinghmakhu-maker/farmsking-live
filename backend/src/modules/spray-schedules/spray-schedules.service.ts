@@ -1,9 +1,10 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { CropStatus, NotificationType, Role } from '@prisma/client';
+import { CropStatus, NotificationType, Role, SprayScheduleStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AdvisorAssignmentService } from '../advisor-assignment/advisor-assignment.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AuthUser } from '../../common/types/auth-user.type';
+import { getEffectiveFarmerId } from '../../common/utils/effective-farmer.util';
 import { CreateSprayScheduleDto } from './dto/create-spray-schedule.dto';
 import { UpdateSprayScheduleDto } from './dto/update-spray-schedule.dto';
 
@@ -88,11 +89,34 @@ export class SprayScheduleService {
   }
 
   async update(user: AuthUser, id: string, dto: UpdateSprayScheduleDto) {
-    const existing = await this.prisma.spraySchedule.findFirst({ where: { id, deletedAt: null } });
+    const existing = await this.prisma.spraySchedule.findFirst({
+      where: { id, deletedAt: null },
+      include: { cropCycle: { include: { plot: { include: { farm: true } } } } },
+    });
     if (!existing) {
       throw new NotFoundException('Spray schedule item not found.');
     }
-    await this.assertAdvisorAssignedToCropCycle(user.id, existing.cropCycleId);
+
+    const isFarmerOrSupervisor = user.role === Role.FARMER || user.role === Role.SUPERVISOR;
+    if (user.role === Role.ADVISOR) {
+      await this.assertAdvisorAssignedToCropCycle(user.id, existing.cropCycleId);
+    } else if (isFarmerOrSupervisor) {
+      const ownerId = getEffectiveFarmerId(user);
+      if (existing.cropCycle.plot.farm.ownerId !== ownerId) {
+        throw new ForbiddenException('You do not have permission to update this spray schedule.');
+      }
+      // Farmers can mark status (COMPLETED / SKIPPED) and notes when applying a doctor dose
+      const allowedStatus: SprayScheduleStatus | undefined = dto.status;
+      return this.prisma.spraySchedule.update({
+        where: { id },
+        data: {
+          ...(allowedStatus ? { status: allowedStatus } : {}),
+          ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+        },
+      });
+    } else {
+      throw new ForbiddenException('You do not have permission to update this spray schedule.');
+    }
 
     const { ...rest } = dto;
     const data: Record<string, unknown> = { ...rest };

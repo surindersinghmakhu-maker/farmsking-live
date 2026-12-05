@@ -57,9 +57,10 @@ export class SubscriptionsService {
     });
   }
 
-  /** Farmer subscribes — payment is simulated, so the subscription (and its advisor assignment) go ACTIVE immediately. */
+  /** Farmer subscribes once a verified paid plan request or redeemed membership coupon exists. */
   async create(user: AuthUser, dto: CreateSubscriptionDto) {
-    if (user.role === Role.FARMER) {
+    const isAdmin = user.role === Role.ADMIN || user.role === Role.SUPER_ADMIN;
+    if (user.role === Role.FARMER && !isAdmin) {
       const farmerPlan = await this.prisma.farmerPlan.findUnique({ where: { farmerId: user.id } });
       const now = new Date();
       const isSoftwarePlanActive = Boolean(
@@ -70,6 +71,22 @@ export class SubscriptionsService {
       );
       if (!isSoftwarePlanActive) {
         throw new BadRequestException('You must have an active Paid Software Membership before hiring an Advisor.');
+      }
+
+      const [confirmedPayment, redeemedHistory] = await Promise.all([
+        this.prisma.farmerPlanPaymentRequest.findFirst({
+          where: { farmerId: user.id, status: 'CONFIRMED' },
+          select: { id: true },
+        }),
+        this.prisma.farmerPlanHistory.findFirst({
+          where: { farmerId: user.id, couponId: { not: null }, plan: { not: FarmerSubscriptionPlan.FREE } },
+          select: { id: true },
+        }),
+      ]);
+      if (!confirmedPayment && !redeemedHistory) {
+        throw new BadRequestException(
+          'Complete plan payment or redeem an official membership coupon before activating an advisor subscription.',
+        );
       }
     }
 

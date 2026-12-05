@@ -39,6 +39,12 @@ export class FarmerPlanPaymentsController {
     return this.farmerPlanPaymentsService.submit(user, id, dto);
   }
 
+  @Roles(Role.FARMER, Role.ADVISOR, Role.ADMIN, Role.SUPER_ADMIN)
+  @Post(':id/verify')
+  verify(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.farmerPlanPaymentsService.verifyPaymentStatus(user, id);
+  }
+
   @Roles(Role.ADMIN, Role.SUPER_ADMIN)
   @Post(':id/confirm')
   confirm(@CurrentUser() user: AuthUser, @Param('id') id: string) {

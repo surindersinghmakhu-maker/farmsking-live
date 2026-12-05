@@ -2,10 +2,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../../common/types/auth-user.type';
 import { CreateSaleBillDto } from './dto/create-sale-bill.dto';
 import { ChatGateway } from '../chat/chat.gateway';
+import { MarketRatesService } from '../market-rates/market-rates.service';
 export declare class SaleBillsService {
     private readonly prisma;
     private readonly chatGateway;
-    constructor(prisma: PrismaService, chatGateway: ChatGateway);
+    private readonly marketRatesService?;
+    constructor(prisma: PrismaService, chatGateway: ChatGateway, marketRatesService?: MarketRatesService | undefined);
     private nextBillNo;
     create(user: AuthUser, dto: CreateSaleBillDto): Promise<{
         id: string;

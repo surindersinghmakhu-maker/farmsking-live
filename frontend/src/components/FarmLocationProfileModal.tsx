@@ -19,6 +19,10 @@ import { useUpdateMyAddress } from '@/src/hooks/useAdvisorProfile';
 import { lookupPincode, PincodeOffice } from '@/src/api/pincode.api';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
+import {
+  LocationDisclosureModal,
+  requestForegroundLocationPermission,
+} from '@/src/components/LocationDisclosureModal';
 
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -58,6 +62,7 @@ export const FarmLocationProfileModal: React.FC<FarmLocationProfileModalProps> =
 
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaved, setIsSaved] = useState(false);
+  const [showLocationDisclosure, setShowLocationDisclosure] = useState(false);
 
   useEffect(() => {
     if (visible && user) {
@@ -89,9 +94,22 @@ export const FarmLocationProfileModal: React.FC<FarmLocationProfileModalProps> =
 
   const handleDetectGPS = () => {
     tap();
+    setShowLocationDisclosure(true);
+  };
+
+  const executeDetectGPS = async () => {
+    setShowLocationDisclosure(false);
     setSelectedOption('GPS');
     setIsDetectingGps(true);
     setGpsStatusText('📡 Locating current field via GPS satellites...');
+
+    const hasPerm = await requestForegroundLocationPermission();
+    if (!hasPerm) {
+      setIsDetectingGps(false);
+      setSelectedOption('PROFILE');
+      setGpsStatusText('⚠️ Location permission declined. Using PIN Code mode instead.');
+      return;
+    }
 
     if (typeof window !== 'undefined' && 'geolocation' in navigator) {
       navigator.geolocation.getCurrentPosition(
@@ -474,6 +492,15 @@ export const FarmLocationProfileModal: React.FC<FarmLocationProfileModalProps> =
           </ScrollView>
         </View>
       </View>
+
+      <LocationDisclosureModal
+        visible={showLocationDisclosure}
+        onAccept={executeDetectGPS}
+        onDecline={() => {
+          setShowLocationDisclosure(false);
+          setSelectedOption('PROFILE');
+        }}
+      />
     </Modal>
   );
 };

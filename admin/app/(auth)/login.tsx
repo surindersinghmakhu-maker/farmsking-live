@@ -138,11 +138,7 @@ export default function LoginScreen() {
             accessToken: response.authentication!.accessToken,
           });
 
-          if (res?.isProfileIncomplete) {
-            router.replace('/farmer-profile-setup');
-          } else {
-            router.replace('/admin/(tabs)' as any);
-          }
+          router.replace('/admin/(tabs)' as any);
         } catch (err: any) {
           setError(err?.response?.data?.message ?? err?.message ?? 'Google Sign-In failed.');
         } finally {
@@ -517,12 +513,14 @@ export default function LoginScreen() {
               )}
             </TouchableOpacity>
 
-            {/* Register */}
-            <TouchableOpacity style={styles.registerHighlightBtn} onPress={() => router.push('/(auth)/register')} activeOpacity={0.85}>
-              <Text style={styles.registerHighlightText}>New to FarmsKing? </Text>
-              <Text style={styles.registerHighlightBtnText}>Create Account</Text>
-              <Ionicons name="arrow-forward" size={14} color="#10b981" />
-            </TouchableOpacity>
+            <View style={{ marginTop: 18, alignItems: 'center' }}>
+              <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: '#94a3b8', textAlign: 'center' }}>
+                Authorized Admin &amp; Operations Staff Only
+              </Text>
+              <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: '#64748b', textAlign: 'center', marginTop: 2 }}>
+                FARMSKING TECHNOLOGIES PRIVATE LIMITED
+              </Text>
+            </View>
 
           </View>
         </View>

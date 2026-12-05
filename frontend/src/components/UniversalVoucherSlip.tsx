@@ -16,6 +16,7 @@ import * as Haptics from '@/src/utils/haptics';
 import * as Sharing from 'expo-sharing';
 import * as Print from 'expo-print';
 import ViewShot, { captureRef } from 'react-native-view-shot';
+import { downloadFileToDevice, shareFileToApps } from '@/src/utils/shareOrDownload';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { useAuth } from '@/src/store/auth-context';
 import { useAppSettings } from '@/src/hooks/useAppSettings';
@@ -111,7 +112,7 @@ export function UniversalVoucherSlipModal({ visible, data, onClose }: UniversalV
   const rawVoucherNo = data.voucherNo || defaultSeqNo;
   const voucherNoText = rawVoucherNo.replace(/^EXP-?/i, '');
 
-  // Download / Share image as JPG
+  // Download Slip as A4 JPG
   const handleDownloadJpg = async () => {
     if (!shotRef.current) return;
     tap();
@@ -124,24 +125,31 @@ export function UniversalVoucherSlipModal({ visible, data, onClose }: UniversalV
       });
 
       const cleanFileName = `FarmsKing_${data.voucherType}_${voucherNoText}.jpg`;
-
-      if (Platform.OS === 'web') {
-        const link = document.createElement('a');
-        link.href = uri;
-        link.download = cleanFileName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      } else {
-        await Sharing.shareAsync(uri, {
-          mimeType: 'image/jpeg',
-          dialogTitle: `Download / Share ${cleanFileName}`,
-          UTI: 'public.jpeg',
-        });
-      }
+      await downloadFileToDevice(uri, cleanFileName, 'image/jpeg');
     } catch (err) {
       console.error('Failed to capture JPG:', err);
-      Alert.alert('Capture Failed', 'Could not generate JPG slip. Please try again.');
+      Alert.alert('Download Failed', 'Could not generate JPG slip. Please try again.');
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  // Share Slip as JPG
+  const handleShareJpg = async () => {
+    if (!shotRef.current) return;
+    tap();
+    setIsProcessing(true);
+    try {
+      const uri = await captureRef(shotRef, {
+        format: 'jpg',
+        quality: 1.0,
+        result: Platform.OS === 'web' ? 'data-uri' : 'tmpfile',
+      });
+      const cleanFileName = `FarmsKing_${data.voucherType}_${voucherNoText}.jpg`;
+      await shareFileToApps(uri, cleanFileName, 'image/jpeg', `${titleText} · ${voucherNoText}`, 'Share Voucher');
+    } catch (err) {
+      console.error('Failed to share JPG:', err);
+      Alert.alert('Share Failed', 'Could not share voucher right now.');
     } finally {
       setIsProcessing(false);
     }
@@ -262,7 +270,7 @@ export function UniversalVoucherSlipModal({ visible, data, onClose }: UniversalV
         await Print.printAsync({ html });
       } else {
         const file = await Print.printToFileAsync({ html });
-        await Sharing.shareAsync(file.uri, { mimeType: 'application/pdf', dialogTitle: `Share ${voucherNoText}.pdf` });
+        await downloadFileToDevice(file.uri, `${voucherNoText}.pdf`, 'application/pdf');
       }
     } catch (err) {
       console.error('PDF export error:', err);
@@ -405,7 +413,7 @@ export function UniversalVoucherSlipModal({ visible, data, onClose }: UniversalV
             </ViewShot>
           </ScrollView>
 
-          {/* Bottom Actions Row: Download JPG, Share PDF, Done */}
+          {/* Bottom Actions Row: Download JPG, Download PDF, Share, Done */}
           <View style={styles.actionsRow}>
             <TouchableOpacity
               style={[styles.actionBtn, { backgroundColor: '#16a34a' }]}
@@ -417,8 +425,8 @@ export function UniversalVoucherSlipModal({ visible, data, onClose }: UniversalV
                 <ActivityIndicator color="#fff" size="small" />
               ) : (
                 <>
-                  <Ionicons name="image-outline" size={16} color="#fff" />
-                  <Text style={styles.actionBtnText}>🖼️ JPG Image</Text>
+                  <Ionicons name="download-outline" size={15} color="#fff" />
+                  <Text style={styles.actionBtnText}>Download JPG</Text>
                 </>
               )}
             </TouchableOpacity>
@@ -429,8 +437,18 @@ export function UniversalVoucherSlipModal({ visible, data, onClose }: UniversalV
               onPress={handleExportPdf}
               disabled={isProcessing}
             >
-              <Ionicons name="document-text-outline" size={16} color="#fff" />
-              <Text style={styles.actionBtnText}>📄 PDF Print</Text>
+              <Ionicons name="document-text-outline" size={15} color="#fff" />
+              <Text style={styles.actionBtnText}>Download PDF</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.actionBtn, { backgroundColor: '#7c3aed', flex: 0.75 }]}
+              activeOpacity={0.85}
+              onPress={handleShareJpg}
+              disabled={isProcessing}
+            >
+              <Ionicons name="share-social-outline" size={15} color="#fff" />
+              <Text style={styles.actionBtnText}>Share</Text>
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.closeBtn} activeOpacity={0.85} onPress={onClose}>
@@ -478,6 +496,7 @@ const styles = StyleSheet.create({
   /* SLIP CARD */
   slipCard: {
     width: 340,
+    maxWidth: '100%',
     backgroundColor: '#ffffff',
     borderRadius: 12,
     borderWidth: 1.5,

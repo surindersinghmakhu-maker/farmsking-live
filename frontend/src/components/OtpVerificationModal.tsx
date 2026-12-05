@@ -169,7 +169,7 @@ export function OtpVerificationModal({
             {timer > 0 ? (
               <Text style={styles.timerText}>Resend in {timer}s</Text>
             ) : (
-              <TouchableOpacity onPress={() => { setTimer(30); triggerFirebaseOtp(); }}>
+              <TouchableOpacity onPress={() => { setTimer(30); triggerServerOtp(); }}>
                 <Text style={styles.resendBtnText}>🔄 Resend OTP</Text>
               </TouchableOpacity>
             )}

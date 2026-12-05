@@ -12,6 +12,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from '@/src/utils/haptics';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
+import { useAuth } from '@/src/store/auth-context';
+import { buildReferralShareLinksFooter, resolveShareKingId } from '@/src/utils/referralTracking';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -78,15 +81,21 @@ export const FESTIVAL_DATA: FestivalEvent[] = [
 ];
 
 export const ReverseSowingAlertCard: React.FC = () => {
+  const { user } = useAuth();
   const [selectedEventIndex, setSelectedEventIndex] = useState<number>(0);
   const activeEvent = FESTIVAL_DATA[selectedEventIndex] || FESTIVAL_DATA[0];
 
   const handleShareWhatsapp = () => {
     tap();
-    const shareText = `🌾 *FarmsKing Reverse Sowing Alert (${activeEvent.state})*\n\n🎉 Event: ${activeEvent.eventName}\n⏳ Countdown: ${activeEvent.daysToEvent} Days to Harvest\n\n${activeEvent.sowAlertTitle}:\n• ${activeEvent.sowCrops.join('\n• ')}\n\n💡 Advice: ${activeEvent.sowAdvice}\n\n📈 High Demand Surge:\n${activeEvent.highDemand.join('\n')}\n\n🌐 Visit https://farmsking.in for Daily Market Rates & Reverse Sowing Alerts!`;
+    const sharerKingId = resolveShareKingId(user);
+    const linksBlock = buildReferralShareLinksFooter(sharerKingId, {
+      websitePath: '/crop-intelligence',
+      websiteLabel: 'Open FarmsKing Crop Intelligence',
+    });
+    const shareText = `🌾 *FarmsKing Reverse Sowing Alert (${activeEvent.state})*\n\n🎉 Event: ${activeEvent.eventName}\n⏳ Countdown: ${activeEvent.daysToEvent} Days to Harvest\n\n${activeEvent.sowAlertTitle}:\n• ${activeEvent.sowCrops.join('\n• ')}\n\n💡 Advice: ${activeEvent.sowAdvice}\n\n📈 High Demand Surge:\n${activeEvent.highDemand.join('\n')}\n\n${linksBlock}`;
     const url = `whatsapp://send?text=${encodeURIComponent(shareText)}`;
     Linking.openURL(url).catch(() => {
-      if (Platform.OS === 'web') alert(shareText);
+      if (Platform.OS === 'web') showAppToast(shareText, 'info');
     });
   };
 

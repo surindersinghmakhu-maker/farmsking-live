@@ -29,6 +29,7 @@ import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { useRole } from '@/src/store/role-context';
 import { UnderMaintenanceView } from '@/src/components/UnderMaintenanceView';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 const tap = () => {
   if (Platform.OS !== 'web') {
@@ -143,14 +144,19 @@ export default function GardenExpensesScreen() {
   );
   const filtered = filterCat ? expenses.filter((e: any) => e.category === filterCat) : expenses;
 
+  const notifyAlert = (msg: string, dialogTitle = 'Notice') => {
+    if (Platform.OS === 'web') showAppToast(msg, 'info');
+    else Alert.alert(dialogTitle, msg);
+  };
+
   // Handlers
   const handleSaveExpense = async () => {
     if (!title.trim() || !amount.trim()) {
-      alert('Please fill in both Title and Amount.');
+      notifyAlert('Please fill in both Title and Amount.', 'Missing Fields');
       return;
     }
     if (isNaN(Number(amount)) || Number(amount) <= 0) {
-      alert('Please enter a valid amount.');
+      notifyAlert('Please enter a valid amount.', 'Invalid Amount');
       return;
     }
     setSaving(true);
@@ -169,7 +175,7 @@ export default function GardenExpensesScreen() {
       setSelectedCat('SEEDS');
       setSelectedGarden('');
     } catch {
-      alert('Failed to save expense. Please check your network.');
+      notifyAlert('Failed to save expense. Please check your network.', 'Error');
     } finally {
       setSaving(false);
     }
@@ -188,15 +194,15 @@ export default function GardenExpensesScreen() {
 
   const handleSaveHarvest = async () => {
     if (!harvestGardenId) {
-      alert('Please select a garden.');
+      notifyAlert('Please select a garden.', 'Missing Selection');
       return;
     }
     if (!harvestPlantId) {
-      alert('Please select which plant you harvested from.');
+      notifyAlert('Please select which plant you harvested from.', 'Missing Selection');
       return;
     }
     if (!harvestQty.trim() || isNaN(Number(harvestQty)) || Number(harvestQty) <= 0) {
-      alert('Please enter a valid harvest quantity.');
+      notifyAlert('Please enter a valid harvest quantity.', 'Invalid Quantity');
       return;
     }
     if (
@@ -204,7 +210,7 @@ export default function GardenExpensesScreen() {
       isNaN(Number(harvestMarketRate)) ||
       Number(harvestMarketRate) <= 0
     ) {
-      alert('Please enter the current market rate per unit.');
+      notifyAlert('Please enter the current market rate per unit.', 'Missing Rate');
       return;
     }
 
@@ -256,7 +262,7 @@ export default function GardenExpensesScreen() {
 
   const handleEndPlant = async () => {
     if (!endReason) {
-      alert('Please select a reason for concluding the plant.');
+      notifyAlert('Please select a reason for concluding the plant.', 'Missing Reason');
       return;
     }
     setSavingEnd(true);
@@ -1354,7 +1360,8 @@ const styles = StyleSheet.create({
   },
   harvestGardenCard: {
     flex: 1,
-    minWidth: 320,
+    minWidth: 260,
+    maxWidth: '100%',
     borderRadius: RADIUS.xl,
     overflow: 'hidden',
     borderWidth: 1,

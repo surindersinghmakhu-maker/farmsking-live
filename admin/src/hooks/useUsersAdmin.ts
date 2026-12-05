@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as api from '../api/users.api';
-import { OperatorPermission, Role } from '../types/api';
+import { AdvisorType, OperatorPermission, Role } from '../types/api';
 import { executeWithAdminStepUpOtp } from '@/components/AdminStepUpProvider';
 
 export function useUsersList(params: api.ListUsersParams, options?: { enabled?: boolean }) {

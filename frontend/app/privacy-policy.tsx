@@ -17,6 +17,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useRouter } from 'expo-router';
 import * as Haptics from '@/src/utils/haptics';
 import { useAuth } from '@/src/store/auth-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { showToastError, showToastSuccess } from '@/src/components/GlobalToastHost';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 import { apiClient } from '@/src/api/client';
 import { DeleteAccountModal } from '@/src/components/DeleteAccountModal';
@@ -25,9 +27,7 @@ import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 interface PolicyModule {
   id: string;
   titleEn: string;
-  titlePa: string;
   purposeEn: string;
-  purposePa: string;
   dataCollected: string[];
   isMandatory: boolean;
 }
@@ -36,63 +36,49 @@ const FALLBACK_MODULES: PolicyModule[] = [
   {
     id: 'user_account_identity',
     titleEn: 'User Account & Identity Data',
-    titlePa: 'ਯੂਜ਼ਰ ਅਕਾਊਂਟ ਅਤੇ ਪਛਾਣ ਡਾਟਾ',
     purposeEn: 'To create your unique FarmsKing ID (King ID), authenticate your account, process orders, and send agricultural advisory notifications.',
-    purposePa: 'ਤੁਹਾਡੀ ਯੂਨੀਕ FarmsKing ID (King ID) ਬਣਾਉਣ, ਅਕਾਊਂਟ ਦੀ ਪ੍ਰਮਾਣਿਕਤਾ, ਆਰਡਰ ਪ੍ਰੋਸੈਸ ਕਰਨ ਅਤੇ ਖੇਤੀਬਾੜੀ ਸਲਾਹ ਭੇਜਣ ਲਈ।',
     dataCollected: ['Full Name', 'Mobile Number', 'Email Address', 'Village/District/State', 'Pincode', 'Role Type (Farmer, Gardener, Advisor, Partner, Customer)'],
     isMandatory: true,
   },
   {
     id: 'gps_location_satellite',
     titleEn: 'Location & Satellite Monitoring Services',
-    titlePa: 'ਲੋਕੇਸ਼ਨ ਅਤੇ ਸੈਟੇਲਾਈਟ ਖੇਤ ਨਿਗਰਾਨੀ ਸੇਵਾਵਾਂ',
     purposeEn: 'Used for precise field boundary mapping, satellite crop health index monitoring, weather forecasts, and real-time delivery tracking.',
-    purposePa: 'ਖੇਤ ਦੀ ਸਹੀ ਨਿਸ਼ਾਨਦੇਹੀ, ਸੈਟੇਲਾਈਟ ਫਸਲ ਸਿਹਤ ਜਾਂਚ, ਮੌਸਮ ਜਾਣਕਾਰੀ ਅਤੇ ਡਿਲੀਵਰੀ ਟ੍ਰੈਕਿੰਗ ਲਈ।',
     dataCollected: ['Fine GPS Location', 'Coarse Location', 'Farm Geo-Polygon Coordinates'],
     isMandatory: false,
   },
   {
     id: 'voice_ai_microphone',
-    titleEn: 'Microphone & Punjabi Voice AI Assistant',
-    titlePa: 'ਮਾਈਕ੍ਰੋਫੋਨ ਅਤੇ ਪੰਜਾਬੀ Voice AI ਮਾਈਕ',
-    purposeEn: 'Used exclusively when you tap the mic button to speak query in Punjabi/Hindi to our Agri Voice AI Assistant for crop advice.',
-    purposePa: 'ਸਿਰਫ ਉਦੋਂ ਜਦੋਂ ਤੁਸੀਂ ਪੰਜਾਬੀ/ਹਿੰਦੀ ਵਿੱਚ ਖੇਤੀਬਾੜੀ ਸਲਾਹ ਲਈ Voice AI ਮਾਈਕ ਦਾ ਬਟਨ ਦਬਾਉਂਦੇ ਹੋ।',
+    titleEn: 'Microphone & Voice AI Assistant',
+    purposeEn: 'Used exclusively when you tap the mic button to speak your query to our Agri Voice AI Assistant for crop advice.',
     dataCollected: ['Audio Speech Streams (Processed in real-time, never stored permanently)'],
     isMandatory: false,
   },
   {
     id: 'camera_photo_media',
     titleEn: 'Camera & Gallery Access',
-    titlePa: 'ਕੈਮਰਾ ਅਤੇ ਫੋਟੋ ਗੈਲਰੀ ਪਰਮਿਸ਼ਨ',
     purposeEn: 'Allows uploading profile pictures, scanning QR codes, and submitting crop disease photos for instant AI/Advisor diagnosis.',
-    purposePa: 'ਪ੍ਰੋਫਾਈਲ ਫੋਟੋ ਲਗਾਉਣ, QR ਕੋਡ ਸਕੈਨ ਕਰਨ ਅਤੇ ਬੀਮਾਰ ਫਸਲ ਦੀ ਫੋਟੋ ਭੇਜ ਕੇ ਸਲਾਹ ਲੈਣ ਲਈ।',
     dataCollected: ['Selected Crop Photos', 'Profile Avatar Images', 'Receipt Scans'],
     isMandatory: false,
   },
   {
     id: 'mandi_expense_calculator',
     titleEn: 'Farm Expense & Mandi Accounting Tool',
-    titlePa: 'ਖੇਤ ਖਰਚਾ ਅਤੇ ਮੰਡੀ ਹਿਸਾਬ-ਕਿਤਾਬ ਕੈਲਕੁਲੇਟਰ',
-    purposeEn: 'Used as an accounting ledger for farmers to record crop yields, labor costs, and commission agent (Aarthi) interest calculations. This is strictly a record-keeping tool and DOES NOT act as a loan/lending service.',
-    purposePa: 'ਕਿਸਾਨਾਂ ਲਈ ਫਸਲ ਦੀ ਪੈਦਾਵਾਰ, ਮਜ਼ਦੂਰੀ ਖਰਚਾ ਅਤੇ ਆੜ੍ਹਤੀਏ ਦੇ ਵਿਆਜ ਦਾ ਹਿਸਾਬ ਰੱਖਣ ਦਾ ਟੂਲ। ਇਹ ਸਿਰਫ ਨਿੱਜੀ ਰਿਕਾਰਡ ਲਈ ਹੈ, ਕੋਈ ਉਧਾਰ/ਲੋਨ ਸੇਵਾ ਨਹੀਂ ਹੈ।',
+    purposeEn: 'Used as an accounting ledger for farmers to record crop yields, labor costs, and commission agent interest calculations. This is strictly a record-keeping tool and DOES NOT act as a loan/lending service.',
     dataCollected: ['Farmer Expense Entries', 'Crop Yield Quantities', 'Sale Bills Records'],
     isMandatory: false,
   },
   {
     id: 'coupon_rewards_royalty',
     titleEn: 'Advisor & Partner Reward Program',
-    titlePa: 'ਸਲਾਹਕਾਰ ਅਤੇ ਬਿਜ਼ਨਸ ਪਾਰਟਨਰ ਕੂਪਨ ਪ੍ਰੋਗਰਾਮ',
     purposeEn: 'Calculates cashback, referral commissions, and coupon redemptions for authorized Agri Advisors and Agents.',
-    purposePa: 'ਮਾਨਤਾ ਪ੍ਰਾਪਤ ਸਲਾਹਕਾਰਾਂ ਅਤੇ ਪਾਰਟਨਰਾਂ ਲਈ ਕੈਸ਼ਬੈਕ, ਰੈਫਰਲ ਅਤੇ ਕੂਪਨ ਡਿਸਕਾਊਂਟ ਦਾ ਹਿਸਾਬ ਕਰਨ ਲਈ।',
     dataCollected: ['Coupon Redemption History', 'Royalty Earnings Balance', 'UPI ID for Payouts'],
     isMandatory: false,
   },
   {
     id: 'data_deletion_rights',
     titleEn: 'User Control & Complete Account Deletion',
-    titlePa: 'ਯੂਜ਼ਰ ਅਧਿਕਾਰ ਅਤੇ ਅਕਾਊਂਟ ਡਿਲੀਟ ਕਰਨ ਦੀ ਸੁਵਿਧਾ',
     purposeEn: 'In compliance with Google Play Store rules, users have the full right to delete their FarmsKing account and purge all personal data at any time via in-app Profile Settings or the Web Deletion Portal.',
-    purposePa: 'ਗੂਗਲ ਪਲੇਅ ਸਟੋਰ ਨਿਯਮਾਂ ਅਨੁਸਾਰ ਯੂਜ਼ਰ ਐਪ ਦੇ ਅੰਦਰੋਂ ਜਾਂ ਵੈੱਬ ਪੋਰਟਲ ਰਾਹੀਂ ਆਪਣਾ ਅਕਾਊਂਟ ਅਤੇ ਸਾਰਾ ਡਾਟਾ ਪੂਰੀ ਤਰ੍ਹਾਂ ਡਿਲੀਟ ਕਰ ਸਕਦੇ ਹਨ।',
     dataCollected: ['Deletion Requests', 'Purge Timestamps'],
     isMandatory: true,
   },
@@ -103,7 +89,6 @@ export default function PrivacyPolicyScreen() {
   const router = useRouter();
   const { user, logout } = useAuth();
 
-  const [lang, setLang] = useState<'PA' | 'EN'>('EN');
   const [loading, setLoading] = useState(false);
   const [modules, setModules] = useState<PolicyModule[]>(FALLBACK_MODULES);
   const [lastUpdated, setLastUpdated] = useState<string>(new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }));
@@ -146,9 +131,7 @@ export default function PrivacyPolicyScreen() {
       await apiClient.delete('/users/me');
       setIsDeleteModalOpen(false);
       if (Platform.OS === 'web') {
-        if (typeof window !== 'undefined') {
-          window.alert('Your FarmsKing account and personal data have been unlinked and deleted. Thank you.');
-        }
+        showToastSuccess('Your FarmsKing account and personal data have been unlinked and deleted. Thank you.');
         logout();
       } else {
         Alert.alert(
@@ -163,14 +146,19 @@ export default function PrivacyPolicyScreen() {
         );
       }
     } catch (err: any) {
-      Alert.alert('Error', err?.response?.data?.message || 'Could not delete account. Please try again.');
+      const errMsg = err?.response?.data?.message || 'Could not delete account. Please try again.';
+      if (Platform.OS === 'web') {
+        showToastError(errMsg);
+      } else {
+        Alert.alert('Error', errMsg);
+      }
     } finally {
       setIsDeleting(false);
     }
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <Stack.Screen options={{ headerShown: false }} />
 
       {/* Header */}
@@ -178,20 +166,9 @@ export default function PrivacyPolicyScreen() {
         <TouchableOpacity style={styles.backBtn} activeOpacity={0.75} onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={22} color="#ffffff" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>
-          {lang === 'PA' ? 'ਪ੍ਰਾਈਵੇਸੀ ਅਤੇ ਡਾਟਾ ਸੁਰੱਖਿਆ' : 'Privacy & Data Protection'}
+        <Text style={styles.headerTitle} numberOfLines={1}>
+          Privacy &amp; Data Protection
         </Text>
-
-        {/* Language Toggle Button */}
-        <TouchableOpacity
-          style={styles.langToggle}
-          onPress={() => {
-            tap();
-            setLang(l => (l === 'PA' ? 'EN' : 'PA'));
-          }}
-        >
-          <Text style={styles.langText}>{lang === 'PA' ? '🇬🇧 English' : '🇮🇳 ਪੰਜਾਬੀ'}</Text>
-        </TouchableOpacity>
       </LinearGradient>
 
       <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
@@ -201,9 +178,9 @@ export default function PrivacyPolicyScreen() {
             <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#ecfdf5', alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="shield-checkmark" size={22} color="#10b981" />
             </View>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={{ fontSize: 16, fontFamily: FONT.extraBold, color: '#0f172a' }}>
-                {lang === 'PA' ? '👑 ਫਾਰਮਜ਼ਕਿੰਗ ਡਾਟਾ ਸੁਰੱਖਿਆ ਨੀਤੀ' : '👑 FarmsKing Data Privacy Policy'}
+                👑 FarmsKing Data Privacy Policy
               </Text>
               <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#15803d' }}>
                 Google Play Store Compliant • Last Sync: {lastUpdated}
@@ -212,9 +189,7 @@ export default function PrivacyPolicyScreen() {
           </View>
 
           <Text style={{ fontSize: 12.5, fontFamily: FONT.medium, color: '#475569', lineHeight: 18, marginTop: 4 }}>
-            {lang === 'PA'
-              ? 'FARMSKING TECHNOLOGIES PRIVATE LIMITED ਕਿਸਾਨਾਂ, ਗਾਰਡਨਰਾਂ, ਗਾਹਕਾਂ, ਸਲਾਹਕਾਰਾਂ ਅਤੇ ਬਿਜ਼ਨਸ ਪਾਰਟਨਰਾਂ ਦੇ ਨਿੱਜੀ ਡਾਟਾ, ਲੋਕੇਸ਼ਨ ਅਤੇ ਖੇਤੀਬਾੜੀ ਰਿਕਾਰਡ ਦੀ ਪੂਰੀ ਸੁਰੱਖਿਆ ਕਰਨ ਲਈ ਵਚਨਬੱਧ ਹੈ।'
-              : 'FARMSKING TECHNOLOGIES PRIVATE LIMITED (CIN: U62013PB2026PTC070389) is committed to safeguarding the personal identity, GPS location, camera/media, microphone audio, and agricultural ledger data of all FarmsKing users.'}
+            FARMSKING TECHNOLOGIES PRIVATE LIMITED (CIN: U62013PB2026PTC070389) is committed to safeguarding the personal identity, GPS location, camera/media, microphone audio, and agricultural ledger data of all FarmsKing users.
           </Text>
 
           <View style={{ marginTop: 10, padding: 10, borderRadius: RADIUS.md, backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#e2e8f0', gap: 3 }}>
@@ -235,9 +210,7 @@ export default function PrivacyPolicyScreen() {
           <View style={styles.autoSyncBadge}>
             <Ionicons name="sync-circle" size={18} color="#059669" />
             <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#065f46', flex: 1 }}>
-              {lang === 'PA'
-                ? '🔄 ਆਟੋ-ਡਾਇਨਾਮਿਕ ਸਿਸਟਮ: ਜਦੋਂ ਵੀ ਐਪ ਵਿੱਚ ਨਵਾਂ ਫੀਚਰ ਆਉਂਦਾ ਹੈ, ਇਹ ਪ੍ਰਾਈਵੇਸੀ ਪਾਲਿਸੀ ਆਪਣੇ ਆਪ ਅਪਡੇਟ ਹੁੰਦੀ ਰਹਿੰਦੀ ਹੈ।'
-                : '🔄 Auto-Dynamic System: Synchronized live with active platform modules to ensure continuous Google Play Store compliance.'}
+              🔄 Auto-Dynamic System: Synchronized live with active platform modules to ensure continuous Google Play Store compliance.
             </Text>
           </View>
         </View>
@@ -251,13 +224,13 @@ export default function PrivacyPolicyScreen() {
                 <View style={styles.numCircle}>
                   <Text style={{ color: '#FFF', fontSize: 12, fontFamily: FONT.extraBold }}>{idx + 1}</Text>
                 </View>
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={{ fontSize: 14.5, fontFamily: FONT.extraBold, color: '#0f172a' }}>
-                    {lang === 'PA' ? m.titlePa : m.titleEn}
+                    {m.titleEn}
                   </Text>
                   <View style={[styles.reqBadge, { backgroundColor: m.isMandatory ? '#fef2f2' : '#f0fdf4', borderColor: m.isMandatory ? '#fca5a5' : '#bbf7d0' }]}>
                     <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: m.isMandatory ? '#991b1b' : '#166534' }}>
-                      {m.isMandatory ? (lang === 'PA' ? 'ਜ਼ਰੂਰੀ ਅਕਾਊਂਟ ਨਿਯਮ' : 'Core Requirement') : (lang === 'PA' ? 'ਇੱਛੁਕ ਫੀਚਰ' : 'Optional Feature')}
+                      {m.isMandatory ? 'Core Requirement' : 'Optional Feature'}
                     </Text>
                   </View>
                 </View>
@@ -265,14 +238,14 @@ export default function PrivacyPolicyScreen() {
 
               <Text style={{ fontSize: 12.5, fontFamily: FONT.medium, color: '#334155', marginTop: 8, lineHeight: 18 }}>
                 <Text style={{ fontFamily: FONT.bold, color: '#0f172a' }}>
-                  {lang === 'PA' ? 'ਮਕਸਦ: ' : 'Purpose: '}
+                  Purpose: {' '}
                 </Text>
-                {lang === 'PA' ? m.purposePa : m.purposeEn}
+                {m.purposeEn}
               </Text>
 
               <View style={styles.dataBox}>
                 <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#0369a1', marginBottom: 4 }}>
-                  {lang === 'PA' ? '📌 ਇਕੱਠਾ ਕੀਤਾ ਜਾਂਦਾ ਡਾਟਾ:' : '📌 Data Items Collected:'}
+                  📌 Data Items Collected:
                 </Text>
                 {m.dataCollected.map((item, i) => (
                   <Text key={i} style={{ fontSize: 11.5, fontFamily: FONT.medium, color: '#1e293b' }}>
@@ -289,13 +262,11 @@ export default function PrivacyPolicyScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
             <Ionicons name="trash-bin-outline" size={20} color="#dc2626" />
             <Text style={{ fontSize: 14.5, fontFamily: FONT.extraBold, color: '#991b1b' }}>
-              {lang === 'PA' ? '🗑️ ਅਕਾਊਂਟ ਡਿਲੀਟ ਕਰਨ ਦਾ ਅਧਿਕਾਰ' : '🗑️ Account Deletion Right'}
+              🗑️ Account Deletion Right
             </Text>
           </View>
           <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: '#7f1d1d', lineHeight: 17 }}>
-            {lang === 'PA'
-              ? 'ਗੂਗਲ ਪਲੇਅ ਸਟੋਰ ਦੀ ਨੀਤੀ ਅਨੁਸਾਰ ਤੁਸੀਂ ਕਿਸੇ ਵੀ ਸਮੇਂ ਆਪਣਾ ਅਕਾਊਂਟ ਅਤੇ ਸਾਰਾ ਡਾਟਾ ਡਿਲੀਟ ਕਰ ਸਕਦੇ ਹੋ।'
-              : 'As per Google Play policies, you can request full account deletion and data purge at any time.'}
+            As per Google Play policies, you can request full account deletion and data purge at any time.
           </Text>
 
           <TouchableOpacity
@@ -339,22 +310,21 @@ export default function PrivacyPolicyScreen() {
         onClose={() => setIsDeleteModalOpen(false)}
         portal={user?.role && ['SELLER', 'ADVISOR', 'AGENT', 'NURSERY_OWNER', 'TECHNICAL_TRAINER'].includes(user.role) ? 'PARTNER' : 'USER'}
       />
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f8fafc' },
   headerBar: {
-    paddingTop: Platform.OS === 'ios' ? 50 : Platform.OS === 'android' ? 32 : 14,
-    paddingBottom: 14,
+    paddingVertical: 14,
     paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 12,
   },
-  backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { fontSize: 16, fontFamily: FONT.extraBold, color: '#ffffff' },
+  backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { fontSize: 16, fontFamily: FONT.extraBold, color: '#ffffff', flex: 1, minWidth: 0 },
   langToggle: { backgroundColor: 'rgba(255,255,255,0.25)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: RADIUS.pill },
   langText: { color: '#FFF', fontSize: 11.5, fontFamily: FONT.bold },
   scrollContent: { padding: 16, paddingBottom: 90, gap: 12, maxWidth: 820, alignSelf: 'center', width: '100%' },

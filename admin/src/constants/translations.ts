@@ -74,6 +74,14 @@ export const translations = {
     search: 'Search',
     submit: 'Submit',
     close: 'Close',
+    goodMorning: 'Good Morning',
+    goodAfternoon: 'Good Afternoon',
+    goodEvening: 'Good Evening',
+    goodNight: 'Good Night',
+    cropDoctor: 'Crop Doctor',
+    tabLabour: 'Labour',
+    chooseAdvisor: 'Choose Your Advisor',
+    chooseAdvisorSub: 'Select an agricultural specialist for your farm',
   },
   hi: {
     // General & Settings
@@ -194,6 +202,14 @@ export const translations = {
     search: 'Search',
     submit: 'Submit',
     close: 'Close',
+    goodMorning: 'Good Morning',
+    goodAfternoon: 'Good Afternoon',
+    goodEvening: 'Good Evening',
+    goodNight: 'Good Night',
+    cropDoctor: 'Crop Doctor',
+    tabLabour: 'Labour',
+    chooseAdvisor: 'Choose Your Advisor',
+    chooseAdvisorSub: 'Select an agricultural specialist for your farm',
   },
   mr: {
     // General & Settings

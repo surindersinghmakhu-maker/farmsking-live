@@ -16,6 +16,11 @@ export class SendLoginOtpDto {
   @IsOptional()
   @IsBoolean()
   termsAccepted?: boolean;
+
+  @ApiPropertyOptional({ description: 'Referring user King ID, mobile, or referral code' })
+  @IsOptional()
+  @IsString()
+  referralCode?: string;
 }
 
 export class VerifyLoginOtpDto {
@@ -38,6 +43,11 @@ export class VerifyLoginOtpDto {
   @IsOptional()
   @IsBoolean()
   termsAccepted?: boolean;
+
+  @ApiPropertyOptional({ description: 'Referring user King ID, mobile, or referral code' })
+  @IsOptional()
+  @IsString()
+  referralCode?: string;
 }
 
 export class SendWhatsAppOtpDto {
@@ -46,12 +56,6 @@ export class SendWhatsAppOtpDto {
   @IsString()
   @Matches(/^\+?\d{10,15}$/, { message: 'Valid mobile number is required.' })
   mobile: string;
-
-  @ApiProperty({ description: 'OTP code' })
-  @IsNotEmpty()
-  @IsString()
-  @Matches(/^\d{4,6}$/, { message: 'OTP must be 4 to 6 digits.' })
-  otp: string;
 }
 
 export class SendEmailOtpDto {
@@ -59,12 +63,6 @@ export class SendEmailOtpDto {
   @IsNotEmpty()
   @IsEmail({}, { message: 'Valid email address is required.' })
   email: string;
-
-  @ApiProperty({ description: 'OTP code' })
-  @IsNotEmpty()
-  @IsString()
-  @Matches(/^\d{4,6}$/, { message: 'OTP must be 4 to 6 digits.' })
-  otp: string;
 }
 
 export class SendMobileLinkOtpDto {
@@ -174,6 +172,11 @@ export class CompleteOtpRegistrationDto {
   @IsOptional()
   @IsString()
   password?: string;
+
+  @ApiPropertyOptional({ description: 'Referring user King ID, mobile, or referral code' })
+  @IsOptional()
+  @IsString()
+  referralCode?: string;
 }
 
 export class SendMobileOtpDto {

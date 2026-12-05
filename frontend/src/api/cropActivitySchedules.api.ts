@@ -1,5 +1,5 @@
 import { apiClient } from './client';
-import { ActivityType, CropActivitySchedule } from '../types/api';
+import { ActivityStatus, ActivityType, CropActivitySchedule } from '../types/api';
 
 export interface CreateActivityScheduleItemPayload {
   activityType: ActivityType;
@@ -7,6 +7,11 @@ export interface CreateActivityScheduleItemPayload {
   description?: string;
   scheduledDate: string;
   notes?: string;
+  status?: ActivityStatus;
+}
+
+export interface CreateSingleActivitySchedulePayload extends CreateActivityScheduleItemPayload {
+  cropCycleId: string;
 }
 
 export interface BulkCreateActivitySchedulePayload {
@@ -18,6 +23,11 @@ export type UpdateActivitySchedulePayload = Partial<CreateActivityScheduleItemPa
 
 export async function getSchedulesForCropCycle(cropCycleId: string): Promise<CropActivitySchedule[]> {
   const { data } = await apiClient.get<CropActivitySchedule[]>(`/crop-activity-schedules/crop/${cropCycleId}`);
+  return data;
+}
+
+export async function createSchedule(payload: CreateSingleActivitySchedulePayload): Promise<CropActivitySchedule> {
+  const { data } = await apiClient.post<CropActivitySchedule>('/crop-activity-schedules', payload);
   return data;
 }
 

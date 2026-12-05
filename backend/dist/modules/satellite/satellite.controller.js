@@ -15,21 +15,23 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.SatelliteController = void 0;
 const common_1 = require("@nestjs/common");
 const jwt_auth_guard_1 = require("../../common/guards/jwt-auth.guard");
+const current_user_decorator_1 = require("../../common/decorators/current-user.decorator");
 const satellite_service_1 = require("./satellite.service");
 let SatelliteController = class SatelliteController {
     constructor(satelliteService) {
         this.satelliteService = satelliteService;
     }
-    getPlotSatelliteHealth(plotId) {
-        return this.satelliteService.getPlotSatelliteHealth(plotId);
+    getPlotSatelliteHealth(user, plotId) {
+        return this.satelliteService.getPlotSatelliteHealth(user, plotId);
     }
 };
 exports.SatelliteController = SatelliteController;
 __decorate([
     (0, common_1.Get)('plot/:plotId/health'),
-    __param(0, (0, common_1.Param)('plotId')),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('plotId')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", void 0)
 ], SatelliteController.prototype, "getPlotSatelliteHealth", null);
 exports.SatelliteController = SatelliteController = __decorate([

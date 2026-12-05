@@ -57,6 +57,12 @@ let CropsController = class CropsController {
     rejectByAdvisor(user, id, dto) {
         return this.cropsService.rejectByAdvisor(user, id, dto.reason);
     }
+    listDeclineReviewsForAdmin() {
+        return this.cropsService.listDeclineReviewsForAdmin();
+    }
+    resolveDeclineReviewByAdmin(user, id, dto) {
+        return this.cropsService.resolveDeclineReviewByAdmin(user, id, dto);
+    }
     updateAssignedSchedule(user, id, dto) {
         return this.cropsService.updateAssignedSchedule(user, id, dto.assignedSchedule);
     }
@@ -74,6 +80,9 @@ let CropsController = class CropsController {
     }
     lookupByCropId(cropId) {
         return this.cropsService.lookupByCropId(cropId);
+    }
+    getFullActivities(user, id) {
+        return this.cropsService.getFullCropActivities(user, id);
     }
     findOne(user, id) {
         return this.cropsService.findOneOrThrow(user, id);
@@ -169,6 +178,23 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], CropsController.prototype, "rejectByAdvisor", null);
 __decorate([
+    (0, roles_decorator_1.Roles)(client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
+    (0, common_1.Get)('admin/decline-reviews'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", void 0)
+], CropsController.prototype, "listDeclineReviewsForAdmin", null);
+__decorate([
+    (0, roles_decorator_1.Roles)(client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
+    (0, common_1.Post)(':id/admin-resolve-decline'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:returntype", void 0)
+], CropsController.prototype, "resolveDeclineReviewByAdmin", null);
+__decorate([
     (0, roles_decorator_1.Roles)(client_1.Role.FARMER, client_1.Role.ADVISOR),
     (0, common_1.Patch)(':id/schedule'),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
@@ -222,6 +248,14 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", void 0)
 ], CropsController.prototype, "lookupByCropId", null);
+__decorate([
+    (0, common_1.Get)(':id/activities'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", void 0)
+], CropsController.prototype, "getFullActivities", null);
 __decorate([
     (0, common_1.Get)(':id'),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),

@@ -636,7 +636,12 @@ export class AdvisorAssignmentService implements OnApplicationBootstrap {
    * so Super Admin can notify current doctor.
    * If farmer has NO active advisor, creates a direct PENDING request for the new doctor.
    */
-  async requestSpecificAdvisor(farmerId: string, advisorId: string, cropId?: string) {
+  async requestSpecificAdvisor(
+    farmerId: string,
+    advisorId: string,
+    cropId?: string,
+    options?: { bypassUnassignedCropCheck?: boolean; forceActive?: boolean },
+  ) {
     let cropName = '';
     let cropVariety = '';
     let selectedCrop: any = null;
@@ -666,15 +671,28 @@ export class AdvisorAssignmentService implements OnApplicationBootstrap {
         status: { in: [AdvisorAssignmentStatus.PENDING, AdvisorAssignmentStatus.ADMIN_APPROVAL_PENDING, AdvisorAssignmentStatus.ACTIVE] },
         deletedAt: null,
       },
+      include: {
+        advisor: { select: { id: true, name: true, mobile: true, photoUrl: true, specialization: true, bio: true, yearsExperience: true } },
+      },
     });
     if (existingSame) {
+      let resolvedExisting = existingSame;
+      if (existingSame.status !== AdvisorAssignmentStatus.ACTIVE) {
+        resolvedExisting = await this.prisma.advisorAssignment.update({
+          where: { id: existingSame.id },
+          data: { status: AdvisorAssignmentStatus.ACTIVE, startDate: new Date() },
+          include: {
+            advisor: { select: { id: true, name: true, mobile: true, photoUrl: true, specialization: true, bio: true, yearsExperience: true } },
+          },
+        });
+      }
       if (cropId && selectedCrop) {
         await this.prisma.cropCycle.update({
           where: { id: cropId },
-          data: { advisorReviewStatus: 'PENDING' as any, submittedToAdvisorAt: new Date() },
+          data: { assignedAdvisorId: advisorId, advisorReviewStatus: 'PENDING' as any, submittedToAdvisorAt: new Date() },
         });
       }
-      return existingSame;
+      return resolvedExisting;
     }
 
     const farmer = await this.prisma.user.findFirst({ where: { id: farmerId, deletedAt: null } });
@@ -682,19 +700,21 @@ export class AdvisorAssignmentService implements OnApplicationBootstrap {
       throw new NotFoundException('User not found.');
     }
 
-    // Rule: Farmer must have at least 1 active unassigned ("No Doctor") crop to use any doctor service plan
-    const unassignedCropCount = await this.prisma.cropCycle.count({
-      where: {
-        plot: { farm: { ownerId: farmerId, deletedAt: null } },
-        assignedAdvisorId: null,
-        status: { notIn: [CropStatus.COMPLETED, CropStatus.DEACTIVE, CropStatus.FAILED] },
-        deletedAt: null,
-      },
-    });
-    if (unassignedCropCount === 0) {
-      throw new BadRequestException(
-        'You must have at least one active crop without an assigned doctor before booking or hiring a Crop Doctor.',
-      );
+    if (!options?.bypassUnassignedCropCheck) {
+      // Rule: Farmer must have at least 1 active unassigned ("No Doctor") crop unless paid/forced
+      const unassignedCropCount = await this.prisma.cropCycle.count({
+        where: {
+          plot: { farm: { ownerId: farmerId, deletedAt: null } },
+          assignedAdvisorId: null,
+          status: { notIn: [CropStatus.COMPLETED, CropStatus.DEACTIVE, CropStatus.FAILED] },
+          deletedAt: null,
+        },
+      });
+      if (unassignedCropCount === 0) {
+        throw new BadRequestException(
+          'You must have at least one active crop without an assigned doctor before booking or hiring a Crop Doctor.',
+        );
+      }
     }
 
     // Check if farmer currently has an active advisor assignment with another doctor
@@ -703,14 +723,14 @@ export class AdvisorAssignmentService implements OnApplicationBootstrap {
       include: { advisor: { select: { id: true, name: true, mobile: true } } },
     });
 
-    const isDoctorChange = !!currentActive && currentActive.advisorId !== advisorId && !cropId;
+    const isDoctorChange = !options?.forceActive && !!currentActive && currentActive.advisorId !== advisorId && !cropId;
     const initialStatus = isDoctorChange
       ? AdvisorAssignmentStatus.ADMIN_APPROVAL_PENDING
-      : AdvisorAssignmentStatus.PENDING;
+      : AdvisorAssignmentStatus.ACTIVE;
 
     const assignmentNotes = cropName
       ? `Crop: ${cropName}${cropVariety ? ` (${cropVariety})` : ''} [Crop ID: ${selectedCrop?.cropId || cropId}]`
-      : (isDoctorChange ? `Doctor Change Request from Dr. ${currentActive?.advisor?.name}` : undefined);
+      : (isDoctorChange ? `Doctor Change Request from Dr. ${currentActive?.advisor?.name}` : 'Direct compatible doctor hire');
 
     const assignment = await this.prisma.advisorAssignment.create({
       data: {
@@ -729,7 +749,7 @@ export class AdvisorAssignmentService implements OnApplicationBootstrap {
     if (cropId && selectedCrop) {
       await this.prisma.cropCycle.update({
         where: { id: cropId },
-        data: { advisorReviewStatus: 'PENDING' as any, submittedToAdvisorAt: new Date() },
+        data: { assignedAdvisorId: advisorId, advisorReviewStatus: 'PENDING' as any, submittedToAdvisorAt: new Date() },
       });
     }
 
@@ -756,10 +776,18 @@ export class AdvisorAssignmentService implements OnApplicationBootstrap {
       await this.notificationsService.create(
         advisorId,
         NotificationType.SYSTEM,
-        cropName ? `New Crop Care Request: ${cropName}` : 'New farmer hire request',
-        `${farmer.name} wants to hire you as crop advisor${cropName ? ` for "${cropName}"` : ''}. Review details and accept or decline.`,
+        cropName ? `New Farmer & Pending Crop: ${cropName}` : 'New Farmer Assigned',
+        `${farmer.name} has hired you${cropName ? ` and sent "${cropName}" to your pending list` : ''}. Accept sent crop(s) and set the first dose schedule.`,
         { cropCycleId: cropId || undefined, farmerId },
       );
+      await this.notificationsService.create(
+        farmerId,
+        NotificationType.SYSTEM,
+        'Doctor Hired Successfully',
+        `Dr. ${assignment.advisor.name} is now your Crop Doctor.${cropName ? ` Your crop "${cropName}" is pending doctor acceptance for its first dose.` : ' Send a crop in Crop Care to receive your first dose & schedule.'}`,
+        { advisorId, cropCycleId: cropId || undefined },
+      );
+      this.whatsAppGroupSyncService.syncSingleFarmerGroupStatus(farmerId).catch(() => {});
     }
 
     return assignment;
@@ -892,16 +920,18 @@ export class AdvisorAssignmentService implements OnApplicationBootstrap {
       data: { status: AdvisorAssignmentStatus.ACTIVE, startDate: new Date() },
     });
 
-    // Revoke any previous active or pending assignments for this farmer so the new doctor takes over
-    await this.prisma.advisorAssignment.updateMany({
-      where: {
-        farmerId: assignment.farmerId,
-        id: { not: assignment.id },
-        status: { in: [AdvisorAssignmentStatus.ACTIVE, AdvisorAssignmentStatus.PENDING] },
-        deletedAt: null,
-      },
-      data: { status: AdvisorAssignmentStatus.REVOKED, endDate: new Date(), notes: 'Replaced by new doctor acceptance' },
-    });
+    // Revoke previous assignments only when replacing via explicit Doctor Change Request
+    if (assignment.notes?.includes('Doctor Change Request')) {
+      await this.prisma.advisorAssignment.updateMany({
+        where: {
+          farmerId: assignment.farmerId,
+          id: { not: assignment.id },
+          status: { in: [AdvisorAssignmentStatus.ACTIVE, AdvisorAssignmentStatus.PENDING] },
+          deletedAt: null,
+        },
+        data: { status: AdvisorAssignmentStatus.REVOKED, endDate: new Date(), notes: 'Replaced by new doctor acceptance' },
+      });
+    }
     // Auto-link CropCycle when assignment contains Crop ID
     if (assignment.notes && assignment.notes.includes('[Crop ID: ')) {
       const cropIdMatch = assignment.notes.match(/\[Crop ID:\s*([^\]]+)\]/);
@@ -934,8 +964,18 @@ export class AdvisorAssignmentService implements OnApplicationBootstrap {
     return updated;
   }
 
-  /** Credits the advisor's wallet for the farmer's currently-active STANDARD/PREMIUM plan, prorated by days remaining. */
+  /** Credits the advisor's wallet for legacy subscription-only plans, skipping if already paid via FarmerPlanPaymentRequest. */
   private async payoutAdvisorShareOnAccept(farmerId: string, advisorId: string) {
+    const existingDirectPayment = await this.prisma.farmerPlanPaymentRequest.findFirst({
+      where: {
+        farmerId,
+        status: 'CONFIRMED',
+        OR: [{ selectedAdvisorId: advisorId }, { selectedDoctorId: advisorId }],
+      },
+      select: { id: true },
+    });
+    if (existingDirectPayment) return;
+
     const plan = await this.prisma.farmerPlan.findUnique({ where: { farmerId } });
     if (!plan?.endDate || plan.endDate <= new Date()) return;
     if (plan.plan === FarmerSubscriptionPlan.FREE) return;

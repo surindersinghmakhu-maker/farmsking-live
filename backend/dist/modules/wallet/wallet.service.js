@@ -47,59 +47,91 @@ let WalletService = class WalletService {
     }
     async ensureWelcomeBonus(userId) {
         try {
-            const dbUser = await this.prisma.user.findUnique({
-                where: { id: userId },
-                select: { id: true, name: true, kingId: true, referredById: true, deletedAt: true },
-            });
-            if (!dbUser || dbUser.deletedAt)
-                return;
-            const existingWelcomeTx = await this.prisma.walletTransaction.findFirst({
-                where: {
-                    userId,
-                    type: client_1.WalletTransactionType.CREDIT,
-                    reason: { contains: 'Welcome' },
-                },
-            });
-            const settings = await this.prisma.appSetting.findUnique({ where: { id: 'default' } });
-            const stdReferralBonus = Number(settings?.referralSignupBonusAmount ?? 10);
-            const stdNewUserBonus = Number(settings?.newUserSignupBonusAmount ?? 10);
-            const partnerReferralBonus = Number(settings?.partnerReferralCommissionAmount ?? 100);
-            const partnerRefereeBonus = Number(settings?.partnerRefereeSignupBonusAmount ?? 20);
-            const referrer = dbUser.referredById
-                ? await this.prisma.user.findUnique({
-                    where: { id: dbUser.referredById },
-                    select: { id: true, role: true, roles: true },
-                })
-                : null;
-            const isPartner = referrer?.role === 'AGENT' || (Array.isArray(referrer?.roles) && referrer.roles.includes('AGENT'));
-            const todayStr = new Date().toISOString().split('T')[0];
-            const isStdSchemeActive = (settings?.referralOfferSchemeEnabled ?? false) &&
-                (!(settings?.referralOfferExpiryDate) || settings.referralOfferExpiryDate >= todayStr);
-            const isPartnerSchemeActive = (settings?.partnerOfferSchemeEnabled ?? false) &&
-                (!(settings?.partnerOfferExpiryDate) || settings.partnerOfferExpiryDate >= todayStr);
-            const isSchemeActive = isPartner ? isPartnerSchemeActive : isStdSchemeActive;
-            if (!isSchemeActive)
-                return;
-            const activeNewUserBonus = isPartner ? partnerRefereeBonus : stdNewUserBonus;
-            if (dbUser.referredById && !existingWelcomeTx && activeNewUserBonus > 0) {
-                await this.credit(userId, activeNewUserBonus, '🎁 Welcome Offer Bonus (Referral Signup)', { relatedUserId: dbUser.referredById });
-            }
-            if (dbUser.referredById) {
-                const activeBonus = isPartner ? partnerReferralBonus : stdReferralBonus;
-                if (activeBonus > 0) {
-                    const existingReferrerTx = await this.prisma.walletTransaction.findFirst({
+            await this.prisma.$transaction(async (tx) => {
+                await tx.$executeRaw `SELECT "id" FROM "users" WHERE "id" = ${userId} FOR UPDATE`;
+                const dbUser = await tx.user.findUnique({
+                    where: { id: userId },
+                    select: { id: true, name: true, kingId: true, referredById: true, deletedAt: true },
+                });
+                if (!dbUser || dbUser.deletedAt || !dbUser.referredById)
+                    return;
+                const referrerUserId = dbUser.referredById;
+                if (referrerUserId !== userId) {
+                    const secondLockId = referrerUserId;
+                    await tx.$executeRaw `SELECT "id" FROM "users" WHERE "id" = ${secondLockId} FOR UPDATE`;
+                }
+                const [settings, referrer, existingWelcomeTx, existingReferrerTx] = await Promise.all([
+                    tx.appSetting.findUnique({ where: { id: 'default' } }),
+                    tx.user.findUnique({
+                        where: { id: referrerUserId },
+                        select: { id: true, role: true, roles: true },
+                    }),
+                    tx.walletTransaction.findFirst({
+                        where: { userId, type: client_1.WalletTransactionType.CREDIT, reason: { contains: 'Welcome' } },
+                        select: { id: true },
+                    }),
+                    tx.walletTransaction.findFirst({
                         where: {
-                            userId: dbUser.referredById,
+                            userId: referrerUserId,
                             type: client_1.WalletTransactionType.CREDIT,
                             relatedUserId: userId,
                             reason: { contains: 'Referral Income' },
                         },
+                        select: { id: true },
+                    }),
+                ]);
+                if (existingWelcomeTx && existingReferrerTx)
+                    return;
+                const flags = settings?.featureFlags || {};
+                const stdReferralBonus = Number(settings?.referralSignupBonusAmount ?? 10);
+                const stdNewUserBonus = Number(settings?.newUserSignupBonusAmount ?? 10);
+                const partnerReferralBonus = Number(flags.partnerReferralCommissionAmount ?? settings?.partnerReferralCommissionAmount ?? 100);
+                const partnerRefereeBonus = Number(flags.partnerRefereeSignupBonusAmount ?? settings?.partnerRefereeSignupBonusAmount ?? 20);
+                const isPartner = referrer?.role === 'AGENT' || (Array.isArray(referrer?.roles) && referrer.roles.includes('AGENT'));
+                const todayStr = new Date().toISOString().split('T')[0];
+                const stdCampaignFlag = Boolean(flags.referralOfferSchemeEnabled ?? settings?.referralOfferSchemeEnabled);
+                const stdExpiry = flags.referralOfferExpiryDate || settings?.referralOfferExpiryDate;
+                const isStdCampaignActive = stdCampaignFlag && (!stdExpiry || stdExpiry >= todayStr);
+                const partnerCampaignFlag = Boolean(flags.partnerOfferSchemeEnabled ?? settings?.partnerOfferSchemeEnabled);
+                const partnerExpiry = flags.partnerOfferExpiryDate || settings?.partnerOfferExpiryDate;
+                const isPartnerCampaignActive = partnerCampaignFlag && (!partnerExpiry || partnerExpiry >= todayStr);
+                const activeNewUserBonus = isPartner
+                    ? isPartnerCampaignActive
+                        ? Number(flags.partnerOfferNewUserBonus ?? partnerRefereeBonus)
+                        : partnerRefereeBonus
+                    : isStdCampaignActive
+                        ? Number(flags.referralOfferNewUserBonus ?? stdNewUserBonus)
+                        : stdNewUserBonus;
+                if (!existingWelcomeTx && activeNewUserBonus > 0) {
+                    await tx.walletTransaction.create({
+                        data: {
+                            userId,
+                            type: client_1.WalletTransactionType.CREDIT,
+                            amount: activeNewUserBonus,
+                            reason: '🎁 Welcome Offer Bonus (Referral Signup)',
+                            relatedUserId: referrerUserId,
+                        },
                     });
-                    if (!existingReferrerTx) {
-                        await this.credit(dbUser.referredById, activeBonus, `🎉 Referral Income (${isPartner ? 'Agent Commission' : 'New user joined'}: ${dbUser.name || dbUser.kingId || 'User'})`, { relatedUserId: userId });
-                    }
                 }
-            }
+                const activeBonus = isPartner
+                    ? isPartnerCampaignActive
+                        ? Number(flags.partnerOfferReferrerBonus ?? partnerReferralBonus)
+                        : partnerReferralBonus
+                    : isStdCampaignActive
+                        ? Number(flags.referralOfferReferrerBonus ?? stdReferralBonus)
+                        : stdReferralBonus;
+                if (!existingReferrerTx && activeBonus > 0 && referrer) {
+                    await tx.walletTransaction.create({
+                        data: {
+                            userId: referrerUserId,
+                            type: client_1.WalletTransactionType.CREDIT,
+                            amount: activeBonus,
+                            reason: `🎉 Referral Income (${isPartner ? 'Agent Commission' : 'New user joined'}: ${dbUser.name || dbUser.kingId || 'User'})`,
+                            relatedUserId: userId,
+                        },
+                    });
+                }
+            });
         }
         catch (e) {
             console.warn('Failed to ensure welcome bonus:', e);
@@ -427,35 +459,61 @@ let WalletService = class WalletService {
     }
     async processPaidPlanReferralBonus(referredUserId) {
         try {
-            const dbUser = await this.prisma.user.findUnique({
-                where: { id: referredUserId },
-                select: { id: true, name: true, kingId: true, referredById: true },
+            await this.prisma.$transaction(async (tx) => {
+                const dbUser = await tx.user.findUnique({
+                    where: { id: referredUserId },
+                    select: { id: true, name: true, kingId: true, referredById: true },
+                });
+                if (!dbUser || !dbUser.referredById)
+                    return;
+                const referrerId = dbUser.referredById;
+                await tx.$executeRaw `SELECT "id" FROM "users" WHERE "id" = ${referrerId} FOR UPDATE`;
+                const [alreadyPaidPlanBonus, settings, referrer] = await Promise.all([
+                    tx.walletTransaction.findFirst({
+                        where: {
+                            userId: referrerId,
+                            type: client_1.WalletTransactionType.CREDIT,
+                            relatedUserId: referredUserId,
+                            reason: { contains: 'Plan Bonus' },
+                        },
+                        select: { id: true },
+                    }),
+                    tx.appSetting.findUnique({ where: { id: 'default' } }),
+                    tx.user.findUnique({
+                        where: { id: referrerId },
+                        select: { id: true, role: true, roles: true },
+                    }),
+                ]);
+                if (alreadyPaidPlanBonus || !referrer)
+                    return;
+                const flags = settings?.featureFlags || {};
+                const todayStr = new Date().toISOString().split('T')[0];
+                const isPartner = referrer.role === 'AGENT' || (Array.isArray(referrer.roles) && referrer.roles.includes('AGENT'));
+                const stdCampaignFlag = Boolean(flags.referralOfferSchemeEnabled ?? settings?.referralOfferSchemeEnabled);
+                const stdExpiry = flags.referralOfferExpiryDate || settings?.referralOfferExpiryDate;
+                const isStdCampaignActive = stdCampaignFlag && (!stdExpiry || stdExpiry >= todayStr);
+                const partnerCampaignFlag = Boolean(flags.partnerOfferSchemeEnabled ?? settings?.partnerOfferSchemeEnabled);
+                const partnerExpiry = flags.partnerOfferExpiryDate || settings?.partnerOfferExpiryDate;
+                const isPartnerCampaignActive = partnerCampaignFlag && (!partnerExpiry || partnerExpiry >= todayStr);
+                const stdPlanBonus = isStdCampaignActive && flags.referralOfferPaidPlanBonus !== undefined
+                    ? Number(flags.referralOfferPaidPlanBonus)
+                    : Number(settings?.referralPaidPlanBonusAmount ?? flags.referralPlanUpgradeBonusAmount ?? 50);
+                const partnerPlanBonus = isPartnerCampaignActive && flags.partnerOfferPaidPlanBonus !== undefined
+                    ? Number(flags.partnerOfferPaidPlanBonus)
+                    : Number(flags.partnerReferralPaidPlanBonusAmount ?? settings?.partnerReferralPaidPlanBonusAmount ?? 100);
+                const activePlanBonus = isPartner ? partnerPlanBonus : stdPlanBonus;
+                if (activePlanBonus > 0) {
+                    await tx.walletTransaction.create({
+                        data: {
+                            userId: referrerId,
+                            type: client_1.WalletTransactionType.CREDIT,
+                            amount: activePlanBonus,
+                            reason: `👑 Referral Paid Plan Bonus (${isPartner ? 'Agent Bonus' : 'Referee upgraded plan'}: ${dbUser.name || dbUser.kingId || 'User'})`,
+                            relatedUserId: referredUserId,
+                        },
+                    });
+                }
             });
-            if (!dbUser || !dbUser.referredById)
-                return;
-            const referrerId = dbUser.referredById;
-            const existingPlanBonus = await this.prisma.walletTransaction.findFirst({
-                where: {
-                    userId: referrerId,
-                    type: client_1.WalletTransactionType.CREDIT,
-                    relatedUserId: referredUserId,
-                    reason: { contains: 'Plan Bonus' },
-                },
-            });
-            if (existingPlanBonus)
-                return;
-            const settings = await this.prisma.appSetting.findUnique({ where: { id: 'default' } });
-            const referrer = await this.prisma.user.findUnique({
-                where: { id: referrerId },
-                select: { id: true, role: true, roles: true },
-            });
-            const isPartner = referrer?.role === 'AGENT' || (Array.isArray(referrer?.roles) && referrer.roles.includes('AGENT'));
-            const stdPlanBonus = Number(settings?.referralPaidPlanBonusAmount ?? settings?.referralPlanUpgradeBonusAmount ?? 50);
-            const partnerPlanBonus = Number(settings?.partnerReferralPaidPlanBonusAmount ?? 100);
-            const activePlanBonus = isPartner ? partnerPlanBonus : stdPlanBonus;
-            if (activePlanBonus > 0) {
-                await this.credit(referrerId, activePlanBonus, `👑 Referral Paid Plan Bonus (${isPartner ? 'Agent Bonus' : 'Referee upgraded plan'}: ${dbUser.name || dbUser.kingId || 'User'})`, { relatedUserId: referredUserId });
-            }
         }
         catch (e) {
             console.warn('Failed to process paid plan referral bonus:', e);

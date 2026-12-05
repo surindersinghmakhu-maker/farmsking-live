@@ -33,6 +33,12 @@ __decorate([
     (0, class_validator_1.IsBoolean)(),
     __metadata("design:type", Boolean)
 ], SendLoginOtpDto.prototype, "termsAccepted", void 0);
+__decorate([
+    (0, swagger_1.ApiPropertyOptional)({ description: 'Referring user King ID, mobile, or referral code' }),
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], SendLoginOtpDto.prototype, "referralCode", void 0);
 class VerifyLoginOtpDto {
 }
 exports.VerifyLoginOtpDto = VerifyLoginOtpDto;
@@ -60,6 +66,12 @@ __decorate([
     (0, class_validator_1.IsBoolean)(),
     __metadata("design:type", Boolean)
 ], VerifyLoginOtpDto.prototype, "termsAccepted", void 0);
+__decorate([
+    (0, swagger_1.ApiPropertyOptional)({ description: 'Referring user King ID, mobile, or referral code' }),
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], VerifyLoginOtpDto.prototype, "referralCode", void 0);
 class SendWhatsAppOtpDto {
 }
 exports.SendWhatsAppOtpDto = SendWhatsAppOtpDto;
@@ -70,13 +82,6 @@ __decorate([
     (0, class_validator_1.Matches)(/^\+?\d{10,15}$/, { message: 'Valid mobile number is required.' }),
     __metadata("design:type", String)
 ], SendWhatsAppOtpDto.prototype, "mobile", void 0);
-__decorate([
-    (0, swagger_1.ApiProperty)({ description: 'OTP code' }),
-    (0, class_validator_1.IsNotEmpty)(),
-    (0, class_validator_1.IsString)(),
-    (0, class_validator_1.Matches)(/^\d{4,6}$/, { message: 'OTP must be 4 to 6 digits.' }),
-    __metadata("design:type", String)
-], SendWhatsAppOtpDto.prototype, "otp", void 0);
 class SendEmailOtpDto {
 }
 exports.SendEmailOtpDto = SendEmailOtpDto;
@@ -86,13 +91,6 @@ __decorate([
     (0, class_validator_1.IsEmail)({}, { message: 'Valid email address is required.' }),
     __metadata("design:type", String)
 ], SendEmailOtpDto.prototype, "email", void 0);
-__decorate([
-    (0, swagger_1.ApiProperty)({ description: 'OTP code' }),
-    (0, class_validator_1.IsNotEmpty)(),
-    (0, class_validator_1.IsString)(),
-    (0, class_validator_1.Matches)(/^\d{4,6}$/, { message: 'OTP must be 4 to 6 digits.' }),
-    __metadata("design:type", String)
-], SendEmailOtpDto.prototype, "otp", void 0);
 class SendMobileLinkOtpDto {
 }
 exports.SendMobileLinkOtpDto = SendMobileLinkOtpDto;
@@ -226,6 +224,12 @@ __decorate([
     (0, class_validator_1.IsString)(),
     __metadata("design:type", String)
 ], CompleteOtpRegistrationDto.prototype, "password", void 0);
+__decorate([
+    (0, swagger_1.ApiPropertyOptional)({ description: 'Referring user King ID, mobile, or referral code' }),
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], CompleteOtpRegistrationDto.prototype, "referralCode", void 0);
 class SendMobileOtpDto {
 }
 exports.SendMobileOtpDto = SendMobileOtpDto;

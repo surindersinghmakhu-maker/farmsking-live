@@ -20,6 +20,7 @@ import { apiClient } from '@/src/api/client';
 import { useAuth } from '@/src/store/auth-context';
 import { DeleteAccountModal } from '@/src/components/DeleteAccountModal';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function AccountDeletionScreen() {
   const { refreshing, onRefresh } = usePullToRefresh();
@@ -29,7 +30,7 @@ export default function AccountDeletionScreen() {
   const isMobile = width <= 768;
 
   const [themeMode, setThemeMode] = useState<'day' | 'night'>(() => {
-    if (typeof window !== 'undefined') {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
       const saved = window.localStorage.getItem('farmsking_theme_mode');
       if (saved === 'night' || saved === 'day') return saved;
     }
@@ -49,7 +50,7 @@ export default function AccountDeletionScreen() {
 
   const toggleTheme = (mode: 'day' | 'night') => {
     setThemeMode(mode);
-    if (typeof window !== 'undefined') {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
       window.localStorage.setItem('farmsking_theme_mode', mode);
     }
   };
@@ -105,6 +106,7 @@ export default function AccountDeletionScreen() {
       <Stack.Screen options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
       <PublicHeader themeMode={themeMode} onThemeToggle={toggleTheme} />
 
+      <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
       <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerStyle={[styles.scrollContent, isMobile && { paddingHorizontal: 14, paddingTop: 14 }]}
         showsVerticalScrollIndicator={false}
@@ -279,6 +281,7 @@ export default function AccountDeletionScreen() {
           </View>
         </View>
       </ScrollView>
+      </SafeAreaView>
 
       {/* In-app OTP verified deletion modal */}
       <DeleteAccountModal

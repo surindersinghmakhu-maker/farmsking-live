@@ -9,6 +9,7 @@ import {
   TextInput,
   Modal,
   Platform,
+  Alert,
  RefreshControl } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -26,6 +27,7 @@ import {
 } from '@/src/hooks/useGardens';
 import { PlantCareType } from '@/src/api/gardens.api';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 const theme = RoleThemes.GARDENER;
 
@@ -89,9 +91,14 @@ export default function GardenDetailScreen() {
     (s) => s.gardenId === id || plants.some((p) => p.id === s.plantId)
   );
 
+  const notifyAlert = (msg: string, dialogTitle = 'Notice') => {
+    if (Platform.OS === 'web') showAppToast(msg, 'info');
+    else Alert.alert(dialogTitle, msg);
+  };
+
   const handleCreatePlant = async () => {
     if (!plantName.trim()) {
-      alert('Please enter a plant name.');
+      notifyAlert('Please enter a plant name.', 'Name Required');
       return;
     }
     setIsSubmittingPlant(true);
@@ -109,7 +116,7 @@ export default function GardenDetailScreen() {
       setPlantName('');
       setPlantSpecies('');
     } catch {
-      alert('Failed to register plant.');
+      notifyAlert('Failed to register plant.', 'Error');
     } finally {
       setIsSubmittingPlant(false);
     }
@@ -117,12 +124,12 @@ export default function GardenDetailScreen() {
 
   const handleCreateSchedule = async () => {
     if (!schedulePlantId) {
-      alert('Please select a plant.');
+      notifyAlert('Please select a plant.', 'Selection Required');
       return;
     }
     const days = parseInt(scheduleDays, 10);
     if (isNaN(days) || days < 1) {
-      alert('Please enter a valid interval in days.');
+      notifyAlert('Please enter a valid interval in days.', 'Invalid Interval');
       return;
     }
     setIsSubmittingSchedule(true);
@@ -141,7 +148,7 @@ export default function GardenDetailScreen() {
       setSchedulePlantId('');
       setScheduleTitle('');
     } catch {
-      alert('Failed to schedule care task.');
+      notifyAlert('Failed to schedule care task.', 'Error');
     } finally {
       setIsSubmittingSchedule(false);
     }
@@ -152,7 +159,7 @@ export default function GardenDetailScreen() {
     try {
       await completeCareTask.mutateAsync(taskId);
     } catch {
-      alert('Failed to complete task.');
+      notifyAlert('Failed to complete task.', 'Error');
     }
   };
 

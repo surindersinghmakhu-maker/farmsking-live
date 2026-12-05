@@ -20,6 +20,8 @@ import { useSupportContact } from '@/src/hooks/useAppSettings';
 import { submitPublicInquiry } from '@/src/api/appSettings.api';
 import { recordRealFarmerActivity } from '@/constants/liveFarmerFeed';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 export default function ContactUsPage() {
   const { refreshing, onRefresh } = usePullToRefresh();
@@ -46,7 +48,7 @@ export default function ContactUsPage() {
   const [isSent, setIsSent] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof document !== 'undefined') {
       document.title = 'Contact FarmsKing - Support, Grievance & Office Locations';
       let link = document.querySelector("link[rel='canonical']") as HTMLLinkElement | null;
       if (!link) {
@@ -56,9 +58,12 @@ export default function ContactUsPage() {
       }
       link.href = 'https://farmsking.in/contact-us';
 
-      const saved = localStorage.getItem('farmsking_theme_mode');
-      if (saved === 'night' || saved === 'day') setThemeMode(saved);
+      if (typeof localStorage !== 'undefined') {
+        const saved = localStorage.getItem('farmsking_theme_mode');
+        if (saved === 'night' || saved === 'day') setThemeMode(saved);
+      }
       const handleStorage = () => {
+        if (typeof localStorage === 'undefined') return;
         const t = localStorage.getItem('farmsking_theme_mode');
         if (t === 'night' || t === 'day') setThemeMode(t);
       };
@@ -94,7 +99,7 @@ export default function ContactUsPage() {
     if (!cleanName || cleanMobile.length !== 10 || !/^[6-9]\d{9}$/.test(cleanMobile) || cleanMessage.length < 5) {
       const msg = 'Please enter your Name, a valid 10-digit Mobile Number, and your message (at least 5 characters).';
       if (Platform.OS === 'web') {
-        window.alert(msg);
+        showAppToast(msg, 'info');
       } else {
         Alert.alert('Incomplete Form', msg);
       }
@@ -133,7 +138,7 @@ export default function ContactUsPage() {
     } catch (err: any) {
       const errMsg = err?.response?.data?.message || 'Could not submit inquiry right now. Please call 95776-22000 or try again.';
       if (Platform.OS === 'web') {
-        window.alert(Array.isArray(errMsg) ? errMsg.join('\n') : errMsg);
+        showAppToast(Array.isArray(errMsg) ? errMsg.join('\n') : errMsg, 'info');
       } else {
         Alert.alert('Submission Failed', Array.isArray(errMsg) ? errMsg.join('\n') : errMsg);
       }
@@ -151,6 +156,7 @@ export default function ContactUsPage() {
       {/* Floating Public Header */}
       <PublicHeader themeMode={themeMode} onThemeToggle={(m) => setThemeMode(m)} />
 
+      <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
       <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.container}>
           {/* Breadcrumb / Back Link */}
@@ -527,6 +533,7 @@ export default function ContactUsPage() {
           </View>
         </View>
       </ScrollView>
+      </SafeAreaView>
     </View>
   );
 }

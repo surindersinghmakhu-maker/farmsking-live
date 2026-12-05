@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ScheduleModule } from '@nestjs/schedule';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './modules/prisma/prisma.module';
@@ -72,10 +73,12 @@ import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter'
 
 import { AuditLogInterceptor } from './common/interceptors/audit-log.interceptor';
 import { RedisModule } from './modules/redis/redis.module';
+import { AutomationCronModule } from './modules/automation-cron/automation-cron.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    ScheduleModule.forRoot(),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
     RedisModule,
     PrismaModule,
@@ -140,6 +143,7 @@ import { RedisModule } from './modules/redis/redis.module';
     ComplianceModule,
     SeoModule,
     NurseryModule,
+    AutomationCronModule,
   ],
 
 

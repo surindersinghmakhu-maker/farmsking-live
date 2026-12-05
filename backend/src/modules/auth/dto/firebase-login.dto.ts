@@ -11,4 +11,9 @@ export class FirebaseLoginDto {
   @IsOptional()
   @IsIn(['CLIENT', 'PARTNER'])
   portal?: 'CLIENT' | 'PARTNER';
+
+  @ApiPropertyOptional({ description: 'Referring user King ID, mobile, or referral code' })
+  @IsOptional()
+  @IsString()
+  referralCode?: string;
 }

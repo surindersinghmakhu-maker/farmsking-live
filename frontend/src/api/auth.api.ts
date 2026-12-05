@@ -95,6 +95,7 @@ export interface GoogleLoginPayload {
   accessToken?: string;
   idToken?: string;
   portal?: LoginPortalMode;
+  referralCode?: string;
 }
 
 export async function googleLoginApi(payload: GoogleLoginPayload): Promise<AuthResponse & { requiresMobileVerification?: boolean; isProfileIncomplete?: boolean; missingFields?: string[] }> {
@@ -162,6 +163,7 @@ export async function verifyLoginOtpApi(payload: {
   mobile: string;
   otp: string;
   portal?: LoginPortalMode;
+  referralCode?: string;
 }): Promise<AuthResponse & { isNewUser?: boolean; mobile?: string }> {
   const { data } = await apiClient.post<AuthResponse & { isNewUser?: boolean; mobile?: string }>('/auth/verify-login-otp', payload);
   return data;
@@ -182,6 +184,7 @@ export interface CompleteOtpRegistrationPayload {
   gpsLng?: number;
   gpsLocationName?: string;
   password?: string;
+  referralCode?: string;
 }
 
 export async function completeOtpRegistrationApi(
@@ -194,10 +197,11 @@ export async function completeOtpRegistrationApi(
 export async function firebaseLoginApi(
   idToken: string,
   portal?: LoginPortalMode,
+  referralCode?: string,
 ): Promise<AuthResponse & { isNewUser?: boolean; mobile?: string; message?: string }> {
   const { data } = await apiClient.post<AuthResponse & { isNewUser?: boolean; mobile?: string; message?: string }>(
     '/auth/firebase-login',
-    { idToken, ...(portal ? { portal } : {}) },
+    { idToken, ...(portal ? { portal } : {}), ...(referralCode ? { referralCode } : {}) },
   );
   return data;
 }

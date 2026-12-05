@@ -4,13 +4,11 @@ export type TabName =
   | 'index'
   | 'shop'
   | 'ai-doctor'
-  | 'admin_shop'
   | 'farm'
   | 'garden'
   | 'records'
   | 'market'
   | 'more'
-  | 'admin_more'
   | 'categories'
   | 'cart'
   | 'orders'
@@ -20,16 +18,6 @@ export type TabName =
   | 'settings'
   | 'referrals'
   | 'wallet'
-  | 'admin-orders'
-  | 'admin-products'
-  | 'super-users'
-  | 'super-coupons'
-  | 'super-accounts'
-  | 'super-settings'
-  | 'super-orders'
-  | 'super-audit-log'
-  | 'super-crop-edit'
-  | 'operator-orders'
   | 'trainer-dashboard';
 
 export const ROLE_TABS: Record<string, { tabs: TabName[] }> = {
@@ -44,7 +32,7 @@ export const ROLE_TABS: Record<string, { tabs: TabName[] }> = {
   AGENT: { tabs: ['index', 'referrals', 'wallet', 'more'] },
   NURSERY_OWNER: { tabs: ['index', 'wallet', 'more'] },
   SUPERVISOR: { tabs: ['index', 'farm', 'records', 'wallet', 'more'] },
-  OPERATOR: { tabs: ['index', 'operator-orders', 'wallet', 'more'] },
+  OPERATOR: { tabs: ['index', 'orders', 'wallet', 'more'] },
   LABOUR: { tabs: ['index', 'wallet', 'more'] },
   TECHNICAL_TRAINER: { tabs: ['index', 'trainer-dashboard', 'shop', 'wallet', 'more'] },
 };
@@ -118,7 +106,7 @@ export function getTabsForRole(role?: string | null): RoleTabItem[] {
         return {
           key: 'shop',
           tabName: 'shop',
-          label: roleKey === 'ADMIN' || roleKey === 'SUPER_ADMIN' ? 'E-Commerce' : 'Store',
+          label: 'Store',
           icon: 'bag',
           iconOutline: 'bag-outline',
           path: isPartnerPortalRole ? '/(partner)/(tabs)/shop' : '/(user)/(tabs)/shop',
@@ -128,22 +116,7 @@ export function getTabsForRole(role?: string | null): RoleTabItem[] {
           border: 'rgba(249, 115, 22, 0.50)',
           shadow: '#f97316',
         };
-      case 'admin_shop':
-        return {
-          key: 'admin_shop',
-          tabName: 'admin_shop',
-          label: 'E-Commerce',
-          icon: 'storefront',
-          iconOutline: 'storefront-outline',
-          path: '/(user)/(tabs)/admin_shop',
-          color: '#059669',
-          glow: ['rgba(5, 150, 105, 0.32)', 'rgba(4, 120, 87, 0.18)', 'rgba(5, 150, 105, 0.05)'],
-          laser: ['#10b981', '#059669', '#047857'],
-          border: 'rgba(5, 150, 105, 0.50)',
-          shadow: '#059669',
-        };
       case 'more':
-      case 'admin_more':
         return {
           key: 'more',
           tabName: name,
@@ -284,62 +257,6 @@ export function getTabsForRole(role?: string | null): RoleTabItem[] {
           border: 'rgba(99, 102, 241, 0.50)',
           shadow: '#6366f1',
         };
-      case 'super-users':
-        return {
-          key: 'super-users',
-          tabName: 'super-users',
-          label: 'Users',
-          icon: 'people',
-          iconOutline: 'people-outline',
-          path: '/(user)/(tabs)/super-users',
-          color: '#38bdf8',
-          glow: ['rgba(56, 189, 248, 0.32)', 'rgba(14, 165, 233, 0.18)', 'rgba(56, 189, 248, 0.05)'],
-          laser: ['#38bdf8', '#0ea5e9', '#0284c7'],
-          border: 'rgba(56, 189, 248, 0.50)',
-          shadow: '#38bdf8',
-        };
-      case 'super-accounts':
-        return {
-          key: 'super-accounts',
-          tabName: 'super-accounts',
-          label: 'Finance',
-          icon: 'cash',
-          iconOutline: 'cash-outline',
-          path: '/(user)/(tabs)/super-accounts',
-          color: '#10b981',
-          glow: ['rgba(16, 185, 129, 0.32)', 'rgba(5, 150, 105, 0.18)', 'rgba(16, 185, 129, 0.05)'],
-          laser: ['#00ff87', '#10b981', '#059669'],
-          border: 'rgba(16, 185, 129, 0.50)',
-          shadow: '#10b981',
-        };
-      case 'super-settings':
-        return {
-          key: 'super-settings',
-          tabName: 'super-settings',
-          label: 'C-Panel',
-          icon: 'options',
-          iconOutline: 'options-outline',
-          path: '/(user)/(tabs)/super-settings',
-          color: '#8b5cf6',
-          glow: ['rgba(139, 92, 246, 0.32)', 'rgba(109, 40, 217, 0.18)', 'rgba(139, 92, 246, 0.05)'],
-          laser: ['#a78bfa', '#8b5cf6', '#6d28d9'],
-          border: 'rgba(139, 92, 246, 0.50)',
-          shadow: '#8b5cf6',
-        };
-      case 'operator-orders':
-        return {
-          key: 'operator-orders',
-          tabName: 'operator-orders',
-          label: 'Fulfillment',
-          icon: 'cube',
-          iconOutline: 'cube-outline',
-          path: '/(user)/(tabs)/operator-orders',
-          color: '#0284c7',
-          glow: ['rgba(2, 132, 199, 0.32)', 'rgba(3, 105, 161, 0.18)', 'rgba(2, 132, 199, 0.05)'],
-          laser: ['#38bdf8', '#0284c7', '#0369a1'],
-          border: 'rgba(2, 132, 199, 0.50)',
-          shadow: '#0284c7',
-        };
       case 'trainer-dashboard':
         return {
           key: 'trainer-dashboard',
@@ -347,7 +264,7 @@ export function getTabsForRole(role?: string | null): RoleTabItem[] {
           label: 'Trainer',
           icon: 'school',
           iconOutline: 'school-outline',
-          path: '/(user)/(tabs)/trainer-dashboard',
+          path: '/(partner)/(tabs)/trainer-dashboard',
           color: '#8b5cf6',
           glow: ['rgba(139, 92, 246, 0.32)', 'rgba(109, 40, 217, 0.18)', 'rgba(139, 92, 246, 0.05)'],
           laser: ['#a78bfa', '#8b5cf6', '#6d28d9'],

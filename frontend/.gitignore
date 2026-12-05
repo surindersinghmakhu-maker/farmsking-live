@@ -12,6 +12,9 @@ expo-env.d.ts
 # Native
 *.orig.*
 *.jks
+*.keystore
+keystore.properties
+farmsking-upload.keystore
 *.p8
 *.p12
 *.key

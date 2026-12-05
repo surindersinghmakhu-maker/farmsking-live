@@ -26,6 +26,7 @@ import { useAcceptAssignment, useRejectAssignment } from '@/src/hooks/useAdvisor
 import { DoctorBotanicalInspectionModal } from '@/src/components/DoctorBotanicalInspectionModal';
 import { resolveMediaUrl } from '@/src/api/client';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 const theme = RoleThemes.GARDEN_ADVISOR;
 
@@ -79,12 +80,12 @@ export default function GardenDoctorStudioScreen() {
     try {
       await acceptAssignment.mutateAsync(assignmentId);
       const msg = 'Gardener hire request accepted. Patient profile added to active care queue!';
-      if (Platform.OS === 'web') alert('✅ ' + msg);
+      if (Platform.OS === 'web') showAppToast('✅ ' + msg, 'success');
       else Alert.alert('Accepted', msg);
       refetch();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Could not accept hire request.';
-      if (Platform.OS === 'web') alert('❌ ' + msg);
+      if (Platform.OS === 'web') showAppToast('❌ ' + msg, 'error');
       else Alert.alert('Error', msg);
     } finally {
       setProcessingAssignId(null);
@@ -97,12 +98,12 @@ export default function GardenDoctorStudioScreen() {
     try {
       await rejectAssignment.mutateAsync({ id: assignmentId, reason: 'Doctor schedule currently at capacity.' });
       const msg = 'Hire request rejected.';
-      if (Platform.OS === 'web') alert(msg);
+      if (Platform.OS === 'web') showAppToast(msg, 'info');
       else Alert.alert('Declined', msg);
       refetch();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Could not decline request.';
-      if (Platform.OS === 'web') alert('❌ ' + msg);
+      if (Platform.OS === 'web') showAppToast('❌ ' + msg, 'error');
       else Alert.alert('Error', msg);
     } finally {
       setProcessingAssignId(null);
@@ -845,7 +846,8 @@ const styles = StyleSheet.create({
   },
   pendingCard: {
     flex: 1,
-    minWidth: 320,
+    minWidth: 260,
+    maxWidth: '100%',
     padding: 14,
     borderRadius: RADIUS.md,
     borderWidth: 1,
@@ -983,8 +985,10 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   patientCard: {
-    width: '49%',
-    minWidth: 320,
+    flexGrow: 1,
+    flexBasis: '48%',
+    minWidth: 260,
+    maxWidth: '100%',
     padding: 16,
     borderRadius: RADIUS.lg,
     borderWidth: 1,
@@ -1101,8 +1105,10 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   diagFeedCard: {
-    width: '49%',
-    minWidth: 320,
+    flexGrow: 1,
+    flexBasis: '48%',
+    minWidth: 260,
+    maxWidth: '100%',
     padding: 16,
     borderRadius: RADIUS.lg,
     borderWidth: 1,

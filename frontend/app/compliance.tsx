@@ -15,6 +15,7 @@ import { Stack, useRouter } from 'expo-router';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 import PublicHeader from '@/components/PublicHeader';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 type ComplianceTab = 'corporate' | 'roc' | 'standards' | 'grievance';
 
@@ -61,7 +62,7 @@ export default function ComplianceScreen() {
   }, [activeTab]);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
       const savedTheme = localStorage.getItem('farmsking_theme_mode');
       if (savedTheme === 'night' || savedTheme === 'day') {
         setThemeMode(savedTheme);
@@ -77,7 +78,7 @@ export default function ComplianceScreen() {
 
   const toggleTheme = (mode: 'day' | 'night') => {
     setThemeMode(mode);
-    if (typeof window !== 'undefined') {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
       localStorage.setItem('farmsking_theme_mode', mode);
       window.dispatchEvent(new Event('storage'));
     }
@@ -97,6 +98,7 @@ export default function ComplianceScreen() {
       {/* Unified Public Floating Header */}
       <PublicHeader themeMode={themeMode} onThemeToggle={toggleTheme} />
 
+      <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
       <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerStyle={[
           styles.scrollContent,
@@ -1017,6 +1019,7 @@ export default function ComplianceScreen() {
           </View>
         </View>
       </ScrollView>
+      </SafeAreaView>
     </View>
   );
 }

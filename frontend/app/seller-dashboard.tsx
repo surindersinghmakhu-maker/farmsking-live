@@ -28,6 +28,7 @@ import {
   getAllCategoryConfigs,
   CategoryFieldConfig,
 } from '@/constants/categorySchema';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 export interface ProductVariantItem {
   id: string;
@@ -678,7 +679,7 @@ export default function SellerDashboardScreen() {
 
   const showAlert = (title: string, message: string) => {
     if (Platform.OS === 'web') {
-      window.alert(`${title}\n\n${message}`);
+      showAppToast(`${title}\n\n${message}`, 'info');
     } else {
       Alert.alert(title, message);
     }

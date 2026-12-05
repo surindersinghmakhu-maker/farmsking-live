@@ -92,6 +92,7 @@ import { WalletService } from '../wallet/wallet.service';
 import { UserSessionService } from './user-session.service';
 import { EmailService } from '../email/email.service';
 import { UploadsService } from '../uploads/uploads.service';
+import { ReferralsService } from '../referrals/referrals.service';
 
 @Injectable()
 export class AuthService {
@@ -119,11 +120,110 @@ export class AuthService {
     @Optional() private readonly uploadsService?: UploadsService,
     @Optional() private readonly smsService?: SmsService,
     @Optional() private readonly notificationsService?: NotificationsService,
+    @Optional() private readonly referralsService?: ReferralsService,
   ) {}
 
-  async sendWhatsAppOtp(mobile: string, otpCode: string) {
-    const success = await this.whatsappBotService.sendOtpMessage(mobile, otpCode);
-    return { success, message: success ? 'WhatsApp OTP sent directly to mobile.' : 'WhatsApp Bot not connected.' };
+  /**
+   * Resolve a referring User by King ID, mobile number, or coupon code.
+   * Falls back to VerifiedSignupLead.referralCode if the mobile already verified OTP with one.
+   */
+  private async resolveReferrerByCode(
+    rawCode?: string | null,
+    cleanMobileFallback?: string,
+  ): Promise<{ id: string; kingId: string | null } | null> {
+    let candidate = rawCode?.trim() || '';
+    if (!candidate && cleanMobileFallback && this.prisma.verifiedSignupLead?.findUnique) {
+      const lead = await this.prisma.verifiedSignupLead
+        .findUnique({
+          where: { mobile: cleanMobileFallback },
+          select: { referralCode: true },
+        })
+        .catch(() => null);
+      if (lead?.referralCode?.trim()) {
+        candidate = lead.referralCode.trim();
+      }
+    }
+    if (!candidate) return null;
+
+    const cleanCode = candidate.trim();
+    const rawDigits = cleanCode.replace(/\D/g, '');
+    const cleanReferrerMobile = rawDigits.slice(-10);
+
+    let referrer = await this.prisma.user.findFirst({
+      where: {
+        OR: [
+          { kingId: { equals: cleanCode, mode: 'insensitive' } },
+          ...(rawDigits
+            ? [
+                { kingId: rawDigits },
+                { kingId: rawDigits.padStart(8, '0') },
+                { kingId: { endsWith: rawDigits } },
+              ]
+            : []),
+        ],
+        deletedAt: null,
+      },
+      select: { id: true, kingId: true },
+    });
+
+    if (!referrer && cleanReferrerMobile.length === 10) {
+      referrer = await this.prisma.user.findFirst({
+        where: {
+          OR: [
+            { mobile: cleanReferrerMobile },
+            { mobile: `+91${cleanReferrerMobile}` },
+            { mobile: { endsWith: cleanReferrerMobile } },
+          ],
+          deletedAt: null,
+        },
+        select: { id: true, kingId: true },
+      });
+    }
+
+    if (!referrer) {
+      const coupon = await this.prisma.coupon.findFirst({
+        where: { code: { equals: cleanCode, mode: 'insensitive' } },
+        select: { createdById: true, businessPartnerId: true },
+      });
+      const ownerId = coupon?.createdById || coupon?.businessPartnerId;
+      if (ownerId) {
+        referrer = await this.prisma.user.findFirst({
+          where: { id: ownerId, deletedAt: null },
+          select: { id: true, kingId: true },
+        });
+      }
+    }
+
+    return referrer;
+  }
+
+  /**
+   * Permanently record the referrer in User.referredById, UserReferral (L1+L2),
+   * welcome coupon, and wallet signup bonus.
+   */
+  private async finalizeSignupReferral(
+    newUserId: string,
+    referrer: { id: string; kingId: string | null } | null,
+  ): Promise<void> {
+    if (!referrer || referrer.id === newUserId) return;
+    await this.prisma.user.updateMany({
+      where: { id: newUserId, referredById: null },
+      data: { referredById: referrer.id },
+    });
+    if (this.referralsService) {
+      await this.referralsService.linkReferralOnSignUp(newUserId, referrer.kingId || referrer.id).catch(() => null);
+    }
+    await provisionReferralWelcomeCoupon(this.prisma, newUserId, referrer.id).catch(() => null);
+  }
+
+  async sendWhatsAppOtp(mobile: string) {
+    const cleanMobile = this.normalizeIndianMobile(mobile);
+    const serverOtp = crypto.randomInt(100000, 1000000).toString();
+    const success = await this.whatsappBotService.sendOtpMessage(cleanMobile, serverOtp);
+    return {
+      success,
+      message: success ? 'WhatsApp OTP sent via server dispatch.' : 'WhatsApp Bot not connected.',
+    };
   }
 
   isOwnerOrTestMobile(mobile: string): boolean {
@@ -1064,9 +1164,13 @@ export class AuthService {
     };
   }
 
-  async sendEmailOtp(email: string, otpCode: string) {
-    const success = await this.emailService.sendEmailOtp(email, otpCode);
-    return { success, message: success ? 'Email OTP sent directly via Gmail SMTP.' : 'Failed to send Email OTP.' };
+  async sendEmailOtp(email: string) {
+    const serverOtp = crypto.randomInt(100000, 1000000).toString();
+    const success = await this.emailService.sendEmailOtp(email.trim().toLowerCase(), serverOtp);
+    return {
+      success,
+      message: success ? 'Email OTP sent via server SMTP dispatch.' : 'Failed to send Email OTP.',
+    };
   }
 
   private getActiveUserRoles(user: { role: Role; roles?: Role[] | null; deactivatedRoles?: Role[] | null }): Role[] {
@@ -1240,6 +1344,7 @@ export class AuthService {
       this.assertPortalAllowed(null, dto.portal);
       const kingId = await generateUniqueKingId(this.prisma);
       const passwordHash = await argon2.hash(crypto.randomBytes(24).toString('hex'));
+      const referrer = await this.resolveReferrerByCode(dto.referralCode);
       user = await this.prisma.user.create({
         data: {
           kingId,
@@ -1251,10 +1356,16 @@ export class AuthService {
           passwordHash,
           role: Role.CUSTOMER,
           roles: [Role.CUSTOMER],
+          referredById: referrer?.id || null,
           isPhoneVerified: false,
           isEmailVerified: true,
         },
       });
+      await provisionInviteCoupon(this.prisma, user.id).catch(() => null);
+      if (referrer) {
+        await this.finalizeSignupReferral(user.id, referrer);
+      }
+      await this.walletService.ensureWelcomeBonus(user.id).catch(() => null);
       void this.notificationsService
         ?.create(
           user.id,
@@ -1721,58 +1832,11 @@ export class AuthService {
       );
     }
 
-    let referrer: { id: string } | null = null;
-    if (dto.referralCode?.trim()) {
-      const cleanCode = dto.referralCode.trim();
-      const rawDigits = cleanCode.replace(/\D/g, '');
-      const cleanReferrerMobile = rawDigits.slice(-10);
-
-      // 1. Try finding by exact King ID, padded King ID, or endsWith digits
-      referrer = await this.prisma.user.findFirst({
-        where: {
-          OR: [
-            { kingId: cleanCode },
-            ...(rawDigits ? [
-              { kingId: rawDigits },
-              { kingId: rawDigits.padStart(8, '0') },
-              { kingId: { endsWith: rawDigits } },
-            ] : []),
-          ],
-        },
-        select: { id: true },
-      });
-
-      // 2. Try finding by Referrer's Mobile Number (if user typed phone number instead of King ID)
-      if (!referrer && cleanReferrerMobile.length === 10) {
-        referrer = await this.prisma.user.findFirst({
-          where: {
-            OR: [
-              { mobile: cleanReferrerMobile },
-              { mobile: `+91${cleanReferrerMobile}` },
-              { mobile: { endsWith: cleanReferrerMobile } },
-            ],
-            deletedAt: null,
-          },
-          select: { id: true },
-        });
-      }
-
-      // 3. Try finding by Coupon code (case-insensitive)
-      if (!referrer) {
-        const coupon = await this.prisma.coupon.findFirst({
-          where: { code: { equals: cleanCode, mode: 'insensitive' } },
-          select: { createdById: true, businessPartnerId: true },
-        });
-        const ownerId = coupon?.createdById || coupon?.businessPartnerId;
-        if (ownerId) {
-          referrer = { id: ownerId };
-        }
-      }
-
-      // If referral code is provided but not matched, log warning & allow registration to complete
-      if (!referrer) {
-        console.warn(`[Register] Referral code "${cleanCode}" provided but not found. Proceeding with registration without referrer.`);
-      }
+    const referrer = dto.referralCode?.trim()
+      ? await this.resolveReferrerByCode(dto.referralCode)
+      : null;
+    if (dto.referralCode?.trim() && !referrer) {
+      console.warn(`[Register] Referral code "${dto.referralCode.trim()}" provided but not found. Proceeding with registration without referrer.`);
     }
 
     const passwordHash = await argon2.hash(dto.password);
@@ -1844,7 +1908,7 @@ export class AuthService {
     await provisionInviteCoupon(this.prisma, user.id);
 
     if (referrer) {
-      await provisionReferralWelcomeCoupon(this.prisma, user.id, referrer.id);
+      await this.finalizeSignupReferral(user.id, referrer);
     }
 
     // Auto-credit Welcome Signup Bonus to new user and Referral Income to referrer (if referred)
@@ -1867,17 +1931,17 @@ export class AuthService {
 
     // Send WhatsApp Welcome & Registration message directly to mobile via WhatsApp Bot
     const userReferralLink = `https://farmsking.in/register?ref=${user.kingId}`;
+    const userAppDownloadLink = `https://play.google.com/store/apps/details?id=com.farmsking.app&referrer=${encodeURIComponent(`ref=${user.kingId}`)}`;
     const welcomeMsg = `🌾 *Welcome to FarmsKing!* 🙏✨\n\n` +
       `Hello *${dto.name || user.name}* ji,\n` +
-      `FarmsKing Smart Farming App पर आपका खाता सफलतापूर्वक बन गया है! 🎉\n\n` +
+      `Your FarmsKing account has been created successfully! 🎉\n\n` +
       `🔑 *Your King ID:* ${user.kingId}\n` +
       `📱 *Registered Mobile:* ${dto.mobile}\n\n` +
-      `💶 *Invite & Earn Cashback Offer:* 💶\n` +
-      `अपने अन्य किसान भाइयों को FarmsKing App से जोड़ें और हर सफल रजिस्ट्रेशन पर पाएं *Cashback Bonus!* 🎁✨\n\n` +
-      `👉 *Share Your Referral Link:* 👇\n` +
-      `${userReferralLink}\n\n` +
-      `इस लिंक को खोल के register करने पर पाएं cashback! 💶💶💶💶💶\n\n` +
-      `FarmsKing App से जुड़ने के लिए धन्यवाद! 🌾🚜`;
+      `🎁 *Invite Farmers & Earn Rewards:*\n` +
+      `Share your website link and Android App download link with your King ID (${user.kingId}):\n\n` +
+      `🌐 *Website Join Link:* ${userReferralLink}\n` +
+      `📲 *Download Android App:* ${userAppDownloadLink}\n\n` +
+      `Thank you for joining FarmsKing! 🌾🚜`;
     this.whatsappBotService.sendDirectTextMessage(dto.mobile, welcomeMsg).catch(() => {});
 
     // Auto-add new user to WhatsApp group immediately after signup (non-blocking)
@@ -2751,7 +2815,7 @@ export class AuthService {
     mobile: string,
     otp: string,
     portal?: 'CLIENT' | 'PARTNER' | 'ADMIN',
-    meta?: { ipAddress?: string; userAgent?: string },
+    meta?: { ipAddress?: string; userAgent?: string; referralCode?: string },
   ) {
     const rawDigits = mobile.replace(/\D/g, '');
     const cleanMobile = rawDigits.slice(-10);
@@ -2811,6 +2875,7 @@ export class AuthService {
         portal: portal || 'CLIENT',
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        referralCode: meta?.referralCode,
       });
       return {
         isNewUser: true,
@@ -2860,6 +2925,7 @@ export class AuthService {
     gpsLng?: number;
     gpsLocationName?: string;
     password?: string;
+    referralCode?: string;
   }) {
     if (dto.portal === 'PARTNER') {
       throw new ForbiddenException(
@@ -2912,6 +2978,8 @@ export class AuthService {
     let village = dto.village?.trim() || undefined;
     const pincode = dto.pincode?.trim() || undefined;
 
+    const referrer = await this.resolveReferrerByCode(dto.referralCode, cleanMobile);
+
     if (existingAny) {
       this.verifiedOtpMobiles.delete(cleanMobile);
       if (existingAny.deletedAt != null) {
@@ -2924,6 +2992,7 @@ export class AuthService {
             role: chosenRole,
             roles: assignedRoles,
             isPhoneVerified: true,
+            ...(!existingAny.referredById && referrer ? { referredById: referrer.id } : {}),
             pincode: pincode || existingAny.pincode,
             state: state || existingAny.state,
             district: district || existingAny.district,
@@ -2934,6 +3003,9 @@ export class AuthService {
             gpsLocationName: dto.gpsLocationName?.trim() || existingAny.gpsLocationName,
           },
         });
+        if (!existingAny.referredById && referrer) {
+          await this.finalizeSignupReferral(updatedUser.id, referrer);
+        }
         await this.markVerifiedLeadCompleted(cleanMobile, updatedUser, VerifiedLeadStatus.COMPLETED_SELF);
         const { passwordHash: _ph, securityAnswerHash: _sah, ...safeUser } = (updatedUser || {}) as any;
         return {
@@ -2986,6 +3058,7 @@ export class AuthService {
           roles: assignedRoles,
           passwordHash,
           isPhoneVerified: true,
+          referredById: referrer?.id || null,
           termsAcceptedAt: dto.termsAccepted ? new Date() : undefined,
           pincode,
           state,
@@ -3050,6 +3123,11 @@ export class AuthService {
       throw createErr;
     }
 
+    await provisionInviteCoupon(this.prisma, newUser.id).catch(() => null);
+    if (referrer) {
+      await this.finalizeSignupReferral(newUser.id, referrer);
+    }
+
     try {
       await this.walletService.ensureWelcomeBonus(newUser.id);
     } catch (e) {
@@ -3086,7 +3164,9 @@ export class AuthService {
       const passwordNote = defaultPassword
         ? `Default Login Password: ${defaultPassword}`
         : `Password: Your chosen account password`;
-      const welcomeMsg = `🌱 Welcome to FarmsKing, ${newUser.name}!\n\nYour account is active.\nKing ID: ${kingId}\nRole: ${chosenRole}\n${passwordNote}\n\nYou can sign in using OTP or your Mobile & Password anytime.\n\n- FARMSKING TECHNOLOGIES PRIVATE LIMITED`;
+      const userReferralLink = `https://farmsking.in/register?ref=${kingId}`;
+      const userAppDownloadLink = `https://play.google.com/store/apps/details?id=com.farmsking.app&referrer=${encodeURIComponent(`ref=${kingId}`)}`;
+      const welcomeMsg = `🌱 Welcome to FarmsKing, ${newUser.name}!\n\nYour account is active.\nKing ID: ${kingId}\nRole: ${chosenRole}\n${passwordNote}\n\nShare & Invite Friends:\nWebsite: ${userReferralLink}\nDownload Android App: ${userAppDownloadLink}\n\nYou can sign in using OTP or your Mobile & Password anytime.\n\n- FARMSKING TECHNOLOGIES PRIVATE LIMITED`;
       this.whatsappBotService.sendDirectTextMessage(cleanMobile, welcomeMsg).catch(() => {});
     } catch (waErr: any) {
       console.warn('[WhatsApp] Welcome WhatsApp message notice:', waErr?.message);
@@ -3103,7 +3183,7 @@ export class AuthService {
   async firebaseLogin(
     idToken: string,
     portal?: 'CLIENT' | 'PARTNER',
-    meta?: { ipAddress?: string; userAgent?: string },
+    meta?: { ipAddress?: string; userAgent?: string; referralCode?: string },
   ) {
     if (!idToken) throw new BadRequestException('Firebase ID Token is required.');
     let decodedToken: any;
@@ -3134,6 +3214,7 @@ export class AuthService {
         portal: portal || 'CLIENT',
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        referralCode: meta?.referralCode,
       });
       return {
         isNewUser: true,

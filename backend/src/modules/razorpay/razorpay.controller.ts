@@ -11,17 +11,12 @@ export class RazorpayController {
   constructor(private readonly razorpayService: RazorpayService) {}
 
   /**
-   * Create standard one-time Razorpay Order
+   * Create standard one-time Razorpay Order (server-verified order amount & ownership)
    */
   @UseGuards(JwtAuthGuard)
   @Post('orders/create')
   createOrder(@CurrentUser() user: AuthUser, @Body() dto: CreateRazorpayOrderDto) {
-    return this.razorpayService.createStandardOrder({
-      ...dto,
-      customerId: dto.customerId || user.id,
-      customerPhone: dto.customerPhone || user.mobile,
-      customerName: dto.customerName || user.name,
-    });
+    return this.razorpayService.createOrderForCaller(user, dto);
   }
 
   /**
@@ -32,7 +27,7 @@ export class RazorpayController {
   createSubscription(@CurrentUser() user: AuthUser, @Body() dto: CreateRazorpaySubscriptionDto) {
     return this.razorpayService.createSubscription({
       ...dto,
-      customerId: dto.customerId || user.id,
+      customerId: user.id,
       customerPhone: dto.customerPhone || user.mobile,
       customerEmail: dto.customerEmail || (user as any).email || undefined,
       customerName: dto.customerName || user.name,
@@ -40,12 +35,12 @@ export class RazorpayController {
   }
 
   /**
-   * Verify Client Payment Signature
+   * Verify Client Payment Signature & fulfill verified order/plan
    */
   @UseGuards(JwtAuthGuard)
   @Post('verify')
-  verifyPayment(@Body() dto: VerifyRazorpayPaymentDto) {
-    return this.razorpayService.verifyPayment(dto);
+  verifyPayment(@CurrentUser() user: AuthUser, @Body() dto: VerifyRazorpayPaymentDto) {
+    return this.razorpayService.verifyPayment(dto, user);
   }
 
   /**

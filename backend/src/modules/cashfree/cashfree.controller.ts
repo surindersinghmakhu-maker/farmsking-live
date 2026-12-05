@@ -29,20 +29,14 @@ export class CashfreeController {
     return this.cashfreeService.createSplitOrder(dto);
   }
 
-  /** Create a Standard/Generic Cashfree Payment Session for Plans, Cards, Wallet, Doctor Consultations & Shopping */
+  /** Create a Standard/Generic Cashfree Payment Session (server-verified order amount & ownership) */
   @UseGuards(JwtAuthGuard)
   @Post('orders/create')
   createOrder(
     @CurrentUser() user: AuthUser,
-    @Body() dto: { orderId: string; amount: number; purpose?: string; customerName?: string; customerPhone?: string },
+    @Body() dto: { orderId: string; amount?: number; purpose?: string; customerName?: string; customerPhone?: string },
   ) {
-    return this.cashfreeService.createStandardOrder({
-      orderId: dto.orderId,
-      amount: dto.amount,
-      customerId: user.id,
-      customerPhone: dto.customerPhone || user.mobile,
-      customerName: dto.customerName || user.name,
-    });
+    return this.cashfreeService.createOrderForCaller(user, dto);
   }
 
   /** Create a Cashfree Recurring Subscription (UPI AutoPay) */

@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Linking,
   Platform,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,9 +12,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import * as Haptics from '@/src/utils/haptics';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { showToastInfo } from '@/src/components/GlobalToastHost';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useLanguage } from '@/src/store/language-context';
+import { useAuth } from '@/src/store/auth-context';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { buildReferralShareLinksFooter, resolveShareKingId } from '@/src/utils/referralTracking';
 import {
   CROP_INTELLIGENCE_DATA,
   CropIntelligenceItem,
@@ -32,45 +35,46 @@ const tap = () => {
 export type ViewByMode = 'DATE_MONTH' | 'CROP' | 'FESTIVAL' | 'SEASON';
 
 export const DATE_MONTH_FILTER_OPTIONS = [
-  { id: 'ALL', labelPa: '🌐 ਸਾਰੇ ਮਹੀਨੇ/ਤਾਰੀਖਾਂ (All)', labelEn: '🌐 All Dates', labelHi: '🌐 सभी तिथियां' },
-  { id: 'NEXT_30', labelPa: '⚡ ਅਗਲੇ 30 ਦਿਨ (Next 30 Days)', labelEn: '⚡ Next 30 Days', labelHi: '⚡ अगले 30 दिन' },
-  { id: 'NEXT_60', labelPa: '📅 ਅਗਲੇ 60 ਦਿਨ (Next 60 Days)', labelEn: '📅 Next 60 Days', labelHi: '📅 अगले 60 दिन' },
-  { id: 'SEP_OCT', labelPa: '🪔 ਸਤੰਬਰ - ਅਕਤੂਬਰ (Sep-Oct)', labelEn: '🪔 Sep - Oct', labelHi: '🪔 सितंबर - अक्टूबर' },
-  { id: 'NOV_DEC', labelPa: '🌾 ਨਵੰਬਰ - ਦਸੰਬਰ (Nov-Dec)', labelEn: '🌾 Nov - Dec', labelHi: '🌾 नवंबर - दिसंबर' },
-  { id: 'JAN_FEB', labelPa: '❄️ ਜਨਵਰੀ - ਫਰਵਰੀ (Jan-Feb)', labelEn: '❄️ Jan - Feb', labelHi: '❄️ जनवरी - फरवरी' },
-  { id: 'MAR_APR', labelPa: '🌸 ਮਾਰਚ - ਅਪ੍ਰੈਲ (Mar-Apr)', labelEn: '🌸 Mar - Apr', labelHi: '🌸 मार्च - अप्रैल' },
-  { id: 'MAY_JUN', labelPa: '☀️ ਮਈ - ਜੂਨ (May-Jun)', labelEn: '☀️ May - Jun', labelHi: '☀️ मई - जून' },
-  { id: 'JUL_AUG', labelPa: '🌧️ ਜੁਲਾਈ - ਅਗਸਤ (Jul-Aug)', labelEn: '🌧️ Jul - Aug', labelHi: '🌧️ जुलाई - अगस्त' },
+  { id: 'ALL', labelEn: '🌐 All Dates' },
+  { id: 'NEXT_30', labelEn: '⚡ Next 30 Days' },
+  { id: 'NEXT_60', labelEn: '📅 Next 60 Days' },
+  { id: 'SEP_OCT', labelEn: '🪔 Sep - Oct' },
+  { id: 'NOV_DEC', labelEn: '🌾 Nov - Dec' },
+  { id: 'JAN_FEB', labelEn: '❄️ Jan - Feb' },
+  { id: 'MAR_APR', labelEn: '🌸 Mar - Apr' },
+  { id: 'MAY_JUN', labelEn: '☀️ May - Jun' },
+  { id: 'JUL_AUG', labelEn: '🌧️ Jul - Aug' },
 ];
 
 export const FESTIVAL_FILTER_OPTIONS = [
-  { id: 'ALL', labelPa: '🌐 ਸਾਰੇ ਤਿਉਹਾਰ (All)', labelEn: '🌐 All Festivals', labelHi: '🌐 सभी त्योहार' },
-  { id: 'NAVRATRI', labelPa: '🛕 ਨਵਰਾਤਰੇ & ਦੁਰਗਾ ਪੂਜਾ', labelEn: '🛕 Navratri & Durga Puja', labelHi: '🛕 नवरात्रि व दुर्गा पूजा' },
-  { id: 'DIWALI', labelPa: '🪔 ਦਿਵਾਲੀ & ਵਿਆਹ ਸੀਜ਼ਨ', labelEn: '🪔 Diwali & Marriage Season', labelHi: '🪔 दिवाली व शादी सीजन' },
-  { id: 'CHHATH', labelPa: '☀️ ਛੱਠ ਪੂਜਾ (ਗੰਨਾ)', labelEn: '☀️ Chhath Puja (Sugarcane)', labelHi: '☀️ छठ पूजा (गन्ना)' },
-  { id: 'BAKRID', labelPa: '🐐 ਬਕਰੀਦ ਪਸ਼ੂ ਮੰਡੀ (ਚਾਰਾ)', labelEn: '🐐 Bakrid Animal Mandi', labelHi: '🐐 बकरीद पशु मंडी' },
-  { id: 'BAISAKHI', labelPa: '🌾 ਵਿਸਾਖੀ & MSP (ਕਣਕ)', labelEn: '🌾 Baisakhi & MSP Wheat', labelHi: '🌾 बैसाखी व MSP गेहूं' },
-  { id: 'RAMADAN', labelPa: '🌙 ਰਮਜ਼ਾਨ ਇਫ਼ਤਾਰ (ਤਰਬੂਜ)', labelEn: '🌙 Ramadan Iftar Melon', labelHi: '🌙 रमजान इफ्तार तरबूज' },
+  { id: 'ALL', labelEn: '🌐 All Festivals' },
+  { id: 'NAVRATRI', labelEn: '🛕 Navratri & Durga Puja' },
+  { id: 'DIWALI', labelEn: '🪔 Diwali & Marriage Season' },
+  { id: 'CHHATH', labelEn: '☀️ Chhath Puja (Sugarcane)' },
+  { id: 'BAKRID', labelEn: '🐐 Bakrid Animal Mandi' },
+  { id: 'BAISAKHI', labelEn: '🌾 Baisakhi & MSP Wheat' },
+  { id: 'RAMADAN', labelEn: '🌙 Ramadan Iftar Melon' },
 ];
 
 export const CROP_FILTER_OPTIONS_PAGE = [
-  { id: 'ALL', labelPa: '🌐 ਸਾਰੀਆਂ ਫ਼ਸਲਾਂ (All)', labelEn: '🌐 All Crops', labelHi: '🌐 सभी फसलें' },
-  { id: 'VEG', labelPa: '🥬 ਸਬਜ਼ੀਆਂ (Veg)', labelEn: '🥬 Vegetables', labelHi: '🥬 सब्जियां' },
-  { id: 'FLOWERS', labelPa: '🌸 ਫੁੱਲ (Flowers)', labelEn: '🌸 Flowers', labelHi: '🌸 फूल' },
-  { id: 'GRAINS_CASH', labelPa: '🌾 ਅਨਾਜ, ਗੰਨਾ, ਕਪਾਹ & ਸਰ੍ਹੋਂ', labelEn: '🌾 Grains & Cash Crops', labelHi: '🌾 अनाज व नकदी फसलें' },
-  { id: 'FRUITS', labelPa: '🍉 ਫਲ (Fruits)', labelEn: '🍉 Fruits', labelHi: '🍉 फल' },
-  { id: 'FODDER', labelPa: '🌿 ਹਰਾ ਚਾਰਾ (Fodder)', labelEn: '🌿 Green Fodder', labelHi: '🌿 हरा चारा' },
+  { id: 'ALL', labelEn: '🌐 All Crops' },
+  { id: 'VEG', labelEn: '🥬 Vegetables' },
+  { id: 'FLOWERS', labelEn: '🌸 Flowers' },
+  { id: 'GRAINS_CASH', labelEn: '🌾 Grains & Cash Crops' },
+  { id: 'FRUITS', labelEn: '🍉 Fruits' },
+  { id: 'FODDER', labelEn: '🌿 Green Fodder' },
 ];
 
 export const SEASON_FILTER_OPTIONS_PAGE = [
-  { id: 'ALL', labelPa: '🌐 ਸਾਰੇ ਸੀਜ਼ਨ (All)', labelEn: '🌐 All Seasons', labelHi: '🌐 सभी सीजन' },
-  { id: 'ADVANCE_SEASONAL', labelPa: '🌱 ਅਗੇਤੀ ਬੀਜਾਈ (Advance Seasonal)', labelEn: '🌱 Advance Seasonal', labelHi: '🌱 अगेती बुवाई' },
-  { id: 'SEASONAL', labelPa: '🌾 ਰਵਾਇਤੀ ਸੀਜ਼ਨ (Main Seasonal)', labelEn: '🌾 Main Seasonal', labelHi: '🌾 मुख्य सीजन' },
+  { id: 'ALL', labelEn: '🌐 All Seasons' },
+  { id: 'ADVANCE_SEASONAL', labelEn: '🌱 Advance Seasonal' },
+  { id: 'SEASONAL', labelEn: '🌾 Main Seasonal' },
 ];
 
 export default function CropIntelligenceScreen() {
   const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
+  const { user } = useAuth();
   const { language } = useLanguage();
   const [selectedLang, setSelectedLang] = useState<LangCode>('en');
   
@@ -87,11 +91,7 @@ export default function CropIntelligenceScreen() {
   const [selectedSeasonFilter, setSelectedSeasonFilter] = useState<string>('ALL');
 
   useEffect(() => {
-    if (language && (language === 'en' || language === 'pa' || language === 'hi')) {
-      setSelectedLang(language as LangCode);
-    } else {
-      setSelectedLang('en');
-    }
+    setSelectedLang('en');
   }, [language]);
 
   const uiText = useMemo(() => {
@@ -161,6 +161,11 @@ export default function CropIntelligenceScreen() {
 
   const shareWhatsApp = () => {
     tap();
+    const sharerKingId = resolveShareKingId(user);
+    const linksBlock = buildReferralShareLinksFooter(sharerKingId, {
+      websitePath: '/crop-intelligence',
+      websiteLabel: 'Explore Crop Intelligence on Website',
+    });
     const titleText = activeMainTab === 'DEMAND_PRICE' ? uiText.tabDemand : uiText.tabSowing;
     const text =
       `🌾 *${titleText}*\n\n` +
@@ -179,10 +184,10 @@ export default function CropIntelligenceScreen() {
           }
         })
         .join('\n\n') +
-      `\n\n📲 FarmsKing App`;
+      `\n\n${linksBlock}`;
     const url = `whatsapp://send?text=${encodeURIComponent(text)}`;
     Linking.openURL(url).catch(() => {
-      if (Platform.OS === 'web') alert(text);
+      showToastInfo(text);
     });
   };
 
@@ -196,7 +201,7 @@ export default function CropIntelligenceScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       {/* 🌟 TOP APP HEADER */}
       <View style={styles.topNavHeader}>
         <TouchableOpacity
@@ -205,7 +210,7 @@ export default function CropIntelligenceScreen() {
           onPress={handleGoBack}
         >
           <Ionicons name="arrow-back" size={18} color="#ffffff" />
-          <Text style={styles.backBtnText}>ਪਿੱਛੇ (Back)</Text>
+          <Text style={styles.backBtnText}>Back</Text>
         </TouchableOpacity>
 
         <View style={styles.headerTitleContainer}>
@@ -213,41 +218,8 @@ export default function CropIntelligenceScreen() {
             Crop Engine (Demand & Sowing)
           </Text>
           <Text style={styles.headerSubtitle}>
-            {selectedLang === 'pa' ? 'ਫ਼ਸਲ ਬੀਜਾਈ ਤੇ ਮੰਗ ਮੰਡੀ ਇੰਜਣ' : selectedLang === 'hi' ? 'फसल बुवाई व मांग मंडी इंजन' : 'Smart Market & Sowing Advisor'}
+            'Smart Market & Sowing Advisor'
           </Text>
-        </View>
-
-        {/* 1-Tap Language Quick Switcher */}
-        <View style={styles.topLangPillBox}>
-          <TouchableOpacity
-            style={[styles.topLangBtn, selectedLang === 'pa' && styles.topLangBtnActive]}
-            onPress={() => {
-              tap();
-              setSelectedLang('pa');
-            }}
-          >
-            <Text style={[styles.topLangBtnText, selectedLang === 'pa' && styles.topLangBtnTextActive]}>ਪੰਜਾਬੀ</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.topLangBtn, selectedLang === 'hi' && styles.topLangBtnActive]}
-            onPress={() => {
-              tap();
-              setSelectedLang('hi');
-            }}
-          >
-            <Text style={[styles.topLangBtnText, selectedLang === 'hi' && styles.topLangBtnTextActive]}>हिंदी</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.topLangBtn, selectedLang === 'en' && styles.topLangBtnActive]}
-            onPress={() => {
-              tap();
-              setSelectedLang('en');
-            }}
-          >
-            <Text style={[styles.topLangBtnText, selectedLang === 'en' && styles.topLangBtnTextActive]}>ENG</Text>
-          </TouchableOpacity>
         </View>
       </View>
 
@@ -270,7 +242,7 @@ export default function CropIntelligenceScreen() {
                 {uiText.tabDemand}
               </Text>
               <Text style={[styles.mainTabSubText, activeMainTab === 'DEMAND_PRICE' && { color: 'rgba(255,255,255,0.85)' }]}>
-                {selectedLang === 'pa' ? 'ਮੰਗ, ਮੰਡੀ ਰੇਟ & ਕਟਾਈ ਰੋਕ' : selectedLang === 'hi' ? 'मांग, मंडी रेट व कटाई रोक' : 'Peak Demand & Rate Impact'}
+                'Peak Demand & Rate Impact'
               </Text>
             </View>
           </TouchableOpacity>
@@ -291,7 +263,7 @@ export default function CropIntelligenceScreen() {
                 {uiText.tabSowing}
               </Text>
               <Text style={[styles.mainTabSubText, activeMainTab === 'SOWING_PLANNING' && { color: 'rgba(255,255,255,0.85)' }]}>
-                {selectedLang === 'pa' ? 'ਬੀਜਾਈ ਸਮਾਂ & ਲਕਸ਼ਿਤ ਸੀਜ਼ਨ' : selectedLang === 'hi' ? 'बुवाई समय व टारगेट सीजन' : 'Sowing Dates & Target Events'}
+                'Sowing Dates & Target Events'
               </Text>
             </View>
           </TouchableOpacity>
@@ -300,7 +272,7 @@ export default function CropIntelligenceScreen() {
         {/* 🎯 4 VIEW MODE FILTER SELECTOR BAR (Date/Month-wise / Crop-wise / Festival-wise / Season-wise) */}
         <View style={styles.viewModeContainer}>
           <Text style={styles.viewModeHeaderTitle}>
-            {selectedLang === 'pa' ? '🔍 ਦੇਖਣ ਦਾ ਤਰੀਕਾ (Select View Mode):' : selectedLang === 'hi' ? '🔍 देखने का तरीका:' : '🔍 Choose View Mode:'}
+            '🔍 Choose View Mode:'
           </Text>
 
           <View style={styles.viewModeRow}>
@@ -313,7 +285,7 @@ export default function CropIntelligenceScreen() {
             >
               <Ionicons name="time-outline" size={14} color={viewByMode === 'DATE_MONTH' ? '#ffffff' : '#b91c1c'} />
               <Text style={[styles.viewModeBtnText, viewByMode === 'DATE_MONTH' && styles.viewModeBtnTextActive]}>
-                {selectedLang === 'pa' ? '📅 ਤਾਰੀਖ/ਮਹੀਨੇ ਅਨੁਸਾਰ' : selectedLang === 'hi' ? '📅 तारीख/महीने अनुसार' : '📅 Date/Month-wise'}
+                '📅 Date/Month-wise'
               </Text>
             </TouchableOpacity>
 
@@ -326,7 +298,7 @@ export default function CropIntelligenceScreen() {
             >
               <Ionicons name="leaf-outline" size={14} color={viewByMode === 'CROP' ? '#ffffff' : '#166534'} />
               <Text style={[styles.viewModeBtnText, viewByMode === 'CROP' && styles.viewModeBtnTextActive]}>
-                {selectedLang === 'pa' ? '🌾 ਫ਼ਸਲ ਅਨੁਸਾਰ' : selectedLang === 'hi' ? '🌾 फसल अनुसार' : '🌾 Crop-wise'}
+                '🌾 Crop-wise'
               </Text>
             </TouchableOpacity>
 
@@ -339,7 +311,7 @@ export default function CropIntelligenceScreen() {
             >
               <Ionicons name="sparkles-outline" size={14} color={viewByMode === 'FESTIVAL' ? '#ffffff' : '#92400e'} />
               <Text style={[styles.viewModeBtnText, viewByMode === 'FESTIVAL' && styles.viewModeBtnTextActive]}>
-                {selectedLang === 'pa' ? '🛕 ਤਿਉਹਾਰ ਅਨੁਸਾਰ' : selectedLang === 'hi' ? '🛕 त्योहार अनुसार' : '🛕 Festival-wise'}
+                '🛕 Festival-wise'
               </Text>
             </TouchableOpacity>
 
@@ -352,7 +324,7 @@ export default function CropIntelligenceScreen() {
             >
               <Ionicons name="calendar-outline" size={14} color={viewByMode === 'SEASON' ? '#ffffff' : '#1e40af'} />
               <Text style={[styles.viewModeBtnText, viewByMode === 'SEASON' && styles.viewModeBtnTextActive]}>
-                {selectedLang === 'pa' ? '🌱 ਸੀਜ਼ਨ ਅਨੁਸਾਰ' : selectedLang === 'hi' ? '🌱 सीजन अनुसार' : '🌱 Season-wise'}
+                '🌱 Season-wise'
               </Text>
             </TouchableOpacity>
           </View>
@@ -364,7 +336,7 @@ export default function CropIntelligenceScreen() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 4 }}>
               {DATE_MONTH_FILTER_OPTIONS.map((opt) => {
                 const isActive = selectedDateMonthFilter === opt.id;
-                const label = selectedLang === 'pa' ? opt.labelPa : selectedLang === 'hi' ? opt.labelHi : opt.labelEn;
+                const label = opt.labelEn;
                 return (
                   <TouchableOpacity
                     key={opt.id}
@@ -385,7 +357,7 @@ export default function CropIntelligenceScreen() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 4 }}>
               {CROP_FILTER_OPTIONS_PAGE.map((opt) => {
                 const isActive = selectedCropFilter === opt.id;
-                const label = selectedLang === 'pa' ? opt.labelPa : selectedLang === 'hi' ? opt.labelHi : opt.labelEn;
+                const label = opt.labelEn;
                 return (
                   <TouchableOpacity
                     key={opt.id}
@@ -406,7 +378,7 @@ export default function CropIntelligenceScreen() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 4 }}>
               {FESTIVAL_FILTER_OPTIONS.map((opt) => {
                 const isActive = selectedFestivalFilter === opt.id;
-                const label = selectedLang === 'pa' ? opt.labelPa : selectedLang === 'hi' ? opt.labelHi : opt.labelEn;
+                const label = opt.labelEn;
                 return (
                   <TouchableOpacity
                     key={opt.id}
@@ -427,7 +399,7 @@ export default function CropIntelligenceScreen() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 4 }}>
               {SEASON_FILTER_OPTIONS_PAGE.map((opt) => {
                 const isActive = selectedSeasonFilter === opt.id;
-                const label = selectedLang === 'pa' ? opt.labelPa : selectedLang === 'hi' ? opt.labelHi : opt.labelEn;
+                const label = opt.labelEn;
                 return (
                   <TouchableOpacity
                     key={opt.id}
@@ -482,14 +454,14 @@ export default function CropIntelligenceScreen() {
                           <View style={styles.advanceSeasonBadge}>
                             <Ionicons name="sparkles" size={10} color="#065f46" />
                             <Text style={styles.advanceSeasonBadgeText}>
-                              {selectedLang === 'pa' ? '🌱 ਅਗੇਤੀ ਬੀਜਾਈ (Advance)' : selectedLang === 'hi' ? '🌱 अगेती बुवाई (Advance)' : '🌱 Advance Seasonal'}
+                              '🌱 Advance Seasonal'
                             </Text>
                           </View>
                         ) : (
                           <View style={styles.regularSeasonBadge}>
                             <Ionicons name="calendar-outline" size={10} color="#1e3a8a" />
                             <Text style={styles.regularSeasonBadgeText}>
-                              {selectedLang === 'pa' ? '🌾 ਰਵਾਇਤੀ ਸੀਜ਼ਨ (Main)' : selectedLang === 'hi' ? '🌾 मुख्य सीजन (Main)' : '🌾 Main Seasonal'}
+                              '🌾 Main Seasonal'
                             </Text>
                           </View>
                         )}

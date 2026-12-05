@@ -16,7 +16,7 @@ import { CompleteActivityDto } from './dto/complete-activity.dto';
 export class CropActivitySchedulesController {
   constructor(private readonly cropActivitySchedulesService: CropActivitySchedulesService) {}
 
-  @Roles(Role.ADVISOR)
+  @Roles(Role.ADVISOR, Role.FARMER, Role.SUPERVISOR)
   @Post()
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateActivityScheduleDto) {
     return this.cropActivitySchedulesService.create(user, dto);
@@ -70,7 +70,7 @@ export class CropActivitySchedulesController {
     return this.cropActivitySchedulesService.complete(user, id, dto);
   }
 
-  @Roles(Role.ADVISOR)
+  @Roles(Role.ADVISOR, Role.FARMER, Role.SUPERVISOR)
   @Delete(':id')
   remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.cropActivitySchedulesService.remove(user, id);

@@ -14,8 +14,11 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.KingConnectController = void 0;
 const common_1 = require("@nestjs/common");
+const client_1 = require("@prisma/client");
 const king_connect_service_1 = require("./king-connect.service");
 const jwt_auth_guard_1 = require("../../common/guards/jwt-auth.guard");
+const roles_guard_1 = require("../../common/guards/roles.guard");
+const roles_decorator_1 = require("../../common/decorators/roles.decorator");
 const current_user_decorator_1 = require("../../common/decorators/current-user.decorator");
 const send_connect_request_dto_1 = require("./dto/send-connect-request.dto");
 const respond_connect_dto_1 = require("./dto/respond-connect.dto");
@@ -221,6 +224,8 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], KingConnectController.prototype, "getSharedLedger", null);
 __decorate([
+    (0, common_1.UseGuards)(roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
     (0, common_1.Post)('admin/expire-stale'),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),

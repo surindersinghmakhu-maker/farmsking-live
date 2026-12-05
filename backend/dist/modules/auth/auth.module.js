@@ -19,6 +19,7 @@ const app_settings_module_1 = require("../app-settings/app-settings.module");
 const wallet_module_1 = require("../wallet/wallet.module");
 const uploads_module_1 = require("../uploads/uploads.module");
 const notifications_module_1 = require("../notifications/notifications.module");
+const referrals_module_1 = require("../referrals/referrals.module");
 const user_session_service_1 = require("./user-session.service");
 let AuthModule = class AuthModule {
 };
@@ -32,6 +33,7 @@ exports.AuthModule = AuthModule = __decorate([
             wallet_module_1.WalletModule,
             uploads_module_1.UploadsModule,
             notifications_module_1.NotificationsModule,
+            referrals_module_1.ReferralsModule,
             jwt_1.JwtModule.registerAsync({
                 imports: [config_1.ConfigModule],
                 inject: [config_1.ConfigService],

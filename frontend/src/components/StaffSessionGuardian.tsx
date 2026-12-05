@@ -39,8 +39,8 @@ export function StaffSessionGuardian() {
   const isAdvisor = Boolean(
     user && (
       user.role === 'ADVISOR' ||
-      user.role === 'FARM_ADVISOR' ||
-      user.role === 'GARDEN_ADVISOR' ||
+      String(user.role) === 'FARM_ADVISOR' ||
+      String(user.role) === 'GARDEN_ADVISOR' ||
       Boolean(user.advisorType) ||
       user.roles?.includes('ADVISOR')
     )
@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.pill,
     paddingVertical: 5,
     paddingHorizontal: 12,
-    backdropFilter: 'blur(8px)',
+    ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(8px)' } as any) : {}),
   },
   floatingBadgeWarning: {
     borderColor: 'rgba(239, 68, 68, 0.7)',

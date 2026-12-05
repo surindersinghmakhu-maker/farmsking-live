@@ -56,7 +56,8 @@ let SubscriptionsService = class SubscriptionsService {
         });
     }
     async create(user, dto) {
-        if (user.role === client_1.Role.FARMER) {
+        const isAdmin = user.role === client_1.Role.ADMIN || user.role === client_1.Role.SUPER_ADMIN;
+        if (user.role === client_1.Role.FARMER && !isAdmin) {
             const farmerPlan = await this.prisma.farmerPlan.findUnique({ where: { farmerId: user.id } });
             const now = new Date();
             const isSoftwarePlanActive = Boolean(farmerPlan &&
@@ -65,6 +66,19 @@ let SubscriptionsService = class SubscriptionsService {
                 farmerPlan.endDate > now);
             if (!isSoftwarePlanActive) {
                 throw new common_1.BadRequestException('You must have an active Paid Software Membership before hiring an Advisor.');
+            }
+            const [confirmedPayment, redeemedHistory] = await Promise.all([
+                this.prisma.farmerPlanPaymentRequest.findFirst({
+                    where: { farmerId: user.id, status: 'CONFIRMED' },
+                    select: { id: true },
+                }),
+                this.prisma.farmerPlanHistory.findFirst({
+                    where: { farmerId: user.id, couponId: { not: null }, plan: { not: client_1.FarmerSubscriptionPlan.FREE } },
+                    select: { id: true },
+                }),
+            ]);
+            if (!confirmedPayment && !redeemedHistory) {
+                throw new common_1.BadRequestException('Complete plan payment or redeem an official membership coupon before activating an advisor subscription.');
             }
         }
         const existing = await this.prisma.advisorSubscription.findFirst({

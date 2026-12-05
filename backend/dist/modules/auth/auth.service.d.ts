@@ -20,6 +20,7 @@ import { WalletService } from '../wallet/wallet.service';
 import { UserSessionService } from './user-session.service';
 import { EmailService } from '../email/email.service';
 import { UploadsService } from '../uploads/uploads.service';
+import { ReferralsService } from '../referrals/referrals.service';
 export declare class AuthService {
     private readonly prisma;
     private readonly jwtService;
@@ -32,6 +33,7 @@ export declare class AuthService {
     private readonly uploadsService?;
     private readonly smsService?;
     private readonly notificationsService?;
+    private readonly referralsService?;
     private readonly logger;
     private readonly otpStore;
     private readonly mobileLinkOtpStore;
@@ -43,8 +45,10 @@ export declare class AuthService {
     private readonly upiOtpStore;
     private readonly emailOtpStore;
     private readonly partnerVerifiedMap;
-    constructor(prisma: PrismaService, jwtService: JwtService, whatsappBotService: WhatsappBotService, whatsappGroupSyncService: WhatsAppGroupSyncService, appSettingsService: AppSettingsService, walletService: WalletService, userSessionService: UserSessionService, emailService: EmailService, uploadsService?: UploadsService | undefined, smsService?: SmsService | undefined, notificationsService?: NotificationsService | undefined);
-    sendWhatsAppOtp(mobile: string, otpCode: string): Promise<{
+    constructor(prisma: PrismaService, jwtService: JwtService, whatsappBotService: WhatsappBotService, whatsappGroupSyncService: WhatsAppGroupSyncService, appSettingsService: AppSettingsService, walletService: WalletService, userSessionService: UserSessionService, emailService: EmailService, uploadsService?: UploadsService | undefined, smsService?: SmsService | undefined, notificationsService?: NotificationsService | undefined, referralsService?: ReferralsService | undefined);
+    private resolveReferrerByCode;
+    private finalizeSignupReferral;
+    sendWhatsAppOtp(mobile: string): Promise<{
         success: import("../whatsapp/whatsapp.service").WhatsAppMessageResult;
         message: string;
     }>;
@@ -303,7 +307,7 @@ export declare class AuthService {
         existingKingId: string | null;
         message: string;
     }>;
-    sendEmailOtp(email: string, otpCode: string): Promise<{
+    sendEmailOtp(email: string): Promise<{
         success: boolean;
         message: string;
     }>;
@@ -521,6 +525,7 @@ export declare class AuthService {
     verifyLoginOtp(mobile: string, otp: string, portal?: 'CLIENT' | 'PARTNER' | 'ADMIN', meta?: {
         ipAddress?: string;
         userAgent?: string;
+        referralCode?: string;
     }): Promise<{
         isNewUser: boolean;
         mobile: string;
@@ -558,6 +563,7 @@ export declare class AuthService {
         gpsLng?: number;
         gpsLocationName?: string;
         password?: string;
+        referralCode?: string;
     }): Promise<{
         accessToken: string;
         user: {
@@ -593,6 +599,7 @@ export declare class AuthService {
     firebaseLogin(idToken: string, portal?: 'CLIENT' | 'PARTNER', meta?: {
         ipAddress?: string;
         userAgent?: string;
+        referralCode?: string;
     }): Promise<{
         isNewUser: boolean;
         mobile: any;

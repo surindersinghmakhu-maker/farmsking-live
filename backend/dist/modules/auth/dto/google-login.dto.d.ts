@@ -6,4 +6,5 @@ export declare class GoogleLoginDto {
     accessToken?: string;
     idToken?: string;
     portal?: 'CLIENT' | 'PARTNER';
+    referralCode?: string;
 }

@@ -16,7 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from '@/src/utils/haptics';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
-import { getDefaultApiUrl } from '../constants/config';
+import { apiClient } from '@/src/api/client';
 
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -26,13 +26,7 @@ const tap = () => {
 // The Gemini API key lives only on the server; the garden system prompt is defined there too.
 async function askGardenAI(question: string): Promise<string> {
   try {
-    const response = await fetch(`${getDefaultApiUrl()}/ai-chat/ask`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: question, mode: 'garden' }),
-    });
-    if (!response.ok) throw new Error(`AI request failed: ${response.status}`);
-    const data = await response.json();
+    const { data } = await apiClient.post('/ai-chat/ask', { message: question, mode: 'garden' });
     return data?.answer || 'No response generated.';
   } catch (err) {
     console.error('[Garden AI Error]', err);
@@ -107,7 +101,7 @@ export function GardenAIChatbot({ adminWhatsapp }: Props) {
 
   const handleContactAdmin = () => {
     const phone = adminWhatsapp || '919888000000';
-    const url = `https://wa.me/${phone}?text=ਹੈਲੋ FarmsKing Admin! ਮੈਂ VIP Gardener ਹਾਂ ਅਤੇ ਮੈਨੂੰ ਮਦਦ ਚਾਹੀਦੀ ਹੈ।`;
+    const url = `https://wa.me/${phone}?text=Hello FarmsKing Support! I am a Gardener and I need help with my garden.`;
     Linking.openURL(url).catch(() => {});
   };
 
@@ -225,7 +219,7 @@ export function GardenAIChatbot({ adminWhatsapp }: Props) {
                   <View style={[styles.msgBubble, styles.msgBubbleAI, styles.typingBubble]}>
                     <ActivityIndicator size="small" color="#16a34a" />
                     <Text style={{ fontSize: 12, color: '#64748b', fontFamily: FONT.medium }}>
-                      Garden AI ਸੋਚ ਰਿਹਾ ਹੈ...
+                      Garden AI is thinking...
                     </Text>
                   </View>
                 </View>
@@ -257,7 +251,7 @@ export function GardenAIChatbot({ adminWhatsapp }: Props) {
                 style={styles.input}
                 value={input}
                 onChangeText={setInput}
-                placeholder="ਬਾਗਬਾਨੀ ਬਾਰੇ ਸਵਾਲ ਪੁੱਛੋ..."
+                placeholder="Ask a gardening question..."
                 placeholderTextColor="#94a3b8"
                 multiline
                 maxLength={500}

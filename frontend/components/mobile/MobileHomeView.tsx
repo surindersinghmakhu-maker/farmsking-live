@@ -1017,7 +1017,7 @@ const styles = StyleSheet.create({
   profileBtnNight: {},
 
   toastNotice: {
-    position: 'fixed' as any,
+    position: (Platform.OS === 'web' ? 'fixed' : 'absolute') as any,
     top: 55,
     left: 20,
     right: 20,
@@ -1216,7 +1216,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   pillarCard: {
-    width: 'calc(50% - 5px)' as any,
+    width: (Platform.OS === 'web' ? 'calc(50% - 5px)' : '48.2%') as any,
     borderRadius: 16,
     padding: 10,
     borderWidth: 1,
@@ -1459,7 +1459,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   productCard: {
-    width: 'calc(50% - 5px)' as any,
+    width: (Platform.OS === 'web' ? 'calc(50% - 5px)' : '48.2%') as any,
     borderRadius: 16,
     padding: 12,
     borderWidth: 1,
@@ -1678,7 +1678,7 @@ const styles = StyleSheet.create({
 
   // ── Docked Bottom Bar ──
   bottomBar: {
-    position: 'fixed' as any,
+    position: (Platform.OS === 'web' ? 'fixed' : 'absolute') as any,
     bottom: 0,
     left: 0,
     right: 0,
@@ -1700,14 +1700,17 @@ const styles = StyleSheet.create({
   },
   bottomTab: {
     flex: 1,
+    minWidth: 0,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 4,
+    paddingHorizontal: 2,
   },
   bottomTabLabel: {
     fontSize: 10,
     color: '#64748b',
     marginTop: 2,
+    includeFontPadding: false,
   },
   bottomCartDot: {
     position: 'absolute',

@@ -52,6 +52,7 @@ export declare class UsersService implements OnModuleInit {
             canRestore: boolean;
             isOnline: boolean;
             lastSeenAt: string | null;
+            totalOnlineSeconds: number;
             sellerStore: {
                 id: string;
                 storeName: string;
@@ -194,6 +195,8 @@ export declare class UsersService implements OnModuleInit {
             profileRejectionReason: string | null;
             createdAt: Date;
             deletedAt: Date | null;
+            lastSeenAt: Date | null;
+            totalOnlineSeconds: number;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -273,6 +276,8 @@ export declare class UsersService implements OnModuleInit {
             profileRejectionReason: string | null;
             createdAt: Date;
             deletedAt: Date | null;
+            lastSeenAt: Date | null;
+            totalOnlineSeconds: number;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -351,6 +356,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -428,6 +435,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -531,6 +540,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -608,6 +619,8 @@ export declare class UsersService implements OnModuleInit {
             profileRejectionReason: string | null;
             createdAt: Date;
             deletedAt: Date | null;
+            lastSeenAt: Date | null;
+            totalOnlineSeconds: number;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -687,6 +700,8 @@ export declare class UsersService implements OnModuleInit {
             profileRejectionReason: string | null;
             createdAt: Date;
             deletedAt: Date | null;
+            lastSeenAt: Date | null;
+            totalOnlineSeconds: number;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -765,6 +780,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -841,6 +858,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -918,6 +937,8 @@ export declare class UsersService implements OnModuleInit {
             profileRejectionReason: string | null;
             createdAt: Date;
             deletedAt: Date | null;
+            lastSeenAt: Date | null;
+            totalOnlineSeconds: number;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -997,6 +1018,8 @@ export declare class UsersService implements OnModuleInit {
             profileRejectionReason: string | null;
             createdAt: Date;
             deletedAt: Date | null;
+            lastSeenAt: Date | null;
+            totalOnlineSeconds: number;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -1076,6 +1099,8 @@ export declare class UsersService implements OnModuleInit {
             profileRejectionReason: string | null;
             createdAt: Date;
             deletedAt: Date | null;
+            lastSeenAt: Date | null;
+            totalOnlineSeconds: number;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -1154,6 +1179,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -1231,6 +1258,8 @@ export declare class UsersService implements OnModuleInit {
             profileRejectionReason: string | null;
             createdAt: Date;
             deletedAt: Date | null;
+            lastSeenAt: Date | null;
+            totalOnlineSeconds: number;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -1370,6 +1399,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -1446,6 +1477,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -1525,6 +1558,8 @@ export declare class UsersService implements OnModuleInit {
             profileRejectionReason: string | null;
             createdAt: Date;
             deletedAt: Date | null;
+            lastSeenAt: Date | null;
+            totalOnlineSeconds: number;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -1602,6 +1637,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -1697,6 +1734,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -1773,6 +1812,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -1798,6 +1839,7 @@ export declare class UsersService implements OnModuleInit {
             isPermanentlyDeleted: boolean;
             isOnline: boolean;
             lastSeenAt: string | null;
+            totalOnlineSeconds: any;
             roles: import(".prisma/client").$Enums.Role[];
             deactivatedRoles: import(".prisma/client").$Enums.Role[];
             id: string;
@@ -2002,6 +2044,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -2133,6 +2177,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         updatedAt: Date;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
     } | {
         wasHardDeleted: boolean;
         message: string;
@@ -2191,6 +2237,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -2270,6 +2318,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -2346,6 +2396,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -2422,6 +2474,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -2498,6 +2552,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -2601,6 +2657,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -2698,6 +2756,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -2801,6 +2861,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -2895,6 +2957,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -2971,6 +3035,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -3047,6 +3113,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -3123,6 +3191,8 @@ export declare class UsersService implements OnModuleInit {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -3452,6 +3522,8 @@ export declare class UsersService implements OnModuleInit {
             profileRejectionReason: string | null;
             createdAt: Date;
             deletedAt: Date | null;
+            lastSeenAt: Date | null;
+            totalOnlineSeconds: number;
             employerFarmer: {
                 id: string;
                 kingId: string | null;

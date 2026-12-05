@@ -302,7 +302,7 @@ const styles = StyleSheet.create({
     height: 2,
   },
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 99999,
     elevation: 99999,
     backgroundColor: 'rgba(15, 23, 42, 0.55)',

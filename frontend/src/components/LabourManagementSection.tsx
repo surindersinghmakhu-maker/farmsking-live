@@ -3,6 +3,13 @@ import ViewShot, { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import * as Print from 'expo-print';
 import {
+  A4_ASPECT_RATIO,
+  A4_JPG_MAX_ROWS,
+  downloadFileToDevice,
+  formatMoreEntriesIndicator,
+  shareFileToApps,
+} from '@/src/utils/shareOrDownload';
+import {
   ActivityIndicator,
   Alert,
   FlatList,
@@ -1691,8 +1698,9 @@ export function WorkerStatementModal({
       .map((x) => x.item);
   }, [rawTimeline]);
 
-  // Mini Statement (single JPG): latest 10 entries that fit cleanly in one image
-  const miniTimeline = useMemo(() => timeline.slice(0, 10), [timeline]);
+  // Mini Statement (single A4 JPG): latest entries that fit cleanly in one A4 sheet
+  const miniTimeline = useMemo(() => timeline.slice(0, A4_JPG_MAX_ROWS), [timeline]);
+  const moreWorkerEntriesText = formatMoreEntriesIndicator(timeline.length, A4_JPG_MAX_ROWS);
 
   if (!workerId) return null;
 
@@ -1709,40 +1717,32 @@ export function WorkerStatementModal({
       });
 
       const fileName = `Worker-Statement-${(worker?.name || 'Worker').replace(/\s+/g, '-')}.jpg`;
-
-      if (Platform.OS === 'web') {
-        const dataUri = uri.startsWith('data:') ? uri : `data:image/jpeg;base64,${uri}`;
-        let shared = false;
-        if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof navigator.canShare === 'function') {
-          try {
-            const res = await fetch(dataUri);
-            const blob = await res.blob();
-            const file = new File([blob], fileName, { type: 'image/jpeg' });
-            if (navigator.canShare({ files: [file] })) {
-              await navigator.share({ files: [file], title: `${worker?.name || 'Worker'} Mini Statement` });
-              shared = true;
-            }
-          } catch (shareErr: any) {
-            if (shareErr?.name === 'AbortError') return;
-          }
-        }
-        if (!shared) {
-          const link = document.createElement('a');
-          link.href = dataUri;
-          link.download = fileName;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-        }
-      } else {
-        await Sharing.shareAsync(uri, {
-          mimeType: 'image/jpeg',
-          dialogTitle: `Download ${worker?.name} Statement`,
-        });
-      }
+      await downloadFileToDevice(uri, fileName, 'image/jpeg');
     } catch (err) {
       console.error('Failed to capture statement JPG:', err);
-      Alert.alert('Error', 'Could not generate statement JPG image.');
+      Alert.alert('Error', 'Could not download statement JPG image.');
+    } finally {
+      setIsDownloadingJpg(false);
+    }
+  };
+
+  const handleShareStatement = async () => {
+    if (!statementShotRef.current) return;
+    try {
+      setIsDownloadingJpg(true);
+      if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+      const uri = await captureRef(statementShotRef, {
+        format: 'jpg',
+        quality: 0.95,
+        result: Platform.OS === 'web' ? 'data-uri' : 'tmpfile',
+      });
+
+      const fileName = `Worker-Statement-${(worker?.name || 'Worker').replace(/\s+/g, '-')}.jpg`;
+      await shareFileToApps(uri, fileName, 'image/jpeg', `${worker?.name || 'Worker'} Statement`, 'Share Statement');
+    } catch (err) {
+      console.error('Failed to share statement:', err);
+      Alert.alert('Error', 'Could not share statement right now.');
     } finally {
       setIsDownloadingJpg(false);
     }
@@ -1780,10 +1780,8 @@ export function WorkerStatementModal({
         }
       } else {
         const { uri } = await Print.printToFileAsync({ html: pdfHtml });
-        await Sharing.shareAsync(uri, {
-          mimeType: 'application/pdf',
-          dialogTitle: `Download Worker Statement PDF`,
-        });
+        const pdfName = `Worker-Statement-${(worker?.name || 'Worker').replace(/\s+/g, '-')}.pdf`;
+        await downloadFileToDevice(uri, pdfName, 'application/pdf');
       }
     } catch (err) {
       console.error('Failed to generate PDF:', err);
@@ -1837,8 +1835,11 @@ export function WorkerStatementModal({
                     borderRadius: RADIUS.md,
                     borderWidth: 1,
                     borderColor: '#cbd5e1',
+                    aspectRatio: A4_ASPECT_RATIO,
+                    justifyContent: 'space-between',
                   }}
                 >
+                  <View>
                   {/* 1. COMPACT BRAND HEADER: Small Logo + Highlighted WORKER STATEMENT + Date */}
                   <View
                     style={{
@@ -2105,21 +2106,29 @@ export function WorkerStatementModal({
                       })
                     )}
                   </View>
+                  </View>
 
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6, paddingTop: 4, borderTopWidth: 1, borderTopColor: '#f1f5f9' }}>
-                    <Text style={{ fontSize: 8, fontFamily: FONT.medium, color: '#94a3b8' }}>
-                      Generated via FarmsKing App
-                    </Text>
-                    {timeline.length > 10 ? (
-                      <Text style={{ fontSize: 8, fontFamily: FONT.semiBold, color: '#64748b' }}>
-                        Showing latest 10 of {timeline.length} entries
-                      </Text>
+                  <View style={{ marginTop: 6 }}>
+                    {moreWorkerEntriesText ? (
+                      <View style={{ backgroundColor: '#eff6ff', borderWidth: 1, borderColor: '#bfdbfe', borderRadius: 6, paddingVertical: 4, paddingHorizontal: 8, marginBottom: 6, alignItems: 'center' }}>
+                        <Text style={{ fontSize: 8.5, fontFamily: FONT.bold, color: '#1d4ed8', textAlign: 'center' }}>
+                          {moreWorkerEntriesText}
+                        </Text>
+                      </View>
                     ) : null}
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 4, borderTopWidth: 1, borderTopColor: '#f1f5f9' }}>
+                      <Text style={{ fontSize: 8, fontFamily: FONT.medium, color: '#94a3b8' }}>
+                        A4 Statement · Generated via FarmsKing App
+                      </Text>
+                      <Text style={{ fontSize: 8, fontFamily: FONT.semiBold, color: '#64748b' }}>
+                        Showing {miniTimeline.length} of {timeline.length}
+                      </Text>
+                    </View>
                   </View>
                 </View>
               </ViewShot>
 
-              {/* Action Buttons Row: Share Mini Statement (JPG) | Share Full Statement (PDF) */}
+              {/* Action Buttons Row: Download JPG | Download PDF | Share */}
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
                 <TouchableOpacity
                   style={{
@@ -2127,7 +2136,7 @@ export function WorkerStatementModal({
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: 6,
+                    gap: 5,
                     backgroundColor: '#16a34a',
                     paddingVertical: 10,
                     borderRadius: RADIUS.md,
@@ -2140,8 +2149,8 @@ export function WorkerStatementModal({
                     <ActivityIndicator color="#ffffff" size="small" />
                   ) : (
                     <>
-                      <Ionicons name="share-social-outline" size={16} color="#ffffff" />
-                      <Text style={{ color: '#ffffff', fontFamily: FONT.bold, fontSize: 12 }}>Mini Statement</Text>
+                      <Ionicons name="download-outline" size={15} color="#ffffff" />
+                      <Text style={{ color: '#ffffff', fontFamily: FONT.bold, fontSize: 11.5 }}>Download JPG</Text>
                     </>
                   )}
                 </TouchableOpacity>
@@ -2152,7 +2161,7 @@ export function WorkerStatementModal({
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: 6,
+                    gap: 5,
                     backgroundColor: '#0284c7',
                     paddingVertical: 10,
                     borderRadius: RADIUS.md,
@@ -2165,10 +2174,29 @@ export function WorkerStatementModal({
                     <ActivityIndicator color="#ffffff" size="small" />
                   ) : (
                     <>
-                      <Ionicons name="share-social-outline" size={16} color="#ffffff" />
-                      <Text style={{ color: '#ffffff', fontFamily: FONT.bold, fontSize: 12 }}>Full Statement</Text>
+                      <Ionicons name="document-text-outline" size={15} color="#ffffff" />
+                      <Text style={{ color: '#ffffff', fontFamily: FONT.bold, fontSize: 11.5 }}>Download PDF</Text>
                     </>
                   )}
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={{
+                    flex: 0.75,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 4,
+                    backgroundColor: '#7c3aed',
+                    paddingVertical: 10,
+                    borderRadius: RADIUS.md,
+                  }}
+                  activeOpacity={0.8}
+                  onPress={handleShareStatement}
+                  disabled={isDownloadingJpg || isDownloadingPdf}
+                >
+                  <Ionicons name="share-social-outline" size={15} color="#ffffff" />
+                  <Text style={{ color: '#ffffff', fontFamily: FONT.bold, fontSize: 11.5 }}>Share</Text>
                 </TouchableOpacity>
               </View>
             </ScrollView>

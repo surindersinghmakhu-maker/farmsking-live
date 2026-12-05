@@ -14,7 +14,7 @@ export declare class CashfreeController {
     }>;
     createOrder(user: AuthUser, dto: {
         orderId: string;
-        amount: number;
+        amount?: number;
         purpose?: string;
         customerName?: string;
         customerPhone?: string;

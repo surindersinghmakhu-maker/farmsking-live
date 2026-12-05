@@ -24,6 +24,7 @@ import { useUserWeather } from '@/src/hooks/useWeather';
 import { ChatMessage } from '@/src/types/api';
 import { Avatar } from '@/src/components/Avatar';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 const CONDITION_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   Clear: 'sunny',
@@ -107,7 +108,7 @@ export default function ChatThreadScreen() {
       setDraft(content);
       const message = err?.message ?? 'Could not send message.';
       if (Platform.OS === 'web') {
-        alert(message);
+        showAppToast(message, 'info');
       } else {
         Alert.alert('Message not sent', message);
       }

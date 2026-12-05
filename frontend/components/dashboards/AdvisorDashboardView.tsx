@@ -42,6 +42,7 @@ import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { useMyWallet } from '@/src/hooks/useWallet';
 import { useDoctorSettings } from '@/src/hooks/useDoctorSettings';
 import { AdvisorScheduleTimeline } from '@/src/components/AdvisorScheduleTimeline';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 type TabKey = 'SUBMISSIONS' | 'DELAYED' | 'TODAY' | 'WEATHER' | 'NO_SCHEDULE' | 'PROBLEMS';
 
@@ -296,7 +297,7 @@ export const AdvisorDashboardView: React.FC = () => {
         onSuccess: () => {
           if (selectedReviewCrop?.id === crop.id) setSelectedReviewCrop(null);
           const msg = `✅ Request Accepted!\nThe farmer has been notified that you are actively working on "${crop.cropName}".`;
-          Platform.OS === 'web' ? alert(msg) : Alert.alert('Request Accepted', msg);
+          Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Request Accepted', msg);
         },
       });
       return;
@@ -327,7 +328,7 @@ export const AdvisorDashboardView: React.FC = () => {
           setCropToAcceptConfirm(null);
           if (selectedReviewCrop?.id === id) setSelectedReviewCrop(null);
           const msg = `✅ Crop Added to Doctor Care!\nNumber of plants (${parsedPlants ?? 'Standard'}) and Stage (${acceptStage}) have been calibrated and locked. The farmer has been notified.`;
-          Platform.OS === 'web' ? alert(msg) : Alert.alert('Doctor Care Accepted', msg);
+          Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Doctor Care Accepted', msg);
         },
       }
     );
@@ -1174,7 +1175,7 @@ export const AdvisorDashboardView: React.FC = () => {
                                           if (row.type === 'CROPS') setSelectedReviewCrop(row.raw);
                                           else if (row.type === 'PROBLEMS') setSelectedProblemToRespond(row.raw);
                                           else if (row.type === 'CALLS' && row.raw.resolvedComment) {
-                                            Platform.OS === 'web' ? alert(`Call Summary: ${row.raw.resolvedComment}`) : Alert.alert('Call Summary', row.raw.resolvedComment);
+                                            Platform.OS === 'web' ? showAppToast(`Call Summary: ${row.raw.resolvedComment}`, 'info') : Alert.alert('Call Summary', row.raw.resolvedComment);
                                           }
                                         }}
                                         activeOpacity={0.8}
@@ -1255,7 +1256,7 @@ export const AdvisorDashboardView: React.FC = () => {
                                   {
                                     onSuccess: () => {
                                       const msg = `✅ Requirement Completed!\nConfirmation message and review request have been sent to the farmer for "${crop.cropName}".`;
-                                      Platform.OS === 'web' ? alert(msg) : Alert.alert('Requirement Completed', msg);
+                                      Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Requirement Completed', msg);
                                     },
                                   }
                                 );
@@ -1442,7 +1443,7 @@ export const AdvisorDashboardView: React.FC = () => {
                       setResolvingCallComment('');
                     } catch (err: any) {
                       const msg = err?.response?.data?.message || err?.message || 'Failed to resolve call';
-                      Platform.OS === 'web' ? alert(msg) : Alert.alert('Error', msg);
+                      Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Error', msg);
                     }
                   }}
                 >
@@ -1636,7 +1637,7 @@ export const AdvisorDashboardView: React.FC = () => {
                       onSuccess: () => {
                         setPendingFarmerToConfirm(null);
                         const msg = `✅ ${farmerName} has been attached and assigned the Crop Care plan!`;
-                        Platform.OS === 'web' ? alert(msg) : Alert.alert('Farmer Attached ✅', msg);
+                        Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Farmer Attached ✅', msg);
                       },
                     });
                   }}
@@ -1966,7 +1967,7 @@ export const AdvisorDashboardView: React.FC = () => {
                                   onSuccess: () => {
                                     setSelectedReviewCrop(null);
                                     const msg = `✅ Requirement Completed!\nConfirmation message and review request have been sent to the farmer for "${name}".`;
-                                    Platform.OS === 'web' ? alert(msg) : Alert.alert('Requirement Completed', msg);
+                                    Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Requirement Completed', msg);
                                   },
                                 }
                               );
@@ -2264,7 +2265,7 @@ export const AdvisorDashboardView: React.FC = () => {
                   onPress={() => {
                     if (!solutionTitle.trim()) {
                       const msg = 'Please enter a prescription / treatment title.';
-                      Platform.OS === 'web' ? alert(msg) : Alert.alert('Required', msg);
+                      Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Required', msg);
                       return;
                     }
                     if (!solutionModalCrop) return;
@@ -2281,11 +2282,11 @@ export const AdvisorDashboardView: React.FC = () => {
                           setSolutionModalCrop(null);
                           setSelectedReviewCrop(null);
                           const msg = '✅ Solution Dispatched & Consultation Locked!\nThe prescription has been scheduled as a Pending activity for the farmer. Your consultation session is now locked.';
-                          Platform.OS === 'web' ? alert(msg) : Alert.alert('Solution Dispatched', msg);
+                          Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Solution Dispatched', msg);
                         },
                         onError: (err: any) => {
                           const msg = err?.response?.data?.message || err?.message || 'Could not dispatch solution.';
-                          Platform.OS === 'web' ? alert(msg) : Alert.alert('Error', msg);
+                          Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Error', msg);
                         },
                       }
                     );
@@ -2440,7 +2441,7 @@ function CallRequestsPanel({
       setComment('');
     } catch (err: any) {
       const message = err?.response?.data?.message ?? 'Could not resolve this request.';
-      Platform.OS === 'web' ? alert(message) : Alert.alert('Error', message);
+      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('Error', message);
     }
   };
 
@@ -2697,7 +2698,7 @@ function ScheduleTaskRow({
       setTimeout(onReminded, 900);
     } catch (err: any) {
       const message = err?.response?.data?.message ?? 'Could not send reminder.';
-      Platform.OS === 'web' ? alert(message) : Alert.alert('Error', message);
+      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('Error', message);
     }
   };
 
@@ -3323,6 +3324,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  proModalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(2, 13, 6, 0.85)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: SPACING.md,
+  },
   proModalCard: {
     width: '100%',
     maxWidth: 440,
@@ -3333,6 +3341,24 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: 'rgba(0, 255, 135, 0.25)',
     ...premiumShadow('#00ff87', 'lg'),
+  },
+  proModalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  proModalTitle: {
+    fontSize: 15,
+    fontFamily: FONT.extraBold,
+    color: '#ffffff',
+  },
+  proModalSubtitle: {
+    fontSize: 11.5,
+    fontFamily: FONT.medium,
+    color: '#94a3b8',
+    marginTop: 2,
   },
   proModalHeaderBanner: {
     paddingHorizontal: 12,

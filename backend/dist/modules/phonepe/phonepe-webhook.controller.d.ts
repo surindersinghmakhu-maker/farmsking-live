@@ -1,6 +1,9 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PhonePeService } from './phonepe.service';
+import { FarmerPlanPaymentsService } from '../farmer-plan-payments/farmer-plan-payments.service';
+import { OrdersService } from '../orders/orders.service';
+import { ReferralsService } from '../referrals/referrals.service';
 interface PhonePeWebhookPayload {
     event: string;
     payload: {
@@ -14,8 +17,11 @@ export declare class PhonePeWebhookController {
     private readonly prisma;
     private readonly phonePeService;
     private readonly notificationsService;
+    private readonly farmerPlanPaymentsService;
+    private readonly referralsService?;
+    private readonly ordersService?;
     private readonly logger;
-    constructor(prisma: PrismaService, phonePeService: PhonePeService, notificationsService: NotificationsService);
+    constructor(prisma: PrismaService, phonePeService: PhonePeService, notificationsService: NotificationsService, farmerPlanPaymentsService: FarmerPlanPaymentsService, referralsService?: ReferralsService | undefined, ordersService?: OrdersService | undefined);
     getStatus(merchantOrderId: string): Promise<{
         orderId: string;
         state: string;

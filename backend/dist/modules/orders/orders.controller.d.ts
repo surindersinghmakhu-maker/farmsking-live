@@ -35,7 +35,6 @@ export declare class OrdersController {
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
             shippingFee: import("@prisma/client/runtime/library").Decimal;
             rtoFee: import("@prisma/client/runtime/library").Decimal;
             vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
@@ -43,6 +42,7 @@ export declare class OrdersController {
             shippingLabelUrl: string | null;
             orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
             settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+            cashfreeTransferId: string | null;
         })[];
         items: ({
             product: {
@@ -203,7 +203,6 @@ export declare class OrdersController {
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
             shippingFee: import("@prisma/client/runtime/library").Decimal;
             rtoFee: import("@prisma/client/runtime/library").Decimal;
             vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
@@ -211,6 +210,7 @@ export declare class OrdersController {
             shippingLabelUrl: string | null;
             orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
             settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+            cashfreeTransferId: string | null;
         })[];
         items: ({
             product: {
@@ -371,7 +371,6 @@ export declare class OrdersController {
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
             shippingFee: import("@prisma/client/runtime/library").Decimal;
             rtoFee: import("@prisma/client/runtime/library").Decimal;
             vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
@@ -379,6 +378,7 @@ export declare class OrdersController {
             shippingLabelUrl: string | null;
             orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
             settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+            cashfreeTransferId: string | null;
         })[];
         items: ({
             product: {
@@ -539,7 +539,6 @@ export declare class OrdersController {
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
             shippingFee: import("@prisma/client/runtime/library").Decimal;
             rtoFee: import("@prisma/client/runtime/library").Decimal;
             vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
@@ -547,6 +546,7 @@ export declare class OrdersController {
             shippingLabelUrl: string | null;
             orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
             settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+            cashfreeTransferId: string | null;
         })[];
         items: ({
             product: {
@@ -707,7 +707,6 @@ export declare class OrdersController {
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
             shippingFee: import("@prisma/client/runtime/library").Decimal;
             rtoFee: import("@prisma/client/runtime/library").Decimal;
             vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
@@ -715,6 +714,7 @@ export declare class OrdersController {
             shippingLabelUrl: string | null;
             orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
             settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+            cashfreeTransferId: string | null;
         })[];
         items: ({
             product: {
@@ -899,12 +899,11 @@ export declare class OrdersController {
         sellerStoreId: string | null;
         subOrderId: string | null;
         tcsAmount: import("@prisma/client/runtime/library").Decimal;
-        customerName: string;
-        commissionGstAmount: import("@prisma/client/runtime/library").Decimal;
         invoiceNumber: string;
         financialYear: string;
         sellerGstin: string | null;
         invoiceType: import(".prisma/client").$Enums.InvoiceType;
+        customerName: string;
         customerGstin: string | null;
         sellerName: string;
         netTaxableAmount: import("@prisma/client/runtime/library").Decimal;
@@ -914,6 +913,7 @@ export declare class OrdersController {
         tdsAmount: import("@prisma/client/runtime/library").Decimal;
         sacCode: string | null;
         placeOfSupply: string | null;
+        commissionGstAmount: import("@prisma/client/runtime/library").Decimal;
         pdfUrl: string | null;
         issuedAt: Date;
     }[]>;
@@ -960,7 +960,6 @@ export declare class OrdersController {
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
             shippingFee: import("@prisma/client/runtime/library").Decimal;
             rtoFee: import("@prisma/client/runtime/library").Decimal;
             vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
@@ -968,6 +967,7 @@ export declare class OrdersController {
             shippingLabelUrl: string | null;
             orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
             settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+            cashfreeTransferId: string | null;
         })[];
         items: ({
             product: {
@@ -1128,7 +1128,6 @@ export declare class OrdersController {
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
             shippingFee: import("@prisma/client/runtime/library").Decimal;
             rtoFee: import("@prisma/client/runtime/library").Decimal;
             vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
@@ -1136,6 +1135,7 @@ export declare class OrdersController {
             shippingLabelUrl: string | null;
             orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
             settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+            cashfreeTransferId: string | null;
         })[];
         items: ({
             product: {
@@ -1296,7 +1296,6 @@ export declare class OrdersController {
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
             shippingFee: import("@prisma/client/runtime/library").Decimal;
             rtoFee: import("@prisma/client/runtime/library").Decimal;
             vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
@@ -1304,6 +1303,7 @@ export declare class OrdersController {
             shippingLabelUrl: string | null;
             orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
             settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+            cashfreeTransferId: string | null;
         })[];
         items: ({
             product: {
@@ -1464,7 +1464,6 @@ export declare class OrdersController {
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
             shippingFee: import("@prisma/client/runtime/library").Decimal;
             rtoFee: import("@prisma/client/runtime/library").Decimal;
             vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
@@ -1472,6 +1471,7 @@ export declare class OrdersController {
             shippingLabelUrl: string | null;
             orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
             settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+            cashfreeTransferId: string | null;
         })[];
         items: ({
             product: {
@@ -1632,7 +1632,6 @@ export declare class OrdersController {
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
             shippingFee: import("@prisma/client/runtime/library").Decimal;
             rtoFee: import("@prisma/client/runtime/library").Decimal;
             vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
@@ -1640,6 +1639,7 @@ export declare class OrdersController {
             shippingLabelUrl: string | null;
             orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
             settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+            cashfreeTransferId: string | null;
         })[];
         items: ({
             product: {
@@ -1800,7 +1800,6 @@ export declare class OrdersController {
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
             shippingFee: import("@prisma/client/runtime/library").Decimal;
             rtoFee: import("@prisma/client/runtime/library").Decimal;
             vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
@@ -1808,6 +1807,7 @@ export declare class OrdersController {
             shippingLabelUrl: string | null;
             orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
             settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+            cashfreeTransferId: string | null;
         })[];
         items: ({
             product: {
@@ -1940,7 +1940,7 @@ export declare class OrdersController {
         packedById: string | null;
         dispatchedById: string | null;
     }>;
-    markPaid(user: AuthUser, id: string, dto: MarkPaidDto): Promise<{
+    markPaid(user: AuthUser, id: string, dto: MarkPaidDto): Promise<({
         customer: {
             id: string;
             mobile: string;
@@ -1968,7 +1968,6 @@ export declare class OrdersController {
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
             shippingFee: import("@prisma/client/runtime/library").Decimal;
             rtoFee: import("@prisma/client/runtime/library").Decimal;
             vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
@@ -1976,6 +1975,7 @@ export declare class OrdersController {
             shippingLabelUrl: string | null;
             orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
             settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+            cashfreeTransferId: string | null;
         })[];
         items: ({
             product: {
@@ -2107,8 +2107,8 @@ export declare class OrdersController {
         phonepePaymentState: string | null;
         packedById: string | null;
         dispatchedById: string | null;
-    }>;
-    submitUtr(user: AuthUser, id: string, dto: SubmitUtrDto): Promise<{
+    }) | null>;
+    submitUtr(user: AuthUser, id: string, dto: SubmitUtrDto): Promise<({
         customer: {
             id: string;
             mobile: string;
@@ -2136,7 +2136,6 @@ export declare class OrdersController {
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
-            cashfreeTransferId: string | null;
             shippingFee: import("@prisma/client/runtime/library").Decimal;
             rtoFee: import("@prisma/client/runtime/library").Decimal;
             vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
@@ -2144,6 +2143,7 @@ export declare class OrdersController {
             shippingLabelUrl: string | null;
             orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
             settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+            cashfreeTransferId: string | null;
         })[];
         items: ({
             product: {
@@ -2275,7 +2275,7 @@ export declare class OrdersController {
         phonepePaymentState: string | null;
         packedById: string | null;
         dispatchedById: string | null;
-    }>;
+    }) | null>;
 }
 export declare class OrdersPublicController {
     private readonly ordersService;

@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { ActivityIndicator, View, Text, StyleSheet, ScrollView, RefreshControl, TextInput, TouchableOpacity, Platform, Alert, Modal, SafeAreaView, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, View, Text, StyleSheet, ScrollView, RefreshControl, TextInput, TouchableOpacity, Platform, Alert, Modal, useWindowDimensions } from 'react-native';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from '@/src/utils/haptics';
@@ -348,7 +348,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
 
         {/* Quick Accounts & Payments Action Grid */}
         <View style={[styles.quickAccountsCard, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }]}>
-          <Text style={[styles.quickAccountsTitle, { color: colors.text }]}>📊 {t('quickActions', 'Quick Accounts & Payments')}</Text>
+          <Text style={[styles.quickAccountsTitle, { color: colors.text }]}>📊 {t('quickActions', 'Quick Actions')}</Text>
           <View style={styles.quickAccountsGrid}>
             {/* Button 1: + Add Sale */}
             <TouchableOpacity
@@ -418,10 +418,10 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
           <View style={styles.toolsSectionHeader}>
             <View style={styles.toolsSectionHeaderLeft}>
               <Ionicons name="apps" size={15} color="#16a34a" />
-              <Text style={[styles.toolsSectionTitle, { color: colors.text }]}>{t('cropIntelligence', 'Smart Agronomy Hub & Tools')}</Text>
+              <Text style={[styles.toolsSectionTitle, { color: colors.text }]}>{t('cropIntelligence', 'Crop Tools')}</Text>
             </View>
             <View style={[styles.toolsSectionCountBadge, { backgroundColor: colors.isDark ? 'rgba(22, 163, 74, 0.2)' : '#dcfce7' }]}>
-              <Text style={styles.toolsSectionCountText}>{SMART_AGRONOMY_TOOLS.length} Quick Tools</Text>
+              <Text style={styles.toolsSectionCountText}>{SMART_AGRONOMY_TOOLS.length} Tools</Text>
             </View>
           </View>
 
@@ -440,7 +440,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                     { width: isDesktop ? '31.8%' : '48.4%' },
                     isDisabled && ({
                       opacity: 0.55,
-                      cursor: 'not-allowed',
+                      ...(Platform.OS === 'web' ? { cursor: 'not-allowed' } : {}),
                       pointerEvents: 'none',
                     } as any),
                   ]}

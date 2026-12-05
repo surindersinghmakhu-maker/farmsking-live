@@ -7,6 +7,7 @@ import { FONT, RADIUS, SPACING, premiumShadow } from '../../constants/theme';
 import { useSubscriptionStatus } from '../hooks/useSubscriptionStatus';
 import { usePreviewFarmerPlanCoupon, useRedeemFarmerPlanCoupon } from '../hooks/useFarmerPlan';
 import { useInitiatePlanPayment, useSubmitPlanPayment } from '../hooks/usePlanPayments';
+import { resolveGatewayCheckoutUrl } from '../services/cashfree-payment';
 import type { InitiatePlanPaymentResponse } from '../api/planPayments.api';
 
 const theme = RoleThemes.FARMER;
@@ -118,12 +119,7 @@ function UpiPaymentFlow({ farmerId, onDone }: { farmerId?: string; onDone: () =>
     setError(null);
     try {
       const res = await initiate.mutateAsync(farmerId);
-      const gatewayUrl =
-        (res as any)?.paymentLink ||
-        (res as any)?.phonepeRedirectUrl ||
-        (res as any)?.cashfreePaymentLink ||
-        (res?.cashfreeSessionId ? `https://payments.cashfree.com/order/#${res.cashfreeSessionId}` : null) ||
-        (res as any)?.razorpayShortUrl;
+      const gatewayUrl = resolveGatewayCheckoutUrl(res);
 
       if (typeof gatewayUrl === 'string' && (gatewayUrl.startsWith('https://') || gatewayUrl.startsWith('http://'))) {
         if (Platform.OS === 'web' && typeof window !== 'undefined') {
@@ -187,12 +183,7 @@ function UpiPaymentFlow({ farmerId, onDone }: { farmerId?: string; onDone: () =>
   }
 
   if (request) {
-    const gatewayUrl =
-      (request as any).paymentLink ||
-      (request as any).phonepeRedirectUrl ||
-      (request as any).cashfreePaymentLink ||
-      (request.cashfreeSessionId ? `https://payments.cashfree.com/order/#${request.cashfreeSessionId}` : null) ||
-      (request as any).razorpayShortUrl;
+    const gatewayUrl = resolveGatewayCheckoutUrl(request);
 
     return (
       <View style={{ gap: 12 }}>

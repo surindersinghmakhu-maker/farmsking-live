@@ -10,6 +10,7 @@ import { useAuth } from '@/src/store/auth-context';
 import { apiClient } from '@/src/api/client';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 const ROLE_LABELS: Record<string, { title: string; color: string; icon: string; description: string }> = {
   TECHNICAL_TRAINER: {
@@ -69,15 +70,23 @@ export default function StaffProfileSetupScreen() {
 
   const isAlreadySubmitted = !!(user as any)?.staffProfileSubmitted || (user as any)?.profileStatus === 'UNDER_REVIEW' || (user as any)?.profileStatus === 'APPROVED';
 
+  const notify = (msg: string, title = 'Profile Setup') => {
+    if (Platform.OS === 'web') {
+      showAppToast(msg, 'info');
+    } else {
+      Alert.alert(title, msg);
+    }
+  };
+
   const handleSubmit = async () => {
-    if (!fullName.trim()) return alert('Please enter your full name.');
-    if (!city.trim()) return alert('Please enter your city/district.');
+    if (!fullName.trim()) return notify('Please enter your full name.');
+    if (!city.trim()) return notify('Please enter your city/district.');
 
     if (!isTechnicalTrainer) {
-      if (!bio.trim() || bio.trim().length < 30) return alert('Please write a bio of at least 30 characters.');
-      if (!qualification.trim()) return alert('Please enter your qualification.');
-      if (!experience.trim()) return alert('Please enter your years of experience.');
-      if (!specialization) return alert('Please select your specialization.');
+      if (!bio.trim() || bio.trim().length < 30) return notify('Please write a bio of at least 30 characters.');
+      if (!qualification.trim()) return notify('Please enter your qualification.');
+      if (!experience.trim()) return notify('Please enter your years of experience.');
+      if (!specialization) return notify('Please select your specialization.');
     }
 
     setSaving(true);

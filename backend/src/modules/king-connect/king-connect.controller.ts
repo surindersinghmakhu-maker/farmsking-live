@@ -8,8 +8,11 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { Role } from '@prisma/client';
 import { KingConnectService } from './king-connect.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { AuthUser } from '../../common/types/auth-user.type';
 import { SendConnectRequestDto } from './dto/send-connect-request.dto';
@@ -156,6 +159,8 @@ export class KingConnectController {
   }
 
   /** Manually expire stale requests (can also be cron-triggered) */
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN, Role.SUPER_ADMIN)
   @Post('admin/expire-stale')
   expireStale() {
     return this.service.expireStaleRequests();

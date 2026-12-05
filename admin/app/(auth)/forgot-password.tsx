@@ -34,8 +34,6 @@ export default function ForgotPasswordScreen() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [resendTimer, setResendTimer] = useState(0);
 
-  const [resetToken, setResetToken] = useState<string | null>(null);
-
   useEffect(() => {
     if (resendTimer <= 0) return;
     const t = setTimeout(() => setResendTimer((v) => v - 1), 1000);
@@ -75,8 +73,7 @@ export default function ForgotPasswordScreen() {
     const cleanNum = mobile.trim().replace(/\D/g, '').slice(-10);
     setIsSubmitting(true);
     try {
-      const res = await forgotPasswordVerify({ mobile: cleanNum, otp: cleanCode });
-      setResetToken(res.resetToken);
+      await forgotPasswordVerify({ mobile: cleanNum, otp: cleanCode });
       setStep('new-password');
     } catch (err: any) {
       setError(err?.response?.data?.message ?? err?.message ?? 'Invalid or expired OTP code.');
@@ -96,7 +93,9 @@ export default function ForgotPasswordScreen() {
       setError('Passwords do not match. Please re-type your password.');
       return;
     }
-    if (!resetToken) {
+    const cleanNum = mobile.trim().replace(/\D/g, '').slice(-10);
+    const cleanCode = otp.trim();
+    if (!cleanNum || !cleanCode) {
       setError('Authentication session missing. Please restart the process.');
       return;
     }
@@ -104,7 +103,8 @@ export default function ForgotPasswordScreen() {
     setIsSubmitting(true);
     try {
       const result = await forgotPasswordReset({
-        resetToken,
+        mobile: cleanNum,
+        otp: cleanCode,
         newPassword,
       });
       setSuccessMessage(result.message);

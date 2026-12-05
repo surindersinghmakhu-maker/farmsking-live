@@ -94,7 +94,8 @@ __decorate([
 ], LabourController.prototype, "getLabourDashboard", null);
 __decorate([
     (0, common_1.Get)('search-mobile'),
-    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(client_1.Role.LABOUR, client_1.Role.FARMER, client_1.Role.GARDENER, client_1.Role.SUPERVISOR, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
     __param(0, (0, common_1.Query)('mobile')),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [String]),

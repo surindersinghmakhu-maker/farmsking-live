@@ -11,12 +11,13 @@ const common_1 = require("@nestjs/common");
 const sale_bills_controller_1 = require("./sale-bills.controller");
 const sale_bills_service_1 = require("./sale-bills.service");
 const chat_module_1 = require("../chat/chat.module");
+const market_rates_module_1 = require("../market-rates/market-rates.module");
 let SaleBillsModule = class SaleBillsModule {
 };
 exports.SaleBillsModule = SaleBillsModule;
 exports.SaleBillsModule = SaleBillsModule = __decorate([
     (0, common_1.Module)({
-        imports: [chat_module_1.ChatModule],
+        imports: [chat_module_1.ChatModule, market_rates_module_1.MarketRatesModule],
         controllers: [sale_bills_controller_1.SaleBillsController],
         providers: [sale_bills_service_1.SaleBillsService],
         exports: [sale_bills_service_1.SaleBillsService],

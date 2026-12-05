@@ -101,4 +101,9 @@ __decorate([
     (0, class_validator_1.IsString)(),
     __metadata("design:type", String)
 ], VerifyRazorpayPaymentDto.prototype, "razorpaySignature", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], VerifyRazorpayPaymentDto.prototype, "orderId", void 0);
 //# sourceMappingURL=razorpay.dto.js.map

@@ -20,9 +20,10 @@ export declare class RazorpayController {
         amount: number;
         keyId: string;
     }>;
-    verifyPayment(dto: VerifyRazorpayPaymentDto): Promise<{
+    verifyPayment(user: AuthUser, dto: VerifyRazorpayPaymentDto): Promise<{
         success: boolean;
         message: string;
+        orderId?: string;
     }>;
     handleWebhook(req: Request, body: any, signature?: string): Promise<{
         status: string;

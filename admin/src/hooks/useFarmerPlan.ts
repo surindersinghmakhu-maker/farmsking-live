@@ -29,6 +29,7 @@ import {
   getFarmerPlanConfigs,
   updateFarmerPlanConfigs,
   cancelFarmerPlanRequest,
+  getUpgradeQuote,
 } from '../api/farmerPlans.api';
 
 
@@ -61,6 +62,34 @@ export const PLAN_META: Record<FarmerPlanType, { label: string; emoji: string; c
     color: '#b45309',
     bg: '#fef3c7',
     borderColor: '#fde68a',
+  },
+  VIP: {
+    label: 'Farmer VIP Card',
+    emoji: '👑',
+    color: '#b45309',
+    bg: '#fef3c7',
+    borderColor: '#fde68a',
+  },
+  BASIC: {
+    label: 'Free Pass',
+    emoji: '🌱',
+    color: '#166534',
+    bg: '#ffffff',
+    borderColor: '#86efac',
+  },
+  PLATINUM: {
+    label: 'Platinum Card',
+    emoji: '💎',
+    color: '#0284c7',
+    bg: '#f0f9ff',
+    borderColor: '#bae6fd',
+  },
+  DIAMOND: {
+    label: 'Diamond VIP Card',
+    emoji: '👑',
+    color: '#7c3aed',
+    bg: '#f5f3ff',
+    borderColor: '#ddd6fe',
   },
   SILVER: {
     label: 'Boss Card + Advisor',
@@ -300,6 +329,14 @@ export function useCancelFarmerPlan() {
       queryClient.invalidateQueries({ queryKey: ['walletBalance'] });
       queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
     },
+  });
+}
+
+export function useUpgradeQuote(targetPlan: FarmerPlanType | null, billingPeriodDays?: number, enabled = true) {
+  return useQuery({
+    queryKey: ['upgradeQuote', targetPlan, billingPeriodDays],
+    queryFn: () => getUpgradeQuote(targetPlan!, billingPeriodDays),
+    enabled: enabled && !!targetPlan && targetPlan !== 'FREE',
   });
 }
 

@@ -7,6 +7,7 @@ import { login as apiLogin, registerFarmer as apiRegister, logoutOtherSessions, 
 import { getMe } from '../api/users.api';
 import { setUnauthorizedHandler, TOKEN_KEY } from '../api/client';
 import { disconnectChatSocket } from '../lib/socket';
+import { clearStoredReferralCode } from '../utils/referralTracking';
 import { User } from '../types/api';
 
 const ADMIN_STAFF_ROLES = [
@@ -79,9 +80,9 @@ interface AuthContextValue {
   isLoading: boolean;
   login: (payload: LoginPayload) => Promise<User>;
   sendLoginOtp: (mobile: string, portal?: LoginPortalMode) => Promise<{ success: boolean; message: string; devOtp?: string; isNewUser?: boolean }>;
-  otpLogin: (payload: { mobile: string; otp: string; portal?: LoginPortalMode }) => Promise<any>;
+  otpLogin: (payload: { mobile: string; otp: string; portal?: LoginPortalMode; referralCode?: string }) => Promise<any>;
   completeOtpRegistration: (payload: CompleteOtpRegistrationPayload) => Promise<User>;
-  firebaseLogin: (idToken: string, portal?: LoginPortalMode) => Promise<any>;
+  firebaseLogin: (idToken: string, portal?: LoginPortalMode, referralCode?: string) => Promise<any>;
   googleLogin: (payload: GoogleLoginPayload) => Promise<{ requiresMobileVerification?: boolean; isProfileIncomplete?: boolean; user?: User }>;
   linkGoogle: (payload: GoogleLoginPayload) => Promise<{ success: boolean; message: string }>;
   unlinkGoogle: () => Promise<{ success: boolean; message: string }>;
@@ -247,8 +248,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isAdvisor = Boolean(
     user && (
       user.role === 'ADVISOR' ||
-      user.role === 'FARM_ADVISOR' ||
-      user.role === 'GARDEN_ADVISOR' ||
+      String(user.role) === 'FARM_ADVISOR' ||
+      String(user.role) === 'GARDEN_ADVISOR' ||
       Boolean(user.advisorType) ||
       user.roles?.includes('ADVISOR')
     )
@@ -373,10 +374,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         assertPortalAccessMatch(response.user, payload.portal);
         await persistSession(response.accessToken, response.user, payload.portal ?? 'CLIENT');
+        await clearStoredReferralCode();
         return response.user;
       },
-      firebaseLogin: async (idToken, portal) => {
-        const response = await firebaseLoginApi(idToken, portal);
+      firebaseLogin: async (idToken, portal, referralCode) => {
+        const response = await firebaseLoginApi(idToken, portal, referralCode);
         if ((response as any).isNewUser) {
           if (portal === 'PARTNER') {
             throw new Error('No Partner account is registered with these details. Please switch to the Client Login section for Farmer, Gardener, or Buyer accounts.');

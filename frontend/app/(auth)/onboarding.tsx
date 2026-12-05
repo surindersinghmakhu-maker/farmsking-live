@@ -22,6 +22,7 @@ import { BrandLogo } from '@/src/components/BrandLogo';
 import { useAuth } from '@/src/store/auth-context';
 import { WelcomeBonusModal } from '@/src/components/WelcomeBonusModal';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const theme = RoleThemes.FARMER;
 const AREA_UNITS: AreaUnit[] = ['ACRE', 'HECTARE', 'BIGHA', 'GUNTA'];
@@ -86,6 +87,7 @@ export default function OnboardingScreen() {
   };
 
   return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#031a16' }} edges={['top', 'bottom']}>
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {/* Ambient background glowing orbs */}
       <View style={styles.glowOrbMint} pointerEvents="none" />
@@ -205,6 +207,7 @@ export default function OnboardingScreen() {
 
       <WelcomeBonusModal visible={showWelcomeModal} onClose={() => setShowWelcomeModal(false)} />
     </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 

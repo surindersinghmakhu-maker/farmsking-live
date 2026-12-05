@@ -47,8 +47,8 @@ let AppSettingsController = class AppSettingsController {
     updateSeo(dto) {
         return this.appSettingsService.updateSeo(dto);
     }
-    getIntegrations() {
-        return this.appSettingsService.getIntegrations();
+    getIntegrations(user) {
+        return this.appSettingsService.getIntegrationsForCaller(user);
     }
     requestAdminActionOtp(user) {
         return this.appSettingsService.requestAdminActionOtp(user);
@@ -59,8 +59,8 @@ let AppSettingsController = class AppSettingsController {
             adminConfirmationOtp: payload?.adminConfirmationOtp || headerOtp,
         });
     }
-    getServiceConfig() {
-        return this.appSettingsService.getServiceConfig();
+    getServiceConfig(user) {
+        return this.appSettingsService.getServiceConfigForCaller(user);
     }
     updateServiceConfig(user, body, headerOtp) {
         return this.appSettingsService.updateServiceConfig(user, {
@@ -159,8 +159,9 @@ __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)(client_1.Role.SUPER_ADMIN, client_1.Role.ADMIN),
     (0, common_1.Get)('integrations'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", []),
+    __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", void 0)
 ], AppSettingsController.prototype, "getIntegrations", null);
 __decorate([
@@ -187,8 +188,9 @@ __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)(client_1.Role.SUPER_ADMIN, client_1.Role.ADMIN),
     (0, common_1.Get)('service-config'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", []),
+    __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", void 0)
 ], AppSettingsController.prototype, "getServiceConfig", null);
 __decorate([

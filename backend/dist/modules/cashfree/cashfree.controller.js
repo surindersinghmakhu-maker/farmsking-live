@@ -32,13 +32,7 @@ let CashfreeController = class CashfreeController {
         return this.cashfreeService.createSplitOrder(dto);
     }
     createOrder(user, dto) {
-        return this.cashfreeService.createStandardOrder({
-            orderId: dto.orderId,
-            amount: dto.amount,
-            customerId: user.id,
-            customerPhone: dto.customerPhone || user.mobile,
-            customerName: dto.customerName || user.name,
-        });
+        return this.cashfreeService.createOrderForCaller(user, dto);
     }
     createSubscription(user, dto) {
         return this.cashfreeService.createSubscription({

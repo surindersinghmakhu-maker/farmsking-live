@@ -21,12 +21,14 @@ import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useFarmerPlan, useFarmerPlanPricing, useRedeemFarmerPlanCoupon, useActivateTrial } from '@/src/hooks/useFarmerPlan';
 import { ENABLE_COUPON_SYSTEM } from '@/src/constants/featureFlags';
 import { useInitiateFarmerPlanPayment } from '@/src/hooks/useFarmerPlanPayments';
+import { resolveGatewayCheckoutUrl } from '@/src/services/cashfree-payment';
 import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { useMyAdvisor, useAvailableAdvisors, useChooseAdvisor, useMyPendingRequest } from '@/src/hooks/useAdvisorAssignments';
 import { useCrops } from '@/src/store/crops-context';
 import { useAuth } from '@/src/store/auth-context';
 import { useRole } from '@/src/store/role-context';
 import { CopyButton } from '@/src/components/CopyButton';
+import { showToastError, showToastInfo, showToastSuccess } from '@/src/components/GlobalToastHost';
 import { DoctorChangeDisclaimerModal } from '@/src/components/DoctorChangeDisclaimerModal';
 import { CropCarePlanModal } from '@/src/components/CropCarePlanModal';
 import { CropSelectionModal } from '@/src/components/CropSelectionModal';
@@ -93,7 +95,7 @@ export default function UniversalMembershipPass({
       user?.role === 'GARDENER' ||
       (Array.isArray(user?.roles) && user.roles.includes('GARDENER')));
 
-  const { plan, limits, endDate, isExpired, hasUsedTrial } = useFarmerPlan();
+  const { plan, limits, endDate, isExpired, hasUsedTrial, refetch: refetchPlan } = useFarmerPlan();
   const { data: settings } = useAppSettings();
   const activateTrialMutation = useActivateTrial();
   const { data: allPricing = [], isLoading: isLoadingPricing } = useFarmerPlanPricing();
@@ -128,15 +130,13 @@ export default function UniversalMembershipPass({
     tap();
     try {
       await activateTrialMutation.mutateAsync();
-      const msg = `🎉 Trial Activated! You have received trial access for ${freeTrialDays} days.`;
+      const msg = `Trial activated! You have received trial access for ${freeTrialDays} days.`;
       setAppliedCouponNotice(msg);
-      if (Platform.OS === 'web') alert(msg);
-      else Alert.alert('Trial Activated', msg);
+      showToastSuccess(msg, 'Trial Activated');
     } catch (err: any) {
       const errMsg = err?.response?.data?.message || 'Could not activate free trial.';
       setAppliedCouponNotice(`❌ ${errMsg}`);
-      if (Platform.OS === 'web') alert(errMsg);
-      else Alert.alert('Error', errMsg);
+      showToastError(errMsg);
     }
   };
 
@@ -187,16 +187,14 @@ export default function UniversalMembershipPass({
           notes,
         });
         setCropModalVisible(false);
-        const msg = `✅ Instant consultation requested with Dr. ${targetAdvisorToRequest.name}! Crop details for "${cropName}" have been shared.`;
-        if (Platform.OS === 'web') alert(msg);
-        else Alert.alert('Call Requested ⚡', msg);
+        const msg = `Instant consultation requested with Dr. ${targetAdvisorToRequest.name}! Crop details for "${cropName}" have been shared.`;
+        showToastSuccess(msg, 'Call Requested');
       } else {
         await executeAdvisorRequest(targetAdvisorToRequest.id, cropId !== 'GENERAL' ? cropId : undefined, cropName);
       }
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.message || 'Could not process consultation request.';
-      if (Platform.OS === 'web') alert(msg);
-      else Alert.alert('Error', msg);
+      showToastError(msg);
     }
   };
 
@@ -209,19 +207,12 @@ export default function UniversalMembershipPass({
       });
 
       if (res?.confirmed || res?.activated) {
-        const msg = `🎉 ${targetPlan} pass activated successfully!`;
-        if (Platform.OS === 'web') alert(msg);
-        else Alert.alert('Pass Activated', msg);
+        showToastSuccess(`${targetPlan} pass activated successfully!`, 'Pass Activated');
         refetchPlan();
         return;
       }
 
-      const targetGatewayUrl =
-        (res as any)?.paymentLink ||
-        (res as any)?.phonepeRedirectUrl ||
-        (res as any)?.cashfreePaymentLink ||
-        (res.cashfreeSessionId ? `https://payments.cashfree.com/order/#${res.cashfreeSessionId}` : null) ||
-        (res as any)?.razorpayShortUrl;
+      const targetGatewayUrl = resolveGatewayCheckoutUrl(res);
 
       const isHttpGateway = typeof targetGatewayUrl === 'string' && (targetGatewayUrl.startsWith('https://') || targetGatewayUrl.startsWith('http://'));
       if (isHttpGateway) {
@@ -235,24 +226,10 @@ export default function UniversalMembershipPass({
         return;
       }
 
-      if (res.cashfreeSessionId) {
-        if (Platform.OS === 'web') {
-          window.location.href = `https://payments.cashfree.com/order/#${res.cashfreeSessionId}`;
-        } else {
-          import('react-native').then(({ Linking }) => {
-            Linking.openURL(`https://payments.cashfree.com/order/#${res.cashfreeSessionId}`);
-          });
-        }
-        return;
-      }
-
-      const msg = 'Payment initialized. Complete payment to activate your VIP pass.';
-      if (Platform.OS === 'web') alert(msg);
-      else Alert.alert('Notice', msg);
+      showToastInfo('Payment initialized. Complete payment to activate your VIP pass.', 'Notice');
     } catch (err: any) {
       const errMsg = err?.response?.data?.message || 'Could not initiate payment.';
-      if (Platform.OS === 'web') alert(errMsg);
-      else Alert.alert('Payment Error', errMsg);
+      showToastError(errMsg, 'Payment Error');
     }
   };
 
@@ -264,14 +241,12 @@ export default function UniversalMembershipPass({
       setCropModalVisible(false);
       setTargetAdvisorToRequest(null);
       const msg = cropName && cropName !== 'General Farm Advisory'
-        ? `✅ Permission granted for "${cropName}"! Dr. ${targetAdvisorToRequest?.name || 'Advisor'} will review your crop and prepare your custom care plan.`
-        : '✅ Request submitted! Your advisor has been notified.';
-      if (Platform.OS === 'web') alert(msg);
-      else Alert.alert('Success', msg);
+        ? `Permission granted for "${cropName}". Dr. ${targetAdvisorToRequest?.name || 'Advisor'} will review your crop and prepare your custom care plan.`
+        : 'Request submitted. Your advisor has been notified.';
+      showToastSuccess(msg, 'Success');
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Could not request doctor.';
-      if (Platform.OS === 'web') alert(msg);
-      else Alert.alert('Error', msg);
+      showToastError(msg);
     }
   };
 
@@ -767,14 +742,14 @@ export default function UniversalMembershipPass({
                   <View style={styles.doctorActionsRow}>
                     <TouchableOpacity
                       style={[styles.doctorActionBtn, { backgroundColor: '#e0f2fe' }]}
-                      onPress={() => router.push('/(tabs)/chat' as never)}
+                      onPress={() => router.push('/(user)/(tabs)/chat' as never)}
                     >
                       <Ionicons name="chatbubble-ellipses" size={16} color="#0284c7" />
                       <Text style={[styles.doctorActionText, { color: '#0284c7' }]}>Chat Doctor</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={[styles.doctorActionBtn, { backgroundColor: '#dcfce7' }]}
-                      onPress={() => router.push('/(tabs)/market' as never)}
+                      onPress={() => router.push('/(user)/(tabs)/market' as never)}
                     >
                       <Ionicons name="call" size={16} color="#16a34a" />
                       <Text style={[styles.doctorActionText, { color: '#16a34a' }]}>Call Doctor</Text>

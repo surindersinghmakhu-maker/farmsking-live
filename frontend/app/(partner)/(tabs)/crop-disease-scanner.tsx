@@ -21,6 +21,7 @@ import { recordRealFarmerActivity } from '@/constants/liveFarmerFeed';
 import { AgriAiChatbot } from '@/src/components/AgriAiChatbot';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { buildReferralShareLinksFooter, resolveShareKingId } from '@/src/utils/referralTracking';
 
 export interface AiDiseaseDiagnostic {
   cropName: string;
@@ -391,7 +392,24 @@ export default function CropDiseaseScannerScreen() {
 
   const handleShareReportWhatsApp = () => {
     if (!scanResult) return;
-    const msg = `ðŸ¤– *FarmsKing AI Universal Crop Disease Report*\n\nðŸŒ¾ *Detected Crop:* ${scanResult.cropName}\nâš ï¸ *Disease Identified:* ${scanResult.diseaseName} (${scanResult.punjabiName})\nðŸ”¬ *Pathogen:* ${scanResult.latinName}\nðŸ“Š *AI Confidence Match:* ${scanResult.confidenceScore}%\nðŸš¨ *Severity:* ${scanResult.severity}\n\nðŸ’Š *Recommended Spray:* ${scanResult.firstAidSpray}\nâš™ï¸ *Dosage:* ${scanResult.dosageInstructions}\nðŸŒ± *Organic Remedy:* ${scanResult.organicRemedy}\n\nðŸ›’ Order genuine medicine from FarmsKing Store.`;
+    const sharerKingId = resolveShareKingId(user);
+    const linksBlock = buildReferralShareLinksFooter(sharerKingId, {
+      websitePath: '/ai-doctor',
+      websiteLabel: 'Try AI Crop Doctor on Website',
+    });
+    const cleanCropName = (scanResult.cropName || '').replace(/\s*\([^)]*\)/g, '').trim();
+    const msg =
+      `🌿 *FarmsKing AI Crop Disease Report*\n\n` +
+      `🌾 *Detected Crop:* ${cleanCropName}\n` +
+      `⚠️ *Disease Identified:* ${scanResult.diseaseName}\n` +
+      `🔬 *Pathogen:* ${scanResult.latinName}\n` +
+      `📊 *AI Confidence Match:* ${scanResult.confidenceScore}%\n` +
+      `🚨 *Severity:* ${scanResult.severity}\n\n` +
+      `💊 *Recommended Spray:* ${scanResult.firstAidSpray}\n` +
+      `⚙️ *Dosage:* ${scanResult.dosageInstructions}\n` +
+      `🌱 *Organic Remedy:* ${scanResult.organicRemedy}\n\n` +
+      `🛒 Order genuine medicine from FarmsKing Store.\n\n` +
+      linksBlock;
     const encoded = encodeURIComponent(msg);
     const whatsappUrl = `whatsapp://send?text=${encoded}`;
 

@@ -1,18 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Platform,
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
   useWindowDimensions,
- RefreshControl } from 'react-native';
+  RefreshControl,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useRouter } from 'expo-router';
 import { FONT } from '@/constants/theme';
 import PublicHeader from '@/components/PublicHeader';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function ShippingPolicyScreen() {
   const { refreshing, onRefresh } = usePullToRefresh();
@@ -22,7 +25,7 @@ export default function ShippingPolicyScreen() {
   const [themeMode, setThemeMode] = useState<'day' | 'night'>('day');
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
       const savedTheme = localStorage.getItem('farmsking_theme_mode');
       if (savedTheme === 'night' || savedTheme === 'day') {
         setThemeMode(savedTheme);
@@ -32,7 +35,7 @@ export default function ShippingPolicyScreen() {
 
   const toggleTheme = (mode: 'day' | 'night') => {
     setThemeMode(mode);
-    if (typeof window !== 'undefined') {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
       localStorage.setItem('farmsking_theme_mode', mode);
     }
   };
@@ -44,6 +47,7 @@ export default function ShippingPolicyScreen() {
       <Stack.Screen options={{ headerShown: false, title: 'Shipping & Delivery Policy • FarmsKing' }} />
       <PublicHeader themeMode={themeMode} onThemeToggle={toggleTheme} />
 
+      <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
       <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerStyle={[styles.scrollContent, isMobile && styles.scrollContentMobile]}
         showsVerticalScrollIndicator={false}
@@ -139,6 +143,7 @@ export default function ShippingPolicyScreen() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+      </SafeAreaView>
     </View>
   );
 }

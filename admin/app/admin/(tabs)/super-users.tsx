@@ -138,6 +138,34 @@ function formatLocalYmd(d: Date): string {
   return `${yyyy}-${mm}-${dd}`;
 }
 
+function formatLastSeen(lastSeenAt?: string | null, isOnline?: boolean): string {
+  if (isOnline) return 'Online now';
+  if (!lastSeenAt) return 'Never';
+  const d = new Date(lastSeenAt);
+  if (Number.isNaN(d.getTime())) return 'Never';
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    ...(sameYear ? {} : { year: 'numeric' }),
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+function formatOnlineDuration(totalSeconds?: number | null): string {
+  const sec = Math.max(0, Math.floor(totalSeconds ?? 0));
+  if (sec === 0) return '0m';
+  if (sec < 60) return `${sec}s`;
+  const totalMin = Math.floor(sec / 60);
+  const days = Math.floor(totalMin / (24 * 60));
+  const hours = Math.floor((totalMin % (24 * 60)) / 60);
+  const mins = totalMin % 60;
+  if (days > 0) return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
+  if (hours > 0) return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+  return `${mins}m`;
+}
+
 export default function SuperUsersScreen() {
   const { user } = useAuth();
   const { colors, isLight, cardBg, cardBorder, textColor, subTextColor } = useExecutiveTheme();
@@ -1426,6 +1454,8 @@ function UserDetailModal({ userId, onClose }: { userId: string | null; onClose: 
               <Text style={styles.detailMeta}>Role: {data.user.role}{data.user.roles && data.user.roles.length > 1 ? ` (also: ${data.user.roles.filter((r: any) => r !== data.user.role).join(', ')})` : ''}</Text>
               {data.user.village ? <Text style={styles.detailMeta}>📍 {data.user.village}, {data.user.district}, {data.user.state}</Text> : null}
               <Text style={styles.detailMeta}>Joined: {new Date(data.user.createdAt).toLocaleDateString('en-IN')}</Text>
+              <Text style={styles.detailMeta}>Last Seen: {formatLastSeen(data.user.lastSeenAt, data.user.isOnline)}</Text>
+              <Text style={styles.detailMeta}>Total Online Time: {formatOnlineDuration(data.user.totalOnlineSeconds)}</Text>
 
               {data.user.isPermanentlyDeleted || data.user.name === 'Deleted Account' ? (
                 <View style={{ backgroundColor: 'rgba(239, 68, 68, 0.1)', borderWidth: 1, borderColor: 'rgba(239, 68, 68, 0.35)', borderRadius: RADIUS.md, padding: 10, marginTop: 6 }}>
@@ -1859,6 +1889,10 @@ const ROLE_LABELS: Record<Role, string> = {
   FARMER: 'Farmer',
   GARDENER: 'Gardener',
   ADVISOR: 'Crop Doctor / Advisor',
+  FARM_ADVISOR: 'Crop Doctor',
+  GARDEN_ADVISOR: 'Garden Advisor',
+  DOCTOR: 'Crop Doctor',
+  NURSERY_OWNER: 'Nursery Owner',
   AGENT: 'Sales Manager',
   ADMIN: 'Admin',
   SUPER_ADMIN: 'Super Admin',
@@ -2387,6 +2421,8 @@ function UserRow({
 
   const locationStr = [user.village, user.district, user.state].filter(Boolean).join(', ');
   const joinedDateStr = user.createdAt ? new Date(user.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const lastSeenStr = formatLastSeen(user.lastSeenAt, isOnline);
+  const onlineDurationStr = formatOnlineDuration(user.totalOnlineSeconds);
   const deletedDateStr = user.deletedAt ? new Date(user.deletedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   const cleanMobile = user.mobile.replace(/^DEL_/i, '').replace(/_del_[a-z0-9_]+$/i, '').replace(/_\d{10,}$/i, '');
   const displayMobile = isDeactivated ? user.mobile : cleanMobile;
@@ -2714,13 +2750,25 @@ function UserRow({
             })}
         </View>
 
-        {/* Joined Date */}
-        {joinedDateStr ? (
+        {/* Joined Date, Last Seen & Total Online Time */}
+        <View style={styles.activityMetaStrip}>
+          {joinedDateStr ? (
+            <View style={styles.joinedBadgeCompact}>
+              <Ionicons name="calendar-outline" size={10} color="#64748b" />
+              <Text style={styles.joinedBadgeTextCompact}>Joined: {joinedDateStr}</Text>
+            </View>
+          ) : null}
           <View style={styles.joinedBadgeCompact}>
-            <Ionicons name="calendar-outline" size={10} color="#64748b" />
-            <Text style={styles.joinedBadgeTextCompact}>{joinedDateStr}</Text>
+            <Ionicons name="time-outline" size={10} color={isOnline ? '#10b981' : '#64748b'} />
+            <Text style={[styles.joinedBadgeTextCompact, isOnline && { color: isLight ? '#16a34a' : '#10b981', fontFamily: FONT.bold }]}>
+              Last seen: {lastSeenStr}
+            </Text>
           </View>
-        ) : null}
+          <View style={styles.joinedBadgeCompact}>
+            <Ionicons name="hourglass-outline" size={10} color="#64748b" />
+            <Text style={styles.joinedBadgeTextCompact}>Online: {onlineDurationStr}</Text>
+          </View>
+        </View>
       </View>
     </View>
   );
@@ -3748,11 +3796,18 @@ const styles = StyleSheet.create({
     fontFamily: FONT.bold,
     color: '#00ff87',
   },
+  activityMetaStrip: {
+    width: '100%',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 2,
+  },
   joinedBadgeCompact: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    marginLeft: 'auto',
   },
   joinedBadgeTextCompact: {
     fontSize: 10,

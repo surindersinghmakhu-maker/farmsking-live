@@ -454,6 +454,15 @@ let GardensService = class GardensService {
     }
     async prescribeCareSchedule(doctorUser, dto) {
         await this.verifyDoctorAccessOrThrow(doctorUser, dto.gardenerId);
+        if (dto.plantId) {
+            const ownedPlant = await this.prisma.plant.findFirst({
+                where: { id: dto.plantId, gardenerId: dto.gardenerId, deletedAt: null },
+                select: { id: true },
+            });
+            if (!ownedPlant) {
+                throw new common_1.ForbiddenException('Target plant does not belong to this gardener.');
+            }
+        }
         const nextDueDate = dto.nextDueDate
             ? new Date(dto.nextDueDate)
             : new Date(Date.now() + (dto.intervalDays || 1) * 86400000);
@@ -501,6 +510,13 @@ let GardensService = class GardensService {
     }
     async recordDoctorConsultationNote(doctorUser, dto) {
         await this.verifyDoctorAccessOrThrow(doctorUser, dto.gardenerId);
+        const ownedPlant = await this.prisma.plant.findFirst({
+            where: { id: dto.plantId, gardenerId: dto.gardenerId, deletedAt: null },
+            select: { id: true },
+        });
+        if (!ownedPlant) {
+            throw new common_1.ForbiddenException('Target plant does not belong to this gardener.');
+        }
         const log = await this.prisma.plantHealthLog.create({
             data: {
                 plantId: dto.plantId,

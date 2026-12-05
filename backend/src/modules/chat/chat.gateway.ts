@@ -115,7 +115,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         client.disconnect();
         return;
       }
-      if (!this.userSessionService.isValidSession(user.id, payload.sid, payload.iat)) {
+      if (!(await this.userSessionService.isValidSessionAsync(user.id, payload.sid, payload.iat))) {
         client.disconnect();
         return;
       }

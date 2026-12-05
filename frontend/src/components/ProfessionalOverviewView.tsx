@@ -5,6 +5,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
+  RefreshControl,
   Platform,
   Modal,
   ActivityIndicator,
@@ -21,6 +22,14 @@ import { useExecutiveTheme } from '@/src/store/theme-context';
 import { useLanguage } from '@/src/store/language-context';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
+import ViewShot, { captureRef } from 'react-native-view-shot';
+import {
+  A4_ASPECT_RATIO,
+  A4_JPG_MAX_ROWS,
+  downloadFileToDevice,
+  formatMoreEntriesIndicator,
+  shareFileToApps,
+} from '@/src/utils/shareOrDownload';
 
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -50,6 +59,8 @@ interface ProfessionalOverviewViewProps {
   onNavigateTab: (tab: 'SALES' | 'EXPENSES' | 'LABOUR' | 'ANALYSIS', subTab?: 'RECEIVABLE' | 'PAYABLE') => void;
   onOpenSaleForm: () => void;
   onOpenExpenseForm: () => void;
+  refreshing?: boolean;
+  onRefresh?: () => void;
 }
 
 export function ProfessionalOverviewView({
@@ -66,6 +77,8 @@ export function ProfessionalOverviewView({
   onNavigateTab,
   onOpenSaleForm,
   onOpenExpenseForm,
+  refreshing = false,
+  onRefresh,
 }: ProfessionalOverviewViewProps) {
   const isOverallProfit = overallNet >= 0;
   const [selectedCropForStatement, setSelectedCropForStatement] = useState<{ cropName: string; fieldName?: string } | null>(null);
@@ -97,7 +110,20 @@ export function ProfessionalOverviewView({
   const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
 
   return (
-    <ScrollView contentContainerStyle={[styles.container, { paddingBottom: 160 }]} showsVerticalScrollIndicator={Platform.OS === 'web'}>
+    <ScrollView
+      contentContainerStyle={[styles.container, { paddingBottom: 160 }]}
+      showsVerticalScrollIndicator={Platform.OS === 'web'}
+      refreshControl={
+        onRefresh ? (
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor="#16a34a"
+            colors={['#16a34a', '#10b981']}
+          />
+        ) : undefined
+      }
+    >
       {/* 1. Ultra-Compact Executive Financial Hero Header */}
       <View style={[styles.heroCard, isDark && { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }, premiumShadow(isDark ? colors.shadowColor : '#0f172a', 'sm')]}>
         {/* Top Header Strip */}
@@ -608,7 +634,7 @@ function CropStatementModal({
     });
 
     return {
-      timeline: itemsWithBalance,
+      timeline: [...itemsWithBalance].reverse(),
       totalIncome: totalInc,
       totalExpense: totalExp,
       netMargin: totalInc - totalExp,
@@ -617,6 +643,45 @@ function CropStatementModal({
 
   const isProfit = netMargin >= 0;
   const [isProcessing, setIsProcessing] = useState(false);
+  const shotRef = React.useRef<any>(null);
+  const jpgTimeline = useMemo(() => timeline.slice(0, A4_JPG_MAX_ROWS), [timeline]);
+  const moreCropEntriesText = formatMoreEntriesIndicator(timeline.length, A4_JPG_MAX_ROWS);
+
+  const handleDownloadJpg = async () => {
+    if (!shotRef.current) return;
+    tap();
+    setIsProcessing(true);
+    try {
+      const uri = await captureRef(shotRef.current, {
+        format: 'jpg',
+        quality: 0.95,
+        result: Platform.OS === 'web' ? 'data-uri' : 'tmpfile',
+      });
+      await downloadFileToDevice(uri, `Crop_Statement_${cropName.replace(/\s+/g, '_')}.jpg`, 'image/jpeg');
+    } catch (err) {
+      console.error('Failed to capture crop JPG:', err);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleShareStatement = async () => {
+    if (!shotRef.current) return;
+    tap();
+    setIsProcessing(true);
+    try {
+      const uri = await captureRef(shotRef.current, {
+        format: 'jpg',
+        quality: 0.95,
+        result: Platform.OS === 'web' ? 'data-uri' : 'tmpfile',
+      });
+      await shareFileToApps(uri, `Crop_Statement_${cropName.replace(/\s+/g, '_')}.jpg`, 'image/jpeg', `${cropName} Statement`, 'Share Statement');
+    } catch (err) {
+      console.error('Failed to share crop JPG:', err);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
 
   const handleExportPdf = async () => {
     tap();
@@ -718,7 +783,8 @@ function CropStatementModal({
           printWindow.print();
         }
       } else {
-        await Print.printAsync({ html });
+        const { uri } = await Print.printToFileAsync({ html });
+        await downloadFileToDevice(uri, `Crop_Statement_${cropName.replace(/\s+/g, '_')}.pdf`, 'application/pdf');
       }
     } catch (err) {
       console.error('Failed to export PDF statement:', err);
@@ -740,6 +806,17 @@ function CropStatementModal({
           </View>
 
           <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+            <ViewShot
+              ref={shotRef}
+              options={{ format: 'jpg', quality: 0.95 }}
+              style={{
+                backgroundColor: isDark ? colors.cardBg : '#ffffff',
+                padding: 8,
+                aspectRatio: A4_ASPECT_RATIO,
+                justifyContent: 'space-between',
+              }}
+            >
+            <View>
             {/* 1. TOP HEADING: FarmsKing Logo & Title */}
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 2.5, borderBottomColor: '#16a34a', paddingBottom: 8, marginBottom: 10 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -831,7 +908,7 @@ function CropStatementModal({
                   <Text style={{ flex: 1, fontSize: 10, fontFamily: FONT.bold, color: '#bbf7d0', textAlign: 'right' }}>Income</Text>
                   <Text style={{ flex: 1, fontSize: 10, fontFamily: FONT.bold, color: '#fca5a5', textAlign: 'right' }}>Expense</Text>
                 </View>
-                {timeline.map((row, idx) => (
+                {jpgTimeline.map((row, idx) => (
                   <View key={row.id || idx} style={{ flexDirection: 'row', paddingHorizontal: 8, paddingVertical: 6, backgroundColor: isDark ? (idx % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.05)') : (idx % 2 === 0 ? '#fff' : '#f8fafc'), borderBottomWidth: 1, borderBottomColor: isDark ? colors.cardBorder : '#f1f5f9' }}>
                     <Text style={{ width: 60, fontSize: 9.5, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#475569' }}>
                       {new Date(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
@@ -868,14 +945,38 @@ function CropStatementModal({
                     )}
                   </View>
                 ))}
+                {moreCropEntriesText ? (
+                  <View style={{ backgroundColor: '#eff6ff', borderTopWidth: 1, borderTopColor: '#bfdbfe', paddingVertical: 5, paddingHorizontal: 8, alignItems: 'center' }}>
+                    <Text style={{ fontSize: 9, fontFamily: FONT.bold, color: '#1d4ed8', textAlign: 'center' }}>
+                      {moreCropEntriesText}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
             )}
+            </View>
+            <View style={{ borderTopWidth: 1, borderTopColor: '#e2e8f0', paddingTop: 5, alignItems: 'center' }}>
+              <Text style={{ fontSize: 8.5, fontFamily: FONT.medium, color: '#94a3b8' }}>
+                A4 Official Crop Statement · FarmsKing Platform
+              </Text>
+            </View>
+            </ViewShot>
           </ScrollView>
 
-          {/* Action Buttons: Download PDF & Close */}
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#f1f5f9' }}>
+          {/* Action Buttons: Download JPG, Download PDF, Share & Close */}
+          <View style={{ flexDirection: 'row', gap: 6, marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#f1f5f9' }}>
             <TouchableOpacity
-              style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#0284c7', paddingVertical: 10, borderRadius: RADIUS.md }}
+              style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: '#16a34a', paddingVertical: 10, borderRadius: RADIUS.md }}
+              onPress={handleDownloadJpg}
+              disabled={isProcessing}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="download-outline" size={15} color="#ffffff" />
+              <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#ffffff' }}>Download JPG</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: '#0284c7', paddingVertical: 10, borderRadius: RADIUS.md }}
               onPress={handleExportPdf}
               disabled={isProcessing}
               activeOpacity={0.85}
@@ -884,18 +985,28 @@ function CropStatementModal({
                 <ActivityIndicator color="#ffffff" size="small" />
               ) : (
                 <>
-                  <Ionicons name="document-text-outline" size={16} color="#ffffff" />
-                  <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#ffffff' }}>Download PDF Report</Text>
+                  <Ionicons name="document-text-outline" size={15} color="#ffffff" />
+                  <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#ffffff' }}>Download PDF</Text>
                 </>
               )}
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={{ paddingHorizontal: 16, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f1f5f9', borderWidth: 1, borderColor: '#cbd5e1', borderRadius: RADIUS.md }}
+              style={{ flex: 0.7, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: '#7c3aed', paddingVertical: 10, borderRadius: RADIUS.md }}
+              onPress={handleShareStatement}
+              disabled={isProcessing}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="share-social-outline" size={15} color="#ffffff" />
+              <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#ffffff' }}>Share</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={{ paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f1f5f9', borderWidth: 1, borderColor: '#cbd5e1', borderRadius: RADIUS.md }}
               onPress={onClose}
               activeOpacity={0.85}
             >
-              <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#475569' }}>Close</Text>
+              <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#475569' }}>Close</Text>
             </TouchableOpacity>
           </View>
         </View>

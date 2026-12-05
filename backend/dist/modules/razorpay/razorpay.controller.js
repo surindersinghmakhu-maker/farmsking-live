@@ -23,24 +23,19 @@ let RazorpayController = class RazorpayController {
         this.razorpayService = razorpayService;
     }
     createOrder(user, dto) {
-        return this.razorpayService.createStandardOrder({
-            ...dto,
-            customerId: dto.customerId || user.id,
-            customerPhone: dto.customerPhone || user.mobile,
-            customerName: dto.customerName || user.name,
-        });
+        return this.razorpayService.createOrderForCaller(user, dto);
     }
     createSubscription(user, dto) {
         return this.razorpayService.createSubscription({
             ...dto,
-            customerId: dto.customerId || user.id,
+            customerId: user.id,
             customerPhone: dto.customerPhone || user.mobile,
             customerEmail: dto.customerEmail || user.email || undefined,
             customerName: dto.customerName || user.name,
         });
     }
-    verifyPayment(dto) {
-        return this.razorpayService.verifyPayment(dto);
+    verifyPayment(user, dto) {
+        return this.razorpayService.verifyPayment(dto, user);
     }
     handleWebhook(req, body, signature) {
         const rawBody = req.rawBody
@@ -73,9 +68,10 @@ __decorate([
 __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
     (0, common_1.Post)('verify'),
-    __param(0, (0, common_1.Body)()),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [razorpay_dto_1.VerifyRazorpayPaymentDto]),
+    __metadata("design:paramtypes", [Object, razorpay_dto_1.VerifyRazorpayPaymentDto]),
     __metadata("design:returntype", void 0)
 ], RazorpayController.prototype, "verifyPayment", null);
 __decorate([

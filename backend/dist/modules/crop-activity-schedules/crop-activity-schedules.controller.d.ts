@@ -8,6 +8,12 @@ export declare class CropActivitySchedulesController {
     private readonly cropActivitySchedulesService;
     constructor(cropActivitySchedulesService: CropActivitySchedulesService);
     create(user: AuthUser, dto: CreateActivityScheduleDto): Promise<{
+        createdByAdvisor: {
+            id: string;
+            role: import(".prisma/client").$Enums.Role;
+            name: string;
+        };
+    } & {
         id: string;
         createdAt: Date;
         updatedAt: Date;
@@ -162,7 +168,13 @@ export declare class CropActivitySchedulesController {
         completedAt: Date | null;
         completedById: string | null;
     })[]>;
-    findAllForCropCycle(user: AuthUser, cropCycleId: string): Promise<{
+    findAllForCropCycle(user: AuthUser, cropCycleId: string): Promise<({
+        createdByAdvisor: {
+            id: string;
+            role: import(".prisma/client").$Enums.Role;
+            name: string;
+        };
+    } & {
         id: string;
         createdAt: Date;
         updatedAt: Date;
@@ -177,7 +189,7 @@ export declare class CropActivitySchedulesController {
         activityType: import(".prisma/client").$Enums.ActivityType;
         completedAt: Date | null;
         completedById: string | null;
-    }[]>;
+    })[]>;
     update(user: AuthUser, id: string, dto: UpdateActivityScheduleDto): Promise<{
         id: string;
         createdAt: Date;

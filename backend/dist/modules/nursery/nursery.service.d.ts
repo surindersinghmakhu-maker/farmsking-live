@@ -191,6 +191,11 @@ export declare class NurseryService {
         totalReviews: number;
     })[]>;
     getMyGrowerOrders(ownerId: string): Promise<({
+        batch: {
+            category: import(".prisma/client").$Enums.NurseryCategoryType;
+            varietyName: string;
+            pricePerUnit: import("@prisma/client/runtime/library").Decimal;
+        };
         buyer: {
             id: string;
             mobile: string;
@@ -198,11 +203,6 @@ export declare class NurseryService {
             village: string | null;
             district: string | null;
             state: string | null;
-        };
-        batch: {
-            category: import(".prisma/client").$Enums.NurseryCategoryType;
-            varietyName: string;
-            pricePerUnit: import("@prisma/client/runtime/library").Decimal;
         };
     } & {
         id: string;
@@ -354,6 +354,56 @@ export declare class NurseryService {
         isForceMajeure: boolean;
         calamityType: string | null;
     }>;
+    confirmOrderPayment(orderId: string, paidAmount?: number): Promise<{
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        status: string;
+        orderNumber: string;
+        buyerId: string;
+        deliveryPricingType: import(".prisma/client").$Enums.DeliveryPricingType;
+        batchId: string;
+        agentId: string | null;
+        quantityUnits: import("@prisma/client/runtime/library").Decimal;
+        unitPrice: import("@prisma/client/runtime/library").Decimal;
+        orderSubtotal: import("@prisma/client/runtime/library").Decimal;
+        transportMode: import(".prisma/client").$Enums.TransportMode;
+        deliveryMode: import(".prisma/client").$Enums.InterStateDeliveryMode;
+        farmerPlatformFee: import("@prisma/client/runtime/library").Decimal;
+        farmskingCommission: import("@prisma/client/runtime/library").Decimal;
+        agentFarmerShare: import("@prisma/client/runtime/library").Decimal;
+        agentOwnerShare: import("@prisma/client/runtime/library").Decimal;
+        totalAgentCommission: import("@prisma/client/runtime/library").Decimal;
+        rollingReserveHeld: import("@prisma/client/runtime/library").Decimal;
+        ownerNetPayout: import("@prisma/client/runtime/library").Decimal;
+        busNumber: string | null;
+        busDepotRoute: string | null;
+        expectedArrivalAt: Date | null;
+        busConductorMobile: string | null;
+        busBiltyPhotoUrl: string | null;
+        trainNumber: string | null;
+        railwayReceiptNumber: string | null;
+        destinationStation: string | null;
+        rrBiltyPhotoUrl: string | null;
+        driverName: string | null;
+        driverMobile: string | null;
+        vehicleNumber: string | null;
+        deliveryOtp: string;
+        isConfirmedReceived: boolean;
+        receivedConfirmedAt: Date | null;
+        requestedDeliveryDate: Date;
+        originalDeliveryDate: Date;
+        isDateExtended: boolean;
+        extendedAt: Date | null;
+        isCancelled: boolean;
+        cancellationStage: import(".prisma/client").$Enums.CancellationStage | null;
+        cancellationFee: import("@prisma/client/runtime/library").Decimal | null;
+        cancellationOwnerClaim: import("@prisma/client/runtime/library").Decimal | null;
+        cancellationFkShare: import("@prisma/client/runtime/library").Decimal | null;
+        refundAmountToFarmer: import("@prisma/client/runtime/library").Decimal | null;
+        isForceMajeure: boolean;
+        calamityType: string | null;
+    } | null>;
     getMyOrders(buyerId: string): Promise<({
         batch: {
             owner: {
@@ -452,14 +502,6 @@ export declare class NurseryService {
         calamityType: string | null;
     })[]>;
     getOrderById(userId: string, orderId: string): Promise<{
-        buyer: {
-            id: string;
-            mobile: string;
-            name: string;
-            village: string | null;
-            district: string | null;
-            state: string | null;
-        };
         batch: {
             owner: {
                 id: string;
@@ -500,6 +542,14 @@ export declare class NurseryService {
             growthRatingAvg: import("@prisma/client/runtime/library").Decimal;
             compositeCoreScore: import("@prisma/client/runtime/library").Decimal;
             totalReviews: number;
+        };
+        buyer: {
+            id: string;
+            mobile: string;
+            name: string;
+            village: string | null;
+            district: string | null;
+            state: string | null;
         };
         agent: {
             id: string;
@@ -736,13 +786,6 @@ export declare class NurseryService {
         isEscalatedToAdmin: boolean;
     }>;
     getAgentOrders(agentId: string): Promise<({
-        buyer: {
-            id: string;
-            mobile: string;
-            name: string;
-            village: string | null;
-            district: string | null;
-        };
         batch: {
             owner: {
                 id: string;
@@ -782,6 +825,13 @@ export declare class NurseryService {
             growthRatingAvg: import("@prisma/client/runtime/library").Decimal;
             compositeCoreScore: import("@prisma/client/runtime/library").Decimal;
             totalReviews: number;
+        };
+        buyer: {
+            id: string;
+            mobile: string;
+            name: string;
+            village: string | null;
+            district: string | null;
         };
     } & {
         id: string;

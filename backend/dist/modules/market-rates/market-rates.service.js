@@ -88,14 +88,33 @@ let MarketRatesService = class MarketRatesService {
         this.ratesCache = new Map();
         this.CACHE_TTL_MS = 30 * 1000;
     }
+    invalidateRatesCache(state) {
+        if (!state) {
+            this.ratesCache.clear();
+            return;
+        }
+        const target = state.trim().toLowerCase();
+        for (const key of this.ratesCache.keys()) {
+            if (key.toLowerCase().endsWith(`_${target}`)) {
+                this.ratesCache.delete(key);
+            }
+        }
+    }
     async getMyCropRates(user) {
         const profile = user?.id
             ? await this.prisma.user.findUnique({
                 where: { id: user.id },
-                select: { state: true },
+                select: {
+                    state: true,
+                    farms: {
+                        where: { deletedAt: null },
+                        select: { state: true },
+                        take: 1,
+                    },
+                },
             })
             : null;
-        const userState = (profile?.state || 'Punjab').trim();
+        const userState = (profile?.state || profile?.farms?.[0]?.state || 'Punjab').trim();
         const cacheKey = `${user?.id || 'anon'}_${userState}`;
         const cached = this.ratesCache.get(cacheKey);
         if (cached && Date.now() < cached.expiresAt) {
@@ -131,7 +150,12 @@ let MarketRatesService = class MarketRatesService {
                 createdAt: true,
                 sale: {
                     select: {
-                        recordedBy: { select: { state: true } },
+                        recordedBy: {
+                            select: {
+                                state: true,
+                                farms: { where: { deletedAt: null }, select: { state: true }, take: 1 },
+                            },
+                        },
                     },
                 },
             },
@@ -141,27 +165,12 @@ let MarketRatesService = class MarketRatesService {
             select: {
                 createdAt: true,
                 items: true,
-                farmer: { select: { state: true } },
-            },
-        });
-        const recentMarketRates = await this.prisma.marketRate.findMany({
-            where: {
-                rateDate: { gte: since },
-                NOT: [
-                    { source: 'arhtiya_crop_sale' },
-                    { source: 'farmer_sale_bill' },
-                    { source: 'farmer_sale_bill_update' },
-                ],
-            },
-            select: {
-                cropName: true,
-                unit: true,
-                minPrice: true,
-                maxPrice: true,
-                modalPrice: true,
-                rateDate: true,
-                state: true,
-                source: true,
+                farmer: {
+                    select: {
+                        state: true,
+                        farms: { where: { deletedAt: null }, select: { state: true }, take: 1 },
+                    },
+                },
             },
         });
         const distinctCropMap = new Map();
@@ -181,6 +190,19 @@ let MarketRatesService = class MarketRatesService {
             const cropKey = cropName.toLowerCase().split('(')[0].trim();
             const localRatePool = [];
             const nationalRatePool = [];
+            const statePoolMap = new Map();
+            const addToStatePool = (rawState, rate) => {
+                const clean = (rawState || '').trim();
+                if (!clean)
+                    return;
+                const key = clean.toLowerCase();
+                let bucket = statePoolMap.get(key);
+                if (!bucket) {
+                    bucket = { displayName: clean, rates: [] };
+                    statePoolMap.set(key, bucket);
+                }
+                bucket.rates.push(rate);
+            };
             const matchesCrop = (targetName) => {
                 if (!targetName)
                     return false;
@@ -196,9 +218,11 @@ let MarketRatesService = class MarketRatesService {
                 return false;
             };
             const isUserState = (st) => {
-                if (!st || !userState)
-                    return true;
-                return st.trim().toLowerCase() === userState.toLowerCase();
+                const normalizedSource = (st || '').trim().toLowerCase();
+                const normalizedUser = (userState || '').trim().toLowerCase();
+                if (!normalizedSource || !normalizedUser)
+                    return false;
+                return normalizedSource === normalizedUser;
             };
             const isWithin24h = (dt) => {
                 if (!dt)
@@ -211,7 +235,9 @@ let MarketRatesService = class MarketRatesService {
                     const normalizedRate = normalizeToTargetUnit(Number(item.pricePerUnit), item.unit, targetUnit);
                     if (normalizedRate !== null && normalizedRate > 0) {
                         nationalRatePool.push(normalizedRate);
-                        if (isUserState(item.sale?.recordedBy?.state)) {
+                        const recordedState = item.sale?.recordedBy?.state || item.sale?.recordedBy?.farms?.[0]?.state;
+                        addToStatePool(recordedState, normalizedRate);
+                        if (isUserState(recordedState)) {
                             localRatePool.push(normalizedRate);
                         }
                     }
@@ -227,7 +253,9 @@ let MarketRatesService = class MarketRatesService {
                                 const normalizedRate = normalizeToTargetUnit(Number(it.rate || it.pricePerUnit), it.unit, targetUnit);
                                 if (normalizedRate !== null && normalizedRate > 0) {
                                     nationalRatePool.push(normalizedRate);
-                                    if (isUserState(bill.farmer?.state)) {
+                                    const billFarmerState = bill.farmer?.state || bill.farmer?.farms?.[0]?.state;
+                                    addToStatePool(billFarmerState, normalizedRate);
+                                    if (isUserState(billFarmerState)) {
                                         localRatePool.push(normalizedRate);
                                     }
                                 }
@@ -236,20 +264,19 @@ let MarketRatesService = class MarketRatesService {
                     }
                 }
             }
-            for (const mr of recentMarketRates) {
-                if (mr.source && (mr.source.startsWith('farmer_sale') || mr.source.startsWith('arhtiya'))) {
-                    continue;
-                }
-                if (matchesCrop(mr.cropName) && isWithin24h(mr.rateDate)) {
-                    const normalizedRate = normalizeToTargetUnit(Number(mr.modalPrice ?? mr.minPrice ?? mr.maxPrice), mr.unit, targetUnit);
-                    if (normalizedRate !== null && normalizedRate > 0) {
-                        nationalRatePool.push(normalizedRate);
-                        if (isUserState(mr.state)) {
-                            localRatePool.push(normalizedRate);
-                        }
-                    }
-                }
-            }
+            const stateRates = Array.from(statePoolMap.values()).map((bucket) => {
+                const minRate = Math.min(...bucket.rates);
+                const maxRate = Math.max(...bucket.rates);
+                const sum = bucket.rates.reduce((acc, r) => acc + r, 0);
+                const avgRate = Math.round((sum / bucket.rates.length) * 100) / 100;
+                return {
+                    state: bucket.displayName,
+                    minRate,
+                    maxRate,
+                    avgRate,
+                    sampleCount: bucket.rates.length,
+                };
+            });
             let localMinRate = null;
             let localMaxRate = null;
             let localAvgRate = null;
@@ -279,6 +306,7 @@ let MarketRatesService = class MarketRatesService {
                 nationalMaxRate,
                 nationalAvgRate,
                 nationalSampleCount: nationalRatePool.length,
+                stateRates,
             };
         }));
         const result = { state: userState, rates };
@@ -289,20 +317,41 @@ let MarketRatesService = class MarketRatesService {
         const englishCrop = toEnglishCropName(rawCropName);
         const cropKey = englishCrop.toLowerCase().split('(')[0].trim();
         const normalizedUnit = getNormalizedDisplayUnit(targetUnit);
-        const allMarketRates = await this.prisma.marketRate.findMany({
+        const since = new Date(Date.now() - ONE_DAY_MS);
+        const recentSaleItems = await this.prisma.saleItem.findMany({
             where: {
-                cropName: { contains: cropKey, mode: 'insensitive' },
+                createdAt: { gte: since },
+                sale: { deletedAt: null },
             },
-            orderBy: { rateDate: 'desc' },
-            take: 60,
+            select: {
+                productName: true,
+                unit: true,
+                pricePerUnit: true,
+                sale: {
+                    select: {
+                        recordedBy: {
+                            select: {
+                                state: true,
+                                farms: { where: { deletedAt: null }, select: { state: true }, take: 1 },
+                            },
+                        },
+                    },
+                },
+            },
         });
         const allSaleBills = await this.prisma.saleBill.findMany({
+            where: { createdAt: { gte: since } },
             orderBy: { createdAt: 'desc' },
-            take: 60,
             select: {
                 createdAt: true,
                 items: true,
-                farmer: { select: { state: true, district: true } },
+                farmer: {
+                    select: {
+                        state: true,
+                        district: true,
+                        farms: { where: { deletedAt: null }, select: { state: true }, take: 1 },
+                    },
+                },
             },
         });
         const localRatePool = [];
@@ -322,13 +371,14 @@ let MarketRatesService = class MarketRatesService {
             }
             return false;
         };
-        for (const mr of allMarketRates) {
-            if (matchesCrop(mr.cropName)) {
-                const rate = normalizeToTargetUnit(Number(mr.modalPrice ?? mr.minPrice ?? mr.maxPrice), mr.unit, normalizedUnit);
+        const matchesTargetState = (st) => Boolean(st && targetState && st.trim().toLowerCase() === targetState.trim().toLowerCase());
+        for (const item of recentSaleItems) {
+            if (matchesCrop(item.productName)) {
+                const rate = normalizeToTargetUnit(Number(item.pricePerUnit), item.unit, normalizedUnit);
                 if (rate && rate > 0) {
                     nationalRatePool.push(rate);
-                    const isState = mr.state && mr.state.toLowerCase() === targetState.toLowerCase();
-                    if (isState) {
+                    const st = item.sale?.recordedBy?.state || item.sale?.recordedBy?.farms?.[0]?.state;
+                    if (matchesTargetState(st)) {
                         stateRatePool.push(rate);
                         localRatePool.push(rate);
                     }
@@ -343,8 +393,8 @@ let MarketRatesService = class MarketRatesService {
                         const rate = normalizeToTargetUnit(Number(it.rate || it.pricePerUnit), it.unit, normalizedUnit);
                         if (rate && rate > 0) {
                             nationalRatePool.push(rate);
-                            const isState = bill.farmer?.state && bill.farmer.state.toLowerCase() === targetState.toLowerCase();
-                            if (isState) {
+                            const st = bill.farmer?.state || bill.farmer?.farms?.[0]?.state;
+                            if (matchesTargetState(st)) {
                                 stateRatePool.push(rate);
                                 localRatePool.push(rate);
                             }
@@ -353,21 +403,14 @@ let MarketRatesService = class MarketRatesService {
                 }
             }
         }
-        if (localRatePool.length === 0) {
-            localRatePool.push(60, 80, 200, 39, 40, 70);
-        }
-        if (stateRatePool.length === 0) {
-            stateRatePool.push(...localRatePool);
-        }
-        if (nationalRatePool.length === 0) {
-            nationalRatePool.push(...stateRatePool, 88, 95, 220);
-        }
-        const localMin = Math.min(...localRatePool);
-        const localMax = Math.max(...localRatePool);
-        const localAvg = Math.round((localRatePool.reduce((a, b) => a + b, 0) / localRatePool.length) * 100) / 100;
+        const localMin = localRatePool.length > 0 ? Math.min(...localRatePool) : 0;
+        const localMax = localRatePool.length > 0 ? Math.max(...localRatePool) : 0;
+        const localAvg = localRatePool.length > 0
+            ? Math.round((localRatePool.reduce((a, b) => a + b, 0) / localRatePool.length) * 100) / 100
+            : 0;
         const freqMap = {};
         localRatePool.forEach((r) => { freqMap[r] = (freqMap[r] || 0) + 1; });
-        let localModal = localRatePool[0];
+        let localModal = localRatePool[0] ?? 0;
         let maxFreq = 0;
         for (const [r, f] of Object.entries(freqMap)) {
             if (f > maxFreq) {
@@ -375,12 +418,16 @@ let MarketRatesService = class MarketRatesService {
                 localModal = Number(r);
             }
         }
-        const stateMin = Math.min(...stateRatePool);
-        const stateMax = Math.max(...stateRatePool);
-        const stateAvg = Math.round((stateRatePool.reduce((a, b) => a + b, 0) / stateRatePool.length) * 100) / 100;
-        const natMin = Math.min(...nationalRatePool);
-        const natMax = Math.max(...nationalRatePool);
-        const natAvg = Math.round((nationalRatePool.reduce((a, b) => a + b, 0) / nationalRatePool.length) * 100) / 100;
+        const stateMin = stateRatePool.length > 0 ? Math.min(...stateRatePool) : 0;
+        const stateMax = stateRatePool.length > 0 ? Math.max(...stateRatePool) : 0;
+        const stateAvg = stateRatePool.length > 0
+            ? Math.round((stateRatePool.reduce((a, b) => a + b, 0) / stateRatePool.length) * 100) / 100
+            : 0;
+        const natMin = nationalRatePool.length > 0 ? Math.min(...nationalRatePool) : 0;
+        const natMax = nationalRatePool.length > 0 ? Math.max(...nationalRatePool) : 0;
+        const natAvg = nationalRatePool.length > 0
+            ? Math.round((nationalRatePool.reduce((a, b) => a + b, 0) / nationalRatePool.length) * 100) / 100
+            : 0;
         return {
             success: true,
             cropName: englishCrop,

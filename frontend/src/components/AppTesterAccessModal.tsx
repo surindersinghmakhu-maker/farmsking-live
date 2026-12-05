@@ -16,8 +16,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { FONT, RADIUS } from '@/constants/theme';
 import { useAuth } from '@/src/store/auth-context';
 import { sendAdminChatMessage, submitTesterAccessRequest } from '@/src/api/admin-chat.api';
+import {
+  buildAppDownloadUrl,
+  getStoredReferralCode,
+  resolveShareKingId,
+} from '@/src/utils/referralTracking';
 
-const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.farmsking.app';
 const ADMIN_WHATSAPP_NUMBER = '919577622000';
 
 interface AppTesterAccessCardProps {
@@ -36,6 +40,16 @@ export function AppTesterAccessCard({
   const [email, setEmail] = useState(user?.email || '');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [storedRef, setStoredRef] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    getStoredReferralCode().then((c) => {
+      if (c) setStoredRef(c);
+    });
+  }, []);
+
+  const effectiveRefKingId = resolveShareKingId(user, storedRef);
+  const playStoreUrlWithRef = buildAppDownloadUrl(effectiveRefKingId);
 
   const handleSubmit = () => {
     const cleanEmail = email.trim().toLowerCase();
@@ -45,17 +59,18 @@ export function AppTesterAccessCard({
     }
 
     setErrorMsg(null);
+    const refLine = effectiveRefKingId ? `\nInvited By King ID: ${effectiveRefKingId}` : '';
     // Log into Admin Support Chat module so Admin can see & track all tester requests
     if (user?.id) {
       sendAdminChatMessage({
-        message: `Play Store App Tester Request\nEmail ID: ${cleanEmail}\nPlease add me as an app tester so I can download the FarmsKing app.`,
+        message: `Play Store App Tester Request\nEmail ID: ${cleanEmail}${refLine}\nPlease add me as an app tester so I can download the FarmsKing app.`,
       }).catch(() => {});
     } else {
       submitTesterAccessRequest({ email: cleanEmail }).catch(() => {});
     }
 
     const waText = encodeURIComponent(
-      `Hello FarmsKing Admin, please add me as a Play Store app tester so I can download the FarmsKing Android App.\n\nMy Email ID: ${cleanEmail}`
+      `Hello FarmsKing Admin, please add me as a Play Store app tester so I can download the FarmsKing Android App.\n\nMy Email ID: ${cleanEmail}${refLine}`
     );
     const waUrl = `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${waText}`;
 
@@ -69,9 +84,9 @@ export function AppTesterAccessCard({
 
   const handleOpenPlayStore = () => {
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      window.open(PLAY_STORE_URL, '_blank', 'noopener,noreferrer');
+      window.open(playStoreUrlWithRef, '_blank', 'noopener,noreferrer');
     } else {
-      Linking.openURL(PLAY_STORE_URL).catch(() => {});
+      Linking.openURL(playStoreUrlWithRef).catch(() => {});
     }
   };
 

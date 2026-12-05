@@ -27,6 +27,7 @@ import {
   resignSupervisor,
 } from '@/src/api/users.api';
 import { SupervisorFeaturesConfig, SupervisorRequest } from '@/src/types/api';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -65,12 +66,12 @@ export const SupervisorDashboardView: React.FC = () => {
       await refreshUser();
       queryClient.invalidateQueries({ queryKey: ['my-supervisor-requests'] });
       queryClient.invalidateQueries({ queryKey: ['active-supervisor-assignment'] });
-      if (Platform.OS === 'web') alert('✅ ' + res.message);
+      if (Platform.OS === 'web') showAppToast('✅ ' + res.message, 'success');
       else Alert.alert('Request Updated', res.message);
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'Failed to process appointment request.';
-      if (Platform.OS === 'web') alert(msg);
+      if (Platform.OS === 'web') showAppToast(msg, 'info');
       else Alert.alert('Error', msg);
     },
   });
@@ -81,12 +82,12 @@ export const SupervisorDashboardView: React.FC = () => {
       await refreshUser();
       queryClient.invalidateQueries({ queryKey: ['active-supervisor-assignment'] });
       queryClient.invalidateQueries({ queryKey: ['my-supervisor-requests'] });
-      if (Platform.OS === 'web') alert('✅ You have resigned from this farm employer.');
+      if (Platform.OS === 'web') showAppToast('✅ You have resigned from this farm employer.', 'success');
       else Alert.alert('Resigned', 'You have resigned from this farm employer.');
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'Failed to resign.';
-      if (Platform.OS === 'web') alert(msg);
+      if (Platform.OS === 'web') showAppToast(msg, 'info');
       else Alert.alert('Error', msg);
     },
   });

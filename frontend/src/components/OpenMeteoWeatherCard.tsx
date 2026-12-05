@@ -426,7 +426,7 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
                       numberOfLines={1}
                     >
                       {!data.isDay && data.isSpraySafe
-                        ? 'Night · Spray Next Morning'
+                        ? 'Night · Spray Tomorrow'
                         : data.isSpraySafe
                           ? t('spraySafe', 'Spray Safe')
                           : t('sprayUnsafe', 'Avoid Spray')}

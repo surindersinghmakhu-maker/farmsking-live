@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { ArhtiyaTransactionType, MandiUnit, PartyLedgerEntryType, PartyRole, PartyType, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../../common/types/auth-user.type';
@@ -8,6 +8,7 @@ import { CreateUnifiedPartyDto } from './dto/create-unified-party.dto';
 import { RecordArhtiyaAdvanceDto } from './dto/record-arhtiya-advance.dto';
 import { RecordArhtiyaCropSaleDto } from './dto/record-arhtiya-crop-sale.dto';
 import { ChatGateway } from '../chat/chat.gateway';
+import { MarketRatesService } from '../market-rates/market-rates.service';
 import { getEffectiveFarmerId } from '../../common/utils/effective-farmer.util';
 
 
@@ -24,6 +25,7 @@ export class PartiesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly chatGateway: ChatGateway,
+    @Optional() private readonly marketRatesService?: MarketRatesService,
   ) {}
 
   private getFarmerId(user: AuthUser): string {
@@ -386,6 +388,7 @@ export class PartiesService {
       });
     }
 
+    this.marketRatesService?.invalidateRatesCache();
     this.chatGateway.broadcastMarketRateUpdate({ source: 'farmer_sale_ledger' });
 
     return this.getStatement(user, partyId);

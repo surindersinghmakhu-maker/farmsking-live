@@ -2507,4 +2507,8 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     fontFamily: FONT.bold,
   },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
 });

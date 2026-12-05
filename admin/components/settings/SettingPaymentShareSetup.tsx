@@ -1482,4 +1482,20 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
     borderRadius: RADIUS.sm,
   },
+  fieldHint: {
+    fontSize: 10.5,
+    color: '#64748b',
+    marginTop: 3,
+    lineHeight: 14,
+  },
+  grid2: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  grid3: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
 });

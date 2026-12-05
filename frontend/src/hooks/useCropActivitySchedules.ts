@@ -9,6 +9,19 @@ export function useSchedulesForCropCycle(cropCycleId: string | undefined, enable
   });
 }
 
+export function useCreateSchedule() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: api.createSchedule,
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['crop-activity-schedules', 'crop', variables.cropCycleId] });
+      queryClient.invalidateQueries({ queryKey: ['crop-activity-schedules', 'today'] });
+      queryClient.invalidateQueries({ queryKey: ['crop-activity-schedules', 'advisor'] });
+      queryClient.invalidateQueries({ queryKey: ['crop-full-activities', variables.cropCycleId] });
+    },
+  });
+}
+
 export function useBulkCreateSchedules() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -26,6 +39,7 @@ export function useCompleteSchedule() {
     mutationFn: ({ id, notes }: { id: string; notes?: string }) => api.completeSchedule(id, notes),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crop-activity-schedules'] });
+      queryClient.invalidateQueries({ queryKey: ['crop-full-activities'] });
     },
   });
 }
@@ -60,6 +74,7 @@ export function useUpdateSchedule() {
       api.updateSchedule(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crop-activity-schedules'] });
+      queryClient.invalidateQueries({ queryKey: ['crop-full-activities'] });
     },
   });
 }
@@ -70,6 +85,7 @@ export function useDeleteSchedule() {
     mutationFn: (id: string) => api.deleteSchedule(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crop-activity-schedules'] });
+      queryClient.invalidateQueries({ queryKey: ['crop-full-activities'] });
     },
   });
 }

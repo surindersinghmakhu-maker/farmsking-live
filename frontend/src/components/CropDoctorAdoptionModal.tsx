@@ -22,8 +22,10 @@ import { useAvailableAdvisorsForCrop, useMyAdvisor } from '@/src/hooks/useAdviso
 import { useMyCrops, useSubmitCropToAdvisor } from '@/src/hooks/useCrops';
 import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { useInitiateFarmerPlanPayment, useSubmitFarmerPlanPayment } from '@/src/hooks/useFarmerPlanPayments';
+import { resolveGatewayCheckoutUrl } from '@/src/services/cashfree-payment';
 import { validateCropGalleryCompleteness } from '@/src/utils/crop-media';
 import { CropCycle } from '@/src/types/api';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 const FALLBACK_ADVISOR = {
   name: 'Your Advisor',
@@ -309,7 +311,7 @@ export function CropDoctorAdoptionModal({
     if (!ensureGalleryComplete()) return;
     if (!selectedDoctor) {
       const msg = 'Please select an available Crop Doctor.';
-      Platform.OS === 'web' ? alert(msg) : Alert.alert('Notice', msg);
+      Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Notice', msg);
       return;
     }
     setCurrentStep(2);
@@ -327,7 +329,7 @@ export function CropDoctorAdoptionModal({
 
     if (!farmerComment.trim()) {
       const msg = '⚠️ Please write a brief message or describe symptoms for the doctor before submitting request.';
-      Platform.OS === 'web' ? alert(msg) : Alert.alert('Farmer Note Required', msg);
+      Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Farmer Note Required', msg);
       return;
     }
 
@@ -355,15 +357,10 @@ export function CropDoctorAdoptionModal({
           doctorKingId: selectedDoctor.isSeniorDoctor ? (selectedDoctor.kingId ?? undefined) : undefined,
           advisorKingId: !selectedDoctor.isSeniorDoctor ? (selectedDoctor.kingId ?? undefined) : undefined,
           cropCycleId: crop.id,
-          customAmount: pricingBreakdown.totalPayable,
+          hiringModel: selectedPlanModel,
         });
 
-        const targetGatewayUrl =
-          (res as any)?.paymentLink ||
-          (res as any)?.phonepeRedirectUrl ||
-          (res as any)?.cashfreePaymentLink ||
-          (res.cashfreeSessionId ? `https://payments.cashfree.com/order/#${res.cashfreeSessionId}` : null) ||
-          (res as any)?.razorpayShortUrl;
+        const targetGatewayUrl = resolveGatewayCheckoutUrl(res);
 
         // 1. Direct Web/Online Payment Gateway
         const isHttpGateway =
@@ -381,20 +378,20 @@ export function CropDoctorAdoptionModal({
 
         if ((res as any)?.upiLink && Platform.OS !== 'web') {
           await Linking.openURL((res as any).upiLink);
-          setIsProcessing(false);
+          setIsSubmitting(false);
           return;
         }
 
         if ((res as any)?.payeeVpa) {
-          setErrorMessage(
-            `Please pay ₹${(res as any).amount ?? pricingBreakdown.totalPayable} to UPI ID: ${(res as any).payeeVpa} (${(res as any).payeeName || 'FarmsKing Technologies'}) and share the UTR reference with support.`,
-          );
-          setIsProcessing(false);
+          const msg = `Please pay ₹${(res as any).amount ?? pricingBreakdown.totalPayable} to UPI ID: ${(res as any).payeeVpa} (${(res as any).payeeName || 'FarmsKing Technologies'}) and share the UTR reference with support.`;
+          Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('UPI Payment Details', msg);
+          setIsSubmitting(false);
           return;
         }
 
-        setErrorMessage('Online payment gateway is currently unavailable. Please try again.');
-        setIsProcessing(false);
+        const msg = 'Online payment gateway is currently unavailable. Please try again.';
+        Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Gateway Unavailable', msg);
+        setIsSubmitting(false);
         return;
       }
 
@@ -405,17 +402,16 @@ export function CropDoctorAdoptionModal({
           advisorId: selectedDoctor.id,
           hiringModel,
           notes: farmerComment.trim(),
-          autoActivate: true,
         },
       });
 
-      const message = `✅ Doctor Care activated! Dr. ${selectedDoctor.name} is now supervising "${crop.cropName}". Direct VOIP calling, chat & custom spray schedules are unlocked!`;
-      if (Platform.OS === 'web') alert(message);
-      else Alert.alert('Doctor Care Activated 🤝', message);
+      const message = `Dr. ${selectedDoctor.name} is hired and active! "${crop.cropName}" has been sent to the doctor's pending list for review and 1st dose.`;
+      if (Platform.OS === 'web') showAppToast(message, 'info');
+      else Alert.alert('Crop Sent to Doctor', message);
       onClose();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Could not send Doctor Care request. Please try again.';
-      if (Platform.OS === 'web') alert(msg);
+      if (Platform.OS === 'web') showAppToast(msg, 'info');
       else Alert.alert('Error', msg);
     } finally {
       setIsSubmitting(false);
@@ -427,7 +423,7 @@ export function CropDoctorAdoptionModal({
     if (!upiCheckoutData || !crop || !selectedDoctor) return;
     if (!utrInput.trim()) {
       const msg = 'Please enter the 12-digit UPI UTR / Transaction Reference Number.';
-      Platform.OS === 'web' ? alert(msg) : Alert.alert('Notice', msg);
+      Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Notice', msg);
       return;
     }
 
@@ -452,17 +448,16 @@ export function CropDoctorAdoptionModal({
           advisorId: selectedDoctor.id,
           hiringModel,
           notes: farmerComment.trim() || 'Paid Doctor Care request',
-          autoActivate: true,
         },
       });
 
-      const msg = `✅ Payment verified with UTR ${utrInput.trim()}! Doctor Care is now active with Dr. ${selectedDoctor.name} for "${crop.cropName}".`;
-      if (Platform.OS === 'web') alert(msg);
-      else Alert.alert('Doctor Care Activated 🤝', msg);
+      const msg = `Payment verified with UTR ${utrInput.trim()}! Dr. ${selectedDoctor.name} is hired and "${crop.cropName}" has been sent to the doctor's pending queue for review and 1st dose.`;
+      if (Platform.OS === 'web') showAppToast(msg, 'info');
+      else Alert.alert('Doctor Hired & Crop Sent', msg);
       onClose();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Could not verify payment UTR. Please check the reference number.';
-      if (Platform.OS === 'web') alert(msg);
+      if (Platform.OS === 'web') showAppToast(msg, 'info');
       else Alert.alert('UTR Verification Error', msg);
     } finally {
       setIsSubmittingUtr(false);

@@ -1,10 +1,12 @@
 import { createHash } from 'crypto';
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger, Optional, forwardRef } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { AppSettingsService } from '../app-settings/app-settings.service';
 
 interface PhonePeToken {
   accessToken: string;
   expiresAtMs: number;
+  cacheKey: string;
 }
 
 interface CreatePaymentResult {
@@ -22,27 +24,51 @@ interface OrderStatusResult {
 /**
  * PhonePe Standard Checkout v2 (server-to-server): OAuth client-credentials token (cached until
  * expiry), Create Payment, Order Status, and webhook auth verification.
- * Docs: https://developer.phonepe.com/payment-gateway/website-integration/standard-checkout/api-integration
  */
 @Injectable()
 export class PhonePeService {
   private readonly logger = new Logger(PhonePeService.name);
   private cachedToken: PhonePeToken | null = null;
 
-  constructor(private readonly configService: ConfigService) {}
+  constructor(
+    private readonly configService: ConfigService,
+    @Optional() @Inject(forwardRef(() => AppSettingsService))
+    private readonly appSettingsService?: AppSettingsService,
+  ) {}
 
-  private get isSandbox(): boolean {
-    return this.configService.get<string>('PHONEPE_ENV', 'SANDBOX').toUpperCase() !== 'PRODUCTION';
-  }
+  private async getConfig() {
+    let providerCfg: any = null;
+    try {
+      const integrations = await this.appSettingsService?.getIntegrations();
+      providerCfg = integrations?.gateway?.providers?.phonepe;
+    } catch {
+      // fall back to .env
+    }
 
-  private get authBaseUrl(): string {
-    return this.isSandbox
-      ? 'https://api-preprod.phonepe.com/apis/pg-sandbox'
-      : 'https://api.phonepe.com/apis/identity-manager';
-  }
+    const clientId = (providerCfg?.clientId || this.configService.get<string>('PHONEPE_CLIENT_ID') || '').trim();
+    const clientSecret = (providerCfg?.clientSecret || this.configService.get<string>('PHONEPE_CLIENT_SECRET') || '').trim();
+    const clientVersion = String(
+      providerCfg?.clientVersion || this.configService.get<string>('PHONEPE_CLIENT_VERSION') || '1',
+    ).trim();
+    const webhookUsername = (providerCfg?.webhookUsername || this.configService.get<string>('PHONEPE_WEBHOOK_USERNAME') || '').trim();
+    const webhookPassword = (providerCfg?.webhookPassword || this.configService.get<string>('PHONEPE_WEBHOOK_PASSWORD') || '').trim();
+    const envRaw = (providerCfg?.env || this.configService.get<string>('PHONEPE_ENV', 'SANDBOX') || 'SANDBOX').toUpperCase();
+    const isSandbox = envRaw !== 'PRODUCTION';
 
-  private get apiBaseUrl(): string {
-    return this.isSandbox ? 'https://api-preprod.phonepe.com/apis/pg-sandbox' : 'https://api.phonepe.com/apis/pg';
+    return {
+      clientId,
+      clientSecret,
+      clientVersion,
+      webhookUsername,
+      webhookPassword,
+      isSandbox,
+      authBaseUrl: isSandbox
+        ? 'https://api-preprod.phonepe.com/apis/pg-sandbox'
+        : 'https://api.phonepe.com/apis/identity-manager',
+      apiBaseUrl: isSandbox
+        ? 'https://api-preprod.phonepe.com/apis/pg-sandbox'
+        : 'https://api.phonepe.com/apis/pg',
+    };
   }
 
   isConfigured(): boolean {
@@ -53,26 +79,29 @@ export class PhonePeService {
     );
   }
 
-  private async getAccessToken(): Promise<string> {
-    if (this.cachedToken && this.cachedToken.expiresAtMs > Date.now() + 30_000) {
-      return this.cachedToken.accessToken;
-    }
-
-    const clientId = this.configService.get<string>('PHONEPE_CLIENT_ID');
-    const clientSecret = this.configService.get<string>('PHONEPE_CLIENT_SECRET');
-    const clientVersion = this.configService.get<string>('PHONEPE_CLIENT_VERSION');
-    if (!clientId || !clientSecret || !clientVersion) {
+  private async getAccessToken(): Promise<{ token: string; apiBaseUrl: string }> {
+    const cfg = await this.getConfig();
+    if (!cfg.clientId || !cfg.clientSecret || !cfg.clientVersion) {
       throw new BadRequestException('PhonePe payment gateway is not configured yet. Please contact support.');
     }
 
+    const cacheKey = `${cfg.clientId}:${cfg.isSandbox ? 'sbx' : 'prod'}`;
+    if (
+      this.cachedToken &&
+      this.cachedToken.cacheKey === cacheKey &&
+      this.cachedToken.expiresAtMs > Date.now() + 30_000
+    ) {
+      return { token: this.cachedToken.accessToken, apiBaseUrl: cfg.apiBaseUrl };
+    }
+
     const body = new URLSearchParams({
-      client_id: clientId,
-      client_version: clientVersion,
-      client_secret: clientSecret,
+      client_id: cfg.clientId,
+      client_version: cfg.clientVersion,
+      client_secret: cfg.clientSecret,
       grant_type: 'client_credentials',
     });
 
-    const res = await fetch(`${this.authBaseUrl}/v1/oauth/token`, {
+    const res = await fetch(`${cfg.authBaseUrl}/v1/oauth/token`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: body.toString(),
@@ -85,19 +114,19 @@ export class PhonePeService {
     }
 
     const data = (await res.json()) as { access_token: string; expires_at: number };
-    this.cachedToken = { accessToken: data.access_token, expiresAtMs: data.expires_at * 1000 };
-    return this.cachedToken.accessToken;
+    this.cachedToken = { accessToken: data.access_token, expiresAtMs: data.expires_at * 1000, cacheKey };
+    return { token: this.cachedToken.accessToken, apiBaseUrl: cfg.apiBaseUrl };
   }
 
   /** Creates a Standard Checkout payment session. `amountRupees` is converted to paisa for PhonePe. */
   async createPayment(merchantOrderId: string, amountRupees: number, redirectUrl: string): Promise<CreatePaymentResult> {
-    const accessToken = await this.getAccessToken();
+    const { token, apiBaseUrl } = await this.getAccessToken();
 
-    const res = await fetch(`${this.apiBaseUrl}/checkout/v2/pay`, {
+    const res = await fetch(`${apiBaseUrl}/checkout/v2/pay`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `O-Bearer ${accessToken}`,
+        Authorization: `O-Bearer ${token}`,
       },
       body: JSON.stringify({
         merchantOrderId,
@@ -121,11 +150,11 @@ export class PhonePeService {
   }
 
   async checkStatus(merchantOrderId: string): Promise<OrderStatusResult> {
-    const accessToken = await this.getAccessToken();
+    const { token, apiBaseUrl } = await this.getAccessToken();
 
-    const res = await fetch(`${this.apiBaseUrl}/checkout/v2/order/${merchantOrderId}/status?details=false`, {
+    const res = await fetch(`${apiBaseUrl}/checkout/v2/order/${merchantOrderId}/status?details=false`, {
       method: 'GET',
-      headers: { Authorization: `O-Bearer ${accessToken}` },
+      headers: { Authorization: `O-Bearer ${token}` },
     });
 
     if (!res.ok) {
@@ -139,12 +168,11 @@ export class PhonePeService {
   }
 
   /** Verifies the webhook's Authorization header against SHA256(username:password), per PhonePe's basic-auth webhook scheme. */
-  verifyWebhookAuth(authorizationHeader: string | undefined): boolean {
-    const username = this.configService.get<string>('PHONEPE_WEBHOOK_USERNAME');
-    const password = this.configService.get<string>('PHONEPE_WEBHOOK_PASSWORD');
-    if (!username || !password || !authorizationHeader) return false;
+  async verifyWebhookAuth(authorizationHeader: string | undefined): Promise<boolean> {
+    const cfg = await this.getConfig();
+    if (!cfg.webhookUsername || !cfg.webhookPassword || !authorizationHeader) return false;
 
-    const expected = createHash('sha256').update(`${username}:${password}`).digest('hex');
+    const expected = createHash('sha256').update(`${cfg.webhookUsername}:${cfg.webhookPassword}`).digest('hex');
     const a = Buffer.from(authorizationHeader.trim(), 'utf8');
     const b = Buffer.from(expected, 'utf8');
     if (a.length !== b.length) return false;

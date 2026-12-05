@@ -1,5 +1,6 @@
-import { Linking, Platform, Share } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { apiClient, resolveMediaUrl } from '@/src/api/client';
+import { downloadFileToDevice } from '@/src/utils/shareOrDownload';
 
 export const MAX_REMARK_CHARS = 150;
 export const MAX_AUDIO_SECONDS = 60;
@@ -1039,11 +1040,7 @@ export async function downloadCropPhoto(
     }
   } else {
     try {
-      await Share.share({
-        title: filename,
-        message: `${filename}\n${resolved}`,
-        url: resolved,
-      });
+      await downloadFileToDevice(resolved, filename, 'image/jpeg');
     } catch {
       Linking.openURL(resolved).catch(() => {});
     }

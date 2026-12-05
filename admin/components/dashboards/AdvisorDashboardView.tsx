@@ -182,14 +182,14 @@ export interface AuditTableRow {
   typeColor: string;
   farmerName: string;
   farmerMobile?: string;
-  farmerKingId?: string;
+  farmerKingId?: string | null;
   location?: string;
   title: string;
   details: string;
   dateStr: string;
   dateTimestamp: number;
   status: string;
-  severity?: string;
+  severity?: string | null;
   raw: any;
 }
 
@@ -3597,6 +3597,31 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     fontFamily: FONT.bold,
     color: '#eab308',
+  },
+  proModalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(2, 6, 23, 0.72)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: SPACING.md,
+  },
+  proModalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  proModalTitle: {
+    fontSize: 15,
+    fontFamily: FONT.extraBold,
+    color: '#ffffff',
+  },
+  proModalSubtitle: {
+    fontSize: 11.5,
+    fontFamily: FONT.medium,
+    color: '#94a3b8',
+    marginTop: 2,
   },
 });
 

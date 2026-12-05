@@ -105,7 +105,6 @@ export declare class ComplianceService {
             commissionAmount: import("@prisma/client/runtime/library").Decimal;
             grossAmount: import("@prisma/client/runtime/library").Decimal;
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
-            commissionGstAmount: import("@prisma/client/runtime/library").Decimal;
             invoiceNumber: string;
             financialYear: string;
             invoiceType: import(".prisma/client").$Enums.InvoiceType;
@@ -114,6 +113,7 @@ export declare class ComplianceService {
             sgstAmount: import("@prisma/client/runtime/library").Decimal;
             igstAmount: import("@prisma/client/runtime/library").Decimal;
             tdsAmount: import("@prisma/client/runtime/library").Decimal;
+            commissionGstAmount: import("@prisma/client/runtime/library").Decimal;
             issuedAt: Date;
         }[];
         kycComplianceAudit: {

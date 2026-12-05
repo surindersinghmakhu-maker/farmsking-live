@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Alert, Platform } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as notificationsApi from '../api/notifications.api';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 export function useMyNotifications(enabled = true) {
   return useQuery({
@@ -70,7 +71,7 @@ export function useReminderAlertOnLoad(enabled: boolean) {
     markRead.mutate(reminder.id);
 
     if (Platform.OS === 'web') {
-      alert(`${reminder.title}\n\n${reminder.body}`);
+      showAppToast(`${reminder.title}\n\n${reminder.body}`, 'info');
     } else {
       Alert.alert(reminder.title, reminder.body);
     }

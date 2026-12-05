@@ -1,9 +1,10 @@
 import { Controller, Post, Body, UseGuards } from '@nestjs/common';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { AiChatService, AiChatRequestDto, DiagnoseLeafDto } from './ai-chat.service';
 
 @Controller('ai-chat')
-@UseGuards(ThrottlerGuard)
+@UseGuards(JwtAuthGuard, ThrottlerGuard)
 export class AiChatController {
   constructor(private readonly aiChatService: AiChatService) {}
 

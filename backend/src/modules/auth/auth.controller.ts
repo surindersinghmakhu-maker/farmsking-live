@@ -40,7 +40,10 @@ import { PartnerApplyDto } from './dto/partner-apply.dto';
 import { ForgotPasswordStartDto } from './dto/forgot-password-start.dto';
 import { ForgotPasswordVerifyDto } from './dto/forgot-password-verify.dto';
 import { ForgotPasswordResetDto } from './dto/forgot-password-reset.dto';
+import { Role } from '@prisma/client';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { AuthUser } from '../../common/types/auth-user.type';
 
@@ -49,11 +52,12 @@ import type { AuthUser } from '../../common/types/auth-user.type';
 export class AuthController {
   constructor(private readonly authService: AuthService) { }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN, Role.SUPER_ADMIN)
   @Throttle({ default: { limit: 3, ttl: 60_000 } })
   @Post('send-otp')
   sendWhatsAppOtp(@Body() body: SendWhatsAppOtpDto) {
-    return this.authService.sendWhatsAppOtp(body.mobile, body.otp);
+    return this.authService.sendWhatsAppOtp(body.mobile);
   }
 
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
@@ -194,7 +198,10 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Post('verify-login-otp')
   verifyLoginOtp(@Body() body: VerifyLoginOtpDto, @Req() req: any) {
-    return this.authService.verifyLoginOtp(body.mobile, body.otp, body.portal, this.extractClientMeta(req));
+    return this.authService.verifyLoginOtp(body.mobile, body.otp, body.portal, {
+      ...this.extractClientMeta(req),
+      referralCode: body.referralCode,
+    });
   }
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
@@ -204,11 +211,12 @@ export class AuthController {
     return this.authService.completeOtpRegistration(body);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN, Role.SUPER_ADMIN)
   @Throttle({ default: { limit: 3, ttl: 60_000 } })
   @Post('send-email-otp')
   sendEmailOtp(@Body() body: SendEmailOtpDto) {
-    return this.authService.sendEmailOtp(body.email, body.otp);
+    return this.authService.sendEmailOtp(body.email);
   }
 
   @Throttle({ default: { limit: 100, ttl: 60_000 } })
@@ -222,7 +230,10 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Post('firebase-login')
   firebaseLogin(@Body() body: FirebaseLoginDto, @Req() req: any) {
-    return this.authService.firebaseLogin(body.idToken, body.portal, this.extractClientMeta(req));
+    return this.authService.firebaseLogin(body.idToken, body.portal, {
+      ...this.extractClientMeta(req),
+      referralCode: body.referralCode,
+    });
   }
 
   @UseGuards(JwtAuthGuard)

@@ -16,6 +16,7 @@ interface CropAdvisoryPromoCardProps {
 
 import { useLanguage } from '@/src/store/language-context';
 import { useExecutiveTheme } from '@/src/store/theme-context';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 export const CropAdvisoryPromoCard: React.FC<CropAdvisoryPromoCardProps> = ({
   onOpenLiveCall,
@@ -39,7 +40,7 @@ export const CropAdvisoryPromoCard: React.FC<CropAdvisoryPromoCardProps> = ({
 
     const url = `whatsapp://send?text=${encodeURIComponent(promoText)}`;
     Linking.openURL(url).catch(() => {
-      if (Platform.OS === 'web') alert(promoText);
+      if (Platform.OS === 'web') showAppToast(promoText, 'info');
     });
   };
 

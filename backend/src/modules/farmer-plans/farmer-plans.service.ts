@@ -1123,16 +1123,6 @@ export class FarmerPlansService implements OnModuleInit {
       });
     }
 
-    // Check if farmer already has an ACTIVE or PENDING advisor assignment
-    const existingAssignment = await this.prisma.advisorAssignment.findFirst({
-      where: { farmerId, status: { in: [AdvisorAssignmentStatus.ACTIVE, AdvisorAssignmentStatus.PENDING] }, deletedAt: null },
-    });
-
-    if (existingAssignment) {
-      return true;
-    }
-
-    // If no advisor assignment exists yet, check if selectedAdvisorId was passed, or if coupon was assigned to an advisor, or auto-assign an available Farm Advisor
     let targetAdvisorId: string | null = selectedAdvisorId ?? null;
     if (!targetAdvisorId && couponId) {
       const coupon = await this.prisma.farmerPlanCoupon.findUnique({
@@ -1144,18 +1134,40 @@ export class FarmerPlansService implements OnModuleInit {
       }
     }
 
-    // Decoupled: Do not auto-assign strangers to software subscribers
-
     if (targetAdvisorId) {
-      try {
-        await this.advisorAssignmentService.requestSpecificAdvisor(farmerId, targetAdvisorId);
+      const existingForTarget = await this.prisma.advisorAssignment.findFirst({
+        where: {
+          farmerId,
+          advisorId: targetAdvisorId,
+          status: { in: [AdvisorAssignmentStatus.ACTIVE, AdvisorAssignmentStatus.PENDING, AdvisorAssignmentStatus.ADMIN_APPROVAL_PENDING] },
+          deletedAt: null,
+        },
+      });
+      if (existingForTarget) {
+        if (existingForTarget.status !== AdvisorAssignmentStatus.ACTIVE) {
+          await this.prisma.advisorAssignment.update({
+            where: { id: existingForTarget.id },
+            data: { status: AdvisorAssignmentStatus.ACTIVE, startDate: new Date() },
+          });
+        }
         return true;
-      } catch {
-        // Ignore if request fails or already open
+      }
+
+      try {
+        await this.advisorAssignmentService.requestSpecificAdvisor(farmerId, targetAdvisorId, undefined, {
+          bypassUnassignedCropCheck: true,
+          forceActive: true,
+        });
+        return true;
+      } catch (err) {
+        return false;
       }
     }
 
-    return false;
+    const existingAssignment = await this.prisma.advisorAssignment.findFirst({
+      where: { farmerId, status: { in: [AdvisorAssignmentStatus.ACTIVE, AdvisorAssignmentStatus.PENDING] }, deletedAt: null },
+    });
+    return Boolean(existingAssignment);
   }
 
   // ─── Farmer: choose a specific advisor (STANDARD/PREMIUM only) ────────────

@@ -8,6 +8,30 @@
       ],
       "@shared/*": [
         "../shared/*"
+      ],
+      "react": [
+        "./node_modules/@types/react/index.d.ts"
+      ],
+      "react/jsx-runtime": [
+        "./node_modules/@types/react/jsx-runtime.d.ts"
+      ],
+      "react-native": [
+        "./node_modules/react-native"
+      ],
+      "@expo/vector-icons": [
+        "./node_modules/@expo/vector-icons"
+      ],
+      "expo-linear-gradient": [
+        "./node_modules/expo-linear-gradient"
+      ],
+      "expo-haptics": [
+        "./node_modules/expo-haptics"
+      ],
+      "expo-router": [
+        "./node_modules/expo-router"
+      ],
+      "@tanstack/react-query": [
+        "./node_modules/@tanstack/react-query"
       ]
     }
   },
@@ -23,7 +47,9 @@
     ".expo",
     "web-build",
     "__tests__/**",
+    "components/__tests__/**",
     "src/api/__tests__/**",
-    "**/*.test.ts"
+    "**/*.test.ts",
+    "**/*.test.tsx"
   ]
 }

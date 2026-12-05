@@ -24,6 +24,7 @@ import { AgriAiChatbot } from '@/src/components/AgriAiChatbot';
 import PublicHeader from '@/components/PublicHeader';
 import { useAllPlants, useAiCreditStatus, useDiagnosePlantLeaf } from '@/src/hooks/useGardens';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { buildReferralShareLinksFooter, resolveShareKingId } from '@/src/utils/referralTracking';
 
 export interface AiDiseaseDiagnostic {
   cropRecognized?: boolean;
@@ -905,7 +906,23 @@ export default function AiDoctorScreen() {
 
   const handleShareWhatsApp = () => {
     if (!scanResult) return;
-    const msg = `🌿 *FarmsKing AI & Agronomy Doctor Clinical Report*\n\n🌾 *Crop:* ${scanResult.cropName}\n⚠️ *Diagnosed Disease:* ${scanResult.diseaseName}\n🔬 *Pathogen:* ${scanResult.latinName}\n📊 *AI Confidence Match:* ${scanResult.confidenceScore}%\n🚨 *Severity:* ${scanResult.severity}\n\n💊 *Recommended First-Aid Spray:* ${scanResult.firstAidSpray}\n⚙️ *Calibrated Dosage:* ${scanResult.dosageInstructions}\n🌱 *Organic Remedy:* ${scanResult.organicRemedy}\n\n🛒 Order authentic lab-tested medicine on FarmsKing Agri Store.`;
+    const sharerKingId = resolveShareKingId(user);
+    const linksBlock = buildReferralShareLinksFooter(sharerKingId, {
+      websitePath: '/ai-doctor',
+      websiteLabel: 'Try AI Crop Doctor on Website',
+    });
+    const msg =
+      `🌿 *FarmsKing AI & Agronomy Doctor Clinical Report*\n\n` +
+      `🌾 *Crop:* ${scanResult.cropName}\n` +
+      `⚠️ *Diagnosed Disease:* ${scanResult.diseaseName}\n` +
+      `🔬 *Pathogen:* ${scanResult.latinName}\n` +
+      `📊 *AI Confidence Match:* ${scanResult.confidenceScore}%\n` +
+      `🚨 *Severity:* ${scanResult.severity}\n\n` +
+      `💊 *Recommended First-Aid Spray:* ${scanResult.firstAidSpray}\n` +
+      `⚙️ *Calibrated Dosage:* ${scanResult.dosageInstructions}\n` +
+      `🌱 *Organic Remedy:* ${scanResult.organicRemedy}\n\n` +
+      `🛒 Order authentic lab-tested medicine on FarmsKing Agri Store.\n\n` +
+      `${linksBlock}`;
     const encoded = encodeURIComponent(msg);
     const whatsappUrl = `whatsapp://send?text=${encoded}`;
 

@@ -333,7 +333,7 @@ function CropCardItem({
             onPress={() => {
               tap();
               router.push({
-                pathname: '/(tabs)/satellite-map',
+                pathname: '/(partner)/(tabs)/satellite-map',
                 params: {
                   cropId: row.cropCycleId,
                   cropName: row.cropName,

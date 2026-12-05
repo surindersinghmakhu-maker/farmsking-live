@@ -16,6 +16,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 import PublicHeader from '@/components/PublicHeader';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface FAQItem {
   id: string;
@@ -139,6 +140,7 @@ export default function SupportPage() {
 
       <PublicHeader themeMode={themeMode} onThemeToggle={(m) => setThemeMode(m)} />
 
+      <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
       <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.container}>
           {/* Breadcrumb / Back Link */}
@@ -313,6 +315,7 @@ export default function SupportPage() {
           </View>
         </View>
       </ScrollView>
+      </SafeAreaView>
     </View>
   );
 }

@@ -13,6 +13,7 @@ const notifications_module_1 = require("../notifications/notifications.module");
 const app_settings_module_1 = require("../app-settings/app-settings.module");
 const farmer_plans_module_1 = require("../farmer-plans/farmer-plans.module");
 const wallet_module_1 = require("../wallet/wallet.module");
+const referrals_module_1 = require("../referrals/referrals.module");
 const cashfree_module_1 = require("../cashfree/cashfree.module");
 const razorpay_module_1 = require("../razorpay/razorpay.module");
 const phonepe_module_1 = require("../phonepe/phonepe.module");
@@ -29,9 +30,10 @@ exports.FarmerPlanPaymentsModule = FarmerPlanPaymentsModule = __decorate([
             app_settings_module_1.AppSettingsModule,
             farmer_plans_module_1.FarmerPlansModule,
             wallet_module_1.WalletModule,
-            cashfree_module_1.CashfreeModule,
-            razorpay_module_1.RazorpayModule,
-            phonepe_module_1.PhonePeModule,
+            referrals_module_1.ReferralsModule,
+            (0, common_1.forwardRef)(() => cashfree_module_1.CashfreeModule),
+            (0, common_1.forwardRef)(() => razorpay_module_1.RazorpayModule),
+            (0, common_1.forwardRef)(() => phonepe_module_1.PhonePeModule),
         ],
         controllers: [farmer_plan_payments_controller_1.FarmerPlanPaymentsController],
         providers: [farmer_plan_payments_service_1.FarmerPlanPaymentsService],

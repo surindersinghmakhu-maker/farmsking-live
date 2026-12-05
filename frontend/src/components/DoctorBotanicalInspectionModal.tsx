@@ -26,6 +26,7 @@ import {
   usePrescribePlantCare,
   useRecordDoctorConsultationNote,
 } from '@/src/hooks/useGardens';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 const theme = RoleThemes.GARDEN_ADVISOR;
 
@@ -88,7 +89,7 @@ export function DoctorBotanicalInspectionModal({
     if (!gardenerId) return;
     if (!prescTitle.trim()) {
       const msg = 'Please enter a prescription title or remedy name.';
-      if (Platform.OS === 'web') alert(msg);
+      if (Platform.OS === 'web') showAppToast(msg, 'info');
       else Alert.alert('Required', msg);
       return;
     }
@@ -96,7 +97,7 @@ export function DoctorBotanicalInspectionModal({
     const intervalDays = parseInt(prescInterval, 10);
     if (isNaN(intervalDays) || intervalDays < 1) {
       const msg = 'Please enter a valid interval in days (minimum 1 day).';
-      if (Platform.OS === 'web') alert(msg);
+      if (Platform.OS === 'web') showAppToast(msg, 'info');
       else Alert.alert('Invalid Interval', msg);
       return;
     }
@@ -114,7 +115,7 @@ export function DoctorBotanicalInspectionModal({
       });
 
       const successMsg = 'Digital care prescription generated and synced with client schedule!';
-      if (Platform.OS === 'web') alert('✅ ' + successMsg);
+      if (Platform.OS === 'web') showAppToast('✅ ' + successMsg, 'success');
       else Alert.alert('Prescription Issued', successMsg);
 
       setPrescTitle('');
@@ -122,7 +123,7 @@ export function DoctorBotanicalInspectionModal({
       refetch();
     } catch (err: any) {
       const errorMsg = err?.response?.data?.message || err?.message || 'Failed to issue prescription.';
-      if (Platform.OS === 'web') alert('❌ ' + errorMsg);
+      if (Platform.OS === 'web') showAppToast('❌ ' + errorMsg, 'error');
       else Alert.alert('Error', errorMsg);
     } finally {
       setIsSubmittingPrescription(false);
@@ -132,7 +133,7 @@ export function DoctorBotanicalInspectionModal({
   const handleSaveConsultationNote = async () => {
     if (!gardenerId || !selectedPlantId) {
       const msg = 'Please select a specific plant before saving clinical consultation notes.';
-      if (Platform.OS === 'web') alert(msg);
+      if (Platform.OS === 'web') showAppToast(msg, 'info');
       else Alert.alert('Select Plant', msg);
       return;
     }
@@ -149,14 +150,14 @@ export function DoctorBotanicalInspectionModal({
       });
 
       const successMsg = 'Clinical consultation note saved to plant health timeline.';
-      if (Platform.OS === 'web') alert('✅ ' + successMsg);
+      if (Platform.OS === 'web') showAppToast('✅ ' + successMsg, 'success');
       else Alert.alert('Note Saved', successMsg);
 
       setDoctorNote('');
       refetch();
     } catch (err: any) {
       const errorMsg = err?.response?.data?.message || err?.message || 'Failed to save note.';
-      if (Platform.OS === 'web') alert('❌ ' + errorMsg);
+      if (Platform.OS === 'web') showAppToast('❌ ' + errorMsg, 'error');
       else Alert.alert('Error', errorMsg);
     } finally {
       setIsSavingNote(false);

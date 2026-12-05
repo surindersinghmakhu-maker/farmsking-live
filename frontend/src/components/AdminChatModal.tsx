@@ -14,14 +14,12 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from '@/src/utils/haptics';
-import { useMyAdminChatMessages, useAdminFarmerThread, useSendAdminChatMessage } from '../hooks/useAdminChat';
+import { useMyAdminChatMessages, useSendAdminChatMessage } from '../hooks/useAdminChat';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 
 interface AdminChatModalProps {
   visible: boolean;
   onClose: () => void;
-  farmerId?: string;
-  farmerName?: string;
 }
 
 const QUICK_CHIPS = [
@@ -31,24 +29,15 @@ const QUICK_CHIPS = [
   '📱 App Usage Help',
 ];
 
-export function AdminChatModal({ visible, onClose, farmerId, farmerName }: AdminChatModalProps) {
-  const isAdminReplyMode = !!farmerId;
-
+export function AdminChatModal({ visible, onClose }: AdminChatModalProps) {
   const farmerChatQuery = useMyAdminChatMessages();
-  const adminThreadQuery = useAdminFarmerThread(farmerId);
-
   const sendMessage = useSendAdminChatMessage();
   const [inputText, setInputText] = useState('');
   const scrollViewRef = useRef<ScrollView>(null);
 
-  const isLoading = isAdminReplyMode ? adminThreadQuery.isLoading : farmerChatQuery.isLoading;
-  const messages = isAdminReplyMode
-    ? adminThreadQuery.data?.messages || []
-    : farmerChatQuery.data?.messages || [];
-
-  const displayName = isAdminReplyMode
-    ? (farmerName || adminThreadQuery.data?.farmer?.name || 'Farmer')
-    : 'FarmsKing Admin Support';
+  const isLoading = farmerChatQuery.isLoading;
+  const messages = farmerChatQuery.data?.messages || [];
+  const displayName = 'FarmsKing Support Desk';
 
   useEffect(() => {
     if (visible) {
@@ -64,9 +53,7 @@ export function AdminChatModal({ visible, onClose, farmerId, farmerName }: Admin
     if (!customMsg) setInputText('');
 
     try {
-      await sendMessage.mutateAsync(
-        isAdminReplyMode ? { farmerId, message: text } : { message: text }
-      );
+      await sendMessage.mutateAsync({ message: text });
       setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 100);
     } catch (err) {
       // Fallback
@@ -81,13 +68,13 @@ export function AdminChatModal({ visible, onClose, farmerId, farmerName }: Admin
           <LinearGradient colors={['#15803d', '#166534']} style={styles.header}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={styles.avatarWrap}>
-                <Ionicons name={isAdminReplyMode ? 'person' : 'chatbubbles'} size={20} color="#15803d" />
+                <Ionicons name="chatbubbles" size={20} color="#15803d" />
                 <View style={styles.onlineDot} />
               </View>
               <View>
                 <Text style={styles.headerTitle}>{displayName}</Text>
                 <Text style={styles.headerSub}>
-                  {isAdminReplyMode ? '🛡️ Admin Live Reply Mode' : '🟢 Admin support available (Online)'}
+                  🟢 Support desk available (Online)
                 </Text>
               </View>
             </View>
@@ -97,18 +84,16 @@ export function AdminChatModal({ visible, onClose, farmerId, farmerName }: Admin
             </TouchableOpacity>
           </LinearGradient>
 
-          {/* Quick Action Chips (Farmer Mode Only) */}
-          {!isAdminReplyMode && (
-            <View style={styles.chipsRow}>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 12 }}>
-                {QUICK_CHIPS.map((chip, idx) => (
-                  <TouchableOpacity key={idx} style={styles.chipBtn} onPress={() => handleSend(chip)}>
-                    <Text style={styles.chipText}>{chip}</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-          )}
+          {/* Quick Action Chips */}
+          <View style={styles.chipsRow}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 12 }}>
+              {QUICK_CHIPS.map((chip, idx) => (
+                <TouchableOpacity key={idx} style={styles.chipBtn} onPress={() => handleSend(chip)}>
+                  <Text style={styles.chipText}>{chip}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
 
           {/* Messages Body */}
           <View style={{ flex: 1, backgroundColor: '#f8fafc' }}>
@@ -123,9 +108,7 @@ export function AdminChatModal({ visible, onClose, farmerId, farmerName }: Admin
                 </View>
                 <Text style={styles.emptyTitle}>Welcome!</Text>
                 <Text style={styles.emptySub}>
-                  {isAdminReplyMode
-                    ? 'No previous messages from this farmer.'
-                    : 'Write your question below for agricultural advice, crop disease help, or app support.'}
+                  Write your question below for agricultural advice, crop disease help, or app support.
                 </Text>
               </View>
             ) : (
@@ -152,14 +135,12 @@ export function AdminChatModal({ visible, onClose, farmerId, farmerName }: Admin
                     );
                   }
 
-                  // Align messages cleanly depending on viewer
-                  const isRight = isAdminReplyMode ? !isFarmerMsg : isFarmerMsg;
+                  const isRight = isFarmerMsg;
 
                   return (
                     <View key={msg.id} style={[styles.msgRow, isRight ? styles.msgRowFarmer : styles.msgRowAdmin]}>
                       <View style={[styles.bubble, isRight ? styles.bubbleFarmer : styles.bubbleAdmin]}>
-                        {!isFarmerMsg && <Text style={styles.senderTag}>🛡️ Admin Support</Text>}
-                        {isFarmerMsg && isAdminReplyMode && <Text style={[styles.senderTag, { color: '#ffffff' }]}>🌾 Farmer</Text>}
+                        {!isFarmerMsg && <Text style={styles.senderTag}>🛡️ Support Desk</Text>}
                         <Text style={[styles.msgText, isRight ? styles.msgTextFarmer : styles.msgTextAdmin]}>
                           {msg.message}
                         </Text>
@@ -179,7 +160,7 @@ export function AdminChatModal({ visible, onClose, farmerId, farmerName }: Admin
           <View style={styles.inputFooter}>
             <TextInput
               style={styles.textInput}
-              placeholder={isAdminReplyMode ? `Reply to ${displayName}...` : 'Type a message...'}
+              placeholder="Type a message..."
               placeholderTextColor="#94a3b8"
               value={inputText}
               onChangeText={setInputText}

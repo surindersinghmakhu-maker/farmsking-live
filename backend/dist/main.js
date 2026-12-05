@@ -107,17 +107,28 @@ async function bootstrap() {
     });
     app.use((0, helmet_1.default)({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
     app.use((0, compression_1.default)({ level: 6, threshold: 256 }));
-    const defaultOrigins = [
-        'https://farmsking.in',
-        'https://admin.farmsking.in',
-        'http://localhost:8081',
-        'http://localhost:8082',
-        'http://localhost:3000',
-        /^http:\/\/localhost:\d+$/,
-        /^http:\/\/127\.0\.0\.1:\d+$/,
-        /^http:\/\/192\.168\.\d+\.\d+:\d+$/,
-    ];
-    const allowedOrigins = corsOrigins === '*' ? true : (corsOrigins ? [...corsOrigins.split(','), 'https://admin.farmsking.in', 'http://localhost:8082'] : defaultOrigins);
+    const isProd = process.env.NODE_ENV === 'production';
+    const defaultOrigins = isProd
+        ? ['https://farmsking.in', 'https://admin.farmsking.in']
+        : [
+            'https://farmsking.in',
+            'https://admin.farmsking.in',
+            'http://localhost:8081',
+            'http://localhost:8082',
+            'http://localhost:3000',
+            /^http:\/\/localhost:\d+$/,
+            /^http:\/\/127\.0\.0\.1:\d+$/,
+            /^http:\/\/192\.168\.\d+\.\d+:\d+$/,
+        ];
+    const allowedOrigins = corsOrigins === '*'
+        ? true
+        : corsOrigins
+            ? Array.from(new Set([
+                ...corsOrigins.split(',').map((o) => o.trim()).filter(Boolean),
+                'https://admin.farmsking.in',
+                ...(isProd ? [] : ['http://localhost:8082']),
+            ]))
+            : defaultOrigins;
     app.enableCors({
         origin: allowedOrigins,
         credentials: true,

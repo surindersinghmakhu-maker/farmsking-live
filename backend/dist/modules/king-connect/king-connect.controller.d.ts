@@ -119,8 +119,8 @@ export declare class KingConnectController {
         reason: string;
         status: import(".prisma/client").$Enums.SyncRequestStatus;
         notes: string | null;
-        transactionType: import(".prisma/client").$Enums.PartyLedgerEntryType;
         rejectedAt: Date | null;
+        transactionType: import(".prisma/client").$Enums.PartyLedgerEntryType;
         receiverId: string;
         linkId: string;
         refBillNo: string | null;
@@ -147,8 +147,8 @@ export declare class KingConnectController {
         reason: string;
         status: import(".prisma/client").$Enums.SyncRequestStatus;
         notes: string | null;
-        transactionType: import(".prisma/client").$Enums.PartyLedgerEntryType;
         rejectedAt: Date | null;
+        transactionType: import(".prisma/client").$Enums.PartyLedgerEntryType;
         receiverId: string;
         linkId: string;
         refBillNo: string | null;
@@ -179,8 +179,8 @@ export declare class KingConnectController {
         reason: string;
         status: import(".prisma/client").$Enums.SyncRequestStatus;
         notes: string | null;
-        transactionType: import(".prisma/client").$Enums.PartyLedgerEntryType;
         rejectedAt: Date | null;
+        transactionType: import(".prisma/client").$Enums.PartyLedgerEntryType;
         receiverId: string;
         linkId: string;
         refBillNo: string | null;
@@ -200,8 +200,8 @@ export declare class KingConnectController {
         reason: string;
         status: import(".prisma/client").$Enums.SyncRequestStatus;
         notes: string | null;
-        transactionType: import(".prisma/client").$Enums.PartyLedgerEntryType;
         rejectedAt: Date | null;
+        transactionType: import(".prisma/client").$Enums.PartyLedgerEntryType;
         receiverId: string;
         linkId: string;
         refBillNo: string | null;
@@ -431,8 +431,8 @@ export declare class KingConnectController {
             reason: string;
             status: import(".prisma/client").$Enums.SyncRequestStatus;
             notes: string | null;
-            transactionType: import(".prisma/client").$Enums.PartyLedgerEntryType;
             rejectedAt: Date | null;
+            transactionType: import(".prisma/client").$Enums.PartyLedgerEntryType;
             receiverId: string;
             linkId: string;
             refBillNo: string | null;

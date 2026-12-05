@@ -141,14 +141,14 @@ export declare class SellerController {
             status: import(".prisma/client").$Enums.SellerPayoutStatus;
             sellerStoreId: string;
             paidAt: Date | null;
+            commissionGstAmount: import("@prisma/client/runtime/library").Decimal;
+            cashfreeTransferId: string | null;
             payoutRefNo: string;
             totalGrossAmount: import("@prisma/client/runtime/library").Decimal;
             totalCommissionAmount: import("@prisma/client/runtime/library").Decimal;
-            commissionGstAmount: import("@prisma/client/runtime/library").Decimal;
             totalTcsAmount: import("@prisma/client/runtime/library").Decimal;
             tds194OAmount: import("@prisma/client/runtime/library").Decimal;
             netPayoutAmount: import("@prisma/client/runtime/library").Decimal;
-            cashfreeTransferId: string | null;
             cashfreeUtrNo: string | null;
         }[];
         id: string;
@@ -341,7 +341,6 @@ export declare class SellerController {
         subtotal: import("@prisma/client/runtime/library").Decimal;
         shiprocketOrderId: string | null;
         shiprocketShipmentId: string | null;
-        cashfreeTransferId: string | null;
         shippingFee: import("@prisma/client/runtime/library").Decimal;
         rtoFee: import("@prisma/client/runtime/library").Decimal;
         vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
@@ -349,6 +348,7 @@ export declare class SellerController {
         shippingLabelUrl: string | null;
         orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
         settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+        cashfreeTransferId: string | null;
     })[]>;
     updateMySubOrderStatus(user: AuthUser, subOrderId: string, status: SubOrderStatus): Promise<{
         id: string;
@@ -360,7 +360,6 @@ export declare class SellerController {
         subtotal: import("@prisma/client/runtime/library").Decimal;
         shiprocketOrderId: string | null;
         shiprocketShipmentId: string | null;
-        cashfreeTransferId: string | null;
         shippingFee: import("@prisma/client/runtime/library").Decimal;
         rtoFee: import("@prisma/client/runtime/library").Decimal;
         vendorNetPayout: import("@prisma/client/runtime/library").Decimal;
@@ -368,6 +367,7 @@ export declare class SellerController {
         shippingLabelUrl: string | null;
         orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
         settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+        cashfreeTransferId: string | null;
     }>;
     listAllPayoutsForAdmin(status?: string): Promise<({
         sellerStore: {
@@ -388,14 +388,14 @@ export declare class SellerController {
         status: import(".prisma/client").$Enums.SellerPayoutStatus;
         sellerStoreId: string;
         paidAt: Date | null;
+        commissionGstAmount: import("@prisma/client/runtime/library").Decimal;
+        cashfreeTransferId: string | null;
         payoutRefNo: string;
         totalGrossAmount: import("@prisma/client/runtime/library").Decimal;
         totalCommissionAmount: import("@prisma/client/runtime/library").Decimal;
-        commissionGstAmount: import("@prisma/client/runtime/library").Decimal;
         totalTcsAmount: import("@prisma/client/runtime/library").Decimal;
         tds194OAmount: import("@prisma/client/runtime/library").Decimal;
         netPayoutAmount: import("@prisma/client/runtime/library").Decimal;
-        cashfreeTransferId: string | null;
         cashfreeUtrNo: string | null;
     })[]>;
     settleStorePendingPayoutsByAdmin(storeId: string, cashfreeUtrNo?: string): Promise<{
@@ -410,14 +410,14 @@ export declare class SellerController {
         status: import(".prisma/client").$Enums.SellerPayoutStatus;
         sellerStoreId: string;
         paidAt: Date | null;
+        commissionGstAmount: import("@prisma/client/runtime/library").Decimal;
+        cashfreeTransferId: string | null;
         payoutRefNo: string;
         totalGrossAmount: import("@prisma/client/runtime/library").Decimal;
         totalCommissionAmount: import("@prisma/client/runtime/library").Decimal;
-        commissionGstAmount: import("@prisma/client/runtime/library").Decimal;
         totalTcsAmount: import("@prisma/client/runtime/library").Decimal;
         tds194OAmount: import("@prisma/client/runtime/library").Decimal;
         netPayoutAmount: import("@prisma/client/runtime/library").Decimal;
-        cashfreeTransferId: string | null;
         cashfreeUtrNo: string | null;
     }>;
     listStoresForAdmin(kycStatus?: SellerKycStatus): Promise<{

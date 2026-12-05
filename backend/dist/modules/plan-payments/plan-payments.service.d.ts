@@ -4,6 +4,8 @@ import { PlanRenewalService } from '../plan-renewal/plan-renewal.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AuthUser } from '../../common/types/auth-user.type';
 import { AppSettingsService } from '../app-settings/app-settings.service';
+import { ReferralsService } from '../referrals/referrals.service';
+import { WalletService } from '../wallet/wallet.service';
 import { SubmitPlanPaymentDto } from './dto/submit-plan-payment.dto';
 import { RejectPlanPaymentDto } from './dto/reject-plan-payment.dto';
 export declare class PlanPaymentsService {
@@ -12,7 +14,10 @@ export declare class PlanPaymentsService {
     private readonly planRenewalService;
     private readonly notificationsService;
     private readonly appSettingsService;
-    constructor(prisma: PrismaService, advisorAssignmentService: AdvisorAssignmentService, planRenewalService: PlanRenewalService, notificationsService: NotificationsService, appSettingsService: AppSettingsService);
+    private readonly referralsService?;
+    private readonly walletService?;
+    private readonly logger;
+    constructor(prisma: PrismaService, advisorAssignmentService: AdvisorAssignmentService, planRenewalService: PlanRenewalService, notificationsService: NotificationsService, appSettingsService: AppSettingsService, referralsService?: ReferralsService | undefined, walletService?: WalletService | undefined);
     initiate(user: AuthUser, farmerId?: string): Promise<{
         activeGateway: string;
         upiLink: string;

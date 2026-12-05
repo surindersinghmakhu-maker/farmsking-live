@@ -14,12 +14,12 @@ export declare class AppSettingsService {
     private readonly adminActionOtpStore;
     private sanitizePublicFlags;
     requestAdminActionOtp(admin: AuthUser): Promise<{
+        expiresInSeconds: number;
+        devOtp?: string | undefined;
         success: boolean;
         deliveredVia: string[];
         mobile: string;
         message: string;
-        devOtp: string | undefined;
-        expiresInSeconds: number;
     }>;
     verifyAdminActionOtp(adminId: string, otp?: string): Promise<boolean>;
     constructor(prisma: PrismaService, moduleRef?: ModuleRef | undefined);
@@ -283,12 +283,19 @@ export declare class AppSettingsService {
         featureFlags: import("@prisma/client/runtime/library").JsonValue | null;
         updatedById: string | null;
     }>;
+    private isSensitiveIntegrationKey;
+    private maskSecretValue;
+    private maskSecretsDeep;
+    private preserveMaskedSecretsDeep;
+    private isCallerSuperAdmin;
+    getIntegrationsForCaller(user: AuthUser): Promise<SystemIntegrationsConfig>;
     getIntegrations(): Promise<SystemIntegrationsConfig>;
     updateIntegrations(admin: AuthUser, rawPayload: Partial<SystemIntegrationsConfig> & {
         adminConfirmationOtp?: string;
     }, options?: {
         skipStepUp?: boolean;
     }): Promise<SystemIntegrationsConfig>;
+    getServiceConfigForCaller(user: AuthUser): Promise<any>;
     getServiceConfig(): Promise<any>;
     updateServiceConfig(admin: AuthUser, body: {
         serviceId: string;

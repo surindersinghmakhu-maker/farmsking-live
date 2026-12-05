@@ -9,6 +9,10 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.PhonePeModule = void 0;
 const common_1 = require("@nestjs/common");
 const notifications_module_1 = require("../notifications/notifications.module");
+const app_settings_module_1 = require("../app-settings/app-settings.module");
+const farmer_plan_payments_module_1 = require("../farmer-plan-payments/farmer-plan-payments.module");
+const orders_module_1 = require("../orders/orders.module");
+const referrals_module_1 = require("../referrals/referrals.module");
 const phonepe_service_1 = require("./phonepe.service");
 const phonepe_webhook_controller_1 = require("./phonepe-webhook.controller");
 let PhonePeModule = class PhonePeModule {
@@ -16,7 +20,13 @@ let PhonePeModule = class PhonePeModule {
 exports.PhonePeModule = PhonePeModule;
 exports.PhonePeModule = PhonePeModule = __decorate([
     (0, common_1.Module)({
-        imports: [notifications_module_1.NotificationsModule],
+        imports: [
+            notifications_module_1.NotificationsModule,
+            referrals_module_1.ReferralsModule,
+            (0, common_1.forwardRef)(() => app_settings_module_1.AppSettingsModule),
+            (0, common_1.forwardRef)(() => farmer_plan_payments_module_1.FarmerPlanPaymentsModule),
+            (0, common_1.forwardRef)(() => orders_module_1.OrdersModule),
+        ],
         controllers: [phonepe_webhook_controller_1.PhonePeWebhookController],
         providers: [phonepe_service_1.PhonePeService],
         exports: [phonepe_service_1.PhonePeService],

@@ -68,7 +68,7 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], SprayScheduleController.prototype, "listForCrop", null);
 __decorate([
-    (0, roles_decorator_1.Roles)(client_1.Role.ADVISOR),
+    (0, roles_decorator_1.Roles)(client_1.Role.ADVISOR, client_1.Role.FARMER, client_1.Role.SUPERVISOR),
     (0, common_1.Patch)(':id'),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Param)('id')),

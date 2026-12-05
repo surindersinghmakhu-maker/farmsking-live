@@ -29,6 +29,7 @@ import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { CROP_CATEGORIES } from '@/src/constants/cropCategories';
 import { CropCategory, CropCycle, CropProblemSeverity } from '@/src/types/api';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 const theme = RoleThemes.FARMER;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -229,7 +230,7 @@ export default function PlotDetailScreen() {
                       await submitToAdvisor.mutateAsync(item.id);
                     } catch (err: any) {
                       const message = err?.response?.data?.message ?? 'Could not submit crop to advisor.';
-                      Platform.OS === 'web' ? alert(message) : Alert.alert('Error', message);
+                      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('Error', message);
                     }
                   }}
                 >
@@ -334,7 +335,7 @@ export default function PlotDetailScreen() {
                       alignItems: 'center',
                       gap: 6,
                     }}
-                    onPress={() => router.push('/(tabs)/wallet' as any)}
+                    onPress={() => router.push('/(user)/(tabs)/wallet' as any)}
                   >
                     <Ionicons name="sparkles" size={15} color="#ffffff" />
                     <Text style={{ color: '#ffffff', fontFamily: FONT.bold, fontSize: 13 }}>Upgrade Plan Now 👑</Text>
@@ -461,7 +462,7 @@ function ReportProblemModal({ crop, onClose }: { crop: CropCycle | null; onClose
       reset();
       onClose();
       const message = 'Your advisor has been notified and will respond soon.';
-      Platform.OS === 'web' ? alert(`Problem reported ✅\n${message}`) : Alert.alert('Problem Reported ✅', message);
+      Platform.OS === 'web' ? showAppToast(`Problem reported ✅\n${message}`, 'success') : Alert.alert('Problem Reported ✅', message);
     } catch (err: any) {
       setError(err?.response?.data?.message ?? 'Could not submit the report.');
     }

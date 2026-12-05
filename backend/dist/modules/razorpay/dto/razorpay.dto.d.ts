@@ -21,4 +21,5 @@ export declare class VerifyRazorpayPaymentDto {
     razorpayOrderId: string;
     razorpayPaymentId: string;
     razorpaySignature: string;
+    orderId?: string;
 }

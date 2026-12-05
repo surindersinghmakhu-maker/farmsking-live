@@ -145,14 +145,14 @@ export declare class SellerService {
             status: import(".prisma/client").$Enums.SellerPayoutStatus;
             sellerStoreId: string;
             paidAt: Date | null;
+            commissionGstAmount: Prisma.Decimal;
+            cashfreeTransferId: string | null;
             payoutRefNo: string;
             totalGrossAmount: Prisma.Decimal;
             totalCommissionAmount: Prisma.Decimal;
-            commissionGstAmount: Prisma.Decimal;
             totalTcsAmount: Prisma.Decimal;
             tds194OAmount: Prisma.Decimal;
             netPayoutAmount: Prisma.Decimal;
-            cashfreeTransferId: string | null;
             cashfreeUtrNo: string | null;
         }[];
         id: string;
@@ -593,7 +593,6 @@ export declare class SellerService {
         subtotal: Prisma.Decimal;
         shiprocketOrderId: string | null;
         shiprocketShipmentId: string | null;
-        cashfreeTransferId: string | null;
         shippingFee: Prisma.Decimal;
         rtoFee: Prisma.Decimal;
         vendorNetPayout: Prisma.Decimal;
@@ -601,6 +600,7 @@ export declare class SellerService {
         shippingLabelUrl: string | null;
         orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
         settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+        cashfreeTransferId: string | null;
     })[]>;
     updateMySubOrderStatus(user: AuthUser, subOrderId: string, nextStatus: SubOrderStatus): Promise<{
         id: string;
@@ -612,7 +612,6 @@ export declare class SellerService {
         subtotal: Prisma.Decimal;
         shiprocketOrderId: string | null;
         shiprocketShipmentId: string | null;
-        cashfreeTransferId: string | null;
         shippingFee: Prisma.Decimal;
         rtoFee: Prisma.Decimal;
         vendorNetPayout: Prisma.Decimal;
@@ -620,6 +619,7 @@ export declare class SellerService {
         shippingLabelUrl: string | null;
         orderStatus: import(".prisma/client").$Enums.SubOrderStatus;
         settlementStatus: import(".prisma/client").$Enums.SettlementStatus;
+        cashfreeTransferId: string | null;
     }>;
     listAllPayoutsForAdmin(status?: string): Promise<({
         sellerStore: {
@@ -640,14 +640,14 @@ export declare class SellerService {
         status: import(".prisma/client").$Enums.SellerPayoutStatus;
         sellerStoreId: string;
         paidAt: Date | null;
+        commissionGstAmount: Prisma.Decimal;
+        cashfreeTransferId: string | null;
         payoutRefNo: string;
         totalGrossAmount: Prisma.Decimal;
         totalCommissionAmount: Prisma.Decimal;
-        commissionGstAmount: Prisma.Decimal;
         totalTcsAmount: Prisma.Decimal;
         tds194OAmount: Prisma.Decimal;
         netPayoutAmount: Prisma.Decimal;
-        cashfreeTransferId: string | null;
         cashfreeUtrNo: string | null;
     })[]>;
     settleStorePendingPayoutsByAdmin(storeId: string, cashfreeUtrNo?: string): Promise<{
@@ -662,14 +662,14 @@ export declare class SellerService {
         status: import(".prisma/client").$Enums.SellerPayoutStatus;
         sellerStoreId: string;
         paidAt: Date | null;
+        commissionGstAmount: Prisma.Decimal;
+        cashfreeTransferId: string | null;
         payoutRefNo: string;
         totalGrossAmount: Prisma.Decimal;
         totalCommissionAmount: Prisma.Decimal;
-        commissionGstAmount: Prisma.Decimal;
         totalTcsAmount: Prisma.Decimal;
         tds194OAmount: Prisma.Decimal;
         netPayoutAmount: Prisma.Decimal;
-        cashfreeTransferId: string | null;
         cashfreeUtrNo: string | null;
     }>;
 }

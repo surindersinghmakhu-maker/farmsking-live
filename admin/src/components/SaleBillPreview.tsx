@@ -203,7 +203,7 @@ export function BillPreview({ inv }: { inv: SavedSaleInvoice }) {
   const qrCodeUri = upiPayUrl
     ? `https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=1&ecc=H&data=${encodeURIComponent(upiPayUrl)}`
     : null;
-  const captureSafeQrUri = useCaptureSafeImageUri(qrCodeUri);
+  const captureSafeQrUri = useCaptureSafeImageUri(qrCodeUri ?? undefined);
   const resolvedQrUri = Platform.OS === 'web' ? captureSafeQrUri : qrCodeUri;
   const totalQtyText = useMemo(() => {
     const qtyByUnit: Record<string, number> = {};

@@ -12,7 +12,32 @@ export interface CashfreeOrderParams {
 export interface CashfreeOrderResult {
   orderId: string;
   paymentSessionId: string;
+  paymentLink?: string;
   orderStatus: string;
+}
+
+/** Resolve Cashfree hosted checkout base dynamically from EXPO_PUBLIC_CASHFREE_ENV (default: production). */
+export function resolveCashfreeSessionCheckoutUrl(sessionId?: string | null): string | null {
+  if (!sessionId) return null;
+  const cfEnv = String(process.env.EXPO_PUBLIC_CASHFREE_ENV || '').toUpperCase();
+  const base =
+    cfEnv === 'SANDBOX' || cfEnv === 'TEST'
+      ? 'https://payments-test.cashfree.com/order/#'
+      : 'https://payments.cashfree.com/order/#';
+  return `${base}${sessionId}`;
+}
+
+/** Pick backend-supplied payment link first, falling back dynamically to Cashfree session URL. */
+export function resolveGatewayCheckoutUrl(res: any): string | null {
+  if (!res) return null;
+  return (
+    res.paymentLink ||
+    res.phonepeRedirectUrl ||
+    res.cashfreePaymentLink ||
+    res.razorpayShortUrl ||
+    resolveCashfreeSessionCheckoutUrl(res.cashfreeSessionId || res.paymentSessionId) ||
+    null
+  );
 }
 
 /**
@@ -40,10 +65,15 @@ export const verifyCashfreePayment = async (orderId: string) => {
 };
 
 /**
- * Open Cashfree Checkout Web Gateway
+ * Open Cashfree Checkout Web Gateway (prefers backend-returned paymentLink when available)
  */
-export const launchCashfreeCheckout = async (sessionId: string, orderId: string) => {
-  const env = 'sandbox'; // or 'production' depending on configuration
-  const checkoutUrl = `https://${env}.cashfree.com/pg/orders/${orderId}/payment-session/${sessionId}`;
-  await openPaymentGateway(checkoutUrl);
+export const launchCashfreeCheckout = async (
+  sessionId: string,
+  _orderId: string,
+  paymentLink?: string | null,
+) => {
+  const checkoutUrl = paymentLink || resolveCashfreeSessionCheckoutUrl(sessionId);
+  if (checkoutUrl) {
+    await openPaymentGateway(checkoutUrl);
+  }
 };

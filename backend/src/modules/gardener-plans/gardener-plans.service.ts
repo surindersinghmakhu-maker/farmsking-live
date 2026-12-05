@@ -252,7 +252,9 @@ export class GardenerPlansService {
 
     const integrations = await this.appSettingsService.getIntegrations();
     const activeGateway = integrations?.gateway?.routing?.gardenStoreGateway || integrations?.gateway?.activeGateway || 'CASHFREE';
-    if (activeGateway === 'TEST_MODE') {
+    const allowTestEnv =
+      process.env.NODE_ENV !== 'production' || process.env.ALLOW_TEST_PAYMENTS === 'true';
+    if (allowTestEnv && activeGateway === 'TEST_MODE') {
       const now = new Date();
       const trialEndDate = new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000);
       await this.prisma.gardenerPlan.upsert({

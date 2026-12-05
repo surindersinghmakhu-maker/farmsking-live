@@ -372,7 +372,7 @@ export const MediaRecordHubView: React.FC<MediaRecordHubViewProps> = ({
 
                   {/* BOTTOM ROW: CYCLE DAYS & COMPACT ACTION BUTTONS */}
                   <View style={styles.cardActionsRow}>
-                    <Text style={[styles.cycleDayText, { color: subTextColor }]}>
+                    <Text style={[styles.cycleDateText, { color: subTextColor }]}>
                       Day {dayOfCycle}/7 · {cw.daysRemaining}d left
                     </Text>
 
@@ -747,6 +747,33 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     fontFamily: FONT.bold,
     color: '#ffffff',
+  },
+  mediaTypeIndicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 6,
+    backgroundColor: 'rgba(148, 163, 184, 0.14)',
+  },
+  mediaTypeText: {
+    fontSize: 9.5,
+    fontFamily: FONT.bold,
+    color: '#ef4444',
+  },
+  cardMiniEmptyStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  cardMiniEmptyText: {
+    fontSize: 10.5,
+    fontFamily: FONT.medium,
   },
 });
 

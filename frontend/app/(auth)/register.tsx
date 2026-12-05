@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { View, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 /**
  * Passwordless Architecture:
@@ -16,8 +17,8 @@ export default function RegisterScreen() {
   }, []);
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#090e17', justifyContent: 'center', alignItems: 'center' }}>
+    <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: '#090e17', justifyContent: 'center', alignItems: 'center' }}>
       <ActivityIndicator size="large" color="#10b981" />
-    </View>
+    </SafeAreaView>
   );
 }

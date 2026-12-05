@@ -653,7 +653,7 @@ export function FarmerPlanUpgradeModal({
                   const displayPrice = p === 'FREE'
                     ? '₹0'
                     : hasOffer
-                    ? `₹${item.offer.offerPrice}`
+                    ? `₹${item.offer?.offerPrice}`
                     : `₹${currentTierConfig?.price || '199'}`;
 
                   return (

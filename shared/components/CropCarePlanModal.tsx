@@ -26,6 +26,7 @@ import { useSubscriptionStatus } from '@/src/hooks/useSubscriptionStatus';
 import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { useRedeemFarmerPlanCoupon } from '@/src/hooks/useFarmerPlan';
 import { useInitiateFarmerPlanPayment, useSubmitFarmerPlanPayment } from '@/src/hooks/useFarmerPlanPayments';
+import { verifyFarmerPlanPayment } from '@/src/api/farmerPlanPayments.api';
 import { previewFarmerPlanCoupon, FarmerPlanCouponPreview } from '@/src/api/farmerPlans.api';
 import { resolveMediaUrl } from '@/src/api/client';
 import { validateCropGalleryCompleteness } from '@/src/utils/crop-media';
@@ -226,6 +227,8 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
   const [utrInput, setUtrInput] = useState('');
   const [isSubmittingUtr, setIsSubmittingUtr] = useState(false);
   const [copiedVpa, setCopiedVpa] = useState(false);
+  const [pendingGatewayPaymentId, setPendingGatewayPaymentId] = useState<string | null>(null);
+  const [isVerifyingGateway, setIsVerifyingGateway] = useState(false);
 
   // Set initial crop selection on show
   React.useEffect(() => {
@@ -240,6 +243,8 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
       setUpiCheckoutData(null);
       setUtrInput('');
       setCopiedVpa(false);
+      setPendingGatewayPaymentId(null);
+      setIsVerifyingGateway(false);
       if (initialCropId) {
         setSelectedCropId(initialCropId);
       } else if ((realCropsList || []).length > 0) {
@@ -613,6 +618,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
         typeof targetGatewayUrl === 'string' &&
         (targetGatewayUrl.startsWith('https://') || targetGatewayUrl.startsWith('http://'));
       if (isHttpGateway) {
+        setPendingGatewayPaymentId(res.id);
         if (Platform.OS === 'web') {
           window.location.href = targetGatewayUrl;
         } else {
@@ -631,7 +637,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
           payeeName: (res as any).payeeName || 'FarmsKing Technologies',
           doctorName: selectedAdv.name || 'Crop Doctor',
           planName: selectedCropPackage || consultationType,
-          cropName: (selectedCrop as any)?.name,
+          cropName: (selectedCrop as any)?.cropName || (selectedCrop as any)?.name,
         });
         setStatusMessage(null);
         return;
@@ -654,6 +660,43 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
     }
     setCopiedVpa(true);
     setTimeout(() => setCopiedVpa(false), 2500);
+  };
+
+  // Handler: Verify Gateway Payment Status after returning from mobile browser
+  const handleVerifyGatewayPayment = async () => {
+    if (!pendingGatewayPaymentId) return;
+    tap();
+    setIsVerifyingGateway(true);
+    setStatusMessage(null);
+    try {
+      const res = await verifyFarmerPlanPayment(pendingGatewayPaymentId);
+      if (res?.verified || res?.status === 'CONFIRMED') {
+        await Promise.allSettled([
+          queryClient.invalidateQueries({ queryKey: ['advisor-assignments'] }),
+          queryClient.invalidateQueries({ queryKey: ['subscriptions'] }),
+          queryClient.invalidateQueries({ queryKey: ['farmerPlan'] }),
+          queryClient.invalidateQueries({ queryKey: ['farmer-plan-payments'] }),
+          queryClient.invalidateQueries({ queryKey: ['crops'] }),
+          queryClient.invalidateQueries({ queryKey: ['my-crops'] }),
+        ]);
+        setActivatedNotice({
+          doctorName: selectedAdv?.name || 'Crop Doctor',
+          cropName: (selectedCrop as any)?.cropName || (selectedCrop as any)?.name,
+          packageName: selectedCropPackage || consultationType,
+          validUntil: 'Active · Crop Sent to Doctor for 1st Dose',
+        });
+        setPendingGatewayPaymentId(null);
+      } else if (res?.status === 'REJECTED') {
+        setStatusMessage('❌ Payment was cancelled or failed. Please try paying again.');
+        setPendingGatewayPaymentId(null);
+      } else {
+        setStatusMessage('⏳ Payment still processing at gateway. Wait a moment and tap Verify again.');
+      }
+    } catch (err: any) {
+      setStatusMessage(`❌ ${err?.response?.data?.message || 'Could not verify payment right now. Please try again.'}`);
+    } finally {
+      setIsVerifyingGateway(false);
+    }
   };
 
   // Handler: Submit UTR for Instant Activation
@@ -862,11 +905,14 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                 <Ionicons name="checkmark-circle" size={44} color="#16a34a" />
               </View>
               <Text style={[styles.successTitle, { color: isDark ? '#ffffff' : '#0f172a' }]}>
-                {activatedNotice.isFree ? '🎉 Free Consultation Activated!' : '🎉 Consultation Plan Active!'}
+                {activatedNotice.isFree ? 'Doctor Hired & Crop Sent!' : 'Doctor Hired & Plan Active!'}
               </Text>
               <Text style={[styles.successDesc, { color: isDark ? '#cbd5e1' : '#475569' }]}>
                 Your Crop Doctor <Text style={{ fontFamily: FONT.bold, color: '#16a34a' }}>Dr. {activatedNotice.doctorName}</Text>{' '}
-                is now successfully assigned{activatedNotice.cropName ? ` to your ${activatedNotice.cropName} crop` : ''}.
+                is now active
+                {activatedNotice.cropName
+                  ? `. Your ${activatedNotice.cropName} crop has been sent to the doctor's pending list to accept and send your 1st dose.`
+                  : '.'}
               </Text>
 
               <View style={[styles.summaryBox, { backgroundColor: isDark ? '#1e293b' : '#f8fafc', borderColor: isDark ? '#334155' : '#e2e8f0' }]}>
@@ -875,7 +921,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                   <Text style={[styles.summaryVal, { color: isDark ? '#ffffff' : '#0f172a' }]}>{activatedNotice.packageName}</Text>
                 </View>
                 <View style={styles.summaryRow}>
-                  <Text style={styles.summaryLabel}>Valid Until:</Text>
+                  <Text style={styles.summaryLabel}>Status:</Text>
                   <Text style={[styles.summaryVal, { color: '#16a34a' }]}>{activatedNotice.validUntil}</Text>
                 </View>
                 <View style={styles.summaryRow}>
@@ -888,11 +934,10 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                 style={[styles.primarySubmitBtn, { backgroundColor: '#16a34a' }]}
                 onPress={() => {
                   onClose();
-                  router.push('/(partner)/(tabs)/farmers' as any);
                 }}
               >
-                <Ionicons name="chatbubble-ellipses" size={16} color="#ffffff" />
-                <Text style={styles.primarySubmitBtnText}>Start Doctor Consultation</Text>
+                <Ionicons name="checkmark-circle" size={16} color="#ffffff" />
+                <Text style={styles.primarySubmitBtnText}>View in Crop Care</Text>
               </TouchableOpacity>
             </ScrollView>
           ) : currentStep === 'CROP' ? (
@@ -1060,7 +1105,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                     }}
                     onPress={() => {
                       onClose();
-                      router.push('/(tabs)/farm');
+                      router.push('/(user)/(tabs)/farm' as any);
                     }}
                   >
                     <Ionicons name="add-circle" size={16} color="#ffffff" />
@@ -2024,6 +2069,29 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                       </TouchableOpacity>
                     </View>
                   </View>
+                </View>
+              ) : pendingGatewayPaymentId ? (
+                <View style={[styles.utrStepBox, { backgroundColor: isDark ? '#1e293b' : '#f0fdf4', borderColor: isDark ? '#16a34a' : '#86efac', gap: 10 }]}>
+                  <Text style={[styles.utrStepTitle, { color: isDark ? '#ffffff' : '#15803d' }]}>
+                    Complete Payment &amp; Verify Status
+                  </Text>
+                  <Text style={styles.utrStepDesc}>
+                    Once you finish paying in the browser/UPI gateway, tap below to hire Dr. {selectedAdv?.name || 'Doctor'} immediately and send your crop for 1st dose.
+                  </Text>
+                  <TouchableOpacity
+                    style={[styles.primarySubmitBtn, { backgroundColor: '#16a34a' }]}
+                    disabled={isVerifyingGateway}
+                    onPress={handleVerifyGatewayPayment}
+                  >
+                    {isVerifyingGateway ? (
+                      <ActivityIndicator color="#ffffff" size="small" />
+                    ) : (
+                      <>
+                        <Ionicons name="checkmark-circle" size={18} color="#ffffff" />
+                        <Text style={styles.primarySubmitBtnText}>Verify Payment &amp; Activate Doctor</Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
                 </View>
               ) : (
                 <View style={styles.actionBtnRow}>

@@ -69,7 +69,7 @@ export default function TechnicalTrainerDashboardScreen() {
         <TouchableOpacity
           activeOpacity={0.8}
           style={styles.walletBadge}
-          onPress={() => router.push('/(tabs)/wallet' as any)}
+          onPress={() => router.push('/(partner)/(tabs)/wallet' as any)}
         >
           <Ionicons name="wallet-outline" size={16} color="#15803d" />
           <Text style={styles.walletBadgeText}>₹{walletBalance}</Text>
@@ -101,7 +101,7 @@ export default function TechnicalTrainerDashboardScreen() {
             </View>
             <TouchableOpacity
               style={styles.withdrawBtn}
-              onPress={() => router.push('/(tabs)/wallet' as any)}
+              onPress={() => router.push('/(partner)/(tabs)/wallet' as any)}
             >
               <Text style={styles.withdrawBtnText}>Withdraw</Text>
             </TouchableOpacity>

@@ -167,3 +167,33 @@ export async function rateCropAdvisor(id: string, rating: number, feedback?: str
   const { data } = await apiClient.post<{ success: boolean; message: string }>(`/crops/${id}/rate-advisor`, { rating, feedback });
   return data;
 }
+
+export interface CropFullActivityItem {
+  id: string;
+  kind:
+    | 'LIFECYCLE'
+    | 'DOCTOR'
+    | 'DOCTOR_DOSE_APPLIED'
+    | 'SELF_LOG'
+    | 'LABOUR'
+    | 'EXPENSE'
+    | 'SALE'
+    | 'SPRAY'
+    | 'FERTILIZER'
+    | 'IRRIGATION'
+    | 'HARVEST';
+  sourceLabel: string;
+  title: string;
+  details?: string;
+  amount?: number;
+  estExpense?: number;
+  date: string;
+  status: 'COMPLETED' | 'PENDING';
+  backendScheduleId?: string;
+  canDelete?: boolean;
+}
+
+export async function getCropFullActivities(id: string): Promise<CropFullActivityItem[]> {
+  const { data } = await apiClient.get<CropFullActivityItem[]>(`/crops/${id}/activities`);
+  return Array.isArray(data) ? data : [];
+}

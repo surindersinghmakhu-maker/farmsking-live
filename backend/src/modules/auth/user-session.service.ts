@@ -1,5 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import * as crypto from 'crypto';
+import { RedisService } from '../redis/redis.service';
+import { PrismaService } from '../prisma/prisma.service';
 
 export interface UserSession {
   sessionId: string;
@@ -9,14 +11,53 @@ export interface UserSession {
   deviceInfo?: string;
 }
 
+const SESSION_TTL_SEC = 7 * 24 * 60 * 60; // 7 days
+const REVOKED_TTL_SEC = 7 * 24 * 60 * 60;
+const IDLE_TOUCH_SYNC_INTERVAL_MS = 60 * 1000; // throttle Redis writes to at most 1/min per user session
+const PRESENCE_DB_SYNC_INTERVAL_MS = 60 * 1000; // throttle DB presence writes to at most 1/min per user
+const ACTIVE_SESSION_WINDOW_MS = 5 * 60 * 1000;
+const MAX_SOCKET_DELTA_MS = 30 * 60 * 1000;
+
 @Injectable()
 export class UserSessionService {
-  // Map of userId -> array of active UserSession objects (sorted oldest -> newest)
+  // L1 in-memory caches synced with Redis when RedisService is connected
   private readonly userSessions = new Map<string, UserSession[]>();
   private readonly revokedSessionIds = new Set<string>();
   private readonly revokedBeforeEpochSec = new Map<string, number>();
   private readonly lastSeenAt = new Map<string, number>();
   private readonly onlineSocketCounts = new Map<string, number>();
+  private readonly lastRedisTouchSync = new Map<string, number>();
+  private readonly pendingOnlineSeconds = new Map<string, number>();
+  private readonly lastDbPresenceSyncAt = new Map<string, number>();
+
+  constructor(
+    @Optional() private readonly redisService?: RedisService,
+    @Optional() private readonly prisma?: PrismaService,
+  ) {}
+
+  private userSessionsKey(userId: string) {
+    return `auth:sessions:user:${userId}`;
+  }
+
+  private revokedSessionKey(sessionId: string) {
+    return `auth:sessions:revoked:${sessionId}`;
+  }
+
+  private revokedBeforeKey(userId: string) {
+    return `auth:sessions:revoked_before:${userId}`;
+  }
+
+  private persistUserSessions(userId: string, sessions: UserSession[]) {
+    void this.redisService?.set(this.userSessionsKey(userId), sessions, SESSION_TTL_SEC).catch(() => null);
+  }
+
+  private persistRevokedSession(sessionId: string) {
+    void this.redisService?.set(this.revokedSessionKey(sessionId), true, REVOKED_TTL_SEC).catch(() => null);
+  }
+
+  private persistRevokedBefore(userId: string, epochSec: number) {
+    void this.redisService?.set(this.revokedBeforeKey(userId), epochSec, REVOKED_TTL_SEC).catch(() => null);
+  }
 
   /**
    * Creates/registers a new session.
@@ -61,12 +102,14 @@ export class UserSessionService {
       const evicted = sessions.shift(); // remove oldest session
       if (evicted?.sessionId) {
         this.revokedSessionIds.add(evicted.sessionId);
+        this.persistRevokedSession(evicted.sessionId);
       }
       evictedOldest = true;
     }
 
     this.userSessions.set(userId, sessions);
     this.lastSeenAt.set(userId, Date.now());
+    this.persistUserSessions(userId, sessions);
 
     const totalActiveSessions = sessions.length;
     const hasMultipleLogins = totalActiveSessions > 1;
@@ -85,6 +128,42 @@ export class UserSessionService {
       warningMessage,
       evictedOldest,
     };
+  }
+
+  /**
+   * Async Redis-backed session validation (used by JwtStrategy & ChatGateway)
+   * with seamless L1 fallback when Redis is unavailable.
+   */
+  async isValidSessionAsync(
+    userId: string,
+    sessionId?: string,
+    tokenIatSec?: number,
+    isStaffOrPartner?: boolean,
+    isAdvisor?: boolean,
+  ): Promise<boolean> {
+    if (this.redisService) {
+      const redisRevokedBefore = await this.redisService.get<number>(this.revokedBeforeKey(userId));
+      if (typeof redisRevokedBefore === 'number') {
+        this.revokedBeforeEpochSec.set(userId, redisRevokedBefore);
+        if (tokenIatSec && tokenIatSec < redisRevokedBefore) {
+          return false;
+        }
+      }
+      if (sessionId) {
+        const isRevokedInRedis = await this.redisService.get<boolean>(this.revokedSessionKey(sessionId));
+        if (isRevokedInRedis) {
+          this.revokedSessionIds.add(sessionId);
+          return false;
+        }
+        if (!this.userSessions.has(userId)) {
+          const redisSessions = await this.redisService.get<UserSession[]>(this.userSessionsKey(userId));
+          if (Array.isArray(redisSessions)) {
+            this.userSessions.set(userId, redisSessions);
+          }
+        }
+      }
+    }
+    return this.isValidSession(userId, sessionId, tokenIatSec, isStaffOrPartner, isAdvisor);
   }
 
   /**
@@ -130,10 +209,10 @@ export class UserSessionService {
       const now = Date.now();
       if (now - session.lastActiveAt > STAFF_IDLE_TIMEOUT_MS) {
         this.revokedSessionIds.add(sessionId);
-        this.userSessions.set(
-          userId,
-          sessions.filter((s) => s.sessionId !== sessionId)
-        );
+        this.persistRevokedSession(sessionId);
+        const remaining = sessions.filter((s) => s.sessionId !== sessionId);
+        this.userSessions.set(userId, remaining);
+        this.persistUserSessions(userId, remaining);
         return false;
       }
     }
@@ -141,8 +220,52 @@ export class UserSessionService {
     return true;
   }
 
+  private flushPresenceToDb(userId: string, now: number, force = false): void {
+    if (!this.prisma?.user) return;
+    const lastDbSync = this.lastDbPresenceSyncAt.get(userId) ?? 0;
+    const pendingSec = this.pendingOnlineSeconds.get(userId) ?? 0;
+    if (!force && now - lastDbSync < PRESENCE_DB_SYNC_INTERVAL_MS) {
+      return;
+    }
+    this.lastDbPresenceSyncAt.set(userId, now);
+    if (pendingSec > 0) {
+      this.pendingOnlineSeconds.set(userId, 0);
+    }
+    void this.prisma.user
+      .update({
+        where: { id: userId },
+        data: {
+          lastSeenAt: new Date(now),
+          ...(pendingSec > 0 ? { totalOnlineSeconds: { increment: pendingSec } } : {}),
+        },
+      })
+      .catch(() => {
+        if (pendingSec > 0) {
+          this.pendingOnlineSeconds.set(userId, (this.pendingOnlineSeconds.get(userId) ?? 0) + pendingSec);
+        }
+      });
+  }
+
+  private recordPresenceActivity(userId: string, forceFlush = false): void {
+    const now = Date.now();
+    const prev = this.lastSeenAt.get(userId);
+    const hasSocket = (this.onlineSocketCounts.get(userId) ?? 0) > 0;
+    if (prev && now > prev) {
+      const deltaMs = now - prev;
+      const maxWindow = hasSocket ? MAX_SOCKET_DELTA_MS : ACTIVE_SESSION_WINDOW_MS;
+      if (deltaMs <= maxWindow) {
+        const addSec = Math.round(deltaMs / 1000);
+        if (addSec > 0) {
+          this.pendingOnlineSeconds.set(userId, (this.pendingOnlineSeconds.get(userId) ?? 0) + addSec);
+        }
+      }
+    }
+    this.lastSeenAt.set(userId, now);
+    this.flushPresenceToDb(userId, now, forceFlush);
+  }
+
   touchActivity(userId: string): void {
-    this.lastSeenAt.set(userId, Date.now());
+    this.recordPresenceActivity(userId);
   }
 
   /**
@@ -150,13 +273,18 @@ export class UserSessionService {
    */
   touchSession(userId: string, sessionId?: string): void {
     const now = Date.now();
-    this.lastSeenAt.set(userId, now);
+    this.recordPresenceActivity(userId);
     if (!sessionId) return;
     const sessions = this.userSessions.get(userId);
     if (sessions) {
       const session = sessions.find((s) => s.sessionId === sessionId);
       if (session) {
         session.lastActiveAt = now;
+        const lastSync = this.lastRedisTouchSync.get(sessionId) ?? 0;
+        if (now - lastSync >= IDLE_TOUCH_SYNC_INTERVAL_MS) {
+          this.lastRedisTouchSync.set(sessionId, now);
+          this.persistUserSessions(userId, sessions);
+        }
       }
     }
   }
@@ -165,19 +293,24 @@ export class UserSessionService {
     const current = this.onlineSocketCounts.get(userId) ?? 0;
     if (connected) {
       this.onlineSocketCounts.set(userId, current + 1);
-      this.lastSeenAt.set(userId, Date.now());
+      this.recordPresenceActivity(userId);
     } else if (current <= 1) {
+      this.recordPresenceActivity(userId, true);
       this.onlineSocketCounts.delete(userId);
     } else {
       this.onlineSocketCounts.set(userId, current - 1);
     }
   }
 
-  getUserPresence(userId: string, onlineWindowMs = 5 * 60 * 1000): { isOnline: boolean; lastSeenAt: number | null } {
+  getUserPresence(
+    userId: string,
+    onlineWindowMs = 5 * 60 * 1000,
+  ): { isOnline: boolean; lastSeenAt: number | null; pendingOnlineSeconds: number } {
     const sockets = this.onlineSocketCounts.get(userId) ?? 0;
     const lastSeen = this.lastSeenAt.get(userId) ?? null;
     const isOnline = sockets > 0 || (lastSeen !== null && Date.now() - lastSeen <= onlineWindowMs);
-    return { isOnline, lastSeenAt: lastSeen };
+    const pendingOnlineSeconds = this.pendingOnlineSeconds.get(userId) ?? 0;
+    return { isOnline, lastSeenAt: lastSeen, pendingOnlineSeconds };
   }
 
   /**
@@ -192,7 +325,13 @@ export class UserSessionService {
     }
     const remaining = sessions.filter((s) => s.sessionId === currentSessionId);
     const count = sessions.length - remaining.length;
+    for (const s of sessions) {
+      if (s.sessionId !== currentSessionId) {
+        this.persistRevokedSession(s.sessionId);
+      }
+    }
     this.userSessions.set(userId, remaining);
+    this.persistUserSessions(userId, remaining);
     return { loggedOutCount: count };
   }
 
@@ -202,11 +341,14 @@ export class UserSessionService {
   logoutSession(userId: string, sessionId: string): void {
     if (sessionId) {
       this.revokedSessionIds.add(sessionId);
+      this.persistRevokedSession(sessionId);
     }
     const sessions = this.userSessions.get(userId) || [];
     const remaining = sessions.filter((s) => s.sessionId !== sessionId);
     this.userSessions.set(userId, remaining);
+    this.persistUserSessions(userId, remaining);
     if (remaining.length === 0) {
+      this.recordPresenceActivity(userId, true);
       this.lastSeenAt.delete(userId);
     }
   }
@@ -215,12 +357,17 @@ export class UserSessionService {
    * Invalidates all active sessions and tokens issued before now (used after password reset or lock).
    */
   clearAllSessions(userId: string): void {
+    this.recordPresenceActivity(userId, true);
     const sessions = this.userSessions.get(userId) || [];
     for (const s of sessions) {
       this.revokedSessionIds.add(s.sessionId);
+      this.persistRevokedSession(s.sessionId);
     }
     this.userSessions.set(userId, []);
-    this.revokedBeforeEpochSec.set(userId, Math.floor(Date.now() / 1000) + 1);
+    this.persistUserSessions(userId, []);
+    const epochSec = Math.floor(Date.now() / 1000) + 1;
+    this.revokedBeforeEpochSec.set(userId, epochSec);
+    this.persistRevokedBefore(userId, epochSec);
     this.lastSeenAt.delete(userId);
     this.onlineSocketCounts.delete(userId);
   }

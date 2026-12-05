@@ -19,11 +19,17 @@ const client_1 = require("@prisma/client");
 const prisma_service_1 = require("../prisma/prisma.service");
 const notifications_service_1 = require("../notifications/notifications.service");
 const phonepe_service_1 = require("./phonepe.service");
+const farmer_plan_payments_service_1 = require("../farmer-plan-payments/farmer-plan-payments.service");
+const orders_service_1 = require("../orders/orders.service");
+const referrals_service_1 = require("../referrals/referrals.service");
 let PhonePeWebhookController = PhonePeWebhookController_1 = class PhonePeWebhookController {
-    constructor(prisma, phonePeService, notificationsService) {
+    constructor(prisma, phonePeService, notificationsService, farmerPlanPaymentsService, referralsService, ordersService) {
         this.prisma = prisma;
         this.phonePeService = phonePeService;
         this.notificationsService = notificationsService;
+        this.farmerPlanPaymentsService = farmerPlanPaymentsService;
+        this.referralsService = referralsService;
+        this.ordersService = ordersService;
         this.logger = new common_1.Logger(PhonePeWebhookController_1.name);
     }
     async getStatus(merchantOrderId) {
@@ -39,7 +45,7 @@ let PhonePeWebhookController = PhonePeWebhookController_1 = class PhonePeWebhook
         }
     }
     async handleWebhook(authorization, body) {
-        if (!this.phonePeService.verifyWebhookAuth(authorization)) {
+        if (!(await this.phonePeService.verifyWebhookAuth(authorization))) {
             this.logger.warn('Rejected PhonePe webhook with invalid Authorization header.');
             return { status: 'ignored' };
         }
@@ -88,47 +94,29 @@ let PhonePeWebhookController = PhonePeWebhookController_1 = class PhonePeWebhook
     async handleSuccessFulfillment(merchantOrderId, phonepeOrderId, amountRupees) {
         if (merchantOrderId.startsWith('PLAN-')) {
             const requestId = merchantOrderId.replace('PLAN-', '');
-            const req = await this.prisma.farmerPlanPaymentRequest.findUnique({
+            const planReq = await this.prisma.farmerPlanPaymentRequest.findUnique({
                 where: { id: requestId },
-                include: { farmer: true },
+                select: { amount: true },
             });
-            if (req && req.status !== client_1.PlanPaymentStatus.CONFIRMED) {
-                await this.prisma.farmerPlanPaymentRequest.update({
-                    where: { id: requestId },
-                    data: {
-                        status: client_1.PlanPaymentStatus.CONFIRMED,
-                        utr: `PHONEPE-${phonepeOrderId || 'PAID'}`,
-                        submittedAt: new Date(),
-                        confirmedAt: new Date(),
-                    },
-                });
-                const prefix = req.targetPlan === client_1.FarmerSubscriptionPlan.PRO ? 'FB' : req.targetPlan === client_1.FarmerSubscriptionPlan.SMART ? 'FP' : 'FS';
-                const code = `${prefix}${Math.floor(100000 + Math.random() * 900000)}`;
-                const isAdvisorPlan = req.targetPlan === client_1.FarmerSubscriptionPlan.SMART ||
-                    req.targetPlan === client_1.FarmerSubscriptionPlan.SUPER ||
-                    req.targetPlan === client_1.FarmerSubscriptionPlan.GOLD ||
-                    req.targetPlan === client_1.FarmerSubscriptionPlan.ROYAL;
-                await this.prisma.farmerPlanCoupon.create({
-                    data: {
-                        code,
-                        category: isAdvisorPlan ? client_1.PlanCouponCategory.DOCTOR_CONSULTATION : client_1.PlanCouponCategory.FARMER_PLAN,
-                        plan: req.targetPlan,
-                        daysGranted: req.daysGranted,
-                        assignedFarmerId: req.farmerId,
-                        assignedAdvisorId: req.selectedAdvisorId ?? undefined,
-                        doctorKingId: req.doctorKingId ?? null,
-                        advisorKingId: req.advisorKingId ?? null,
-                        createdById: req.farmerId,
-                        createdByRole: client_1.Role.FARMER,
-                        isUsed: true,
-                        usedAt: new Date(),
-                        usedByFarmerId: req.farmerId,
-                        generationCostAmount: req.amount,
-                    },
-                });
-                await this.notificationsService.create(req.farmerId, client_1.NotificationType.SYSTEM, 'VIP Plan Activated', `Payment of ₹${amountRupees || req.amount} verified via PhonePe. Your ${req.targetPlan} plan is active!`, { farmerPlanPaymentRequestId: requestId, couponCode: code });
-                this.logger.log(`PhonePe plan payment ${requestId} confirmed for farmer ${req.farmer.name}`);
+            if (!planReq) {
+                this.logger.warn(`PhonePe plan request ${requestId} not found.`);
+                return;
             }
+            if (Number(planReq.amount) > 0 && amountRupees + 0.01 < Number(planReq.amount)) {
+                this.logger.error(`PhonePe amount mismatch for ${merchantOrderId}: paid=${amountRupees}, expected=${planReq.amount}`);
+                return;
+            }
+            await this.farmerPlanPaymentsService.fulfillPaymentRequest(requestId, `PHONEPE-${phonepeOrderId || 'PAID'}`);
+            this.logger.log(`PhonePe plan payment ${requestId} fulfilled.`);
+            return;
+        }
+        if (this.ordersService) {
+            await this.ordersService.fulfillPaidOrder(merchantOrderId, {
+                gatewayOrderId: merchantOrderId,
+                state: 'COMPLETED',
+                paidAmount: amountRupees,
+                source: 'PHONEPE',
+            });
             return;
         }
         const order = await this.prisma.customerOrder.findFirst({
@@ -140,10 +128,27 @@ let PhonePeWebhookController = PhonePeWebhookController_1 = class PhonePeWebhook
             },
         });
         if (order && order.paymentStatus !== client_1.OrderPaymentStatus.PAID) {
+            if (Number(order.totalAmount) > 0 && amountRupees + 0.01 < Number(order.totalAmount)) {
+                this.logger.error(`PhonePe amount mismatch for order ${order.orderNumber}: paid=${amountRupees}, expected=${order.totalAmount}`);
+                return;
+            }
             await this.prisma.customerOrder.update({
                 where: { id: order.id },
-                data: { paymentStatus: client_1.OrderPaymentStatus.PAID, phonepePaymentState: 'COMPLETED' },
+                data: {
+                    paymentStatus: client_1.OrderPaymentStatus.PAID,
+                    status: client_1.OrderStatus.CONFIRMED,
+                    phonepePaymentState: 'COMPLETED',
+                },
             });
+            await this.prisma.subOrder.updateMany({
+                where: { orderId: order.id },
+                data: { orderStatus: client_1.SubOrderStatus.ACCEPTED },
+            });
+            if (this.referralsService && Number(order.totalAmount) > 0) {
+                await this.referralsService
+                    .creditLifetimeRoyalty(order.customerId, Number(order.totalAmount), 'STORE_PURCHASE', `ORDER-${order.id}`)
+                    .catch((err) => this.logger.warn(`PhonePe lifetime royalty notice for ${order.orderNumber}: ${err?.message}`));
+            }
             await this.notificationsService.create(order.customerId, client_1.NotificationType.SYSTEM, 'Payment received', `Payment for order ${order.orderNumber} was successful.`, { orderId: order.id });
         }
     }
@@ -167,8 +172,15 @@ __decorate([
 ], PhonePeWebhookController.prototype, "handleWebhook", null);
 exports.PhonePeWebhookController = PhonePeWebhookController = PhonePeWebhookController_1 = __decorate([
     (0, common_1.Controller)('payments/phonepe'),
+    __param(3, (0, common_1.Inject)((0, common_1.forwardRef)(() => farmer_plan_payments_service_1.FarmerPlanPaymentsService))),
+    __param(4, (0, common_1.Optional)()),
+    __param(5, (0, common_1.Optional)()),
+    __param(5, (0, common_1.Inject)((0, common_1.forwardRef)(() => orders_service_1.OrdersService))),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
         phonepe_service_1.PhonePeService,
-        notifications_service_1.NotificationsService])
+        notifications_service_1.NotificationsService,
+        farmer_plan_payments_service_1.FarmerPlanPaymentsService,
+        referrals_service_1.ReferralsService,
+        orders_service_1.OrdersService])
 ], PhonePeWebhookController);
 //# sourceMappingURL=phonepe-webhook.controller.js.map

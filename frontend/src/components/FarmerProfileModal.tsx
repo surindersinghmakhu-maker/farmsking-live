@@ -299,7 +299,7 @@ export function FarmerProfileModal({ visible, farmerId, assignmentId, onClose }:
                     {activeCrops.map((c) => (
                       <TouchableOpacity
                         key={c.id}
-                        style={[styles.tableTr, { cursor: 'pointer' } as any]}
+                        style={[styles.tableTr, { ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) } as any]}
                         activeOpacity={0.75}
                         onPress={() => {
                           tap();

@@ -89,7 +89,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       !isAdvisor &&
       (staffOrPartnerRoles.includes(user.role) || (user.roles || []).some((r: any) => staffOrPartnerRoles.includes(r)));
 
-    const isValid = this.userSessionService.isValidSession(user.id, payload.sid, payload.iat, isStaffOrPartner, isAdvisor);
+    const isValid = await this.userSessionService.isValidSessionAsync(user.id, payload.sid, payload.iat, isStaffOrPartner, isAdvisor);
     if (!isValid) {
       throw new UnauthorizedException(
         isStaffOrPartner

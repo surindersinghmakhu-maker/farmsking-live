@@ -264,14 +264,6 @@ export declare class NurseryController {
         calamityType: string | null;
     })[]>;
     getOrderById(user: AuthUser, id: string): Promise<{
-        buyer: {
-            id: string;
-            mobile: string;
-            name: string;
-            village: string | null;
-            district: string | null;
-            state: string | null;
-        };
         batch: {
             owner: {
                 id: string;
@@ -312,6 +304,14 @@ export declare class NurseryController {
             growthRatingAvg: import("@prisma/client/runtime/library").Decimal;
             compositeCoreScore: import("@prisma/client/runtime/library").Decimal;
             totalReviews: number;
+        };
+        buyer: {
+            id: string;
+            mobile: string;
+            name: string;
+            village: string | null;
+            district: string | null;
+            state: string | null;
         };
         agent: {
             id: string;
@@ -603,6 +603,11 @@ export declare class NurseryController {
         totalReviews: number;
     })[]>;
     getMyGrowerOrders(user: AuthUser): Promise<({
+        batch: {
+            category: import(".prisma/client").$Enums.NurseryCategoryType;
+            varietyName: string;
+            pricePerUnit: import("@prisma/client/runtime/library").Decimal;
+        };
         buyer: {
             id: string;
             mobile: string;
@@ -610,11 +615,6 @@ export declare class NurseryController {
             village: string | null;
             district: string | null;
             state: string | null;
-        };
-        batch: {
-            category: import(".prisma/client").$Enums.NurseryCategoryType;
-            varietyName: string;
-            pricePerUnit: import("@prisma/client/runtime/library").Decimal;
         };
     } & {
         id: string;
@@ -731,13 +731,6 @@ export declare class NurseryController {
         isEscalatedToAdmin: boolean;
     }>;
     getAgentOrders(user: AuthUser): Promise<({
-        buyer: {
-            id: string;
-            mobile: string;
-            name: string;
-            village: string | null;
-            district: string | null;
-        };
         batch: {
             owner: {
                 id: string;
@@ -777,6 +770,13 @@ export declare class NurseryController {
             growthRatingAvg: import("@prisma/client/runtime/library").Decimal;
             compositeCoreScore: import("@prisma/client/runtime/library").Decimal;
             totalReviews: number;
+        };
+        buyer: {
+            id: string;
+            mobile: string;
+            name: string;
+            village: string | null;
+            district: string | null;
         };
     } & {
         id: string;

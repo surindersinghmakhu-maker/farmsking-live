@@ -1,5 +1,12 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../../common/types/auth-user.type';
+export interface StateCropRateSummary {
+    state: string;
+    minRate: number;
+    maxRate: number;
+    avgRate: number;
+    sampleCount: number;
+}
 export interface CropRateSummary {
     cropName: string;
     unit: string;
@@ -11,6 +18,7 @@ export interface CropRateSummary {
     nationalMaxRate: number | null;
     nationalAvgRate: number | null;
     nationalSampleCount: number;
+    stateRates?: StateCropRateSummary[];
 }
 export declare function toEnglishCropName(rawName: string): string;
 export declare class MarketRatesService {
@@ -18,6 +26,7 @@ export declare class MarketRatesService {
     private ratesCache;
     private readonly CACHE_TTL_MS;
     constructor(prisma: PrismaService);
+    invalidateRatesCache(state?: string | null): void;
     getMyCropRates(user?: AuthUser | null): Promise<{
         state: string | null;
         rates: CropRateSummary[];

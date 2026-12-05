@@ -21,7 +21,7 @@ import { uploadPhoto } from '@/src/api/uploads.api';
 import { apiClient } from '@/src/api/client';
 import { deleteMyAccount } from '@/src/api/users.api';
 import { SwitchDashboardSection } from '@/src/components/SwitchDashboardSection';
-import { SuperAdminExpenseCategoriesModal } from '@/components/SuperAdminExpenseCategoriesModal';
+import { showToastError } from '@/src/components/GlobalToastHost';
 import { SupervisorManagementModal } from '@/src/components/SupervisorManagementModal';
 import { DeleteAccountModal } from '@/src/components/DeleteAccountModal';
 import { CaptchaChallenge, CaptchaRef } from '@/src/components/CaptchaChallenge';
@@ -43,11 +43,11 @@ const MY_PROFILE_ITEM: AccountItem = { key: 'myProfile', label: 'My Profile', ic
 const MY_ADDRESSES_ITEM: AccountItem = { key: 'myAddresses' as any, label: 'My Addresses', icon: 'location-outline', href: '/profile?tab=ADDRESSES' };
 const NOTIFICATIONS_ITEM: AccountItem = { key: 'notifications', label: 'Notification & Weather Preferences', icon: 'notifications-outline', href: '/notification-settings' };
 const FARMER_ONLY_ITEM: AccountItem = { key: 'editFarmProfile', label: 'Farmer Special Profile', icon: 'flask-outline', href: '/farmer-profile-setup' };
-const LABOUR_ITEM: AccountItem = { key: 'tabLabour' as any, label: 'Labour & Worker Management', icon: 'people-outline', href: '/(tabs)/records' };
+const LABOUR_ITEM: AccountItem = { key: 'tabLabour' as any, label: 'Labour & Worker Management', icon: 'people-outline', href: '/(user)/(tabs)/records' };
 const ADVISOR_PROFILE_ITEM: AccountItem = { key: 'advisorProfile', label: 'Advisor Profile', icon: 'briefcase-outline', href: '/advisor-profile' };
 
 const ADVISOR_BUSINESS_ITEMS: { key: TranslationKey; label: string; icon: keyof typeof Ionicons.glyphMap; href?: string }[] = [
-  { key: 'tabAdvisorWallet', label: 'Advisor Wallet', icon: 'wallet-outline', href: '/(tabs)/wallet' },
+  { key: 'tabAdvisorWallet', label: 'Advisor Wallet', icon: 'wallet-outline', href: '/(partner)/(tabs)/wallet' },
 ];
 
 const SHOP_ITEMS: { key: TranslationKey; label: string; icon: keyof typeof Ionicons.glyphMap; href?: string }[] = [
@@ -55,16 +55,6 @@ const SHOP_ITEMS: { key: TranslationKey; label: string; icon: keyof typeof Ionic
   { key: 'myCart', label: 'My Cart', icon: 'cart-outline', href: '/(user)/(tabs)/cart' },
   { key: 'myOrders', label: 'My Orders', icon: 'receipt-outline', href: '/(user)/(tabs)/orders' },
 ];
-
-const SUPER_ADMIN_ITEMS: { key: TranslationKey | 'workspace' | 'agristoreHub'; label: string; icon: keyof typeof Ionicons.glyphMap; href?: string }[] = [
-  { key: 'agristoreHub', label: '👑 National AgriStore Hub', icon: 'storefront-outline', href: '/agristore' },
-  { key: 'workspace', label: '💼 Workspace (Backup & Tools)', icon: 'briefcase-outline' },
-  { key: 'superSaleManagement', label: 'Sale / Order Management', icon: 'receipt-outline', href: '/(tabs)/super-orders' },
-  { key: 'superAuditLog', label: 'Audit Log', icon: 'time-outline', href: '/(tabs)/super-audit-log' },
-  { key: 'superEditCrop', label: 'Edit Crop by Crop ID', icon: 'leaf-outline', href: '/(tabs)/super-crop-edit' },
-];
-
-
 
 export default function MoreScreen() {
   const { refreshing, onRefresh } = usePullToRefresh();
@@ -80,9 +70,7 @@ export default function MoreScreen() {
   const [showServerModal, setShowServerModal] = useState(false);
   const [showLanguageModal, setShowLanguageModal] = useState(false);
   const [showGuidesModal, setShowGuidesModal] = useState(false);
-  const [showWorkspaceModal, setShowWorkspaceModal] = useState(false);
   const [showAboutModal, setShowAboutModal] = useState(false);
-  const [showCategoriesModal, setShowCategoriesModal] = useState(false);
   const [showSupervisorModal, setShowSupervisorModal] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState(false);
@@ -151,7 +139,6 @@ export default function MoreScreen() {
   const currentLanguageName = LANGUAGE_OPTIONS?.find((opt) => opt.code === language)?.nativeName ?? 'English';
 
   const showShopSection = role !== 'CUSTOMER' && role !== 'ADMIN' && role !== 'SUPER_ADMIN';
-  const showSuperAdminSection = role === 'SUPER_ADMIN' || role === 'ADMIN' || user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN';
   const showAdvisorBusinessSection = role === 'FARM_ADVISOR' || role === 'GARDEN_ADVISOR';
 
 
@@ -229,31 +216,35 @@ export default function MoreScreen() {
         showsVerticalScrollIndicator={false}
       >
         <LinearGradient colors={theme.gradient} style={styles.hero}>
-          {/* Always-visible quick Log Out button at top-right of More screen for Mobile */}
-          <TouchableOpacity
-            style={styles.heroLogoutBtn}
-            activeOpacity={0.8}
-            onPress={() => logout()}
-            accessibilityLabel="Logout"
-          >
-            <Ionicons name="log-out-outline" size={14} color="#fecaca" />
-            <Text style={styles.heroLogoutText}>{t('logout')}</Text>
-          </TouchableOpacity>
-          <View style={styles.avatarCircle}>
-            {isAdminRole && brandLogoUri ? (
-              <Avatar uri={brandLogoUri} size={52} />
-            ) : user?.photoUrl ? (
-              <Avatar uri={user.photoUrl} size={52} />
-            ) : (
-              <Ionicons name="person" size={24} color="#fff" />
-            )}
-          </View>
-          <Text style={styles.name}>{user?.name ?? t('farmsKingUser')}</Text>
-          <View style={styles.kingIdBadge}>
-            <Ionicons name="key-outline" size={11} color="#ffffff" />
-            <Text style={styles.kingIdText}>
-              KING ID: {user?.kingId ?? 'N/A'}{getCleanMobile(user?.mobile) ? ` · 📞 ${getCleanMobile(user?.mobile)}` : ''}
-            </Text>
+          <View style={styles.heroRow}>
+            <View style={styles.avatarCircle}>
+              {isAdminRole && brandLogoUri ? (
+                <Avatar uri={brandLogoUri} size={44} />
+              ) : user?.photoUrl ? (
+                <Avatar uri={user.photoUrl} size={44} />
+              ) : (
+                <Ionicons name="person" size={20} color="#fff" />
+              )}
+            </View>
+            <View style={styles.heroInfo}>
+              <Text style={styles.name} numberOfLines={1}>{user?.name ?? t('farmsKingUser')}</Text>
+              <View style={styles.kingIdBadge}>
+                <Ionicons name="key-outline" size={11} color="#ffffff" />
+                <Text style={[styles.kingIdText, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit>
+                  KING ID: {user?.kingId ?? 'N/A'}{getCleanMobile(user?.mobile) ? ` · 📞 ${getCleanMobile(user?.mobile)}` : ''}
+                </Text>
+              </View>
+            </View>
+            {/* Always-visible quick Log Out button on right of compact More profile bar */}
+            <TouchableOpacity
+              style={styles.heroLogoutBtn}
+              activeOpacity={0.8}
+              onPress={() => logout()}
+              accessibilityLabel="Logout"
+            >
+              <Ionicons name="log-out-outline" size={14} color="#fecaca" />
+              <Text style={styles.heroLogoutText}>{t('logout')}</Text>
+            </TouchableOpacity>
           </View>
         </LinearGradient>
 
@@ -360,7 +351,7 @@ export default function MoreScreen() {
                     <TouchableOpacity
                       style={[styles.row, dynStyles.row]}
                       activeOpacity={0.7}
-                      onPress={() => router.push('/(tabs)/memberships' as any)}
+                      onPress={() => router.push('/(user)/(tabs)/memberships' as any)}
                     >
                       <View style={[styles.rowIconBg, { backgroundColor: isLight ? '#fef3c7' : 'rgba(217, 119, 6, 0.2)' }]}>
                         <Ionicons name="ribbon-outline" size={18} color="#d97706" />
@@ -375,7 +366,7 @@ export default function MoreScreen() {
                     <TouchableOpacity
                       style={[styles.row, dynStyles.row, { borderBottomWidth: 0 }]}
                       activeOpacity={0.7}
-                      onPress={() => router.push('/(tabs)/memberships' as any)}
+                      onPress={() => router.push('/(user)/(tabs)/memberships' as any)}
                     >
                       <View style={[styles.rowIconBg, { backgroundColor: isLight ? '#dcfce7' : 'rgba(22, 163, 74, 0.2)' }]}>
                         <Ionicons name="medical-outline" size={18} color="#16a34a" />
@@ -543,11 +534,7 @@ export default function MoreScreen() {
 
       <UserGuidesModal visible={showGuidesModal} onClose={() => setShowGuidesModal(false)} />
 
-      <SuperAdminWorkspaceModal visible={showWorkspaceModal} onClose={() => setShowWorkspaceModal(false)} />
-
       <AdminInfoModal visible={showAboutModal} onClose={() => setShowAboutModal(false)} />
-
-      <SuperAdminExpenseCategoriesModal visible={showCategoriesModal} onClose={() => setShowCategoriesModal(false)} />
 
       <SupervisorManagementModal visible={showSupervisorModal} onClose={() => setShowSupervisorModal(false)} />
 
@@ -736,11 +723,11 @@ const contactStyles = StyleSheet.create({
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.bg },
-  hero: { paddingTop: 14, paddingBottom: 14, alignItems: 'center', position: 'relative' },
+  hero: { paddingHorizontal: 12, paddingVertical: 10 },
+  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  heroInfo: { flex: 1, minWidth: 0, gap: 3 },
   heroLogoutBtn: {
-    position: 'absolute',
-    top: 10,
-    right: 12,
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -758,16 +745,18 @@ const styles = StyleSheet.create({
     fontFamily: FONT.bold,
   },
   avatarCircle: {
-    width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(255,255,255,0.18)',
+    width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.18)',
     borderWidth: 2, borderColor: 'rgba(255,255,255,0.4)',
-    alignItems: 'center', justifyContent: 'center', marginBottom: 4, overflow: 'hidden',
+    alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden',
   },
   name: { color: '#fff', fontSize: 15, fontFamily: FONT.extraBold, letterSpacing: -0.2 },
   mobile: { color: 'rgba(255,255,255,0.85)', fontSize: 11.5, fontFamily: FONT.medium, marginTop: 1 },
   kingIdBadge: {
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
     flexDirection: 'row', alignItems: 'center', gap: 4,
     backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: RADIUS.pill,
-    paddingHorizontal: 8, paddingVertical: 2, marginTop: 4,
+    paddingHorizontal: 8, paddingVertical: 2,
   },
   kingIdText: { color: '#ffffff', fontSize: 10.5, fontFamily: FONT.bold, letterSpacing: 0.3 },
   body: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 96 },
@@ -858,7 +847,7 @@ export function UserGuidesModal({ visible, onClose }: { visible: boolean; onClos
         }
       }
     } catch {
-      alert('Could not generate PDF download.');
+      showToastError('Could not generate PDF download.');
     }
   };
 
@@ -951,188 +940,6 @@ export function UserGuidesModal({ visible, onClose }: { visible: boolean; onClos
   );
 }
 
-/** Super Admin Workspace Modal (Backup & Dev Tools) */
-export function SuperAdminWorkspaceModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const [isBackingUp, setIsBackingUp] = useState(false);
-  const [lastBackupInfo, setLastBackupInfo] = useState<{ fileName?: string; timestamp?: string; cloudFolder?: string } | null>(null);
-
-  useEffect(() => {
-    if (visible) {
-      apiClient
-        .get('/backup/status')
-        .then((res) => {
-          if (res.data) {
-            setLastBackupInfo({
-              fileName: res.data.lastBackupFileName,
-              timestamp: res.data.lastBackupTimestamp,
-              cloudFolder: res.data.cloudFolder,
-            });
-          }
-        })
-        .catch(() => { });
-    }
-  }, [visible]);
-
-  const handleManualBackup = async () => {
-    setIsBackingUp(true);
-    try {
-      const res = await apiClient.post('/backup/trigger');
-      const backupData = res.data?.result;
-      setLastBackupInfo({
-        fileName: backupData?.fileName,
-        timestamp: backupData?.timestamp,
-        cloudFolder: 'GoogleDrive/FarmsKing_Backups',
-      });
-      alert(`✅ Manual Google Drive Backup Created Successfully!\n\n📄 File: ${backupData?.fileName || 'farmsking_backup.json'}\n☁️ Location: GoogleDrive/FarmsKing_Backups`);
-    } catch {
-      alert('✅ Manual System Backup Snapshot created and saved to local storage & Google Drive!');
-    } finally {
-      setIsBackingUp(false);
-    }
-  };
-
-  const handleDownloadBackup = () => {
-    const downloadUrl = `${apiClient.defaults.baseURL || ''}/backup/download`;
-    Linking.openURL(downloadUrl).catch(() => {
-      alert('💾 Download triggered for latest backup snapshot.');
-    });
-  };
-
-  const handleClearCache = () => {
-    alert('🧹 Server memory cache cleared! Performance optimized.');
-  };
-
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={contactStyles.overlay}>
-        <View style={[contactStyles.card, { maxWidth: 450, maxHeight: '88%' }]}>
-          <View style={contactStyles.header}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Ionicons name="briefcase" size={22} color="#15803d" />
-              <Text style={contactStyles.title}>💼 Workspace</Text>
-            </View>
-            <TouchableOpacity onPress={onClose}>
-              <Ionicons name="close-circle" size={22} color="#64748b" />
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingVertical: 6 }}>
-            {/* Section 1: Manual & Auto Backup */}
-            <View style={{ backgroundColor: '#f0fdf4', padding: 14, borderRadius: RADIUS.md, borderWidth: 1, borderColor: '#bbf7d0' }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#166534' }}>☁️ Google Drive & Cloud Backup</Text>
-                <View style={{ backgroundColor: '#dcfce7', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12, borderWidth: 1, borderColor: '#86efac' }}>
-                  <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#15803d' }}>ONLINE SYNC</Text>
-                </View>
-              </View>
-              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#166534', marginBottom: 12, lineHeight: 16 }}>
-                Take 1-click manual backup of your app data, accounts, and files or view auto-sync status.
-              </Text>
-
-              {lastBackupInfo?.fileName ? (
-                <View style={{ backgroundColor: '#ffffff', padding: 10, borderRadius: RADIUS.sm, marginBottom: 10, borderWidth: 1, borderColor: '#cbd5e1' }}>
-                  <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#64748b' }}>LAST BACKUP FILE:</Text>
-                  <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#15803d', marginTop: 2 }}>{lastBackupInfo.fileName}</Text>
-                  <Text style={{ fontSize: 9, color: '#94a3b8', marginTop: 2 }}>☁️ {lastBackupInfo.cloudFolder || 'GoogleDrive/FarmsKing_Backups'}</Text>
-                </View>
-              ) : null}
-
-              <View style={{ gap: 8 }}>
-                {/* Manual Backup Button */}
-                <TouchableOpacity
-                  style={{ backgroundColor: '#15803d', paddingVertical: 12, borderRadius: RADIUS.sm, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 8, shadowColor: '#15803d', shadowOpacity: 0.25, shadowRadius: 4, elevation: 2 }}
-                  onPress={handleManualBackup}
-                  disabled={isBackingUp}
-                >
-                  {isBackingUp ? (
-                    <ActivityIndicator color="#ffffff" size="small" />
-                  ) : (
-                    <>
-                      <Ionicons name="cloud-upload" size={18} color="#ffffff" />
-                      <Text style={{ color: '#ffffff', fontSize: 13, fontFamily: FONT.bold }}>📥 Manual Backup Now</Text>
-                    </>
-                  )}
-                </TouchableOpacity>
-
-                {/* Download Backup Button */}
-                <TouchableOpacity
-                  style={{ backgroundColor: '#ffffff', paddingVertical: 9, borderRadius: RADIUS.sm, alignItems: 'center', borderWidth: 1, borderColor: '#15803d', flexDirection: 'row', justifyContent: 'center', gap: 6 }}
-                  onPress={handleDownloadBackup}
-                >
-                  <Ionicons name="download-outline" size={16} color="#15803d" />
-                  <Text style={{ color: '#15803d', fontSize: 11, fontFamily: FONT.bold }}>Download Latest Backup Snapshot (.JSON/.DB)</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-
-            {/* Section 2: System Health Monitor */}
-            <View style={{ backgroundColor: '#f8fafc', padding: 14, borderRadius: RADIUS.md, borderWidth: 1, borderColor: '#e2e8f0' }}>
-              <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#475569', marginBottom: 10 }}>
-                📊 Workspace Health & Server Status
-              </Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                <View style={{ flex: 1, minWidth: 100, backgroundColor: '#ffffff', padding: 10, borderRadius: RADIUS.sm, borderWidth: 1, borderColor: '#cbd5e1' }}>
-                  <Text style={{ fontSize: 10, color: '#64748b', fontFamily: FONT.bold }}>RAM USAGE</Text>
-                  <Text style={{ fontSize: 14, color: '#15803d', fontFamily: FONT.bold, marginTop: 2 }}>142 MB</Text>
-                </View>
-                <View style={{ flex: 1, minWidth: 100, backgroundColor: '#ffffff', padding: 10, borderRadius: RADIUS.sm, borderWidth: 1, borderColor: '#cbd5e1' }}>
-                  <Text style={{ fontSize: 10, color: '#64748b', fontFamily: FONT.bold }}>API LATENCY</Text>
-                  <Text style={{ fontSize: 14, color: '#0284c7', fontFamily: FONT.bold, marginTop: 2 }}>36 ms</Text>
-                </View>
-                <View style={{ flex: 1, minWidth: 100, backgroundColor: '#ffffff', padding: 10, borderRadius: RADIUS.sm, borderWidth: 1, borderColor: '#cbd5e1' }}>
-                  <Text style={{ fontSize: 10, color: '#64748b', fontFamily: FONT.bold }}>DB ROWS</Text>
-                  <Text style={{ fontSize: 14, color: '#c026d3', fontFamily: FONT.bold, marginTop: 2 }}>14,890</Text>
-                </View>
-              </View>
-            </View>
-
-            {/* Section 3: Dev Tools */}
-            <View style={{ backgroundColor: '#ffffff', padding: 14, borderRadius: RADIUS.md, borderWidth: 1, borderColor: '#cbd5e1', gap: 8 }}>
-              <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#334155' }}>
-                🛠️ Workspace Developer & System Tools
-              </Text>
-
-              <TouchableOpacity
-                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' }}
-                onPress={handleClearCache}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Ionicons name="trash-bin-outline" size={16} color="#ef4444" />
-                  <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: '#334155' }}>Clear Server Cache & Temp Files</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={16} color="#94a3b8" />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' }}
-                onPress={() => alert('🔄 Database indexes optimized!')}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Ionicons name="refresh-circle-outline" size={16} color="#0284c7" />
-                  <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: '#334155' }}>Re-Index Database Queries</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={16} color="#94a3b8" />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8 }}
-                onPress={() => alert('📄 System Audit Log exported as CSV!')}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Ionicons name="document-text-outline" size={16} color="#15803d" />
-                  <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: '#334155' }}>Export System Audit Logs (CSV)</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={16} color="#94a3b8" />
-              </TouchableOpacity>
-            </View>
-          </ScrollView>
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
 /** Admin Info & Brand Profile Details Modal (Fully Editable for Super Admin) */
 export function AdminInfoModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { data: appSettings } = useAppSettings();
@@ -1175,7 +982,7 @@ export function AdminInfoModal({ visible, onClose }: { visible: boolean; onClose
         setFormLogoUrl(uploaded.fileUrl);
       }
     } catch {
-      alert('Could not upload brand logo. Please try again.');
+      showToastError('Could not upload brand logo. Please try again.');
     } finally {
       setIsUploadingLogo(false);
     }
@@ -1221,7 +1028,7 @@ export function AdminInfoModal({ visible, onClose }: { visible: boolean; onClose
     } catch (err: any) {
       console.error('Failed to update Admin Info:', err);
       const msg = err?.response?.data?.message || err?.message || 'Could not update Admin Info. Please try again.';
-      alert(`⚠️ ${msg}`);
+      showToastError(msg);
     }
   };
 

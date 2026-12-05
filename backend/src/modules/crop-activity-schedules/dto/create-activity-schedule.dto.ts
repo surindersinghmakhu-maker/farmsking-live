@@ -1,4 +1,4 @@
-import { ActivityType } from '@prisma/client';
+import { ActivityStatus, ActivityType } from '@prisma/client';
 import { IsDateString, IsEnum, IsOptional, IsString, IsUUID, MinLength } from 'class-validator';
 
 export class CreateActivityScheduleDto {
@@ -22,4 +22,8 @@ export class CreateActivityScheduleDto {
   @IsOptional()
   @IsString()
   notes?: string;
+
+  @IsOptional()
+  @IsEnum(ActivityStatus)
+  status?: ActivityStatus;
 }

@@ -153,17 +153,17 @@ export declare class AppSettingsController {
         featureFlags: import("@prisma/client/runtime/library").JsonValue | null;
         updatedById: string | null;
     }>;
-    getIntegrations(): Promise<import("./constants/system-integrations.constant").SystemIntegrationsConfig>;
+    getIntegrations(user: AuthUser): Promise<import("./constants/system-integrations.constant").SystemIntegrationsConfig>;
     requestAdminActionOtp(user: AuthUser): Promise<{
+        expiresInSeconds: number;
+        devOtp?: string | undefined;
         success: boolean;
         deliveredVia: string[];
         mobile: string;
         message: string;
-        devOtp: string | undefined;
-        expiresInSeconds: number;
     }>;
     updateIntegrations(user: AuthUser, payload: any, headerOtp?: string): Promise<import("./constants/system-integrations.constant").SystemIntegrationsConfig>;
-    getServiceConfig(): Promise<any>;
+    getServiceConfig(user: AuthUser): Promise<any>;
     updateServiceConfig(user: AuthUser, body: any, headerOtp?: string): Promise<{
         activeProviders: any;
         fieldValues: any;

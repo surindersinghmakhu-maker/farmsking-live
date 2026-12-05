@@ -38,6 +38,7 @@ import { Avatar } from '@/src/components/Avatar';
 import { LabourFamilySwitcher } from '@/src/components/LabourFamilySwitcher';
 import { useLabourDashboard } from '@/src/hooks/useLabour';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -738,7 +739,7 @@ export default function ProfileScreen() {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
       if (Platform.OS === 'web') {
-        window.alert('Please allow photo access to choose a picture.');
+        showAppToast('Please allow photo access to choose a picture.', 'error');
       } else {
         Alert.alert('Permission needed', 'Please allow photo access to choose a picture.');
       }
@@ -779,7 +780,7 @@ export default function ProfileScreen() {
       setIsPhotoModalOpen(false);
 
       if (Platform.OS === 'web') {
-        window.alert('Profile photo updated successfully!');
+        showAppToast('Profile photo updated successfully!', 'success');
       } else {
         Alert.alert('Success ✨', 'Profile photo updated successfully!');
       }
@@ -787,7 +788,7 @@ export default function ProfileScreen() {
       console.error('[pickPhoto] Auto-upload error:', err);
       const errMsg = err?.response?.data?.message ?? err?.message ?? 'Could not upload photo. Please try again.';
       if (Platform.OS === 'web') {
-        window.alert(`Photo upload failed: ${errMsg}`);
+        showAppToast(`Photo upload failed: ${errMsg}`, 'error');
       } else {
         Alert.alert('Upload Failed', errMsg);
       }
@@ -1069,37 +1070,40 @@ export default function ProfileScreen() {
           ) : isWorker ? (
             /* ─── ROLE TYPE 2: WORKER PROFILE ─── */
             <View style={{ width: '100%', maxWidth: 460, gap: 12 }}>
-              {/* Photo Avatar */}
-              <View style={styles.avatarSection}>
+              {/* Compact Worker Header Card */}
+              <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }, premiumShadow('#0f172a', 'sm')]}>
                 <TouchableOpacity
                   style={styles.avatarWrap}
                   activeOpacity={0.85}
                   disabled={isUploadingPhoto}
                   onPress={pickPhoto}
                 >
-                  <Avatar uri={photoUrl ?? undefined} size={88} />
+                  <Avatar uri={photoUrl ?? undefined} size={56} />
                   <View style={styles.photoEditBadge}>
                     {isUploadingPhoto ? (
                       <ActivityIndicator size={10} color="#ffffff" />
                     ) : (
-                      <Ionicons name="camera" size={13} color="#ffffff" />
+                      <Ionicons name="camera" size={11} color="#ffffff" />
                     )}
                   </View>
                 </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.changePhotoBtn}
-                  disabled={isUploadingPhoto}
-                  onPress={pickPhoto}
-                >
-                  {isUploadingPhoto ? (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <ActivityIndicator size="small" color="#059669" />
-                      <Text style={styles.changePhotoText}>Uploading Photo...</Text>
-                    </View>
-                  ) : (
-                    <Text style={styles.changePhotoText}>Change Profile Photo</Text>
-                  )}
-                </TouchableOpacity>
+                <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <Text style={{ flex: 1, minWidth: 0, fontSize: 16, fontFamily: FONT.extraBold, color: '#0f172a' }} numberOfLines={1}>
+                      {user?.name || 'Worker'}
+                    </Text>
+                    <TouchableOpacity
+                      disabled={isUploadingPhoto}
+                      onPress={pickPhoto}
+                      style={{ flexShrink: 0, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, backgroundColor: '#f0fdf4', borderWidth: 1, borderColor: '#bbf7d0' }}
+                    >
+                      <Text style={styles.changePhotoText}>{isUploadingPhoto ? 'Uploading...' : 'Edit Photo'}</Text>
+                    </TouchableOpacity>
+                  </View>
+                  <Text style={{ fontSize: 11, fontFamily: FONT.semiBold, color: '#64748b' }} numberOfLines={1}>
+                    King ID: {user?.kingId || '—'}
+                  </Text>
+                </View>
               </View>
 
               {/* Worker Personal Details Card */}
@@ -1177,50 +1181,52 @@ export default function ProfileScreen() {
             /* ─── ROLE TYPE 3: REGULAR USER PROFILE (FARMER, ADVISOR, CUSTOMER, GARDENER) ─── */
             <View style={{ width: '100%', maxWidth: 460, gap: 12 }}>
 
-              {/* ── Section 1: Header / Avatar ── */}
-              <View style={[styles.avatarSection, { marginBottom: 16, alignItems: 'center' }]}>
+              {/* ── Section 1: Compact Horizontal Profile Card ── */}
+              <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }]}>
                 <TouchableOpacity
                   style={styles.avatarWrap}
                   activeOpacity={0.85}
                   disabled={isUploadingPhoto}
                   onPress={pickPhoto}
                 >
-                  <Avatar key={photoUrl ?? 'avatar'} uri={photoUrl ?? undefined} size={96} />
+                  <Avatar key={photoUrl ?? 'avatar'} uri={photoUrl ?? undefined} size={58} />
                   <View style={styles.photoEditBadge}>
                     {isUploadingPhoto ? (
                       <ActivityIndicator size={10} color="#ffffff" />
                     ) : (
-                      <Ionicons name="camera" size={14} color="#ffffff" />
+                      <Ionicons name="camera" size={11} color="#ffffff" />
                     )}
                   </View>
                 </TouchableOpacity>
-                <TouchableOpacity
-                  disabled={isUploadingPhoto}
-                  onPress={pickPhoto}
-                  style={{ marginTop: 8 }}
-                >
-                  {isUploadingPhoto ? (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <ActivityIndicator size="small" color="#059669" />
-                      <Text style={styles.changePhotoText}>Uploading Photo...</Text>
-                    </View>
-                  ) : (
-                    <Text style={styles.changePhotoText}>Change Profile Photo</Text>
-                  )}
-                </TouchableOpacity>
-                
-                <Text style={{ fontSize: 20, fontFamily: FONT.extraBold, color: '#0f172a', marginTop: 12 }}>
-                  {user?.name || 'User'}
-                </Text>
-                
-                <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#eff6ff', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, borderWidth: 1, borderColor: '#bfdbfe' }}>
-                    <Ionicons name="key-outline" size={13} color="#2563eb" />
-                    <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#1d4ed8' }}>King ID: {user?.kingId || '—'}</Text>
+                <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <Text style={{ flex: 1, minWidth: 0, fontSize: 16, fontFamily: FONT.extraBold, color: '#0f172a' }} numberOfLines={1}>
+                      {user?.name || 'User'}
+                    </Text>
+                    <TouchableOpacity
+                      disabled={isUploadingPhoto}
+                      onPress={pickPhoto}
+                      style={{ flexShrink: 0, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, backgroundColor: '#f0fdf4', borderWidth: 1, borderColor: '#bbf7d0' }}
+                    >
+                      {isUploadingPhoto ? (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                          <ActivityIndicator size={10} color="#059669" />
+                          <Text style={styles.changePhotoText}>Uploading...</Text>
+                        </View>
+                      ) : (
+                        <Text style={styles.changePhotoText}>Edit Photo</Text>
+                      )}
+                    </TouchableOpacity>
                   </View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#f0fdf4', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, borderWidth: 1, borderColor: '#bbf7d0' }}>
-                    <Ionicons name="ribbon-outline" size={13} color="#16a34a" />
-                    <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#15803d' }}>{user?.role?.replace('_', ' ') || 'FARMER'}</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#eff6ff', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 16, borderWidth: 1, borderColor: '#bfdbfe' }}>
+                      <Ionicons name="key-outline" size={11} color="#2563eb" />
+                      <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#1d4ed8' }}>King ID: {user?.kingId || '—'}</Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#f0fdf4', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 16, borderWidth: 1, borderColor: '#bbf7d0' }}>
+                      <Ionicons name="ribbon-outline" size={11} color="#16a34a" />
+                      <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#15803d' }}>{user?.role?.replace('_', ' ') || 'FARMER'}</Text>
+                    </View>
                   </View>
                 </View>
               </View>

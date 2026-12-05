@@ -101,6 +101,22 @@ export class CropsController {
     return this.cropsService.rejectByAdvisor(user, id, dto.reason);
   }
 
+  @Roles(Role.ADMIN, Role.SUPER_ADMIN)
+  @Get('admin/decline-reviews')
+  listDeclineReviewsForAdmin() {
+    return this.cropsService.listDeclineReviewsForAdmin();
+  }
+
+  @Roles(Role.ADMIN, Role.SUPER_ADMIN)
+  @Post(':id/admin-resolve-decline')
+  resolveDeclineReviewByAdmin(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: { action: 'REASSIGN' | 'REFUND'; newAdvisorId?: string; notes?: string },
+  ) {
+    return this.cropsService.resolveDeclineReviewByAdmin(user, id, dto);
+  }
+
   @Roles(Role.FARMER, Role.ADVISOR)
   @Patch(':id/schedule')
   updateAssignedSchedule(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: UpdateCropScheduleDto) {
@@ -167,6 +183,11 @@ export class CropsController {
   @Get('lookup/:cropId')
   lookupByCropId(@Param('cropId') cropId: string) {
     return this.cropsService.lookupByCropId(cropId);
+  }
+
+  @Get(':id/activities')
+  getFullActivities(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.cropsService.getFullCropActivities(user, id);
   }
 
   @Get(':id')

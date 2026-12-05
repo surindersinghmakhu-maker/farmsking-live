@@ -10,6 +10,8 @@ import { useAuth } from '@/src/store/auth-context';
 import { useMyReferralNetwork } from '@/src/hooks/useReferralNetwork';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { buildReferralShareLinksFooter } from '@/src/utils/referralTracking';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 const theme = RoleThemes.AGENT;
 
@@ -26,11 +28,20 @@ export default function ReferralsScreen() {
 
   const handleShare = async () => {
     tap();
-    const link = network?.inviteUrl || `https://farmsking.in/register?ref=${kingId}`;
-    const message = `FarmsKing — Smart Farming & Trusted Agri Store\n\nHello,\nI use the FarmsKing platform for crop management, soil and plant care, and verified farm supplies. You can join free using my invite link and get:\n\n1. Live APMC Mandi Rates & Local Weather Updates\n2. AI Crop Doctor & Expert Agronomy Advice\n3. KYC-Verified Agri Store with 100% GST Tax Invoices\n4. Digital Farm Ledger, Spray Schedules & Order Tracking\n\nRegister here: ${link}\n\nFarmsKing Technologies Private Limited`;
+    const linksBlock = buildReferralShareLinksFooter(kingId);
+    const message =
+      `FarmsKing — Smart Farming & Trusted Agri Store\n\n` +
+      `Hello,\n` +
+      `I use the FarmsKing platform for crop management, soil and plant care, and verified farm supplies. Join free using my invite link:\n\n` +
+      `1. Live APMC Mandi Rates & Local Weather Updates\n` +
+      `2. AI Crop Doctor & Expert Agronomy Advice\n` +
+      `3. KYC-Verified Agri Store with 100% GST Tax Invoices\n` +
+      `4. Digital Farm Ledger, Spray Schedules & Order Tracking\n\n` +
+      `${linksBlock}\n\n` +
+      `FarmsKing Technologies Private Limited`;
     if (Platform.OS === 'web') {
       await Clipboard.setStringAsync(message);
-      alert('Full invitation message & link copied to clipboard!');
+      showAppToast('Full invitation message & link copied to clipboard!', 'success');
       return;
     }
     try {

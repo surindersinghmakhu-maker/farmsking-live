@@ -9,6 +9,7 @@ import {
 } from '@expo-google-fonts/manrope';
 import { useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
+import * as Linking from 'expo-linking';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -34,6 +35,9 @@ import { WebKeyboardScrollGlobalizer } from '@/src/utils/webKeyboardScroll';
 import { StaffSessionGuardian } from '@/src/components/StaffSessionGuardian';
 import { AppForceUpdateGate } from '@/src/components/AppForceUpdateGate';
 import { FirebaseRecaptchaBridge } from '@/src/components/FirebaseRecaptchaBridge';
+import { capturePlayInstallReferrerOnce, captureReferralCodeFromUrl } from '@/src/utils/referralTracking';
+import { GlobalToastHost } from '@/src/components/GlobalToastHost';
+import { AppReactErrorBoundary, GlobalErrorBoundary } from '@/components/GlobalErrorBoundary';
 
 // Auto-canonicalize www.farmsking.in to farmsking.in so Firebase Auth and reCAPTCHA domain matches 100%
 if (Platform.OS === 'web' && typeof window !== 'undefined') {
@@ -80,7 +84,6 @@ function RootNavigation() {
     const inAuthGroup = currentGroup === '(auth)';
     const isAtRootOrIndex = !currentGroup || currentGroup === '' || currentGroup === 'index';
     const isPublicRoute = (Platform.OS === 'web' && isAtRootOrIndex) || [
-      'seo',
       'support',
       'contact-us',
       'shop',
@@ -90,6 +93,7 @@ function RootNavigation() {
       'compliance',
       'crop-intelligence',
       'privacy-policy',
+      'shipping-policy',
       'terms',
       'refund-policy',
       'order-tracking',
@@ -196,7 +200,6 @@ function RootNavigation() {
         <Stack.Screen name="(partner)" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
         <Stack.Screen name="(user)" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
         <Stack.Screen name="(auth)" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
-        <Stack.Screen name="seo" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
         <Stack.Screen name="shop" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
         <Stack.Screen name="support" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
         <Stack.Screen name="contact-us" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
@@ -210,6 +213,7 @@ function RootNavigation() {
         <Stack.Screen name="topic/[id]" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
         <Stack.Screen name="compliance" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
         <Stack.Screen name="privacy-policy" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
+        <Stack.Screen name="shipping-policy" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
         <Stack.Screen name="terms" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
         <Stack.Screen name="refund-policy" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
         <Stack.Screen name="order-tracking" options={{ headerShown: false, title: 'FarmsKing - Smart Farming' }} />
@@ -374,7 +378,7 @@ function GlobalVisitorTelemetryRecorder() {
 
 function ThemedStatusBar() {
   const { isDark } = useExecutiveTheme();
-  return <StatusBar style={isDark ? 'light' : 'dark'} translucent />;
+  return <StatusBar style={isDark ? 'light' : 'dark'} />;
 }
 
 function WebAppTesterBanner() {
@@ -465,6 +469,30 @@ export default function RootLayout() {
     Manrope_800ExtraBold,
   });
 
+  // Capture incoming ?ref=<kingId> from website URLs, deep links, or Play Store Install Referrer
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      captureReferralCodeFromUrl(window.location.href).catch(() => {});
+      return;
+    }
+    capturePlayInstallReferrerOnce().catch(() => {});
+    Linking.getInitialURL()
+      .then((initialUrl) => {
+        if (initialUrl) {
+          captureReferralCodeFromUrl(initialUrl).catch(() => {});
+        }
+      })
+      .catch(() => {});
+    const linkSub = Linking.addEventListener('url', ({ url }) => {
+      if (url) {
+        captureReferralCodeFromUrl(url).catch(() => {});
+      }
+    });
+    return () => {
+      linkSub.remove();
+    };
+  }, []);
+
   // Native mobile splash dismissal + refresh active payment/order state when returning from external UPI/browser apps
   const [fontTimeoutReached, setFontTimeoutReached] = useState(Platform.OS === 'web');
   useEffect(() => {
@@ -511,13 +539,15 @@ export default function RootLayout() {
                 <CropsProvider>
                   <CartProvider>
                     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-                      <MobileAppShell>
-                        <WebAppTesterBanner />
-                        <FirebaseRecaptchaBridge />
-                        <AppForceUpdateGate />
-                        <RootNavigation />
-                        <ThemedStatusBar />
-                      </MobileAppShell>
+                      <AppReactErrorBoundary>
+                        <MobileAppShell>
+                          <WebAppTesterBanner />
+                          <FirebaseRecaptchaBridge />
+                          <AppForceUpdateGate />
+                          <RootNavigation />
+                          <ThemedStatusBar />
+                        </MobileAppShell>
+                      </AppReactErrorBoundary>
                     </ThemeProvider>
                   </CartProvider>
                 </CropsProvider>
@@ -525,10 +555,10 @@ export default function RootLayout() {
             </AuthProvider>
           </ExecutiveThemeProvider>
         </LanguageProvider>
+        <GlobalToastHost />
       </QueryClientProvider>
     </SafeAreaProvider>
   );
 }
 
-import { GlobalErrorBoundary } from '@/components/GlobalErrorBoundary';
 export { GlobalErrorBoundary as ErrorBoundary };

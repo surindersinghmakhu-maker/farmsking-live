@@ -1,8 +1,9 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../../common/types/auth-user.type';
 import { CreateSaleBillDto } from './dto/create-sale-bill.dto';
 import { ChatGateway } from '../chat/chat.gateway';
+import { MarketRatesService } from '../market-rates/market-rates.service';
 import { getEffectiveFarmerId } from '../../common/utils/effective-farmer.util';
 import { assertSupervisorPermission } from '../../common/utils/supervisor-permission.util';
 
@@ -11,6 +12,7 @@ export class SaleBillsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly chatGateway: ChatGateway,
+    @Optional() private readonly marketRatesService?: MarketRatesService,
   ) {}
 
   private async nextBillNo(user: AuthUser): Promise<string> {
@@ -104,8 +106,10 @@ export class SaleBillsService {
       },
     });
 
-    // Broadcast real-time market rate update via WebSocket.
-    this.chatGateway.broadcastMarketRateUpdate({ source: 'farmer_sale_bill', billId: bill.id });
+    // Invalidate cached market rates & broadcast real-time update for the farmer's state
+    const farmerLoc = await this.prisma.user.findUnique({ where: { id: farmerId }, select: { state: true } }).catch(() => null);
+    this.marketRatesService?.invalidateRatesCache();
+    this.chatGateway.broadcastMarketRateUpdate({ source: 'farmer_sale_bill', billId: bill.id, state: farmerLoc?.state || null });
 
     return bill;
   }
@@ -148,8 +152,10 @@ export class SaleBillsService {
       },
     });
 
-    // Broadcast real-time market rate update via WebSocket.
-    this.chatGateway.broadcastMarketRateUpdate({ source: 'farmer_sale_bill_update', billId: updated.id });
+    // Invalidate cached market rates & broadcast real-time update
+    const farmerLoc = await this.prisma.user.findUnique({ where: { id: existing.farmerId }, select: { state: true } }).catch(() => null);
+    this.marketRatesService?.invalidateRatesCache();
+    this.chatGateway.broadcastMarketRateUpdate({ source: 'farmer_sale_bill_update', billId: updated.id, state: farmerLoc?.state || null });
 
     return updated;
   }

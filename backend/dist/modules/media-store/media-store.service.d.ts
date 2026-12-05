@@ -69,4 +69,7 @@ export declare class MediaStoreService {
     deleteMedia(id: string, user: AuthUser): Promise<{
         success: boolean;
     }>;
+    cleanupExpiredMedia(): Promise<{
+        deletedCount: number;
+    }>;
 }

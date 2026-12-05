@@ -33,9 +33,17 @@ import { BrandLogo } from '@/src/components/BrandLogo';
 import { PartnerSignupModal } from '@/src/components/PartnerSignupModal';
 import { LegalPoliciesModal, PolicyType } from '@/src/components/LegalPoliciesModal';
 import type { PartnerApplicationDto, PartnerUserSummary } from '@/src/api/auth.api';
+import {
+  capturePlayInstallReferrerOnce,
+  getStoredReferralCode,
+  sanitizeReferralCode,
+  saveIncomingReferralCode,
+} from '@/src/utils/referralTracking';
 import { forgotPasswordStart, forgotPasswordVerify, forgotPasswordReset } from '@/src/api/auth.api';
 import { lookupPincode } from '@/src/api/pincode.api';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { showAppToast } from '@/src/components/GlobalToastHost';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const INDIAN_STATES = [
   'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
@@ -159,7 +167,12 @@ export default function LoginScreen() {
   const { data: appSettings } = useAppSettings();
   const { setLanguage } = useLanguage();
   const router = useRouter();
-  const { redirect, portal } = useLocalSearchParams<{ redirect?: string; portal?: string }>();
+  const { redirect, portal, ref: refParam, referralCode: referralCodeParam } = useLocalSearchParams<{
+    redirect?: string;
+    portal?: string;
+    ref?: string;
+    referralCode?: string;
+  }>();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 960;
 
@@ -286,7 +299,13 @@ export default function LoginScreen() {
     verifierGlobalKey: 'recaptchaVerifierLogin',
     portal: portalMode,
     fallbackSendOtp: (mob) => sendLoginOtp(mob, portalModeRef.current),
-    fallbackVerifyOtp: (p) => otpLogin({ mobile: p.mobile, otp: p.otp, portal: portalModeRef.current }),
+    fallbackVerifyOtp: (p) =>
+      otpLogin({
+        mobile: p.mobile,
+        otp: p.otp,
+        portal: portalModeRef.current,
+        referralCode: sanitizeReferralCode(newUserReferralCodeRef.current) || undefined,
+      }),
   });
 
   const [focusedField, setFocusedField] = useState<'mobile' | 'otp' | 'name' | 'partnerId' | 'partnerPass' | 'clientPass' | null>(null);
@@ -296,6 +315,31 @@ export default function LoginScreen() {
   const [isNewUserModal, setIsNewUserModal] = useState(false);
   const [selectedRole, setSelectedRole] = useState<'CUSTOMER' | 'FARMER' | 'GARDENER'>('FARMER');
   const [newUserName, setNewUserName] = useState('');
+  const [newUserReferralCode, setNewUserReferralCode] = useState('');
+  const newUserReferralCodeRef = useRef('');
+  newUserReferralCodeRef.current = newUserReferralCode;
+
+  useEffect(() => {
+    const incomingRaw = (refParam || referralCodeParam) as string | undefined;
+    const cleanIncoming = sanitizeReferralCode(incomingRaw);
+    if (cleanIncoming) {
+      setNewUserReferralCode(cleanIncoming);
+      saveIncomingReferralCode(cleanIncoming).catch(() => {});
+      return;
+    }
+    getStoredReferralCode()
+      .then(async (saved) => {
+        if (saved) {
+          if (!newUserReferralCodeRef.current) setNewUserReferralCode(saved);
+          return;
+        }
+        const playRef = await capturePlayInstallReferrerOnce();
+        if (playRef && !newUserReferralCodeRef.current) {
+          setNewUserReferralCode(playRef);
+        }
+      })
+      .catch(() => {});
+  }, [refParam, referralCodeParam]);
   const [newUserPassword, setNewUserPassword] = useState('');
   const [newUserConfirmPassword, setNewUserConfirmPassword] = useState('');
   const [showNewUserPassword, setShowNewUserPassword] = useState(false);
@@ -482,7 +526,7 @@ export default function LoginScreen() {
       setClientAuthMethod('PASSWORD');
       setError(null);
       if (Platform.OS === 'web') {
-        alert('Password updated successfully! You can now log in using your new password.');
+        showAppToast('Password updated successfully! You can now log in using your new password.', 'success');
       }
     } catch (err: any) {
       setFpError(err?.response?.data?.message ?? err?.message ?? 'Failed to update password.');
@@ -598,6 +642,7 @@ export default function LoginScreen() {
               googleId: userInfo.sub,
               accessToken: authentication.accessToken,
               portal: portalModeRef.current,
+              referralCode: sanitizeReferralCode(newUserReferralCodeRef.current) || undefined,
             });
             handleSuccessNavigation(loggedInUser.isProfileIncomplete, loggedInUser.user);
           })
@@ -648,6 +693,7 @@ export default function LoginScreen() {
             photoUrl: credUser?.photoURL || undefined,
             googleId: credUser?.uid,
             portal: activePortal,
+            referralCode: sanitizeReferralCode(newUserReferralCodeRef.current) || undefined,
           });
           handleSuccessNavigation(res.isProfileIncomplete, res.user);
         } catch (apiErr: any) {
@@ -709,7 +755,11 @@ export default function LoginScreen() {
         return;
       }
 
-      const res: any = await firebaseLogin(verified.idToken, portalMode);
+      const res: any = await firebaseLogin(
+        verified.idToken,
+        portalMode,
+        sanitizeReferralCode(newUserReferralCodeRef.current) || undefined,
+      );
       if (res?.isNewUser) {
         if (portalMode === 'PARTNER') {
           setPartnerActionPrompt({ code: 'PARTNER_ROLE_NOT_GRANTED', mobile: cleanMobile });
@@ -790,8 +840,8 @@ export default function LoginScreen() {
       console.warn('[Auto-detect IP notice]:', e);
     }
 
-    // 2. Try browser / device GPS
-    if (typeof navigator !== 'undefined' && navigator.geolocation) {
+    // 2. On Web only (skip silent device GPS prompt on Native mobile to comply with Google Play Prominent Disclosure policy)
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         async (pos) => {
           try {
@@ -883,6 +933,10 @@ export default function LoginScreen() {
     const cleanNum = mobile.trim().replace(/\D/g, '').slice(-10);
     setIsCompletingReg(true);
     try {
+      const activeRefCode =
+        sanitizeReferralCode(newUserReferralCode) ||
+        (await getStoredReferralCode()) ||
+        undefined;
       const loggedInUser: any = await completeOtpRegistration({
         mobile: cleanNum,
         name: trimmedName,
@@ -894,6 +948,7 @@ export default function LoginScreen() {
         district: newUserDistrict.trim() || undefined,
         village: newUserVillage.trim() || undefined,
         password: pass,
+        referralCode: activeRefCode,
       });
       setIsNewUserModal(false);
       if (loggedInUser?.defaultPassword) {
@@ -959,6 +1014,7 @@ export default function LoginScreen() {
   const activeBenefits = portalMode === 'PARTNER' ? PARTNER_BENEFITS : CLIENT_BENEFITS;
 
   return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#070c18' }} edges={['top', 'bottom']}>
     <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -2113,6 +2169,27 @@ export default function LoginScreen() {
               })}
             </View>
 
+            {/* Optional Invite / Referral King ID (Auto-filled from Invite Link) */}
+            <View style={{ marginBottom: 14 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
+                <Text style={styles.fieldLabel}>Invited By / Referral King ID (Optional)</Text>
+                {sanitizeReferralCode(newUserReferralCode) ? (
+                  <View style={{ backgroundColor: 'rgba(16, 185, 129, 0.16)', borderColor: '#10b981', borderWidth: 1, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 }}>
+                    <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#34d399' }}>Invite Linked</Text>
+                  </View>
+                ) : null}
+              </View>
+              <TextInput
+                style={styles.modalInput}
+                placeholder="Enter friend's King ID (if invited)"
+                placeholderTextColor="#64748b"
+                value={newUserReferralCode}
+                onChangeText={(t) => setNewUserReferralCode(t.trim())}
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+            </View>
+
             {/* Mandatory Legal & DPDPA 2023 Consent */}
             <View
               style={{
@@ -2133,7 +2210,7 @@ export default function LoginScreen() {
                   if (modalError) setModalError(null);
                 }}
                 activeOpacity={0.7}
-                style={{ marginTop: 1, cursor: 'pointer' as any }}
+                style={{ marginTop: 1, ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: termsAccepted }}
               >
@@ -2149,12 +2226,12 @@ export default function LoginScreen() {
                     setTermsAccepted((v) => !v);
                     if (modalError) setModalError(null);
                   }}
-                  style={{ cursor: 'pointer' as any }}
+                  style={{ ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
                 >
                   I agree to{' '}
                 </Text>
                 <Text
-                  style={{ color: '#34d399', fontWeight: '700', textDecorationLine: 'underline', cursor: 'pointer' as any }}
+                  style={{ color: '#34d399', fontWeight: '700', textDecorationLine: 'underline', ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
                   onPress={(e) => {
                     e?.stopPropagation?.();
                     setLegalPolicyType('TERMS_OF_SERVICE');
@@ -2168,12 +2245,12 @@ export default function LoginScreen() {
                     setTermsAccepted((v) => !v);
                     if (modalError) setModalError(null);
                   }}
-                  style={{ cursor: 'pointer' as any }}
+                  style={{ ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
                 >
                   ,{' '}
                 </Text>
                 <Text
-                  style={{ color: '#34d399', fontWeight: '700', textDecorationLine: 'underline', cursor: 'pointer' as any }}
+                  style={{ color: '#34d399', fontWeight: '700', textDecorationLine: 'underline', ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
                   onPress={(e) => {
                     e?.stopPropagation?.();
                     setLegalPolicyType('PRIVACY_POLICY');
@@ -2187,12 +2264,12 @@ export default function LoginScreen() {
                     setTermsAccepted((v) => !v);
                     if (modalError) setModalError(null);
                   }}
-                  style={{ cursor: 'pointer' as any }}
+                  style={{ ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
                 >
                   {' '}&amp;{' '}
                 </Text>
                 <Text
-                  style={{ color: '#34d399', fontWeight: '700', textDecorationLine: 'underline', cursor: 'pointer' as any }}
+                  style={{ color: '#34d399', fontWeight: '700', textDecorationLine: 'underline', ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
                   onPress={(e) => {
                     e?.stopPropagation?.();
                     setLegalPolicyType('REFUND_POLICY');
@@ -2206,7 +2283,7 @@ export default function LoginScreen() {
                     setTermsAccepted((v) => !v);
                     if (modalError) setModalError(null);
                   }}
-                  style={{ cursor: 'pointer' as any }}
+                  style={{ ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
                 >
                   {' '}of FARMSKING TECHNOLOGIES PRIVATE LIMITED.
                 </Text>
@@ -2564,6 +2641,7 @@ export default function LoginScreen() {
         </View>
       </Modal>
     </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 

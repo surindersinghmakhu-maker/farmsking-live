@@ -31,7 +31,7 @@ export class SprayScheduleController {
     return this.sprayScheduleService.listForCrop(user, cropCycleId);
   }
 
-  @Roles(Role.ADVISOR)
+  @Roles(Role.ADVISOR, Role.FARMER, Role.SUPERVISOR)
   @Patch(':id')
   update(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: UpdateSprayScheduleDto) {
     return this.sprayScheduleService.update(user, id, dto);

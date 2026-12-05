@@ -47,4 +47,8 @@ export class InitiateFarmerPlanPaymentDto {
   @IsInt()
   @Min(0)
   pointsToDeduct?: number;
+
+  @IsOptional()
+  @IsString()
+  hiringModel?: 'PAY_PER_CONSULTATION' | 'PER_CROP' | 'MONTHLY_SUBSCRIPTION' | 'INCLUDED_FREE' | 'ADDITIONAL_CROP';
 }

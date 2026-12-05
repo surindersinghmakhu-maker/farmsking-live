@@ -55,6 +55,7 @@ describe('CropsService - Dynamic Crop Deletion Window', () => {
       mockAdvisorAssignmentService,
       mockNotificationsService,
       mockAppSettingsService,
+      {} as any,
     );
   });
 

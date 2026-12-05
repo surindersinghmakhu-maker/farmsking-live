@@ -27,6 +27,7 @@ import { QuickAddDoseItemModal } from '@/src/components/QuickAddDoseItemModal';
 import { useMySprayItemTemplates } from '@/src/hooks/useSprayItemTemplates';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 const CATEGORY_DISPLAY: Record<string, { name: string; color: string; bg: string }> = {
   FLOWERS: { name: 'Flowers & Floriculture', color: '#e11d48', bg: '#ffe4e6' },
@@ -83,13 +84,13 @@ const tap = () => {
 function getScheduleLineStyle(line: string): { color: string; bg: string; border: string; badgeLabel: string } {
   const lower = line.toLowerCase();
 
-  if (lower.includes('completed') || lower.includes('done') || lower.includes('finished') || lower.includes('ਪੂਰਾ') || lower.includes('ਹੋ ਗਿਆ')) {
+  if (lower.includes('completed') || lower.includes('done') || lower.includes('finished')) {
     return { color: '#15803d', bg: '#f0fdf4', border: '#bbf7d0', badgeLabel: 'Completed' };
   }
-  if (lower.includes('skipped') || lower.includes('skip') || lower.includes('ਛੱਡਿਆ')) {
+  if (lower.includes('skipped') || lower.includes('skip')) {
     return { color: '#dc2626', bg: '#fef2f2', border: '#fecaca', badgeLabel: 'Skipped' };
   }
-  if (lower.includes('late') || lower.includes('delay') || lower.includes('delayed') || lower.includes('overdue') || lower.includes('ਲੇਟ') || lower.includes('ਪੱਛੜਿਆ')) {
+  if (lower.includes('late') || lower.includes('delay') || lower.includes('delayed') || lower.includes('overdue')) {
     return { color: '#2563eb', bg: '#eff6ff', border: '#bfdbfe', badgeLabel: 'Late' };
   }
   // Default to Upcoming (BLACK color)
@@ -709,13 +710,13 @@ export function ScheduleScreen() {
       await updateCropSchedule.mutateAsync({ id: selectedFarm.id, assignedSchedule: finalScheduleString });
     } catch (err: any) {
       const message = err?.response?.data?.message ?? 'Could not save the schedule. Please try again.';
-      Platform.OS === 'web' ? alert(message) : Alert.alert('Error', message);
+      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('Error', message);
       return;
     }
     setIsScheduleModalOpen(false);
 
     if (Platform.OS === 'web') {
-      alert(`✅ Crop schedule updated for ${selectedFarm.fieldName} (${selectedFarm.cropName})!\nDay 1 counted as ${selectedFarm.sowingDate}.`);
+      showAppToast(`✅ Crop schedule updated for ${selectedFarm.fieldName} (${selectedFarm.cropName})!\nDay 1 counted as ${selectedFarm.sowingDate}.`, 'success');
     } else {
       Alert.alert('Schedule Updated ✅', `Day 1 counted as ${selectedFarm.sowingDate}. Schedule saved.`);
     }
@@ -812,7 +813,7 @@ export function ScheduleScreen() {
       setNewTemplateDescription('');
 
       if (Platform.OS === 'web') {
-        alert(`✅ Template "${newTemplateName.trim()}" updated successfully!`);
+        showAppToast(`✅ Template "${newTemplateName.trim()}" updated successfully!`, 'success');
       } else {
         Alert.alert('Template Updated ✅', `Template "${newTemplateName.trim()}" has been updated.`);
       }
@@ -833,7 +834,7 @@ export function ScheduleScreen() {
       setNewTemplateDescription('');
 
       if (Platform.OS === 'web') {
-        alert(`🎉 New Schedule Template "${created.templateName}" Created Successfully!`);
+        showAppToast(`🎉 New Schedule Template "${created.templateName}" Created Successfully!`, 'success');
       } else {
         Alert.alert('Template Created 🎉', `Template "${created.templateName}" is now ready to assign.`);
       }
@@ -1048,7 +1049,7 @@ export function ScheduleScreen() {
                       activeOpacity={0.85}
                       onPress={() => {
                         tap();
-                        router.push('/(tabs)/satellite-map' as any);
+                        router.push('/(partner)/(tabs)/satellite-map' as any);
                       }}
                     >
                       <Ionicons name="planet" size={12} color="#2563eb" />

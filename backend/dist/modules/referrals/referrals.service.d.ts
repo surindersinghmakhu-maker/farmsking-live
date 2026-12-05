@@ -9,8 +9,8 @@ export declare class ReferralsService {
     linkReferralOnSignUp(referredUserId: string, referrerKingId: string): Promise<{
         id: string;
         createdAt: Date;
-        referrerId: string;
         referredUserId: string;
+        referrerId: string;
         level: number;
         isGuarantor: boolean;
         trustScoreBonus: number;
@@ -25,28 +25,30 @@ export declare class ReferralsService {
         createdById: string;
         plan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
         daysGranted: number;
-        assignedAdvisorId: string | null;
-        assignedFarmerId: string | null;
-        assignedBusinessPartnerId: string | null;
+        isUsed: boolean;
+        usedAt: Date | null;
+        generationCostAmount: import("@prisma/client/runtime/library").Decimal | null;
         doctorFeeAmount: import("@prisma/client/runtime/library").Decimal | null;
+        adminPlatformFeePercent: import("@prisma/client/runtime/library").Decimal | null;
+        adminPlatformFeeAmount: import("@prisma/client/runtime/library").Decimal | null;
         includeMembership: boolean;
         includedMembershipPlan: import(".prisma/client").$Enums.FarmerSubscriptionPlan | null;
         includedMembershipDays: number | null;
-        advisorKingId: string | null;
-        isUsed: boolean;
-        usedAt: Date | null;
-        usedByFarmerId: string | null;
-        generationCostAmount: import("@prisma/client/runtime/library").Decimal | null;
-        adminPlatformFeePercent: import("@prisma/client/runtime/library").Decimal | null;
-        adminPlatformFeeAmount: import("@prisma/client/runtime/library").Decimal | null;
         createdByRole: import(".prisma/client").$Enums.Role | null;
         payoutAmount: import("@prisma/client/runtime/library").Decimal | null;
         payoutRecipientId: string | null;
         doctorKingId: string | null;
+        advisorKingId: string | null;
+        assignedFarmerId: string | null;
+        assignedAdvisorId: string | null;
+        assignedBusinessPartnerId: string | null;
+        usedByFarmerId: string | null;
     } | undefined>;
     getMyReferralNetwork(user: AuthUser): Promise<{
         kingId: string;
         inviteUrl: string;
+        appDownloadUrl: string;
+        appWebDownloadUrl: string;
         directCount: number;
         extendedCount: number;
         totalNetworkCount: number;
@@ -62,8 +64,8 @@ export declare class ReferralsService {
         } & {
             id: string;
             createdAt: Date;
-            referrerId: string;
             referredUserId: string;
+            referrerId: string;
             level: number;
             isGuarantor: boolean;
             trustScoreBonus: number;
@@ -78,8 +80,8 @@ export declare class ReferralsService {
         } & {
             id: string;
             createdAt: Date;
-            referrerId: string;
             referredUserId: string;
+            referrerId: string;
             level: number;
             isGuarantor: boolean;
             trustScoreBonus: number;

@@ -10,6 +10,7 @@ import { PartnerApplyDto } from './dto/partner-apply.dto';
 import { ForgotPasswordStartDto } from './dto/forgot-password-start.dto';
 import { ForgotPasswordVerifyDto } from './dto/forgot-password-verify.dto';
 import { ForgotPasswordResetDto } from './dto/forgot-password-reset.dto';
+import { Role } from '@prisma/client';
 import type { AuthUser } from '../../common/types/auth-user.type';
 export declare class AuthController {
     private readonly authService;
@@ -262,7 +263,7 @@ export declare class AuthController {
         user: {
             id: string;
             mobile: string;
-            role: import(".prisma/client").Role;
+            role: Role;
         } & Record<string, unknown>;
         sessionMeta: {
             sessionId: string;
@@ -280,7 +281,7 @@ export declare class AuthController {
         user: {
             id: string;
             mobile: string;
-            role: import(".prisma/client").Role;
+            role: Role;
         } & Record<string, unknown>;
         sessionMeta: {
             sessionId: string;
@@ -295,7 +296,7 @@ export declare class AuthController {
         user: {
             id: string;
             mobile: string;
-            role: import(".prisma/client").Role;
+            role: Role;
         } & Record<string, unknown>;
         sessionMeta: {
             sessionId: string;
@@ -319,7 +320,7 @@ export declare class AuthController {
         user: {
             id: string;
             mobile: string;
-            role: import(".prisma/client").Role;
+            role: Role;
         } & Record<string, unknown>;
         sessionMeta: {
             sessionId: string;
@@ -338,7 +339,7 @@ export declare class AuthController {
         user: {
             id: string;
             mobile: string;
-            role: import(".prisma/client").Role;
+            role: Role;
         } & Record<string, unknown>;
         sessionMeta: {
             sessionId: string;
@@ -529,7 +530,7 @@ export declare class AuthController {
         user: {
             id: string;
             mobile: string;
-            role: import(".prisma/client").Role;
+            role: Role;
         } & Record<string, unknown>;
         sessionMeta: {
             sessionId: string;
@@ -544,7 +545,7 @@ export declare class AuthController {
         user: {
             id: string;
             mobile: string;
-            role: import(".prisma/client").Role;
+            role: Role;
         } & Record<string, unknown>;
         sessionMeta: {
             sessionId: string;
@@ -559,7 +560,7 @@ export declare class AuthController {
         user: {
             id: string;
             mobile: string;
-            role: import(".prisma/client").Role;
+            role: Role;
         } & Record<string, unknown>;
         sessionMeta: {
             sessionId: string;

@@ -32,6 +32,7 @@ import { BrandLogo } from '@/src/components/BrandLogo';
 import { PartnerSignupModal } from '@/src/components/PartnerSignupModal';
 import type { PartnerApplicationDto, PartnerUserSummary } from '@/src/api/auth.api';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 if (Platform.OS !== 'web') {
   WebBrowser.maybeCompleteAuthSession();
@@ -537,6 +538,7 @@ export default function PartnerLoginScreen() {
   const currentOtpFilled = otpDigits.join('').length === 6;
 
   return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#070c18' }} edges={['top', 'bottom']}>
     <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -1277,6 +1279,7 @@ export default function PartnerLoginScreen() {
         }}
       />
     </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 

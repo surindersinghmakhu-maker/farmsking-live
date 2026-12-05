@@ -15,19 +15,19 @@ export declare class PlanRenewalService {
         code: string;
         createdById: string;
         daysGranted: number;
-        assignedAdvisorId: string | null;
-        assignedFarmerId: string | null;
         isUsed: boolean;
         usedAt: Date | null;
+        assignedFarmerId: string | null;
+        assignedAdvisorId: string | null;
         bonusDayApplied: boolean;
     }>;
     listAll(): import(".prisma/client").Prisma.PrismaPromise<({
-        assignedAdvisor: {
+        assignedFarmer: {
             id: string;
             mobile: string;
             name: string;
         } | null;
-        assignedFarmer: {
+        assignedAdvisor: {
             id: string;
             mobile: string;
             name: string;
@@ -38,10 +38,10 @@ export declare class PlanRenewalService {
         code: string;
         createdById: string;
         daysGranted: number;
-        assignedAdvisorId: string | null;
-        assignedFarmerId: string | null;
         isUsed: boolean;
         usedAt: Date | null;
+        assignedFarmerId: string | null;
+        assignedAdvisorId: string | null;
         bonusDayApplied: boolean;
     })[]>;
     listMineForAdvisor(user: AuthUser): import(".prisma/client").Prisma.PrismaPromise<{
@@ -50,10 +50,10 @@ export declare class PlanRenewalService {
         code: string;
         createdById: string;
         daysGranted: number;
-        assignedAdvisorId: string | null;
-        assignedFarmerId: string | null;
         isUsed: boolean;
         usedAt: Date | null;
+        assignedFarmerId: string | null;
+        assignedAdvisorId: string | null;
         bonusDayApplied: boolean;
     }[]>;
     private resolveCouponAndFarmer;

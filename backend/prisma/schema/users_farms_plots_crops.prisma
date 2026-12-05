@@ -128,6 +128,8 @@ model User {
   createdAt              DateTime               @default(now())
   updatedAt              DateTime               @updatedAt
   deletedAt              DateTime?
+  lastSeenAt             DateTime?
+  totalOnlineSeconds     Int                    @default(0)
 
   isoControlsUpdated IsoModuleControl[] @relation("IsoControlUpdatedBy")
 

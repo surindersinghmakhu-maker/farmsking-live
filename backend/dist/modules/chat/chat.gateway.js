@@ -101,7 +101,7 @@ let ChatGateway = ChatGateway_1 = class ChatGateway {
                 client.disconnect();
                 return;
             }
-            if (!this.userSessionService.isValidSession(user.id, payload.sid, payload.iat)) {
+            if (!(await this.userSessionService.isValidSessionAsync(user.id, payload.sid, payload.iat))) {
                 client.disconnect();
                 return;
             }

@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
 import { AppState, Alert, Platform } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
-import { login as apiLogin, registerFarmer as apiRegister, logoutOtherSessions, googleLoginApi, linkGoogleApi, unlinkGoogleApi, sendMobileLinkOtpApi, verifyMobileLinkOtpApi, sendLoginOtpApi, verifyLoginOtpApi, firebaseLoginApi, LoginPayload, RegisterPayload, GoogleLoginPayload } from '../api/auth.api';
+import { login as apiLogin, logoutOtherSessions, googleLoginApi, linkGoogleApi, unlinkGoogleApi, sendMobileLinkOtpApi, verifyMobileLinkOtpApi, sendLoginOtpApi, verifyLoginOtpApi, firebaseLoginApi, LoginPayload, RegisterPayload, GoogleLoginPayload } from '../api/auth.api';
 import { getMe } from '../api/users.api';
 import { setUnauthorizedHandler, TOKEN_KEY } from '../api/client';
 import { disconnectChatSocket } from '../lib/socket';
@@ -11,7 +11,7 @@ import { User } from '../types/api';
 
 const ADMIN_PORTAL_ROLES = ['ADMIN', 'SUPER_ADMIN', 'MANAGER', 'OPERATOR', 'TECHNICAL_TRAINER', 'ACCOUNTANT'];
 
-function hasActiveAdminStaffRole(u: User | null | undefined): boolean {
+export function hasActiveAdminStaffRole(u: User | null | undefined): boolean {
   if (!u) return false;
   const deactivated = Array.isArray((u as any).deactivatedRoles) ? (u as any).deactivatedRoles : [];
   const activeRoles = [u.role, ...(u.roles || [])].filter((r) => r && !deactivated.includes(r));
@@ -53,6 +53,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (parsed?.role) parsed.role = mapRole(parsed.role);
           if (Array.isArray(parsed?.roles)) parsed.roles = parsed.roles.map(mapRole);
           if (Array.isArray(parsed?.deactivatedRoles)) parsed.deactivatedRoles = parsed.deactivatedRoles.map(mapRole);
+          if (!hasActiveAdminStaffRole(parsed)) {
+            return null;
+          }
           return parsed;
         }
       } catch {}
@@ -71,6 +74,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const fresh = await getMe();
       const merged = { ...userRef.current, ...fresh };
+      if (!hasActiveAdminStaffRole(merged)) {
+        await SecureStore.deleteItemAsync(TOKEN_KEY);
+        await SecureStore.deleteItemAsync(USER_KEY);
+        setUser(null);
+        disconnectChatSocket();
+        queryClient.clear();
+        return;
+      }
       await SecureStore.setItemAsync(USER_KEY, JSON.stringify(merged));
       setUser(merged);
     } catch {
@@ -92,7 +103,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (parsed?.role) parsed.role = mapRole(parsed.role);
             if (Array.isArray(parsed?.roles)) parsed.roles = parsed.roles.map(mapRole);
             if (Array.isArray(parsed?.deactivatedRoles)) parsed.deactivatedRoles = parsed.deactivatedRoles.map(mapRole);
-            setUser(parsed);
+            if (!hasActiveAdminStaffRole(parsed)) {
+              await SecureStore.deleteItemAsync(TOKEN_KEY);
+              await SecureStore.deleteItemAsync(USER_KEY);
+            } else {
+              setUser(parsed);
+            }
           } catch (e) {
             console.warn('Corrupt user session in storage, resetting:', e);
             await SecureStore.deleteItemAsync(TOKEN_KEY);
@@ -293,17 +309,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       verifyMobileLinkOtp: async (payload) => {
         const res = await verifyMobileLinkOtpApi(payload);
         if (res.accessToken && res.user) {
+          if (!hasActiveAdminStaffRole(res.user)) {
+            throw new Error('Only authorized Admin Panel staff accounts can access this panel.');
+          }
           await persistSession(res.accessToken, res.user);
         } else if (res.user && userRef.current) {
           const merged = { ...userRef.current, ...res.user };
+          if (!hasActiveAdminStaffRole(merged)) {
+            throw new Error('Only authorized Admin Panel staff accounts can access this panel.');
+          }
           await SecureStore.setItemAsync(USER_KEY, JSON.stringify(merged));
           setUser(merged);
         }
         return { success: res.success, message: res.message, isMerged: res.isMerged };
       },
-      register: async (payload) => {
-        const response = await apiRegister(payload);
-        await persistSession(response.accessToken, response.user);
+      register: async (_payload) => {
+        throw new Error('Public customer registration is disabled in the FarmsKing Admin Portal. Contact Super Admin for staff access.');
       },
       logout: async () => {
         await SecureStore.deleteItemAsync(TOKEN_KEY);

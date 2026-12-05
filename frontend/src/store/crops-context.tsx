@@ -25,7 +25,17 @@ export const STAGE_ORDER: Record<CropStage, number> = {
   COMPLETED: 5,
 };
 
-export type CropActivityType = 'EXPENSE' | 'IRRIGATION' | 'SPRAY' | 'FERTILIZER' | 'HARVEST' | 'NOTE';
+export type CropActivityType =
+  | 'EXPENSE'
+  | 'IRRIGATION'
+  | 'SPRAY'
+  | 'FERTILIZER'
+  | 'HARVEST'
+  | 'NOTE'
+  | 'WEEDING'
+  | 'PRUNING'
+  | 'GRAFTING'
+  | 'CUSTOM';
 
 export interface CropActivityItem {
   id: string;
@@ -561,11 +571,11 @@ export function useCrops(): CropsContextValue {
   );
 
   const activeCrops = useMemo(
-    () => myCrops.filter((c) => c.stage !== 'COMPLETED' && c.status !== 'COMPLETED' && c.status !== 'FAILED' && c.status !== 'DEACTIVE'),
+    () => myCrops.filter((c) => c.stage !== 'COMPLETED' && c.status !== 'COMPLETED' && c.status !== 'FAILED' && String(c.status) !== 'DEACTIVE'),
     [myCrops]
   );
   const completedCrops = useMemo(
-    () => myCrops.filter((c) => c.stage === 'COMPLETED' || c.status === 'COMPLETED' || c.status === 'DEACTIVE'),
+    () => myCrops.filter((c) => c.stage === 'COMPLETED' || c.status === 'COMPLETED' || String(c.status) === 'DEACTIVE'),
     [myCrops]
   );
 

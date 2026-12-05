@@ -5,6 +5,7 @@ import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { useSprayScheduleForCrop, useUpdateSprayScheduleItem } from '@/src/hooks/useSpraySchedules';
 import { SprayScheduleItem } from '@/src/types/api';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 /** Which of the 3 outcome colors a completed/skipped spray item earns, based on how close its last
  * update landed to the originally scheduled date (>3 days late = delayed blue, SKIPPED = red, <=3 days = green). */
@@ -149,11 +150,11 @@ export function SprayScheduleCards({
         onPromptRating(cropCycleId);
       } else {
         const note = daysLate > 3 ? '✔️ Marked as Done! (Status: Delayed)' : '✔️ Marked as Done!';
-        if (Platform.OS === 'web') alert(note);
+        if (Platform.OS === 'web') showAppToast(note, 'info');
         else Alert.alert('Status Updated', note);
       }
     } catch {
-      if (Platform.OS === 'web') alert('Could not update status. Please try again.');
+      if (Platform.OS === 'web') showAppToast('Could not update status. Please try again.', 'error');
       else Alert.alert('Error', 'Could not update status. Please try again.');
     }
   };
@@ -164,10 +165,10 @@ export function SprayScheduleCards({
         id: item.id,
         payload: { status: 'SKIPPED' },
       });
-      if (Platform.OS === 'web') alert('✕ Marked as Skipped!');
+      if (Platform.OS === 'web') showAppToast('✕ Marked as Skipped!', 'success');
       else Alert.alert('Status Updated', '✕ Marked as Skipped!');
     } catch {
-      if (Platform.OS === 'web') alert('Could not update status. Please try again.');
+      if (Platform.OS === 'web') showAppToast('Could not update status. Please try again.', 'error');
       else Alert.alert('Error', 'Could not update status. Please try again.');
     }
   };

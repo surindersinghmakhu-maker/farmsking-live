@@ -1,6 +1,11 @@
-import { Injectable, Logger, BadRequestException, ForbiddenException, InternalServerErrorException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException, ForbiddenException, Inject, InternalServerErrorException, NotFoundException, Optional, UnauthorizedException, forwardRef } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
+import { AppSettingsService } from '../app-settings/app-settings.service';
+import { FarmerPlanPaymentsService } from '../farmer-plan-payments/farmer-plan-payments.service';
+import { OrdersService } from '../orders/orders.service';
+import { NurseryService } from '../nursery/nursery.service';
+import { ReferralsService } from '../referrals/referrals.service';
 import { CreateCashfreeVendorDto, CreateSplitOrderDto } from './dto/cashfree.dto';
 import { OrderPaymentMode, OrderPaymentStatus, PlanPaymentStatus, Role, SellerPayoutStatus } from '@prisma/client';
 import { hasActiveRole } from '../../common/utils/auth-user.util';
@@ -18,9 +23,18 @@ export class CashfreeService {
   constructor(
     private readonly configService: ConfigService,
     private readonly prisma: PrismaService,
+    @Optional() @Inject(forwardRef(() => FarmerPlanPaymentsService))
+    private readonly farmerPlanPaymentsService?: FarmerPlanPaymentsService,
+    @Optional() private readonly referralsService?: ReferralsService,
+    @Optional() @Inject(forwardRef(() => AppSettingsService))
+    private readonly appSettingsService?: AppSettingsService,
+    @Optional() @Inject(forwardRef(() => OrdersService))
+    private readonly ordersService?: OrdersService,
+    @Optional() @Inject(forwardRef(() => NurseryService))
+    private readonly nurseryService?: NurseryService,
   ) {
-    this.appId = this.configService.get<string>('CASHFREE_APP_ID') || 'TEST_APP_ID';
-    this.secretKey = this.configService.get<string>('CASHFREE_SECRET_KEY') || 'TEST_SECRET_KEY';
+    this.appId = this.configService.get<string>('CASHFREE_APP_ID') || '';
+    this.secretKey = this.configService.get<string>('CASHFREE_SECRET_KEY') || '';
     const env = this.configService.get<string>('CASHFREE_ENV') || 'SANDBOX';
     
     this.baseUrl = env.toUpperCase() === 'PRODUCTION'
@@ -28,12 +42,49 @@ export class CashfreeService {
       : 'https://sandbox.cashfree.com/pg';
   }
 
+  private async getConfig() {
+    let providerCfg: any = null;
+    try {
+      const integrations = await this.appSettingsService?.getIntegrations();
+      providerCfg = integrations?.gateway?.providers?.cashfree;
+    } catch {
+      // fall back to .env
+    }
+
+    const appId = (providerCfg?.appId || this.appId || '').trim();
+    const secretKey = (providerCfg?.secretKey || this.secretKey || '').trim();
+    const envRaw = (providerCfg?.env || this.configService.get<string>('CASHFREE_ENV') || 'SANDBOX').toUpperCase();
+    const isProduction = envRaw === 'PRODUCTION' && !!appId && !appId.startsWith('TEST');
+
+    return {
+      appId,
+      secretKey,
+      isProduction,
+      baseUrl: isProduction ? 'https://api.cashfree.com/pg' : 'https://sandbox.cashfree.com/pg',
+      subBaseUrl: isProduction ? 'https://api.cashfree.com/sub' : 'https://sandbox.cashfree.com/sub',
+      checkoutBaseUrl: isProduction ? 'https://payments.cashfree.com/order/#' : 'https://payments-test.cashfree.com/order/#',
+    };
+  }
+
   getCheckoutBaseUrl(): string {
     const env = this.configService.get<string>('CASHFREE_ENV') || 'SANDBOX';
-    const isSandbox = env.toUpperCase() !== 'PRODUCTION' || this.appId.startsWith('TEST');
+    const isSandbox = env.toUpperCase() !== 'PRODUCTION' || !this.appId || this.appId.startsWith('TEST');
     return isSandbox
       ? 'https://payments-test.cashfree.com/order/#'
       : 'https://payments.cashfree.com/order/#';
+  }
+
+  private async getDynamicHeaders(cfg?: { appId: string; secretKey: string }) {
+    const resolved = cfg ?? (await this.getConfig());
+    if (!resolved.appId || !resolved.secretKey) {
+      throw new BadRequestException('Cashfree credentials are not configured.');
+    }
+    return {
+      'x-client-id': resolved.appId,
+      'x-client-secret': resolved.secretKey,
+      'x-api-version': '2023-08-01',
+      'Content-Type': 'application/json',
+    };
   }
 
   private getHeaders() {
@@ -43,6 +94,81 @@ export class CashfreeService {
       'x-api-version': '2023-08-01',
       'Content-Type': 'application/json',
     };
+  }
+
+  /** Derives authoritative order amount & enforces caller ownership before opening a Cashfree session. */
+  async createOrderForCaller(
+    user: AuthUser,
+    dto: { orderId: string; amount?: number; customerName?: string; customerPhone?: string },
+  ) {
+    const orderId = String(dto.orderId || '').trim();
+    if (!orderId) {
+      throw new BadRequestException('Order ID is required.');
+    }
+    const isStaff = hasActiveRole(user, Role.ADMIN) || hasActiveRole(user, Role.SUPER_ADMIN);
+    let authoritativeAmount = 0;
+
+    if (orderId.startsWith('PLAN-')) {
+      const req = await this.prisma.farmerPlanPaymentRequest.findUnique({
+        where: { id: orderId.replace('PLAN-', '') },
+        select: { farmerId: true, amount: true, status: true },
+      });
+      if (!req) throw new NotFoundException('Plan payment request not found.');
+      if (!isStaff && req.farmerId !== user.id) throw new ForbiddenException('Unauthorized payment request access.');
+      if (req.status === PlanPaymentStatus.CONFIRMED) throw new BadRequestException('This payment has already been confirmed.');
+      authoritativeAmount = Number(req.amount);
+    } else if (orderId.startsWith('GCARD-')) {
+      const req = await this.prisma.gardenerPlanPaymentRequest.findUnique({
+        where: { id: orderId.replace('GCARD-', '') },
+        select: { gardenerId: true, amount: true, status: true },
+      });
+      if (!req) throw new NotFoundException('Garden Card payment request not found.');
+      if (!isStaff && req.gardenerId !== user.id) throw new ForbiddenException('Unauthorized payment request access.');
+      if (req.status === PlanPaymentStatus.CONFIRMED) throw new BadRequestException('This payment has already been confirmed.');
+      authoritativeAmount = Number(req.amount);
+    } else if (orderId.startsWith('NURSERY-')) {
+      const nOrderId = orderId.replace('NURSERY-', '');
+      const nOrder = await this.prisma.plotNurseryOrder.findFirst({
+        where: { OR: [{ id: nOrderId }, { orderNumber: nOrderId }] },
+        select: { buyerId: true, orderSubtotal: true, farmerPlatformFee: true, status: true },
+      });
+      if (!nOrder) throw new NotFoundException('Nursery booking not found.');
+      if (!isStaff && nOrder.buyerId !== user.id) throw new ForbiddenException('Unauthorized nursery booking access.');
+      if (nOrder.status === 'BOOKED_ESCROW_PAID') throw new BadRequestException('Nursery booking is already paid.');
+      authoritativeAmount = Number(nOrder.orderSubtotal || 0) + Number(nOrder.farmerPlatformFee || 0);
+    } else if (orderId.startsWith('WALLET-')) {
+      const walletMatch = /^WALLET-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})-/i.exec(orderId);
+      const ownerId = walletMatch?.[1];
+      if (!ownerId || (!isStaff && ownerId !== user.id)) {
+        throw new ForbiddenException('You can only create a wallet recharge for your own account.');
+      }
+      const reqAmt = Number(dto.amount ?? 0);
+      if (!Number.isFinite(reqAmt) || reqAmt < 1 || reqAmt > 100000) {
+        throw new BadRequestException('Wallet top-up amount must be between ₹1 and ₹1,00,000.');
+      }
+      authoritativeAmount = Number(reqAmt.toFixed(2));
+    } else {
+      const order = await this.prisma.customerOrder.findUnique({
+        where: { orderNumber: orderId },
+        select: { customerId: true, totalAmount: true, paymentStatus: true },
+      });
+      if (!order) throw new NotFoundException('Store order not found.');
+      if (!isStaff && order.customerId !== user.id) throw new ForbiddenException('Unauthorized order payment access.');
+      if (order.paymentStatus === OrderPaymentStatus.PAID) throw new BadRequestException('Order is already paid.');
+      authoritativeAmount = Number(order.totalAmount);
+    }
+
+    if (!Number.isFinite(authoritativeAmount) || authoritativeAmount <= 0) {
+      throw new BadRequestException('Payable order amount must be greater than zero.');
+    }
+
+    return this.createStandardOrder({
+      orderId,
+      amount: authoritativeAmount,
+      customerId: user.id,
+      customerPhone: dto.customerPhone || user.mobile,
+      customerName: dto.customerName || user.name,
+    });
   }
 
   /**
@@ -193,8 +319,8 @@ export class CashfreeService {
         customer_phone: dto.customerPhone || '9999999999',
       },
       order_meta: {
-        return_url: `https://farmsking.in/payment-status?order_id={order_id}`,
-        notify_url: `https://api.farmsking.in/cashfree/webhook`,
+        return_url: `${(process.env.APP_URL || 'https://farmsking.in').replace(/\/$/, '')}/payment-status?order_id={order_id}`,
+        notify_url: `${(process.env.BACKEND_URL || 'https://api.farmsking.in').replace(/\/$/, '')}/api/v1/cashfree/webhook`,
       },
     };
 
@@ -319,7 +445,7 @@ export class CashfreeService {
           where: { id: orderId.replace('PLAN-', '') },
           select: { farmerId: true },
         });
-        if (req && req.farmerId !== caller.id) {
+        if (!req || req.farmerId !== caller.id) {
           throw new ForbiddenException('You can only verify your own plan payment order.');
         }
       } else if (orderId.startsWith('GCARD-')) {
@@ -327,7 +453,7 @@ export class CashfreeService {
           where: { id: orderId.replace('GCARD-', '') },
           select: { gardenerId: true },
         });
-        if (req && req.gardenerId !== caller.id) {
+        if (!req || req.gardenerId !== caller.id) {
           throw new ForbiddenException('You can only verify your own garden card payment order.');
         }
       } else if (!orderId.startsWith('DOC-')) {
@@ -335,7 +461,7 @@ export class CashfreeService {
           where: { orderNumber: orderId },
           select: { customerId: true },
         });
-        if (order && order.customerId !== caller.id) {
+        if (!order || order.customerId !== caller.id) {
           throw new ForbiddenException('You can only verify your own order payment.');
         }
       }
@@ -357,9 +483,9 @@ export class CashfreeService {
 
       if (resData.order_status === 'PAID') {
         if (orderId.startsWith('PLAN-')) {
-          await this.handlePlanPaymentSuccess(orderId);
+          await this.handlePlanPaymentSuccess(orderId, resData);
         } else if (orderId.startsWith('GCARD-')) {
-          await this.handleGardenerPlanPaymentSuccess(orderId);
+          await this.handleGardenerPlanPaymentSuccess(orderId, resData);
         } else if (orderId.startsWith('WALLET-')) {
           await this.handleWalletTopupSuccess(orderId, resData);
         } else if (orderId.startsWith('DOC-')) {
@@ -402,6 +528,13 @@ export class CashfreeService {
     if (!order) {
       this.logger.warn(`Order ${orderId} not found in database for payment confirmation.`);
       return;
+    }
+
+    const paidAmount = Number(cashfreeData?.order_amount ?? 0);
+    const expectedAmount = Number(order.totalAmount ?? 0);
+    if (expectedAmount > 0 && paidAmount + 0.01 < expectedAmount) {
+      this.logger.error(`Cashfree amount mismatch for order ${orderId}: paid=${paidAmount}, expected=${expectedAmount}`);
+      throw new BadRequestException('Paid amount does not match the order total.');
     }
 
     // Update CustomerOrder Payment Status
@@ -498,6 +631,12 @@ export class CashfreeService {
         });
       }
     }
+
+    if (this.referralsService && Number(order.totalAmount) > 0) {
+      await this.referralsService
+        .creditLifetimeRoyalty(order.customerId, Number(order.totalAmount), 'STORE_PURCHASE', `ORDER-${order.id}`)
+        .catch((err) => this.logger.warn(`Cashfree lifetime royalty notice for ${order.orderNumber}: ${err?.message}`));
+    }
   }
 
   /**
@@ -541,9 +680,9 @@ export class CashfreeService {
 
       // It is securely verified as PAID by Cashfree API
       if (orderId.startsWith('PLAN-')) {
-        await this.handlePlanPaymentSuccess(orderId);
+        await this.handlePlanPaymentSuccess(orderId, resData);
       } else if (orderId.startsWith('GCARD-')) {
-        await this.handleGardenerPlanPaymentSuccess(orderId);
+        await this.handleGardenerPlanPaymentSuccess(orderId, resData);
       } else if (orderId.startsWith('WALLET-')) {
         await this.handleWalletTopupSuccess(orderId, resData);
       } else if (orderId.startsWith('DOC-')) {
@@ -606,21 +745,35 @@ export class CashfreeService {
   /**
    * Handle Plan Payment Success
    */
-  async handlePlanPaymentSuccess(orderId: string) {
+  async handlePlanPaymentSuccess(orderId: string, cashfreeData?: any) {
     const requestId = orderId.replace('PLAN-', '');
-    // We will update the status to PAID. The actual confirmation (coupon generation) can be triggered separately or handled directly.
-    await this.prisma.farmerPlanPaymentRequest.updateMany({
-      where: { id: requestId, status: 'PENDING' },
-      data: { status: 'SUBMITTED', utr: 'CASHFREE-AUTO', submittedAt: new Date() },
+    const request = await this.prisma.farmerPlanPaymentRequest.findUnique({
+      where: { id: requestId },
+      select: { amount: true },
     });
+    if (!request) {
+      this.logger.warn(`Cashfree plan payment request ${requestId} not found.`);
+      return;
+    }
+    const paidAmount = Number(cashfreeData?.order_amount ?? 0);
+    if (Number(request.amount) > 0 && paidAmount + 0.01 < Number(request.amount)) {
+      this.logger.error(`Cashfree amount mismatch for ${orderId}: paid=${paidAmount}, expected=${request.amount}`);
+      throw new BadRequestException('Paid amount does not match plan fee.');
+    }
+    await this.farmerPlanPaymentsService?.fulfillPaymentRequest(requestId, 'CASHFREE-AUTO');
   }
 
-  async handleGardenerPlanPaymentSuccess(orderId: string) {
+  async handleGardenerPlanPaymentSuccess(orderId: string, cashfreeData?: any) {
     const requestId = orderId.replace('GCARD-', '');
     const request = await this.prisma.gardenerPlanPaymentRequest.findUnique({
       where: { id: requestId },
     });
     if (!request || request.status !== 'PENDING') return;
+    const paidAmount = Number(cashfreeData?.order_amount ?? 0);
+    if (Number(request.amount) > 0 && paidAmount + 0.01 < Number(request.amount)) {
+      this.logger.error(`Cashfree amount mismatch for ${orderId}: paid=${paidAmount}, expected=${request.amount}`);
+      throw new BadRequestException('Paid amount does not match Garden Card fee.');
+    }
 
     await this.prisma.$transaction(async (tx) => {
       // Mark as paid
@@ -630,20 +783,22 @@ export class CashfreeService {
       });
       
       const now = new Date();
-      // Directly activate the plan
+      const existingPlan = await tx.gardenerPlan.findUnique({ where: { gardenerId: request.gardenerId } });
+      const baseEnd = existingPlan?.endDate && existingPlan.endDate > now ? existingPlan.endDate : now;
+      const nextEndDate = new Date(baseEnd.getTime() + 365 * 24 * 60 * 60 * 1000);
       await tx.gardenerPlan.upsert({
         where: { gardenerId: request.gardenerId },
         create: {
           gardenerId: request.gardenerId,
           plan: request.plan,
           startDate: now,
-          endDate: null,
+          endDate: nextEndDate,
           expiredAt: null,
         },
         update: {
           plan: request.plan,
           startDate: now,
-          endDate: null,
+          endDate: nextEndDate,
           expiredAt: null,
         },
       });
@@ -679,5 +834,11 @@ export class CashfreeService {
         });
       }
     });
+
+    if (Number(request.amount) > 0 && this.referralsService) {
+      await this.referralsService
+        .creditLifetimeRoyalty(request.gardenerId, Number(request.amount), 'PLAN_PURCHASE', `GCARD-${requestId}`)
+        .catch((err) => this.logger.warn(`Lifetime royalty skip GCARD-${requestId}: ${err?.message}`));
+    }
   }
 }

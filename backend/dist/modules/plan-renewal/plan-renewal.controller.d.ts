@@ -12,19 +12,19 @@ export declare class PlanRenewalController {
         code: string;
         createdById: string;
         daysGranted: number;
-        assignedAdvisorId: string | null;
-        assignedFarmerId: string | null;
         isUsed: boolean;
         usedAt: Date | null;
+        assignedFarmerId: string | null;
+        assignedAdvisorId: string | null;
         bonusDayApplied: boolean;
     }>;
     listAll(): import(".prisma/client").Prisma.PrismaPromise<({
-        assignedAdvisor: {
+        assignedFarmer: {
             id: string;
             mobile: string;
             name: string;
         } | null;
-        assignedFarmer: {
+        assignedAdvisor: {
             id: string;
             mobile: string;
             name: string;
@@ -35,10 +35,10 @@ export declare class PlanRenewalController {
         code: string;
         createdById: string;
         daysGranted: number;
-        assignedAdvisorId: string | null;
-        assignedFarmerId: string | null;
         isUsed: boolean;
         usedAt: Date | null;
+        assignedFarmerId: string | null;
+        assignedAdvisorId: string | null;
         bonusDayApplied: boolean;
     })[]>;
     listMine(user: AuthUser): import(".prisma/client").Prisma.PrismaPromise<{
@@ -47,10 +47,10 @@ export declare class PlanRenewalController {
         code: string;
         createdById: string;
         daysGranted: number;
-        assignedAdvisorId: string | null;
-        assignedFarmerId: string | null;
         isUsed: boolean;
         usedAt: Date | null;
+        assignedFarmerId: string | null;
+        assignedAdvisorId: string | null;
         bonusDayApplied: boolean;
     }[]>;
     getUpiLink(user: AuthUser, farmerId?: string): Promise<{

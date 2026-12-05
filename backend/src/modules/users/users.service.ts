@@ -110,6 +110,8 @@ const SAFE_USER_SELECT = {
   termsAcceptedAt: true,
   createdAt: true,
   deletedAt: true,
+  lastSeenAt: true,
+  totalOnlineSeconds: true,
   isPermanentlyBlocked: true,
   sellerStore: {
     select: {
@@ -315,6 +317,10 @@ export class UsersService implements OnModuleInit {
       const isPermDeleted = Boolean(passwordHash === 'ACCOUNT_DELETED_PERMANENTLY' || isGraceExpired);
       const canRestore = rest.isPermanentlyBlocked ? true : (isSelfDeleted && !isGraceExpired);
 
+      const liveLastSeenMs = presence?.lastSeenAt ?? 0;
+      const dbLastSeenMs = rest.lastSeenAt ? new Date(rest.lastSeenAt).getTime() : 0;
+      const effectiveLastSeenMs = Math.max(liveLastSeenMs, Number.isNaN(dbLastSeenMs) ? 0 : dbLastSeenMs);
+
       return {
         ...rest,
         isPermanentlyDeleted: isPermDeleted,
@@ -324,7 +330,8 @@ export class UsersService implements OnModuleInit {
         isGraceExpired,
         canRestore,
         isOnline: Boolean(presence?.isOnline),
-        lastSeenAt: presence?.lastSeenAt ? new Date(presence.lastSeenAt).toISOString() : null,
+        lastSeenAt: effectiveLastSeenMs > 0 ? new Date(effectiveLastSeenMs).toISOString() : null,
+        totalOnlineSeconds: (rest.totalOnlineSeconds ?? 0) + (presence?.pendingOnlineSeconds ?? 0),
       };
     });
 
@@ -550,9 +557,7 @@ export class UsersService implements OnModuleInit {
 
     const allowDevFallback =
       process.env.NODE_ENV !== 'production' ||
-      process.env.ALLOW_DEV_OTP_RESPONSE === 'true' ||
-      isOwnerOrTestMobile ||
-      channels.length === 0;
+      process.env.ALLOW_DEV_OTP_RESPONSE === 'true';
 
     return {
       success: true,
@@ -1910,12 +1915,17 @@ export class UsersService implements OnModuleInit {
         ? this.userSessionService?.getUserPresence(safeUser.id)
         : undefined;
 
+    const liveLastSeenMs = presence?.lastSeenAt ?? 0;
+    const dbLastSeenMs = (safeUser as any).lastSeenAt ? new Date((safeUser as any).lastSeenAt).getTime() : 0;
+    const effectiveLastSeenMs = Math.max(liveLastSeenMs, Number.isNaN(dbLastSeenMs) ? 0 : dbLastSeenMs);
+
     return {
       user: {
         ...safeUser,
         isPermanentlyDeleted: _passwordHash === 'ACCOUNT_DELETED_PERMANENTLY',
         isOnline: Boolean(presence?.isOnline),
-        lastSeenAt: presence?.lastSeenAt ? new Date(presence.lastSeenAt).toISOString() : null,
+        lastSeenAt: effectiveLastSeenMs > 0 ? new Date(effectiveLastSeenMs).toISOString() : null,
+        totalOnlineSeconds: ((safeUser as any).totalOnlineSeconds ?? 0) + (presence?.pendingOnlineSeconds ?? 0),
       },
       farmCount,
       walletBalance,

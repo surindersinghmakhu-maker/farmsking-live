@@ -41,6 +41,9 @@ var __importStar = (this && this.__importStar) || (function () {
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
 var RazorpayService_1;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.RazorpayService = void 0;
@@ -48,21 +51,152 @@ const common_1 = require("@nestjs/common");
 const config_1 = require("@nestjs/config");
 const prisma_service_1 = require("../prisma/prisma.service");
 const app_settings_service_1 = require("../app-settings/app-settings.service");
+const farmer_plan_payments_service_1 = require("../farmer-plan-payments/farmer-plan-payments.service");
+const orders_service_1 = require("../orders/orders.service");
+const nursery_service_1 = require("../nursery/nursery.service");
+const referrals_service_1 = require("../referrals/referrals.service");
 const client_1 = require("@prisma/client");
+const auth_user_util_1 = require("../../common/utils/auth-user.util");
 const crypto = __importStar(require("crypto"));
 let RazorpayService = RazorpayService_1 = class RazorpayService {
-    constructor(configService, prisma, appSettingsService) {
+    constructor(configService, prisma, appSettingsService, farmerPlanPaymentsService, ordersService, nurseryService, referralsService) {
         this.configService = configService;
         this.prisma = prisma;
         this.appSettingsService = appSettingsService;
+        this.farmerPlanPaymentsService = farmerPlanPaymentsService;
+        this.ordersService = ordersService;
+        this.nurseryService = nurseryService;
+        this.referralsService = referralsService;
         this.logger = new common_1.Logger(RazorpayService_1.name);
         this.keyId = this.configService.get('RAZORPAY_KEY_ID') || '';
         this.keySecret = this.configService.get('RAZORPAY_KEY_SECRET') || '';
         this.webhookSecret = this.configService.get('RAZORPAY_WEBHOOK_SECRET') || '';
     }
+    async createOrderForCaller(user, dto) {
+        const orderId = String(dto.orderId || '').trim();
+        if (!orderId)
+            throw new common_1.BadRequestException('Order ID is required.');
+        const isStaff = (0, auth_user_util_1.hasActiveRole)(user, client_1.Role.ADMIN) || (0, auth_user_util_1.hasActiveRole)(user, client_1.Role.SUPER_ADMIN);
+        let authoritativeAmount = 0;
+        if (orderId.startsWith('PLAN-')) {
+            const req = await this.prisma.farmerPlanPaymentRequest.findUnique({
+                where: { id: orderId.replace('PLAN-', '') },
+                select: { farmerId: true, amount: true, status: true },
+            });
+            if (!req)
+                throw new common_1.NotFoundException('Plan payment request not found.');
+            if (!isStaff && req.farmerId !== user.id)
+                throw new common_1.ForbiddenException('Unauthorized plan payment access.');
+            if (req.status === client_1.PlanPaymentStatus.CONFIRMED)
+                throw new common_1.BadRequestException('Already paid.');
+            authoritativeAmount = Number(req.amount);
+        }
+        else if (orderId.startsWith('GCARD-')) {
+            const req = await this.prisma.gardenerPlanPaymentRequest.findUnique({
+                where: { id: orderId.replace('GCARD-', '') },
+                select: { gardenerId: true, amount: true, status: true },
+            });
+            if (!req)
+                throw new common_1.NotFoundException('Garden Card request not found.');
+            if (!isStaff && req.gardenerId !== user.id)
+                throw new common_1.ForbiddenException('Unauthorized payment access.');
+            if (req.status === client_1.PlanPaymentStatus.CONFIRMED)
+                throw new common_1.BadRequestException('Already paid.');
+            authoritativeAmount = Number(req.amount);
+        }
+        else if (orderId.startsWith('NURSERY-')) {
+            const nOrderId = orderId.replace('NURSERY-', '');
+            const nOrder = await this.prisma.plotNurseryOrder.findFirst({
+                where: { OR: [{ id: nOrderId }, { orderNumber: nOrderId }] },
+                select: { buyerId: true, orderSubtotal: true, farmerPlatformFee: true, status: true },
+            });
+            if (!nOrder)
+                throw new common_1.NotFoundException('Nursery booking not found.');
+            if (!isStaff && nOrder.buyerId !== user.id)
+                throw new common_1.ForbiddenException('Unauthorized nursery access.');
+            if (nOrder.status === 'BOOKED_ESCROW_PAID')
+                throw new common_1.BadRequestException('Already paid.');
+            authoritativeAmount = Number(nOrder.orderSubtotal || 0) + Number(nOrder.farmerPlatformFee || 0);
+        }
+        else if (orderId.startsWith('WALLET-')) {
+            const walletMatch = /^WALLET-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})-/i.exec(orderId);
+            const ownerId = walletMatch?.[1];
+            if (!ownerId || (!isStaff && ownerId !== user.id)) {
+                throw new common_1.ForbiddenException('You can only recharge your own wallet.');
+            }
+            const reqAmt = Number(dto.amount ?? 0);
+            if (!Number.isFinite(reqAmt) || reqAmt < 1 || reqAmt > 100000) {
+                throw new common_1.BadRequestException('Wallet top-up amount must be between ₹1 and ₹1,00,000.');
+            }
+            authoritativeAmount = Number(reqAmt.toFixed(2));
+        }
+        else {
+            const order = await this.prisma.customerOrder.findUnique({
+                where: { orderNumber: orderId },
+                select: { customerId: true, totalAmount: true, paymentStatus: true },
+            });
+            if (!order)
+                throw new common_1.NotFoundException('Store order not found.');
+            if (!isStaff && order.customerId !== user.id)
+                throw new common_1.ForbiddenException('Unauthorized store order access.');
+            if (order.paymentStatus === 'PAID')
+                throw new common_1.BadRequestException('Order is already paid.');
+            authoritativeAmount = Number(order.totalAmount);
+        }
+        if (!Number.isFinite(authoritativeAmount) || authoritativeAmount <= 0) {
+            throw new common_1.BadRequestException('Payable order amount must be greater than zero.');
+        }
+        return this.createStandardOrder({
+            ...dto,
+            orderId,
+            amount: authoritativeAmount,
+            customerId: user.id,
+            customerPhone: dto.customerPhone || user.mobile,
+            customerName: dto.customerName || user.name,
+        });
+    }
+    async createPaymentLink(dto) {
+        const creds = await this.getCredentials();
+        const authHeader = await this.getBasicAuthHeader();
+        const payload = {
+            amount: Math.round(dto.amount * 100),
+            currency: 'INR',
+            reference_id: dto.orderId,
+            description: `FarmsKing Payment (${dto.orderId})`,
+            customer: {
+                name: dto.customerName || 'FarmsKing User',
+                contact: dto.customerPhone || undefined,
+            },
+            notify: { sms: true, email: false },
+            callback_url: dto.callbackUrl,
+            callback_method: dto.callbackUrl ? 'get' : undefined,
+            notes: {
+                orderId: dto.orderId,
+                ...(dto.notes || {}),
+            },
+        };
+        const res = await fetch('https://api.razorpay.com/v1/payment_links', {
+            method: 'POST',
+            headers: { Authorization: authHeader, 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            this.logger.error(`Razorpay payment_links creation failed: ${JSON.stringify(data)}`);
+            throw new common_1.BadRequestException(data?.error?.description || 'Failed to initialize Razorpay payment link');
+        }
+        return {
+            orderId: dto.orderId,
+            razorpayOrderId: data.order_id || data.id,
+            shortUrl: data.short_url,
+            paymentLink: data.short_url,
+            amount: dto.amount,
+            keyId: creds.keyId,
+        };
+    }
     async getCredentials() {
         try {
-            const integrations = await this.appSettingsService.getIntegrations();
+            const integrations = await this.appSettingsService?.getIntegrations();
             const rzpConfig = integrations?.gateway?.providers?.razorpay;
             if (rzpConfig?.keyId && rzpConfig?.keySecret) {
                 return {
@@ -198,7 +332,7 @@ let RazorpayService = RazorpayService_1 = class RazorpayService {
             throw new common_1.BadRequestException(err.message || 'Razorpay subscription creation failed');
         }
     }
-    async verifyPayment(dto) {
+    async verifyPayment(dto, caller) {
         const creds = await this.getCredentials();
         if (!creds.keySecret) {
             throw new common_1.UnauthorizedException('Razorpay verification secret is not configured.');
@@ -213,9 +347,42 @@ let RazorpayService = RazorpayService_1 = class RazorpayService {
         if (expectedBuf.length !== actualBuf.length || !crypto.timingSafeEqual(expectedBuf, actualBuf)) {
             throw new common_1.BadRequestException('Invalid Razorpay payment signature');
         }
+        try {
+            const authHeader = await this.getBasicAuthHeader();
+            const orderRes = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(dto.razorpayOrderId)}`, {
+                method: 'GET',
+                headers: { Authorization: authHeader },
+            });
+            if (orderRes.ok) {
+                const orderData = await orderRes.json();
+                const internalOrderId = orderData?.receipt || orderData?.notes?.orderId || dto.orderId;
+                const notesCustomerId = orderData?.notes?.customerId;
+                const isStaff = caller ? (0, auth_user_util_1.hasActiveRole)(caller, client_1.Role.ADMIN) || (0, auth_user_util_1.hasActiveRole)(caller, client_1.Role.SUPER_ADMIN) : false;
+                if (caller && !isStaff && notesCustomerId && notesCustomerId !== caller.id) {
+                    throw new common_1.ForbiddenException('You can only verify your own payment.');
+                }
+                if (internalOrderId) {
+                    await this.handleFulfillment(internalOrderId, {
+                        id: dto.razorpayPaymentId,
+                        amount: orderData?.amount_paid ?? orderData?.amount,
+                    });
+                }
+                return {
+                    success: true,
+                    message: 'Payment signature verified and fulfilled successfully',
+                    orderId: internalOrderId,
+                };
+            }
+        }
+        catch (err) {
+            if (err instanceof common_1.ForbiddenException)
+                throw err;
+            this.logger.warn(`Razorpay order API verify notice: ${err?.message}`);
+        }
         return {
             success: true,
             message: 'Payment signature verified successfully',
+            orderId: dto.orderId,
         };
     }
     verifyWebhookSignature(rawBody, signature, secret) {
@@ -249,9 +416,10 @@ let RazorpayService = RazorpayService_1 = class RazorpayService {
         }
         const event = payload?.event;
         this.logger.log(`Received Razorpay webhook event: ${event}`);
-        if (event === 'payment.captured' || event === 'order.paid') {
-            const paymentEntity = payload?.payload?.payment?.entity || payload?.payload?.order?.entity;
-            const receipt = paymentEntity?.receipt || paymentEntity?.notes?.orderId;
+        if (event === 'payment.captured' || event === 'order.paid' || event === 'payment_link.paid') {
+            const paymentLinkEntity = payload?.payload?.payment_link?.entity;
+            const paymentEntity = payload?.payload?.payment?.entity || payload?.payload?.order?.entity || paymentLinkEntity;
+            const receipt = paymentLinkEntity?.reference_id || paymentEntity?.receipt || paymentEntity?.notes?.orderId;
             if (receipt) {
                 await this.handleFulfillment(receipt, paymentEntity);
             }
@@ -271,110 +439,102 @@ let RazorpayService = RazorpayService_1 = class RazorpayService {
             await this.handlePlanPaymentSuccess(orderId, paymentData, isRecurringCharge);
         }
         else if (orderId.startsWith('GCARD-')) {
-            await this.handleGardenerPlanPaymentSuccess(orderId);
+            await this.handleGardenerPlanPaymentSuccess(orderId, paymentData);
+        }
+        else if (orderId.startsWith('NURSERY-')) {
+            const paidAmountRupees = Number(paymentData?.amount ?? 0) / 100;
+            await this.nurseryService?.confirmOrderPayment(orderId.replace('NURSERY-', ''), paidAmountRupees);
+        }
+        else if (this.ordersService) {
+            const paidAmountRupees = Number(paymentData?.amount ?? 0) / 100;
+            await this.ordersService.fulfillPaidOrder(orderId, {
+                gatewayOrderId: paymentData?.id ? `RZP-${paymentData.id}` : orderId,
+                state: 'PAID',
+                paidAmount: paidAmountRupees > 0 ? paidAmountRupees : undefined,
+                source: 'RAZORPAY',
+            });
         }
     }
     async handlePlanPaymentSuccess(orderId, paymentData, isRecurring) {
         const requestId = orderId.replace('PLAN-', '');
-        const request = await this.prisma.farmerPlanPaymentRequest.findUnique({
+        const req = await this.prisma.farmerPlanPaymentRequest.findUnique({
             where: { id: requestId },
-            include: {
-                farmer: true,
-            },
+            select: { amount: true },
         });
-        if (!request) {
-            this.logger.warn(`FarmerPlanPaymentRequest ${requestId} not found for Razorpay fulfillment`);
+        if (!req)
+            return;
+        const paidAmountRupees = Number(paymentData?.amount ?? 0) / 100;
+        if (Number(req.amount) > 0 && paidAmountRupees + 0.01 < Number(req.amount)) {
+            this.logger.error(`Razorpay amount mismatch for ${orderId}: paid=${paidAmountRupees}, expected=${req.amount}`);
             return;
         }
-        if (request.status === client_1.PlanPaymentStatus.CONFIRMED) {
-            return;
-        }
-        const claimed = await this.prisma.farmerPlanPaymentRequest.updateMany({
-            where: { id: requestId, status: { not: client_1.PlanPaymentStatus.CONFIRMED } },
-            data: {
-                status: client_1.PlanPaymentStatus.CONFIRMED,
-                utr: paymentData?.id ? `RZP-${paymentData.id}` : (isRecurring ? 'RZP-AUTOPAY' : 'RZP-PAID'),
-                submittedAt: new Date(),
-                confirmedAt: new Date(),
-            },
-        });
-        if (claimed.count === 0) {
-            return;
-        }
-        const prefix = request.targetPlan === client_1.FarmerSubscriptionPlan.PRO ? 'FB' : request.targetPlan === client_1.FarmerSubscriptionPlan.SMART ? 'FP' : 'FS';
-        const code = `${prefix}${Math.floor(100000 + Math.random() * 900000)}`;
-        const isAdvisorPlan = request.targetPlan === client_1.FarmerSubscriptionPlan.SMART ||
-            request.targetPlan === client_1.FarmerSubscriptionPlan.SUPER ||
-            request.targetPlan === client_1.FarmerSubscriptionPlan.GOLD ||
-            request.targetPlan === client_1.FarmerSubscriptionPlan.ROYAL;
-        await this.prisma.farmerPlanCoupon.create({
-            data: {
-                code,
-                category: isAdvisorPlan ? client_1.PlanCouponCategory.DOCTOR_CONSULTATION : client_1.PlanCouponCategory.FARMER_PLAN,
-                plan: request.targetPlan,
-                daysGranted: request.daysGranted,
-                assignedFarmerId: request.farmerId,
-                assignedAdvisorId: request.selectedAdvisorId ?? undefined,
-                doctorKingId: request.doctorKingId ?? null,
-                advisorKingId: request.advisorKingId ?? null,
-                createdById: request.selectedDoctorId ?? request.farmerId,
-                createdByRole: 'SYSTEM',
-                isUsed: true,
-                usedAt: new Date(),
-                usedByFarmerId: request.farmerId,
-                generationCostAmount: request.amount,
-            },
-        });
-        await this.prisma.notification.create({
-            data: {
-                userId: request.farmerId,
-                type: client_1.NotificationType.SYSTEM,
-                title: isRecurring ? '🔄 Auto-Debit Successful' : '✅ VIP Plan Activated',
-                body: isRecurring
-                    ? `Your recurring subscription of ₹${request.amount} was debited successfully via UPI AutoPay. Plan renewed for ${request.daysGranted} days.`
-                    : `Payment of ₹${request.amount} verified via Razorpay. Your ${request.targetPlan} plan is active!`,
-                data: { farmerPlanPaymentRequestId: requestId, couponCode: code },
-            },
-        });
-        this.logger.log(`Successfully confirmed Razorpay plan payment ${requestId} for farmer ${request.farmer.name}`);
+        const utr = paymentData?.id ? `RZP-${paymentData.id}` : (isRecurring ? 'RZP-AUTOPAY' : 'RZP-PAID');
+        await this.farmerPlanPaymentsService?.fulfillPaymentRequest(requestId, utr, { isRecurring });
+        this.logger.log(`Fulfilled Razorpay plan payment ${requestId}`);
     }
-    async handleGardenerPlanPaymentSuccess(orderId) {
+    async handleGardenerPlanPaymentSuccess(orderId, paymentData) {
         const requestId = orderId.replace('GCARD-', '');
         const request = await this.prisma.gardenerPlanPaymentRequest.findUnique({
             where: { id: requestId },
         });
         if (!request || request.status !== 'PENDING')
             return;
+        const paidAmountRupees = Number(paymentData?.amount ?? 0) / 100;
+        if (Number(request.amount) > 0 && paidAmountRupees + 0.01 < Number(request.amount)) {
+            this.logger.error(`Razorpay amount mismatch for ${orderId}: paid=${paidAmountRupees}, expected=${request.amount}`);
+            return;
+        }
         await this.prisma.$transaction(async (tx) => {
             await tx.gardenerPlanPaymentRequest.update({
                 where: { id: requestId },
                 data: { status: client_1.PlanPaymentStatus.CONFIRMED, paidAt: new Date() },
             });
             const now = new Date();
+            const existingPlan = await tx.gardenerPlan.findUnique({ where: { gardenerId: request.gardenerId } });
+            const baseEnd = existingPlan?.endDate && existingPlan.endDate > now ? existingPlan.endDate : now;
+            const nextEndDate = new Date(baseEnd.getTime() + 365 * 24 * 60 * 60 * 1000);
             await tx.gardenerPlan.upsert({
                 where: { gardenerId: request.gardenerId },
                 create: {
                     gardenerId: request.gardenerId,
                     plan: request.plan,
                     startDate: now,
-                    endDate: null,
+                    endDate: nextEndDate,
                     expiredAt: null,
                 },
                 update: {
                     plan: request.plan,
                     startDate: now,
-                    endDate: null,
+                    endDate: nextEndDate,
                     expiredAt: null,
                 },
             });
         });
+        if (Number(request.amount) > 0 && this.referralsService) {
+            await this.referralsService
+                .creditLifetimeRoyalty(request.gardenerId, Number(request.amount), 'PLAN_PURCHASE', `GCARD-${requestId}`)
+                .catch((err) => this.logger.warn(`Lifetime royalty skip GCARD-${requestId}: ${err?.message}`));
+        }
     }
 };
 exports.RazorpayService = RazorpayService;
 exports.RazorpayService = RazorpayService = RazorpayService_1 = __decorate([
     (0, common_1.Injectable)(),
+    __param(2, (0, common_1.Optional)()),
+    __param(2, (0, common_1.Inject)((0, common_1.forwardRef)(() => app_settings_service_1.AppSettingsService))),
+    __param(3, (0, common_1.Optional)()),
+    __param(3, (0, common_1.Inject)((0, common_1.forwardRef)(() => farmer_plan_payments_service_1.FarmerPlanPaymentsService))),
+    __param(4, (0, common_1.Optional)()),
+    __param(4, (0, common_1.Inject)((0, common_1.forwardRef)(() => orders_service_1.OrdersService))),
+    __param(5, (0, common_1.Optional)()),
+    __param(5, (0, common_1.Inject)((0, common_1.forwardRef)(() => nursery_service_1.NurseryService))),
+    __param(6, (0, common_1.Optional)()),
     __metadata("design:paramtypes", [config_1.ConfigService,
         prisma_service_1.PrismaService,
-        app_settings_service_1.AppSettingsService])
+        app_settings_service_1.AppSettingsService,
+        farmer_plan_payments_service_1.FarmerPlanPaymentsService,
+        orders_service_1.OrdersService,
+        nursery_service_1.NurseryService,
+        referrals_service_1.ReferralsService])
 ], RazorpayService);
 //# sourceMappingURL=razorpay.service.js.map

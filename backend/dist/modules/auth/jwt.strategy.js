@@ -80,7 +80,7 @@ let JwtStrategy = class JwtStrategy extends (0, passport_1.PassportStrategy)(pas
         ];
         const isStaffOrPartner = !isAdvisor &&
             (staffOrPartnerRoles.includes(user.role) || (user.roles || []).some((r) => staffOrPartnerRoles.includes(r)));
-        const isValid = this.userSessionService.isValidSession(user.id, payload.sid, payload.iat, isStaffOrPartner, isAdvisor);
+        const isValid = await this.userSessionService.isValidSessionAsync(user.id, payload.sid, payload.iat, isStaffOrPartner, isAdvisor);
         if (!isValid) {
             throw new common_1.UnauthorizedException(isStaffOrPartner
                 ? 'Session Terminated: Staff/Partner session expired due to 120 minutes of inactivity. Please log in again.'

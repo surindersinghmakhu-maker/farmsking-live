@@ -36,6 +36,7 @@ import { useRole } from '@/src/store/role-context';
 import { UnderMaintenanceView } from '@/src/components/UnderMaintenanceView';
 import { GardenType, PlantCareType } from '@/src/api/gardens.api';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 const theme = RoleThemes.GARDENER;
 
@@ -169,10 +170,15 @@ export default function GardensScreen() {
     return careTasks.filter((t) => new Date(t.nextDueDate) <= today);
   }, [careTasks]);
 
+  const notifyAlert = (msg: string, dialogTitle = 'Notice') => {
+    if (Platform.OS === 'web') showAppToast(msg, 'info');
+    else Alert.alert(dialogTitle, msg);
+  };
+
   // Handlers
   const handleCreateGarden = async () => {
     if (!gardenName.trim()) {
-      alert('Please enter a garden name.');
+      notifyAlert('Please enter a garden name.', 'Name Required');
       return;
     }
     setIsSubmittingGarden(true);
@@ -188,7 +194,7 @@ export default function GardensScreen() {
       setGardenName('');
       setGardenLocation('');
     } catch {
-      alert('Failed to create garden space. Please try again.');
+      notifyAlert('Failed to create garden space. Please try again.', 'Error');
     } finally {
       setIsSubmittingGarden(false);
     }
@@ -196,7 +202,7 @@ export default function GardensScreen() {
 
   const handleCreatePlant = async () => {
     if (!plantName.trim()) {
-      alert('Please enter the plant name.');
+      notifyAlert('Please enter the plant name.', 'Name Required');
       return;
     }
     setIsSubmittingPlant(true);
@@ -224,7 +230,7 @@ export default function GardensScreen() {
       setPlantVariety('');
       setTargetGardenId('');
     } catch {
-      alert('Failed to register plant. Please try again.');
+      notifyAlert('Failed to register plant. Please try again.', 'Error');
     } finally {
       setIsSubmittingPlant(false);
     }
@@ -232,12 +238,12 @@ export default function GardensScreen() {
 
   const handleCreateSchedule = async () => {
     if (!schedulePlantId) {
-      alert('Please select a plant for this care reminder.');
+      notifyAlert('Please select a plant for this care reminder.', 'Plant Required');
       return;
     }
     const days = parseInt(scheduleIntervalDays, 10);
     if (isNaN(days) || days < 1) {
-      alert('Please enter a valid interval in days (minimum 1).');
+      notifyAlert('Please enter a valid interval in days (minimum 1).', 'Invalid Interval');
       return;
     }
     setIsSubmittingSchedule(true);
@@ -256,7 +262,7 @@ export default function GardensScreen() {
       setSchedulePlantId('');
       setScheduleTitle('');
     } catch {
-      alert('Failed to create care reminder schedule.');
+      notifyAlert('Failed to create care reminder schedule.', 'Error');
     } finally {
       setIsSubmittingSchedule(false);
     }
@@ -267,7 +273,7 @@ export default function GardensScreen() {
     try {
       await completeCareTaskMutation.mutateAsync(taskId);
     } catch {
-      alert('Could not update task. Please verify your connection.');
+      notifyAlert('Could not update task. Please verify your connection.', 'Network Error');
     }
   };
 
@@ -1544,7 +1550,8 @@ const styles = StyleSheet.create({
   },
   serviceCard: {
     flex: 1,
-    minWidth: 320,
+    minWidth: 260,
+    maxWidth: '100%',
     borderRadius: RADIUS.xl,
     overflow: 'hidden',
   },
@@ -1699,7 +1706,8 @@ const styles = StyleSheet.create({
   },
   taskItemCard: {
     flex: 1,
-    minWidth: 320,
+    minWidth: 260,
+    maxWidth: '100%',
     backgroundColor: '#0f172a',
     borderWidth: 1,
     borderColor: '#1e293b',
@@ -1807,7 +1815,8 @@ const styles = StyleSheet.create({
   },
   gardenCard: {
     flex: 1,
-    minWidth: 360,
+    minWidth: 260,
+    width: '100%',
     height: 220,
     borderRadius: RADIUS.xl,
     overflow: 'hidden',

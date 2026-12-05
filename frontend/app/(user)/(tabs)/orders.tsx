@@ -9,6 +9,7 @@ import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useCancelOrder, useMyOrders, useInitiateCashfreePayment } from '@/src/hooks/useOrders';
 import { openPaymentGateway } from '@/src/utils/openPaymentGateway';
 import { CustomerOrder, OrderStatus } from '@/src/types/api';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 const theme = RoleThemes.CUSTOMER;
 
@@ -73,22 +74,15 @@ export default function OrdersScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.hero}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View>
-            <Text style={styles.heroTitle}>My Orders</Text>
-            <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: '#64748b', marginTop: 2 }}>
-              {allOrders.length} order{allOrders.length === 1 ? '' : 's'} recorded
-            </Text>
-          </View>
-          <View style={{ backgroundColor: '#f0fdf4', paddingHorizontal: 10, paddingVertical: 4, borderRadius: RADIUS.pill, borderWidth: 1, borderColor: '#bbf7d0' }}>
-            <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#16a34a' }}>
-              Live Tracking Enabled
-            </Text>
+        <View style={styles.heroInner}>
+          <Text style={styles.heroTitle}>My Orders</Text>
+          <View style={styles.orderCountPill}>
+            <Text style={styles.orderCountText}>{allOrders.length} Total</Text>
           </View>
         </View>
       </View>
 
-      {/* 🏎️ Liquid Sliding Segmented Tab Filter Bar */}
+      {/* Compact Sliding Segmented Tab Filter Bar */}
       <View style={styles.tabContainer}>
         <View style={styles.tabTrack}>
           <Animated.View
@@ -122,6 +116,8 @@ export default function OrdersScreen() {
                     isActive && styles.tabBtnTextActive,
                   ]}
                   numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.78}
                 >
                   {t.label} ({t.count})
                 </Text>
@@ -148,11 +144,11 @@ export default function OrdersScreen() {
         >
           {displayedOrders.length === 0 ? (
             <View style={styles.emptyCenter}>
-              <Ionicons name="receipt-outline" size={40} color="#cbd5e1" />
+              <Ionicons name="receipt-outline" size={38} color="#cbd5e1" />
               <Text style={styles.emptyText}>
                 {filter === 'ALL'
-                  ? 'No orders placed yet.'
-                  : `No ${filter.toLowerCase()} orders found.`}
+                  ? 'No orders yet.'
+                  : `No ${filter.toLowerCase()} orders.`}
               </Text>
             </View>
           ) : (
@@ -165,13 +161,20 @@ export default function OrdersScreen() {
 }
 
 function OrderCard({ order }: { order: CustomerOrder }) {
-  const queryClient = useQueryClient();
   const cancelOrder = useCancelOrder();
   const initiateCashfree = useInitiateCashfreePayment();
-  const meta = STATUS_META[order.status];
+  const [expanded, setExpanded] = useState(false);
+
+  const meta = STATUS_META[order.status] || { label: order.status, bg: '#f1f5f9', color: '#334155' };
   const canCancel = order.status === 'PLACED';
   const canPayOnline = order.paymentMode === 'ONLINE' && order.paymentStatus !== 'PAID' && order.status !== 'CANCELLED';
-  const itemsSummary = order.items.map((i) => `${i.productName} x${i.quantity}`).join(', ');
+  const totalQty = order.items.reduce((sum, i) => sum + Number(i.quantity || 1), 0);
+  const dateLabel = new Date((order as any).createdAt || (order as any).date || Date.now()).toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  const deliveryAddress = (order as any).deliveryAddress as string | undefined;
 
   const handlePayNow = async () => {
     try {
@@ -180,67 +183,113 @@ function OrderCard({ order }: { order: CustomerOrder }) {
       if (checkoutUrl) {
         await openPaymentGateway(checkoutUrl);
       }
-    } catch (err: any) {
-      if (Platform.OS === 'web') alert('Payment initiation failed.');
+    } catch {
+      if (Platform.OS === 'web') showAppToast('Payment initiation failed.', 'error');
     }
   };
 
   return (
     <View style={[styles.card, premiumShadow('#0f172a', 'sm')]}>
-      <View style={styles.cardTopRow}>
+      <TouchableOpacity
+        style={styles.cardTopRow}
+        activeOpacity={0.8}
+        onPress={() => {
+          tap();
+          setExpanded((v) => !v);
+        }}
+      >
         <View style={styles.iconBg}>
-          <Ionicons name="cube-outline" size={19} color={theme.primary} />
+          <Ionicons name="cube-outline" size={17} color={theme.primary} />
         </View>
         <View style={styles.info}>
-          <Text style={styles.orderNum}>{order.orderNumber}</Text>
-          <Text style={styles.orderDesc} numberOfLines={2}>{itemsSummary}</Text>
+          <Text style={styles.orderNum} numberOfLines={1} ellipsizeMode="tail">
+            {order.orderNumber}
+          </Text>
+          <Text style={styles.orderMeta} numberOfLines={1} ellipsizeMode="tail">
+            {dateLabel} · {totalQty} {totalQty === 1 ? 'item' : 'items'}
+          </Text>
         </View>
         <View style={styles.right}>
-          <Text style={styles.orderPrice}>₹{order.totalAmount}</Text>
-          <View style={[styles.statusBadge, { backgroundColor: meta.bg }]}>
-            <Text style={[styles.statusText, { color: meta.color }]}>{meta.label}</Text>
+          <Text style={styles.orderPrice} numberOfLines={1}>
+            ₹{Number(order.totalAmount || 0).toLocaleString('en-IN')}
+          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <View style={[styles.statusBadge, { backgroundColor: meta.bg }]}>
+              <Text style={[styles.statusText, { color: meta.color }]} numberOfLines={1}>{meta.label}</Text>
+            </View>
+            <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color="#64748b" />
           </View>
         </View>
-      </View>
+      </TouchableOpacity>
 
-      {order.status === 'DISPATCHED' && order.courierName ? (
-        <Text style={styles.trackingText}>
-          🚚 {order.courierName}{order.trackingId ? ` · Tracking: ${order.trackingId}` : ''}
-        </Text>
-      ) : null}
+      {expanded && (
+        <View style={styles.expandedBody}>
+          <View style={styles.itemsList}>
+            {order.items.map((item, idx) => (
+              <View key={`${order.id}-${idx}`} style={styles.itemRow}>
+                <Text style={styles.itemName} numberOfLines={1} ellipsizeMode="tail">
+                  • {item.productName}
+                </Text>
+                <Text style={styles.itemQty}>×{item.quantity}</Text>
+              </View>
+            ))}
+          </View>
 
-      {canCancel ? (
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
-          {canPayOnline && (
-            <TouchableOpacity
-              style={[styles.cancelBtn, { backgroundColor: '#10b981' }]}
-              disabled={initiateCashfree.isPending}
-              onPress={handlePayNow}
-            >
-              <Text style={[styles.cancelBtnText, { color: '#ffffff' }]}>Pay Now (Cashfree)</Text>
-            </TouchableOpacity>
+          <View style={styles.detailMetaRow}>
+            <Text style={styles.detailMetaText} numberOfLines={1}>
+              Pay: {order.paymentMode || 'COD'}{order.paymentStatus ? ` (${order.paymentStatus})` : ''}
+            </Text>
+            {order.courierName ? (
+              <Text style={styles.trackingText} numberOfLines={1} ellipsizeMode="tail">
+                🚚 {order.courierName}{order.trackingId ? ` · ${order.trackingId}` : ''}
+              </Text>
+            ) : null}
+          </View>
+
+          {deliveryAddress ? (
+            <Text style={styles.addressText} numberOfLines={2} ellipsizeMode="tail">
+              📍 {deliveryAddress}
+            </Text>
+          ) : null}
+
+          {(canPayOnline || canCancel) && (
+            <View style={styles.actionsRow}>
+              {canPayOnline && (
+                <TouchableOpacity
+                  style={[styles.actionBtn, { backgroundColor: '#16a34a' }]}
+                  disabled={initiateCashfree.isPending}
+                  onPress={handlePayNow}
+                >
+                  <Text style={[styles.actionBtnText, { color: '#ffffff' }]}>Pay Now</Text>
+                </TouchableOpacity>
+              )}
+              {canCancel && (
+                <TouchableOpacity
+                  style={styles.actionBtn}
+                  disabled={cancelOrder.isPending}
+                  onPress={() => cancelOrder.mutate(order.id)}
+                >
+                  <Text style={styles.actionBtnText}>Cancel</Text>
+                </TouchableOpacity>
+              )}
+            </View>
           )}
-          <TouchableOpacity
-            style={styles.cancelBtn}
-            disabled={cancelOrder.isPending}
-            onPress={() => cancelOrder.mutate(order.id)}
-          >
-            <Text style={styles.cancelBtnText}>Cancel Order</Text>
-          </TouchableOpacity>
         </View>
-      ) : null}
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.bg },
-  hero: { paddingTop: 20, paddingBottom: 16, paddingHorizontal: SPACING.xxl, backgroundColor: '#ffffff', borderBottomWidth: 1, borderBottomColor: '#f1f5f9' },
-  heroTitle: { fontSize: 19, fontFamily: FONT.extraBold, color: '#0f172a' },
+  hero: { paddingVertical: 12, paddingHorizontal: 14, backgroundColor: '#ffffff', borderBottomWidth: 1, borderBottomColor: '#f1f5f9' },
+  heroInner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', maxWidth: 880, width: '100%', alignSelf: 'center' },
+  heroTitle: { fontSize: 18, fontFamily: FONT.extraBold, color: '#0f172a' },
+  orderCountPill: { backgroundColor: '#f0fdf4', paddingHorizontal: 10, paddingVertical: 3, borderRadius: RADIUS.pill, borderWidth: 1, borderColor: '#bbf7d0' },
+  orderCountText: { fontSize: 11, fontFamily: FONT.bold, color: '#15803d' },
   tabContainer: {
-    paddingHorizontal: SPACING.xxl,
-    paddingTop: 10,
-    paddingBottom: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     backgroundColor: '#ffffff',
     borderBottomWidth: 1,
     borderBottomColor: '#f1f5f9',
@@ -251,8 +300,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#f1f5f9',
     borderRadius: RADIUS.pill,
     padding: 3,
-    height: 38,
+    height: 36,
     alignItems: 'center',
+    maxWidth: 880,
+    width: '100%',
+    alignSelf: 'center',
   },
   slidingPill: {
     position: 'absolute',
@@ -263,34 +315,47 @@ const styles = StyleSheet.create({
   },
   tabBtn: {
     flex: 1,
+    minWidth: 0,
+    paddingHorizontal: 2,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1,
     height: '100%',
   },
   tabBtnText: {
-    fontSize: 12,
+    fontSize: 11,
     fontFamily: FONT.semiBold,
     color: '#64748b',
+    includeFontPadding: false,
+    textAlign: 'center',
   },
   tabBtnTextActive: {
     fontFamily: FONT.extraBold,
     color: '#ffffff',
   },
-  list: { padding: SPACING.xxl, gap: 12 },
-  emptyCenter: { alignItems: 'center', justifyContent: 'center', padding: 60, gap: 8 },
-  emptyText: { fontSize: 13.5, fontFamily: FONT.medium, color: '#94a3b8' },
-  card: { backgroundColor: '#ffffff', borderRadius: RADIUS.lg, padding: SPACING.lg, gap: 8 },
-  cardTopRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  iconBg: { width: 40, height: 40, borderRadius: 14, backgroundColor: theme.primaryLight, alignItems: 'center', justifyContent: 'center' },
-  info: { flex: 1 },
-  orderNum: { fontSize: 13.5, fontFamily: FONT.bold, color: '#0f172a' },
-  orderDesc: { fontSize: 12, color: '#64748b', fontFamily: FONT.medium, marginTop: 2 },
-  right: { alignItems: 'flex-end', gap: 6 },
+  list: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 120, gap: 8, maxWidth: 880, width: '100%', alignSelf: 'center' },
+  emptyCenter: { alignItems: 'center', justifyContent: 'center', padding: 48, gap: 8 },
+  emptyText: { fontSize: 13, fontFamily: FONT.medium, color: '#94a3b8' },
+  card: { backgroundColor: '#ffffff', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: '#e2e8f0', overflow: 'hidden' },
+  cardTopRow: { flexDirection: 'row', alignItems: 'center', gap: 10, width: '100%' },
+  iconBg: { width: 34, height: 34, borderRadius: 10, backgroundColor: theme.primaryLight, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  info: { flex: 1, minWidth: 0, gap: 2 },
+  orderNum: { fontSize: 13, fontFamily: FONT.bold, color: '#0f172a' },
+  orderMeta: { fontSize: 11, color: '#64748b', fontFamily: FONT.medium },
+  right: { alignItems: 'flex-end', gap: 4, flexShrink: 0 },
   orderPrice: { fontSize: 13.5, fontFamily: FONT.extraBold, color: '#0f172a' },
-  statusBadge: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: RADIUS.pill },
-  statusText: { fontSize: 10.5, fontFamily: FONT.bold },
-  trackingText: { fontSize: 11.5, fontFamily: FONT.semiBold, color: '#1d4ed8' },
-  cancelBtn: { alignSelf: 'flex-start', backgroundColor: '#fee2e2', paddingHorizontal: 12, paddingVertical: 7, borderRadius: RADIUS.pill },
-  cancelBtnText: { fontSize: 11.5, fontFamily: FONT.bold, color: '#dc2626' },
+  statusBadge: { paddingHorizontal: 8, paddingVertical: 2.5, borderRadius: RADIUS.pill },
+  statusText: { fontSize: 10, fontFamily: FONT.bold },
+  expandedBody: { marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#f1f5f9', gap: 6 },
+  itemsList: { gap: 3 },
+  itemRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  itemName: { flex: 1, minWidth: 0, fontSize: 11.5, fontFamily: FONT.medium, color: '#334155' },
+  itemQty: { fontSize: 11.5, fontFamily: FONT.bold, color: '#0f172a', flexShrink: 0 },
+  detailMetaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 },
+  detailMetaText: { fontSize: 11, fontFamily: FONT.semiBold, color: '#475569' },
+  trackingText: { fontSize: 11, fontFamily: FONT.bold, color: '#1d4ed8', flexShrink: 1 },
+  addressText: { fontSize: 11, fontFamily: FONT.regular, color: '#64748b', lineHeight: 15 },
+  actionsRow: { flexDirection: 'row', gap: 8, marginTop: 2 },
+  actionBtn: { backgroundColor: '#fee2e2', paddingHorizontal: 12, paddingVertical: 6, borderRadius: RADIUS.pill },
+  actionBtnText: { fontSize: 11, fontFamily: FONT.bold, color: '#dc2626' },
 });

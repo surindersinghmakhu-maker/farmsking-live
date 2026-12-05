@@ -1,4 +1,4 @@
-import { ActivityType } from '@prisma/client';
+import { ActivityStatus, ActivityType } from '@prisma/client';
 export declare class CreateActivityScheduleDto {
     cropCycleId: string;
     activityType: ActivityType;
@@ -6,4 +6,5 @@ export declare class CreateActivityScheduleDto {
     description?: string;
     scheduledDate: string;
     notes?: string;
+    status?: ActivityStatus;
 }

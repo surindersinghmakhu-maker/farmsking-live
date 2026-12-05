@@ -21,6 +21,7 @@ import { uploadPhoto } from '@/src/api/uploads.api';
 import { useAvailableAdvisors, useAvailableAdvisorsForCrop } from '@/src/hooks/useAdvisorAssignments';
 import { useCreateCropProblem, useSubmitCropProblemMedia } from '@/src/hooks/useCropProblems';
 import { CropCycle } from '@/src/types/api';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150';
 
@@ -74,12 +75,12 @@ export function OneTimeAppointmentModal({ visible, crop, onClose }: OneTimeAppoi
   const handleBookAndPay = async () => {
     if (!crop?.id || !selectedDoctor?.id) {
       const msg = 'Please select a Crop Doctor first.';
-      Platform.OS === 'web' ? alert(msg) : Alert.alert('Select Doctor', msg);
+      Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Select Doctor', msg);
       return;
     }
     if (!title.trim() || !description.trim()) {
       const msg = 'Please enter the issue title and problem details.';
-      Platform.OS === 'web' ? alert(msg) : Alert.alert('Missing Details', msg);
+      Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Missing Details', msg);
       return;
     }
 
@@ -96,7 +97,7 @@ export function OneTimeAppointmentModal({ visible, crop, onClose }: OneTimeAppoi
       setBookedProblemId(created.id);
     } catch (err: any) {
       const errMsg = err?.response?.data?.message || err?.message || 'Could not book appointment.';
-      Platform.OS === 'web' ? alert(errMsg) : Alert.alert('Error', errMsg);
+      Platform.OS === 'web' ? showAppToast(errMsg, 'info') : Alert.alert('Error', errMsg);
     }
   };
 
@@ -105,7 +106,7 @@ export function OneTimeAppointmentModal({ visible, crop, onClose }: OneTimeAppoi
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (permission.status !== 'granted') {
         const msg = 'Media permission is required to upload crop photos or video.';
-        Platform.OS === 'web' ? alert(msg) : Alert.alert('Permission Needed', msg);
+        Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Permission Needed', msg);
         return;
       }
 
@@ -120,17 +121,18 @@ export function OneTimeAppointmentModal({ visible, crop, onClose }: OneTimeAppoi
       setIsUploadingMedia(true);
       for (const asset of result.assets) {
         const uploaded = await uploadPhoto(asset.uri);
-        if (uploaded?.url) {
+        const uploadedUrl = uploaded?.fileUrl || (uploaded as any)?.url;
+        if (uploadedUrl) {
           if (type === 'VIDEO') {
-            setUploadedVideo(uploaded.url);
+            setUploadedVideo(uploadedUrl);
           } else {
-            setUploadedPhotos((prev) => [...prev, uploaded.url].slice(0, 6));
+            setUploadedPhotos((prev) => [...prev, uploadedUrl].slice(0, 6));
           }
         }
       }
     } catch (err: any) {
       const errMsg = err?.message || 'Could not upload media.';
-      Platform.OS === 'web' ? alert(errMsg) : Alert.alert('Upload Failed', errMsg);
+      Platform.OS === 'web' ? showAppToast(errMsg, 'info') : Alert.alert('Upload Failed', errMsg);
     } finally {
       setIsUploadingMedia(false);
     }
@@ -140,7 +142,7 @@ export function OneTimeAppointmentModal({ visible, crop, onClose }: OneTimeAppoi
     if (!bookedProblemId) return;
     if (uploadedPhotos.length === 0 && !uploadedVideo) {
       const msg = 'Please add at least 1 crop photo or video so the doctor can inspect and advise.';
-      Platform.OS === 'web' ? alert(msg) : Alert.alert('Media Required', msg);
+      Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Media Required', msg);
       return;
     }
 
@@ -155,10 +157,10 @@ export function OneTimeAppointmentModal({ visible, crop, onClose }: OneTimeAppoi
       resetAndClose();
       const okMsg =
         'Photos/video uploaded and request sent to the doctor! The doctor can now review your crop history and send your prescription.';
-      Platform.OS === 'web' ? alert(okMsg) : Alert.alert('Sent to Doctor', okMsg);
+      Platform.OS === 'web' ? showAppToast(okMsg, 'info') : Alert.alert('Sent to Doctor', okMsg);
     } catch (err: any) {
       const errMsg = err?.response?.data?.message || err?.message || 'Could not send request to doctor.';
-      Platform.OS === 'web' ? alert(errMsg) : Alert.alert('Error', errMsg);
+      Platform.OS === 'web' ? showAppToast(errMsg, 'info') : Alert.alert('Error', errMsg);
     }
   };
 
@@ -197,7 +199,7 @@ export function OneTimeAppointmentModal({ visible, crop, onClose }: OneTimeAppoi
                 </Text>
                 <Text style={styles.selectedCropMeta} numberOfLines={1}>
                   {crop.stage ? `Stage: ${crop.stage}` : 'Active Crop'}
-                  {crop.plot?.name ? ` • ${crop.plot.name}` : ''}
+                  {(crop as any).plot?.name ? ` • ${(crop as any).plot.name}` : ''}
                 </Text>
               </View>
             </View>

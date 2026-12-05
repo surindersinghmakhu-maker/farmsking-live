@@ -53,6 +53,7 @@ import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { UnderMaintenanceView } from '@/src/components/UnderMaintenanceView';
 import { useLanguage } from '@/src/store/language-context';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 const theme = RoleThemes.FARMER;
 
 const tap = () => {
@@ -169,7 +170,7 @@ export default function FarmListScreen() {
     tap();
     if (!activeAdvisor) {
       if (Platform.OS === 'web') {
-        alert('🩺 Please choose and assign a Crop Doctor first before adding crops to Doctor Care.');
+        showAppToast('🩺 Please choose and assign a Crop Doctor first before adding crops to Doctor Care.', 'info');
       } else {
         Alert.alert('Assign Doctor First', 'Please choose and assign a Crop Doctor first before adding crops to Doctor Care.');
       }
@@ -179,11 +180,11 @@ export default function FarmListScreen() {
     setSubmittingCropId(cropId);
     try {
       await submitCropToAdvisor.mutateAsync(cropId);
-      if (Platform.OS === 'web') alert(`✅ Request sent to ${activeAdvisor.name} to add "${cropName}" to Doctor Care!`);
+      if (Platform.OS === 'web') showAppToast(`✅ Request sent to ${activeAdvisor.name} to add "${cropName}" to Doctor Care!`, 'success');
       else Alert.alert('Request Sent', `Request sent to ${activeAdvisor.name} to add "${cropName}" to Doctor Care!`);
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Could not submit crop to Doctor Care.';
-      if (Platform.OS === 'web') alert(msg);
+      if (Platform.OS === 'web') showAppToast(msg, 'info');
       else Alert.alert('Error', msg);
     } finally {
       setSubmittingCropId(null);
@@ -195,11 +196,11 @@ export default function FarmListScreen() {
     setSubmittingCropId(cropId);
     try {
       await cancelCropSubmission.mutateAsync(cropId);
-      if (Platform.OS === 'web') alert(`✅ Doctor Care request for "${cropName}" cancelled.`);
+      if (Platform.OS === 'web') showAppToast(`✅ Doctor Care request for "${cropName}" cancelled.`, 'success');
       else Alert.alert('Cancelled', `Doctor Care request for "${cropName}" cancelled.`);
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Could not cancel request.';
-      if (Platform.OS === 'web') alert(msg);
+      if (Platform.OS === 'web') showAppToast(msg, 'info');
       else Alert.alert('Error', msg);
     } finally {
       setSubmittingCropId(null);
@@ -210,11 +211,11 @@ export default function FarmListScreen() {
     tap();
     try {
       await cancelPendingRequest.mutateAsync();
-      if (Platform.OS === 'web') alert('✅ Hire request cancelled successfully.');
+      if (Platform.OS === 'web') showAppToast('✅ Hire request cancelled successfully.', 'success');
       else Alert.alert('Cancelled', 'Your hire request has been cancelled.');
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Could not cancel request.';
-      if (Platform.OS === 'web') alert(msg);
+      if (Platform.OS === 'web') showAppToast(msg, 'info');
       else Alert.alert('Error', msg);
     }
   };
@@ -225,11 +226,11 @@ export default function FarmListScreen() {
     try {
       await chooseAdvisor.mutateAsync(advisorId);
       setIsChoosingAdvisor(false);
-      if (Platform.OS === 'web') alert('✅ Hire request sent! Doctor will accept your hire request shortly.');
+      if (Platform.OS === 'web') showAppToast('✅ Hire request sent! Doctor will accept your hire request shortly.', 'success');
       else Alert.alert('Success', 'Hire request sent! Doctor will accept your hire request shortly.');
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Could not choose advisor.';
-      if (Platform.OS === 'web') alert(msg);
+      if (Platform.OS === 'web') showAppToast(msg, 'info');
       else Alert.alert('Error', msg);
     }
   };
@@ -365,7 +366,7 @@ export default function FarmListScreen() {
         setBillPreviewVisible(true);
       } catch {
         if (Platform.OS === 'web') {
-          alert('Could not load the saved bill for this sale.');
+          showAppToast('Could not load the saved bill for this sale.', 'error');
         } else {
           Alert.alert('Bill Not Found', 'Could not load the saved bill for this sale.');
         }
@@ -461,7 +462,7 @@ export default function FarmListScreen() {
         const activeCropId = editingCrop.cropId || (editingCrop.id?.startsWith('C-') ? editingCrop.id : `C-${editingCrop.id?.slice(0, 6).toUpperCase()}`);
         await editCrop(editingCrop.id, values);
         if (Platform.OS === 'web') {
-          alert(`✅ Crop ID (${activeCropId}) updated successfully!`);
+          showAppToast(`✅ Crop ID (${activeCropId}) updated successfully!`, 'success');
         } else {
           Alert.alert('Crop Updated', `Crop ID (${activeCropId}) updated successfully!`);
         }
@@ -485,7 +486,7 @@ export default function FarmListScreen() {
         }
       } else {
         if (Platform.OS === 'web') {
-          alert(message);
+          showAppToast(message, 'info');
         } else {
           Alert.alert('Could Not Save Crop', message);
         }
@@ -511,7 +512,7 @@ export default function FarmListScreen() {
     if (daysLeft <= 0) {
       const msg = `Crops can only be deleted within ${cropDeletionWindowDays} days of registration. This crop can no longer be deleted. You can mark it as Completed instead.`;
       if (Platform.OS === 'web') {
-        window.alert(msg);
+        showAppToast(msg, 'info');
       } else {
         Alert.alert('Deletion Window Closed', msg);
       }
@@ -522,9 +523,9 @@ export default function FarmListScreen() {
     if (Platform.OS === 'web') {
       if (window.confirm(confirmMsg)) {
         removeCrop(crop.id).then(() => {
-          window.alert('✅ Crop deleted successfully!');
+          showAppToast('✅ Crop deleted successfully!', 'success');
         }).catch((err: any) => {
-          window.alert(err?.response?.data?.message || err?.message || 'Could not delete crop.');
+          showAppToast(err?.response?.data?.message || err?.message || 'Could not delete crop.', 'error');
         });
       }
     } else {
@@ -558,7 +559,7 @@ export default function FarmListScreen() {
     // STRICT ONE-WAY PROGRESSION RULE: Cannot go back to a lower stage level
     if (targetLevel < currLevel) {
       if (Platform.OS === 'web') {
-        alert('🔒 Stage Locked! Once moved to the next stage, a crop cannot return to previous stages.');
+        showAppToast('🔒 Stage Locked! Once moved to the next stage, a crop cannot return to previous stages.', 'error');
       } else {
         Alert.alert(
           'Stage Locked 🔒',
@@ -602,7 +603,7 @@ export default function FarmListScreen() {
     } catch (err: any) {
       const message = err?.response?.data?.message ?? 'Could not update crop stage. Please try again.';
       if (Platform.OS === 'web') {
-        alert(message);
+        showAppToast(message, 'info');
       } else {
         Alert.alert('Could Not Update Stage', message);
       }
@@ -615,7 +616,7 @@ export default function FarmListScreen() {
       await updateCropStage(cropId, 'COMPLETED');
     } catch (err: any) {
       const message = err?.response?.data?.message ?? 'Could not submit completion review.';
-      if (Platform.OS === 'web') alert(message);
+      if (Platform.OS === 'web') showAppToast(message, 'info');
       else Alert.alert('Review Error', message);
     }
   };
@@ -623,7 +624,7 @@ export default function FarmListScreen() {
   const openSaleModal = (crop: RegisteredCropField, isFinalCompletion: boolean = false) => {
     if (crop.stage !== 'HARVESTING') {
       if (Platform.OS === 'web') {
-        alert(`🔒 ${crop.cropName} is not in Harvesting Stage! Change crop stage to "Harvesting Ready 🌾" to enable sale.`);
+        showAppToast(`🔒 ${crop.cropName} is not in Harvesting Stage! Change crop stage to "Harvesting Ready 🌾" to enable sale.`, 'error');
       } else {
         Alert.alert(
           'Sale Locked 🔒',
@@ -882,7 +883,7 @@ export default function FarmListScreen() {
 
 
         {/* Row 3: Sub-Tab Switcher (Compact Segmented Pill) */}
-        <View style={[styles.subTabBar, { backgroundColor: isDark ? 'rgba(0, 0, 0, 0.45)' : '#f1f5f9', borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#cbd5e1', borderWidth: 1, maxWidth: 540, width: '100%', alignSelf: 'center', marginTop: 4 }]}>
+        <View style={[styles.subTabBar, { backgroundColor: isDark ? 'rgba(0, 0, 0, 0.45)' : '#f1f5f9', borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#cbd5e1', borderWidth: 1, maxWidth: 560, width: '100%', alignSelf: 'center', marginTop: 4 }]}>
           <TouchableOpacity
             style={[
               styles.subTabItem,
@@ -899,14 +900,19 @@ export default function FarmListScreen() {
               size={13}
               color={activeSubTab === 'CROPS' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#94a3b8' : '#64748b')}
             />
-            <Text style={[
-              styles.subTabText,
-              { color: isDark ? '#94a3b8' : '#64748b', fontSize: 11.5 },
-              activeSubTab === 'CROPS' && {
-                color: isDark ? '#04160c' : '#ffffff',
-                fontFamily: FONT.extraBold,
-              }
-            ]}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+              style={[
+                styles.subTabText,
+                { color: isDark ? '#94a3b8' : '#64748b', fontSize: 11.5 },
+                activeSubTab === 'CROPS' && {
+                  color: isDark ? '#04160c' : '#ffffff',
+                  fontFamily: FONT.extraBold,
+                }
+              ]}
+            >
               Active Crops
             </Text>
           </TouchableOpacity>
@@ -927,14 +933,19 @@ export default function FarmListScreen() {
               size={13}
               color={activeSubTab === 'MEDIA_RECORDS' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#94a3b8' : '#64748b')}
             />
-            <Text style={[
-              styles.subTabText,
-              { color: isDark ? '#94a3b8' : '#64748b', fontSize: 11.5 },
-              activeSubTab === 'MEDIA_RECORDS' && {
-                color: isDark ? '#04160c' : '#ffffff',
-                fontFamily: FONT.extraBold,
-              }
-            ]}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+              style={[
+                styles.subTabText,
+                { color: isDark ? '#94a3b8' : '#64748b', fontSize: 11.5 },
+                activeSubTab === 'MEDIA_RECORDS' && {
+                  color: isDark ? '#04160c' : '#ffffff',
+                  fontFamily: FONT.extraBold,
+                }
+              ]}
+            >
               Crop Gallery
             </Text>
           </TouchableOpacity>
@@ -955,15 +966,20 @@ export default function FarmListScreen() {
               size={13}
               color={activeSubTab === 'CROP_CARE' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#94a3b8' : '#64748b')}
             />
-            <Text style={[
-              styles.subTabText,
-              { color: isDark ? '#94a3b8' : '#64748b', fontSize: 11.5 },
-              activeSubTab === 'CROP_CARE' && {
-                color: isDark ? '#04160c' : '#ffffff',
-                fontFamily: FONT.extraBold,
-              }
-            ]}>
-              Crops Care
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+              style={[
+                styles.subTabText,
+                { color: isDark ? '#94a3b8' : '#64748b', fontSize: 11.5 },
+                activeSubTab === 'CROP_CARE' && {
+                  color: isDark ? '#04160c' : '#ffffff',
+                  fontFamily: FONT.extraBold,
+                }
+              ]}
+            >
+              Crop Care
             </Text>
           </TouchableOpacity>
         </View>
@@ -1066,7 +1082,7 @@ export default function FarmListScreen() {
                   {canEditOrDelete ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                       <TouchableOpacity
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: isDark ? 'rgba(2, 132, 199, 0.18)' : '#f0f9ff', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(2, 132, 199, 0.35)' : '#bae6fd' }}
+                        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: isDark ? 'rgba(2, 132, 199, 0.18)' : '#f0f9ff', paddingHorizontal: 9, minHeight: 28, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(2, 132, 199, 0.35)' : '#bae6fd' }}
                         activeOpacity={0.8}
                         onPress={() => {
                           tap();
@@ -1075,18 +1091,18 @@ export default function FarmListScreen() {
                         }}
                       >
                         <Ionicons name="pencil" size={11} color="#0284c7" />
-                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#0284c7' }}>
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#0284c7' }} numberOfLines={1}>
                           {isWithin7DayWindow ? `Edit (${daysRemaining}d)` : 'Edit'}
                         </Text>
                       </TouchableOpacity>
 
                       <TouchableOpacity
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: isDark ? 'rgba(220, 38, 38, 0.15)' : '#fef2f2', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(220, 38, 38, 0.3)' : '#fecaca' }}
+                        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: isDark ? 'rgba(220, 38, 38, 0.15)' : '#fef2f2', paddingHorizontal: 9, minHeight: 28, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(220, 38, 38, 0.3)' : '#fecaca' }}
                         activeOpacity={0.8}
                         onPress={() => handleDeleteCrop(item)}
                       >
                         <Ionicons name="trash-outline" size={11} color="#dc2626" />
-                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#dc2626' }}>
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#dc2626' }} numberOfLines={1}>
                           {isWithin7DayWindow ? `Delete (${daysRemaining}d)` : 'Delete'}
                         </Text>
                       </TouchableOpacity>
@@ -1172,7 +1188,7 @@ export default function FarmListScreen() {
 
                     {item.stage !== 'COMPLETED' && (
                       <TouchableOpacity
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#ecfdf5', paddingHorizontal: 6, paddingVertical: 2.5, borderRadius: 5, borderWidth: 1, borderColor: isDark ? 'rgba(16, 185, 129, 0.3)' : '#a7f3d0' }}
+                        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#ecfdf5', paddingHorizontal: 8, minHeight: 26, borderRadius: 6, borderWidth: 1, borderColor: isDark ? 'rgba(16, 185, 129, 0.3)' : '#a7f3d0' }}
                         activeOpacity={0.8}
                         onPress={() => {
                           tap();
@@ -1181,7 +1197,7 @@ export default function FarmListScreen() {
                         }}
                       >
                         <Ionicons name="repeat" size={10} color={isDark ? '#4ade80' : '#15803d'} />
-                        <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? '#4ade80' : '#15803d' }}>
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#4ade80' : '#15803d' }} numberOfLines={1}>
                           Update
                         </Text>
                       </TouchableOpacity>
@@ -1204,7 +1220,7 @@ export default function FarmListScreen() {
 
                   {/* Right: Activities shortcut */}
                   <TouchableOpacity
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: isDark ? 'rgba(2, 132, 199, 0.12)' : '#e0f2fe', paddingHorizontal: 7, paddingVertical: 2.5, borderRadius: 5 }}
+                    style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: isDark ? 'rgba(2, 132, 199, 0.12)' : '#e0f2fe', paddingHorizontal: 9, minHeight: 26, borderRadius: 6, borderWidth: 1, borderColor: isDark ? 'rgba(56, 189, 248, 0.3)' : '#bae6fd' }}
                     activeOpacity={0.8}
                     onPress={() => {
                       tap();
@@ -1213,15 +1229,15 @@ export default function FarmListScreen() {
                     }}
                   >
                     <Ionicons name="calendar-outline" size={11} color="#0284c7" />
-                    <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#0284c7' }}>
+                    <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#0284c7' }} numberOfLines={1}>
                       Activities
                     </Text>
-                    <Ionicons name="chevron-forward" size={9} color="#0284c7" />
+                    <Ionicons name="chevron-forward" size={10} color="#0284c7" />
                   </TouchableOpacity>
                 </View>
 
-                {/* ── Block 3: Action Buttons (Crop Gallery + Satellite & Weather) ── */}
-                <View style={{ flexDirection: 'row', gap: 8, width: '100%', marginTop: 2 }}>
+                {/* ── Block 3: Equal-Width Action Buttons (Crop Gallery + Map & Weather) ── */}
+                <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 8, width: '100%', marginTop: 2 }}>
                   {(() => {
                     const cropGps = cropGpsDataMap[item.id] || item.gpsData;
                     const hasActiveMedia = isLocalGpsMediaActive(cropGps);
@@ -1235,16 +1251,18 @@ export default function FarmListScreen() {
                       <TouchableOpacity
                         style={{
                           flex: 1,
+                          minWidth: 0,
+                          minHeight: 38,
                           flexDirection: 'row',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          gap: 6,
+                          gap: 5,
                           backgroundColor: isDark ? '#0f3822' : '#15803d',
                           borderWidth: 1,
                           borderColor: isDark ? 'rgba(16, 185, 129, 0.4)' : '#166534',
-                          paddingVertical: 7,
+                          paddingVertical: 8,
                           paddingHorizontal: 8,
-                          borderRadius: 8,
+                          borderRadius: 9,
                         }}
                         activeOpacity={0.85}
                         onPress={() => {
@@ -1255,8 +1273,13 @@ export default function FarmListScreen() {
                         }}
                       >
                         <Ionicons name="images" size={13} color="#ffffff" />
-                        <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#ffffff' }} numberOfLines={1}>
-                          {mediaDaysLeft > 0 ? `Crop Gallery (${mediaDaysLeft}d)` : 'Crop Gallery'}
+                        <Text
+                          style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#ffffff' }}
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.85}
+                        >
+                          {mediaDaysLeft > 0 ? `Gallery (${mediaDaysLeft}d)` : 'Crop Gallery'}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -1265,16 +1288,18 @@ export default function FarmListScreen() {
                   <TouchableOpacity
                     style={{
                       flex: 1,
+                      minWidth: 0,
+                      minHeight: 38,
                       flexDirection: 'row',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      gap: 6,
+                      gap: 5,
                       backgroundColor: isDark ? '#173570' : '#2563eb',
                       borderWidth: 1,
                       borderColor: isDark ? 'rgba(56, 189, 248, 0.4)' : '#1d4ed8',
-                      paddingVertical: 7,
+                      paddingVertical: 8,
                       paddingHorizontal: 8,
-                      borderRadius: 8,
+                      borderRadius: 9,
                     }}
                     activeOpacity={0.85}
                     onPress={() => {
@@ -1284,8 +1309,13 @@ export default function FarmListScreen() {
                     }}
                   >
                     <Ionicons name="planet" size={13} color="#ffffff" />
-                    <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#ffffff' }} numberOfLines={1}>
-                      Satellite Map & Weather
+                    <Text
+                      style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#ffffff' }}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.85}
+                    >
+                      Map &amp; Weather
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -3789,11 +3819,14 @@ const styles = StyleSheet.create({
   },
   subTabItem: {
     flex: 1,
+    minWidth: 0,
+    minHeight: 36,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 8,
+    gap: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 7,
     borderRadius: RADIUS.pill,
   },
   subTabItemActive: {
@@ -3805,9 +3838,11 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   subTabText: {
-    fontSize: 12.5,
+    fontSize: 11.5,
     fontFamily: FONT.bold,
     color: '#ffffff',
+    includeFontPadding: false,
+    textAlign: 'center',
   },
   subTabTextActive: {
     color: '#14532d',

@@ -769,6 +769,23 @@ export default function TabLayout() {
                     </Text>
                   </TouchableOpacity>
                 )}
+
+                {/* 🚪 Desktop Sign Out Button */}
+                {isDesktop && (
+                  <TouchableOpacity
+                    style={[
+                      desktopStyles.topLogoutBtn,
+                      isLight && desktopStyles.topLogoutBtnLight,
+                      isDarkTheme && desktopStyles.topLogoutBtnDark,
+                    ]}
+                    onPress={handleLogout}
+                    activeOpacity={0.8}
+                    accessibilityLabel="Log Out"
+                  >
+                    <Ionicons name="log-out-outline" size={14} color="#ef4444" />
+                    <Text style={desktopStyles.topLogoutBtnText}>Logout</Text>
+                  </TouchableOpacity>
+                )}
               </View>
             </View>
           </View>

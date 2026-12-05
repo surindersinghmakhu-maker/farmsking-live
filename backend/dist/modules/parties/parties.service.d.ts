@@ -7,10 +7,12 @@ import { CreateUnifiedPartyDto } from './dto/create-unified-party.dto';
 import { RecordArhtiyaAdvanceDto } from './dto/record-arhtiya-advance.dto';
 import { RecordArhtiyaCropSaleDto } from './dto/record-arhtiya-crop-sale.dto';
 import { ChatGateway } from '../chat/chat.gateway';
+import { MarketRatesService } from '../market-rates/market-rates.service';
 export declare class PartiesService {
     private readonly prisma;
     private readonly chatGateway;
-    constructor(prisma: PrismaService, chatGateway: ChatGateway);
+    private readonly marketRatesService?;
+    constructor(prisma: PrismaService, chatGateway: ChatGateway, marketRatesService?: MarketRatesService | undefined);
     private getFarmerId;
     create(user: AuthUser, name: string, address: string, mobile?: string): import(".prisma/client").Prisma.Prisma__PartyClient<{
         id: string;

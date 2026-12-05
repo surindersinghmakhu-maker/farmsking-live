@@ -80,6 +80,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -194,6 +196,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -270,6 +274,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -346,6 +352,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -432,6 +440,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -525,6 +535,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -622,6 +634,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -665,6 +679,7 @@ export declare class UsersController {
             canRestore: boolean;
             isOnline: boolean;
             lastSeenAt: string | null;
+            totalOnlineSeconds: number;
             sellerStore: {
                 id: string;
                 storeName: string;
@@ -819,6 +834,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -905,6 +922,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -984,6 +1003,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -1116,6 +1137,8 @@ export declare class UsersController {
             profileRejectionReason: string | null;
             createdAt: Date;
             deletedAt: Date | null;
+            lastSeenAt: Date | null;
+            totalOnlineSeconds: number;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -1195,6 +1218,8 @@ export declare class UsersController {
             profileRejectionReason: string | null;
             createdAt: Date;
             deletedAt: Date | null;
+            lastSeenAt: Date | null;
+            totalOnlineSeconds: number;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -1273,6 +1298,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -1350,6 +1377,8 @@ export declare class UsersController {
             profileRejectionReason: string | null;
             createdAt: Date;
             deletedAt: Date | null;
+            lastSeenAt: Date | null;
+            totalOnlineSeconds: number;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -1429,6 +1458,8 @@ export declare class UsersController {
             profileRejectionReason: string | null;
             createdAt: Date;
             deletedAt: Date | null;
+            lastSeenAt: Date | null;
+            totalOnlineSeconds: number;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -1508,6 +1539,8 @@ export declare class UsersController {
             profileRejectionReason: string | null;
             createdAt: Date;
             deletedAt: Date | null;
+            lastSeenAt: Date | null;
+            totalOnlineSeconds: number;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -1587,6 +1620,8 @@ export declare class UsersController {
             profileRejectionReason: string | null;
             createdAt: Date;
             deletedAt: Date | null;
+            lastSeenAt: Date | null;
+            totalOnlineSeconds: number;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -1666,6 +1701,8 @@ export declare class UsersController {
             profileRejectionReason: string | null;
             createdAt: Date;
             deletedAt: Date | null;
+            lastSeenAt: Date | null;
+            totalOnlineSeconds: number;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -1744,6 +1781,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -1821,6 +1860,8 @@ export declare class UsersController {
             profileRejectionReason: string | null;
             createdAt: Date;
             deletedAt: Date | null;
+            lastSeenAt: Date | null;
+            totalOnlineSeconds: number;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -1954,6 +1995,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -2036,6 +2079,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -2115,6 +2160,8 @@ export declare class UsersController {
             profileRejectionReason: string | null;
             createdAt: Date;
             deletedAt: Date | null;
+            lastSeenAt: Date | null;
+            totalOnlineSeconds: number;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -2192,6 +2239,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -2526,6 +2575,8 @@ export declare class UsersController {
             profileRejectionReason: string | null;
             createdAt: Date;
             deletedAt: Date | null;
+            lastSeenAt: Date | null;
+            totalOnlineSeconds: number;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -2594,6 +2645,7 @@ export declare class UsersController {
             isPermanentlyDeleted: boolean;
             isOnline: boolean;
             lastSeenAt: string | null;
+            totalOnlineSeconds: any;
             roles: import(".prisma/client").$Enums.Role[];
             deactivatedRoles: import(".prisma/client").$Enums.Role[];
             id: string;
@@ -2788,6 +2840,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -2864,6 +2918,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -2991,6 +3047,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         updatedAt: Date;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
     } | {
         wasHardDeleted: boolean;
         message: string;
@@ -3049,6 +3107,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -3128,6 +3188,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -3207,6 +3269,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -3294,6 +3358,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -3370,6 +3436,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -3446,6 +3514,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -3522,6 +3592,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -3598,6 +3670,8 @@ export declare class UsersController {
         profileRejectionReason: string | null;
         createdAt: Date;
         deletedAt: Date | null;
+        lastSeenAt: Date | null;
+        totalOnlineSeconds: number;
         employerFarmer: {
             id: string;
             kingId: string | null;

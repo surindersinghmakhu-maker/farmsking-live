@@ -2,20 +2,20 @@ export declare class SendLoginOtpDto {
     mobile: string;
     portal?: 'CLIENT' | 'PARTNER' | 'ADMIN';
     termsAccepted?: boolean;
+    referralCode?: string;
 }
 export declare class VerifyLoginOtpDto {
     mobile: string;
     otp: string;
     portal?: 'CLIENT' | 'PARTNER' | 'ADMIN';
     termsAccepted?: boolean;
+    referralCode?: string;
 }
 export declare class SendWhatsAppOtpDto {
     mobile: string;
-    otp: string;
 }
 export declare class SendEmailOtpDto {
     email: string;
-    otp: string;
 }
 export declare class SendMobileLinkOtpDto {
     mobile: string;
@@ -44,6 +44,7 @@ export declare class CompleteOtpRegistrationDto {
     gpsLng?: number;
     gpsLocationName?: string;
     password?: string;
+    referralCode?: string;
 }
 export declare class SendMobileOtpDto {
     mobile: string;

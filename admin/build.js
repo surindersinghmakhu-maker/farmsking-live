@@ -301,7 +301,7 @@ try {
     <noscript>
       <div style="font-family: Arial, sans-serif; padding: 25px; line-height: 1.6; max-width: 900px; margin: 0 auto; color: #1e293b;">
         <header style="border-bottom: 2px solid #166534; padding-bottom: 15px; margin-bottom: 20px;">
-          <h1 style="color: #166534; font-size: 28px; margin: 0;">🌾 FarmsKing (ਫਾਰਮਸਕਿੰਗ) - Direct Farmer Marketplace for All India | Makhu, Punjab</h1>
+          <h1 style="color: #166534; font-size: 28px; margin: 0;">🌾 FarmsKing Admin Portal - National Agriculture Platform | Makhu, Punjab</h1>
           <p style="font-size: 16px; color: #475569; margin: 5px 0 0 0;">
             Headquartered in Makhu (Punjab) | Farmers Across All India Can List Products | Handmade Farmer Products | Agri AI Doctor | Live Mandi Rates
           </p>
@@ -316,22 +316,22 @@ try {
           </section>
 
           <section style="background: #f0fdf4; padding: 20px; border-radius: 8px; border: 1px solid #bbf7d0; margin-bottom: 25px;">
-            <h2 style="color: #166534; font-size: 20px; margin-top: 0;">⭐ Key Features & Services on FarmsKing (ਮੁੱਖ ਖੂਬੀਆਂ):</h2>
+            <h2 style="color: #166534; font-size: 20px; margin-top: 0;">⭐ Key Features &amp; Services on FarmsKing:</h2>
             <ul style="padding-left: 20px; font-size: 15px;">
-              <li><strong>🇮🇳 All India Farmer Product Listing (ਪੂਰੇ ਭਾਰਤ ਦੇ ਕਿਸਾਨਾਂ ਲਈ ਖੁੱਲ੍ਹਾ):</strong> Farmers from any state in India can list their crops, natural seeds, handmade goods, and organic produce directly for sale.</li>
-              <li><strong>🌾 Authentic Handmade Farmer Products (ਕਿਸਾਨਾਂ ਦੇ ਹੱਥੀਂ ਬਣੇ ਉਤਪਾਦ):</strong> Direct marketplace for farmer-made organic products, traditional jaggery (gud), natural seeds, pure ghee, and artisanal farm produce.</li>
-              <li><strong>📊 Live Mandi Rates & Crop Records (ਲਾਈਵ ਮੰਡੀ ਭਾਵ ਅਤੇ ਫ਼ਸਲ ਰਿਕਾਰਡ):</strong> Real-time daily crop prices across Khanna, Ludhiana, Bathinda, Moga, Rajpura, Sirsa, Makhu, and major North Indian mandis with historical crop records.</li>
-              <li><strong>🤖 Crop Doctors & Expert Advisory (ਖੇਤੀਬਾੜੀ ਡਾਕਟਰ ਅਤੇ ਸਲਾਹਕਾਰ):</strong> Certified agriculture experts providing field guidance, disease diagnosis, spray selection, and plant health management.</li>
-              <li><strong>🌱 Gardener System & Plant Care Dose (ਗਾਰਡਨਰ ਸਿਸਟਮ - ਜਲਦੀ ਹੀ ਲਾਗੂ):</strong> Special upcoming system for home & urban gardeners featuring customized plant care dose advice, plant doctors, and gardening advisors right on FarmsKing!</li>
-              <li><strong>📍 Headquartered in Makhu, Punjab (ਮੱਖੂ ਪੰਜਾਬ ਤੋਂ ਸੰਚਾਲਿਤ):</strong> Rooted in Makhu town, serving farmers across Punjab and India with transparent pricing.</li>
-              <li><strong>🛒 Genuine Kisan Products Store (ਕਿਸਾਨਾਂ ਲਈ ਅਸਲੀ ਉਤਪਾਦ):</strong> Order genuine pesticides, herbicides, NPK fertilizers, and seeds with 24-hour fast delivery and door-step verification.</li>
-              <li><strong>💳 FarmsKing Wallet & Auto Payouts:</strong> Secure wallet with instant UPI withdrawals, referral bonuses, and transparent payment receipts.</li>
-              <li><strong>📅 Reverse Sowing Engine & Weather Advisory:</strong> Calculate exact sowing dates for festival demand spikes (Diwali, Chhath, Baisakhi) to get 3x crop profits.</li>
+              <li><strong>🇮🇳 All-India Farmer Product Listing:</strong> Farmers across India can list crops, natural seeds, and organic produce directly for sale.</li>
+              <li><strong>🌾 Authentic Farm Produce:</strong> Direct marketplace for natural seeds, traditional jaggery, pure ghee, and farm-grown organic products.</li>
+              <li><strong>📊 Live Mandi Rates &amp; Crop Records:</strong> Real-time daily crop prices across major North Indian mandis with historical crop records.</li>
+              <li><strong>🤖 Crop Doctors &amp; Expert Advisory:</strong> Certified agriculture experts providing field guidance, disease diagnosis, and spray recommendations.</li>
+              <li><strong>🌱 Home &amp; Garden Care:</strong> Tailored plant care dose schedules, garden doctors, and horticulture advisory right on FarmsKing.</li>
+              <li><strong>📍 Headquartered in Makhu, Punjab:</strong> Serving farmers across Punjab and India with transparent digital pricing.</li>
+              <li><strong>🛒 Verified Kisan Inputs Store:</strong> Order certified inputs, seeds, and bio-fertilizers with doorstep tracking.</li>
+              <li><strong>💳 FarmsKing Wallet &amp; Auto Payouts:</strong> Secure wallet with UPI withdrawals, referral rewards, and digital receipts.</li>
+              <li><strong>📅 Reverse Sowing Engine &amp; Weather Advisory:</strong> Plan sowing windows around peak market demand and weather alerts.</li>
             </ul>
           </section>
 
           <section style="margin-bottom: 25px;">
-            <h2 style="color: #15803d; font-size: 20px;">FarmsKing Founders & Vision (ਮਿਸ਼ਨ ਅਤੇ ਸੰਸਥਾਪਕ):</h2>
+            <h2 style="color: #15803d; font-size: 20px;">FarmsKing Leadership &amp; Vision:</h2>
             <p style="font-size: 15px;">
               FarmsKing was founded in Makhu by <strong>Surinder Singh</strong> (Computer Teacher, IT & AI Expert, founder of Surinder Academy Makhu, Exilent Web Solutions, and Surinder Agro Farm) with registered entity directors <strong>Bakshish Singh</strong> and <strong>Gagandeep Kaur</strong>, and practical field validation supported by Gurnam Singh.
             </p>

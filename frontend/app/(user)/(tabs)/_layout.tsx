@@ -88,10 +88,9 @@ const badgeStyles = StyleSheet.create({
 });
 
 
-const TAB_META: Record<Exclude<TabName, 'index' | 'more' | 'admin_more'>, { key: TranslationKey; title: string; icon: keyof typeof Ionicons.glyphMap; iconFilled: keyof typeof Ionicons.glyphMap }> = {
+const TAB_META: Record<Exclude<TabName, 'index' | 'more'>, { key: TranslationKey; title: string; icon: keyof typeof Ionicons.glyphMap; iconFilled: keyof typeof Ionicons.glyphMap }> = {
   shop: { key: 'tabCustomerHome', title: 'Store', icon: 'bag-outline', iconFilled: 'bag' },
   'ai-doctor': { key: 'tabMyAdvisor' as any, title: 'AI Doctor', icon: 'sparkles-outline', iconFilled: 'sparkles' },
-  admin_shop: { key: 'agristoreHub' as any, title: 'E-Commerce', icon: 'storefront-outline', iconFilled: 'storefront' },
   farm: { key: 'tabCrops', title: 'Crops', icon: 'leaf-outline', iconFilled: 'leaf' },
   garden: { key: 'tabGardens' as any, title: 'Gardens', icon: 'flower-outline', iconFilled: 'flower' },
   records: { key: 'tabRecords', title: 'Accounts', icon: 'document-text-outline', iconFilled: 'document-text' },
@@ -105,30 +104,17 @@ const TAB_META: Record<Exclude<TabName, 'index' | 'more' | 'admin_more'>, { key:
   settings: { key: 'tabFeatures' as any, title: 'Settings', icon: 'settings-outline', iconFilled: 'settings' },
   referrals: { key: 'tabReferrals', title: 'Referrals', icon: 'people-outline', iconFilled: 'people' },
   wallet: { key: 'tabMyBusiness', title: 'Wallet', icon: 'wallet-outline', iconFilled: 'wallet' },
-  'admin-orders': { key: 'tabOrders', title: 'Orders', icon: 'receipt-outline', iconFilled: 'receipt' },
-  'admin-products': { key: 'tabProducts', title: 'Products', icon: 'cube-outline', iconFilled: 'cube' },
-  'super-users': { key: 'tabUsers', title: 'Users', icon: 'people-outline', iconFilled: 'people' },
-  'super-coupons': { key: 'tabCoupons', title: 'Farmers', icon: 'people-outline', iconFilled: 'people' },
-  'super-accounts': { key: 'tabAccounts', title: 'Finance', icon: 'cash-outline', iconFilled: 'cash' },
-  'super-settings': { key: 'tabFeatures', title: 'C-Panel', icon: 'options-outline', iconFilled: 'options' },
-  'super-orders': { key: 'superSaleManagement', title: 'Sale / Order Management', icon: 'receipt-outline', iconFilled: 'receipt' },
-  'super-audit-log': { key: 'superAuditLog', title: 'Audit Log', icon: 'time-outline', iconFilled: 'time' },
-  'super-crop-edit': { key: 'tabCrops', title: 'Edit Crop', icon: 'leaf-outline', iconFilled: 'leaf' },
-  'operator-orders': { key: 'tabFulfillment', title: 'Fulfillment', icon: 'cube-outline', iconFilled: 'cube' },
   'trainer-dashboard': { key: 'tabFarms', title: 'Trainer', icon: 'school-outline', iconFilled: 'school' },
 };
 
 const ALL_TABS: TabName[] = [
-  'index', 'ai-doctor', 'admin_shop', 'farm', 'garden', 'records',
+  'index', 'ai-doctor', 'farm', 'garden', 'records',
   'categories', 'cart', 'orders',
   'farmers', 'schedule', 'chat', 'settings',
   'referrals', 'wallet',
-  'admin-orders', 'admin-products',
-  'super-users', 'super-coupons', 'super-accounts', 'super-settings',
-  'super-orders', 'super-audit-log', 'super-crop-edit',
-  'operator-orders', 'trainer-dashboard',
+  'trainer-dashboard',
   'shop',
-  'more', 'admin_more',
+  'more',
 ];
 
 export default function TabLayout() {
@@ -169,8 +155,6 @@ export default function TabLayout() {
       pathname === '/' ||
       pathname === '/(user)/(tabs)' ||
       pathname === '/(user)/(tabs)/index' ||
-      pathname === '/(tabs)' ||
-      pathname === '/(tabs)/index' ||
       pathname === '';
     if (isHome) {
       const homeTab = (roleTabs || [])?.find((t) => t?.tabName === 'index');
@@ -279,7 +263,6 @@ export default function TabLayout() {
         case 'shop':
           return '#c2410c';
         case 'more':
-        case 'admin_more':
           return '#7e22ce';
         default:
           return '#15803d';
@@ -304,8 +287,7 @@ export default function TabLayout() {
     if (name === 'farmers') return role === 'GARDEN_ADVISOR' ? t('tabGardens', 'Gardens') : t('tabFarmers', 'Farmers');
     if (name === 'farm') return t('tabCrops', 'Crops');
     if (name === 'records') return t('tabRecords', 'Accounts');
-    if (name === 'shop') return (role === 'ADMIN' || role === 'SUPER_ADMIN') ? t('agristoreHub', 'E-Commerce') : t('tabStore', 'Store');
-    if (name === 'admin_shop') return t('agristoreHub', 'E-Commerce');
+    if (name === 'shop') return t('tabStore', 'Store');
     if (name === 'ai-doctor') return t('cropDoctor', 'AI Doctor');
     const meta = (TAB_META as any)[name];
     return meta ? t(meta.key, meta.title) : name;
@@ -349,7 +331,7 @@ export default function TabLayout() {
           </View>
 
           {/* Desktop Links Menu with 4D Continuous Gliding Spring Pill */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={desktopStyles.menuNavRow}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1, minWidth: 0 }} contentContainerStyle={desktopStyles.menuNavRow}>
             <View style={desktopStyles.menuNavWrapper}>
               {Boolean(tabLayouts.current[currentTab?.tabName]) && (
                 <Animated.View
@@ -407,6 +389,7 @@ export default function TabLayout() {
                         isActive && { color: tabColor, fontFamily: FONT.extraBold },
                         !isDark && !isActive && { color: '#0f172a', fontWeight: '700' },
                       ]}
+                      numberOfLines={1}
                     >
                       {getTabTitle(tab.tabName)}
                     </Text>
@@ -613,21 +596,6 @@ export default function TabLayout() {
                 />
               );
             }
-            if (name === 'admin_more') {
-              return (
-                <Tabs.Screen
-                  key={name}
-                  name="admin_more"
-                  options={{
-                    title: t('tabMore', 'More'),
-                    href: isShown ? undefined : null,
-                    tabBarIcon: ({ color, focused }) => (
-                      <Ionicons size={23} name={focused ? 'grid' : 'grid-outline'} color={color} />
-                    ),
-                  }}
-                />
-              );
-            }
             if (name === 'farmers') {
               const isGardenAdvisor = role === 'GARDEN_ADVISOR';
               return (
@@ -738,6 +706,7 @@ const desktopStyles = StyleSheet.create({
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
   },
   brandLogoBox: {
     flexDirection: 'row',
@@ -817,6 +786,7 @@ const desktopStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    flexShrink: 0,
   },
   headerActionBtn: {
     flexDirection: 'row',

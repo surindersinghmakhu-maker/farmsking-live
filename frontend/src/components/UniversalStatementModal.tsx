@@ -16,6 +16,13 @@ import * as Haptics from '@/src/utils/haptics';
 import * as Sharing from 'expo-sharing';
 import * as Print from 'expo-print';
 import ViewShot, { captureRef } from 'react-native-view-shot';
+import {
+  A4_ASPECT_RATIO,
+  A4_JPG_MAX_ROWS,
+  downloadFileToDevice,
+  formatMoreEntriesIndicator,
+  shareFileToApps,
+} from '@/src/utils/shareOrDownload';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { useAuth } from '@/src/store/auth-context';
 import { useAppSettings } from '@/src/hooks/useAppSettings';
@@ -268,9 +275,10 @@ export function UniversalStatementModal({
       return true;
     });
 
-    // Reverse for latest first display if desired, or keep chronological
+    // Latest entries first (descending) for display, A4 JPG & PDF
+    const latestFirst = [...filtered].reverse();
     return {
-      computedEntries: filtered,
+      computedEntries: latestFirst,
       totalPlus: sumPlus,
       totalMinus: sumMinus,
       finalNetBalance: accumulated,
@@ -279,9 +287,10 @@ export function UniversalStatementModal({
 
   if (!visible) return null;
 
-  const isShortList = computedEntries.length <= 8;
+  const jpgEntries = computedEntries.slice(0, A4_JPG_MAX_ROWS);
+  const moreEntriesText = formatMoreEntriesIndicator(computedEntries.length, A4_JPG_MAX_ROWS);
 
-  // Download JPG for short lists
+  // Download Single A4 JPG (latest entries + "more entries" indicator if needed)
   const handleDownloadJpg = async () => {
     if (!shotRef.current) return;
     tap();
@@ -292,26 +301,32 @@ export function UniversalStatementModal({
         quality: 1.0,
         result: Platform.OS === 'web' ? 'data-uri' : 'tmpfile',
       });
-
       const cleanFileName = `FarmsKing_Statement_${partyName.replace(/\s+/g, '_')}_${fromDate}_to_${toDate}.jpg`;
-
-      if (Platform.OS === 'web') {
-        const link = document.createElement('a');
-        link.href = uri;
-        link.download = cleanFileName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      } else {
-        await Sharing.shareAsync(uri, {
-          mimeType: 'image/jpeg',
-          dialogTitle: `Download Statement JPG`,
-          UTI: 'public.jpeg',
-        });
-      }
+      await downloadFileToDevice(uri, cleanFileName, 'image/jpeg');
     } catch (err) {
       console.error('Failed to capture JPG statement:', err);
-      Alert.alert('Capture Failed', 'Could not generate JPG statement image.');
+      Alert.alert('Download Failed', 'Could not generate A4 JPG statement image.');
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  // Share A4 JPG via Share Sheet (strictly Share, no Download)
+  const handleShareStatement = async () => {
+    if (!shotRef.current) return;
+    tap();
+    setIsProcessing(true);
+    try {
+      const uri = await captureRef(shotRef, {
+        format: 'jpg',
+        quality: 0.95,
+        result: Platform.OS === 'web' ? 'data-uri' : 'tmpfile',
+      });
+      const cleanFileName = `FarmsKing_Statement_${partyName.replace(/\s+/g, '_')}.jpg`;
+      await shareFileToApps(uri, cleanFileName, 'image/jpeg', `${partyName} Account Statement`, 'Share Statement');
+    } catch (err) {
+      console.error('Failed to share statement:', err);
+      Alert.alert('Share Failed', 'Could not share statement right now.');
     } finally {
       setIsProcessing(false);
     }
@@ -422,10 +437,8 @@ export function UniversalStatementModal({
         await Print.printAsync({ html });
       } else {
         const file = await Print.printToFileAsync({ html });
-        await Sharing.shareAsync(file.uri, {
-          mimeType: 'application/pdf',
-          dialogTitle: `Share ${partyName}_Statement.pdf`,
-        });
+        const pdfName = `${partyName.replace(/\s+/g, '_')}_Statement.pdf`;
+        await downloadFileToDevice(file.uri, pdfName, 'application/pdf');
       }
     } catch (err) {
       console.error('PDF export error:', err);
@@ -486,7 +499,12 @@ export function UniversalStatementModal({
 
           <ScrollView showsVerticalScrollIndicator contentContainerStyle={{ paddingVertical: 8, alignItems: 'center' }}>
             {/* ViewShot Container for Image Capture */}
-            <ViewShot ref={shotRef} options={{ format: 'jpg', quality: 1.0 }} style={styles.slipCard}>
+            <ViewShot
+              ref={shotRef}
+              options={{ format: 'jpg', quality: 1.0 }}
+              style={[styles.slipCard, { aspectRatio: A4_ASPECT_RATIO, justifyContent: 'space-between' }]}
+            >
+              <View>
               <View style={styles.topAccentBar} />
 
               {/* FarmsKing Official Header */}
@@ -554,7 +572,7 @@ export function UniversalStatementModal({
                     </Text>
                   </View>
                 ) : (
-                  computedEntries.map((item, idx) => (
+                  jpgEntries.map((item, idx) => (
                     <View key={item.id || idx} style={styles.tableBodyRow}>
                       <Text style={[styles.tableCell, { flex: 0.8, fontSize: 8.5 }]}>{item.date.slice(5, 10)}</Text>
                       <TouchableOpacity
@@ -600,7 +618,18 @@ export function UniversalStatementModal({
                     </View>
                   ))
                 )}
+
+                {moreEntriesText ? (
+                  <View style={{ backgroundColor: '#eff6ff', borderTopWidth: 1, borderTopColor: '#bfdbfe', paddingVertical: 5, paddingHorizontal: 8, alignItems: 'center' }}>
+                    <Text style={{ fontSize: 8.5, fontFamily: FONT.bold, color: '#1d4ed8', textAlign: 'center' }}>
+                      {moreEntriesText}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
+              </View>
+
+              <View>
 
               {/* Running Balance Summary Bar */}
               <View style={styles.summaryBar}>
@@ -629,18 +658,16 @@ export function UniversalStatementModal({
 
               {/* Footer */}
               <View style={styles.slipFooter}>
-                <Text style={styles.slipFooterText}>Computer Generated Official Statement · {appName}</Text>
+                <Text style={styles.slipFooterText}>Computer Generated A4 Official Statement · {appName}</Text>
+              </View>
               </View>
             </ViewShot>
           </ScrollView>
 
-          {/* Action Row: Smart highlight depending on statement length */}
+          {/* Action Row: Download JPG | Download PDF | Share | Done */}
           <View style={styles.actionsRow}>
             <TouchableOpacity
-              style={[
-                styles.actionBtn,
-                { backgroundColor: isShortList ? '#16a34a' : '#475569' },
-              ]}
+              style={[styles.actionBtn, { backgroundColor: '#16a34a' }]}
               activeOpacity={0.85}
               onPress={handleDownloadJpg}
               disabled={isProcessing}
@@ -649,27 +676,30 @@ export function UniversalStatementModal({
                 <ActivityIndicator color="#fff" size="small" />
               ) : (
                 <>
-                  <Ionicons name="image-outline" size={15} color="#fff" />
-                  <Text style={styles.actionBtnText}>
-                    {isShortList ? '🖼️ JPG Download (1 Page)' : '🖼️ JPG Image'}
-                  </Text>
+                  <Ionicons name="download-outline" size={14} color="#fff" />
+                  <Text style={styles.actionBtnText}>Download JPG</Text>
                 </>
               )}
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[
-                styles.actionBtn,
-                { backgroundColor: !isShortList ? '#0284c7' : '#0f172a' },
-              ]}
+              style={[styles.actionBtn, { backgroundColor: '#0284c7' }]}
               activeOpacity={0.85}
               onPress={handleExportPdf}
               disabled={isProcessing}
             >
-              <Ionicons name="document-text-outline" size={15} color="#fff" />
-              <Text style={styles.actionBtnText}>
-                {!isShortList ? '📄 PDF Export (Multi-Page)' : '📄 PDF Print'}
-              </Text>
+              <Ionicons name="document-text-outline" size={14} color="#fff" />
+              <Text style={styles.actionBtnText}>Download PDF</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.actionBtn, { backgroundColor: '#7c3aed', flex: 0.75 }]}
+              activeOpacity={0.85}
+              onPress={handleShareStatement}
+              disabled={isProcessing}
+            >
+              <Ionicons name="share-social-outline" size={14} color="#fff" />
+              <Text style={styles.actionBtnText}>Share</Text>
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.closeBtn} activeOpacity={0.85} onPress={onClose}>
@@ -804,6 +834,7 @@ const styles = StyleSheet.create({
 
   slipCard: {
     width: 350,
+    maxWidth: '100%',
     backgroundColor: '#ffffff',
     borderRadius: 10,
     borderWidth: 1.5,

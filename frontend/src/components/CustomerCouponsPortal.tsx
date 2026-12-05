@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Platform,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -22,6 +23,7 @@ import { useMyReferralNetwork } from '@/src/hooks/useReferralNetwork';
 import { useRedeemBasicPlanCoupon } from '@/src/hooks/useBasicPlanCoupons';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { ENABLE_COUPON_SYSTEM } from '@/src/constants/featureFlags';
+import { buildReferralShareLinksFooter, buildReferralWebsiteUrl } from '@/src/utils/referralTracking';
 
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -54,7 +56,10 @@ export const CustomerCouponsPortal: React.FC<CustomerCouponsPortalProps> = ({
   const redeemPlanMutation = useRedeemBasicPlanCoupon();
 
   const kingId = referralNet?.kingId || user?.kingId || '';
-  const inviteUrl = referralNet?.inviteUrl || (kingId ? `https://farmsking.in/register?ref=${kingId}` : '');
+  const inviteUrl = referralNet?.inviteUrl || buildReferralWebsiteUrl(kingId, '/register');
+  const fullInviteShare =
+    `🌾 *Join FarmsKing Smart Farming & Agri Store!*\n\n` +
+    `${buildReferralShareLinksFooter(kingId)}`;
 
   const handleVerifyOrRedeem = async () => {
     const cleanCode = inputCode.trim().toUpperCase();
@@ -94,11 +99,23 @@ export const CustomerCouponsPortal: React.FC<CustomerCouponsPortalProps> = ({
   };
 
   const handleCopyInviteLink = async () => {
-    if (!inviteUrl) return;
+    if (!kingId && !inviteUrl) return;
     tap();
-    await Clipboard.setStringAsync(inviteUrl);
+    await Clipboard.setStringAsync(fullInviteShare);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2500);
+  };
+
+  const handleShareInvite = async () => {
+    if (!kingId && !inviteUrl) return;
+    tap();
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(fullInviteShare)}`, '_blank');
+      return;
+    }
+    try {
+      await Share.share({ message: fullInviteShare, title: 'FarmsKing Invite & App Download' });
+    } catch {}
   };
 
   const isChecking = previewMutation.isPending || redeemPlanMutation.isPending;
@@ -225,6 +242,10 @@ export const CustomerCouponsPortal: React.FC<CustomerCouponsPortalProps> = ({
                 <Text style={styles.inviteLinkBtnText}>
                   {copiedLink ? 'Invite Link Copied' : 'Copy Invite Link'}
                 </Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.inviteLinkBtn, { backgroundColor: '#16a34a' }]} onPress={handleShareInvite} activeOpacity={0.85}>
+                <Ionicons name="share-social-outline" size={15} color="#ffffff" />
+                <Text style={styles.inviteLinkBtnText}>Share App & Link</Text>
               </TouchableOpacity>
             </View>
           </View>

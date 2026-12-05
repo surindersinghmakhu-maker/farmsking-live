@@ -53,7 +53,9 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
         catch { }
         const cleanMobile = (dbAdmin?.mobile || admin.mobile || '9577622000').replace(/\D/g, '').slice(-10);
         try {
-            this.logger.warn(`[Admin Step-Up 2FA OTP for admin ${admin.id} (${cleanMobile})]: ${otpCode}`);
+            if (isDev) {
+                this.logger.debug(`[Admin Step-Up 2FA] Generated authorization challenge for admin ${admin.id} (${cleanMobile})`);
+            }
             if (cleanMobile && this.moduleRef) {
                 try {
                     const { SmsService } = require('../sms/sms.service');
@@ -94,17 +96,17 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
         if (channels.length === 0) {
             channels.push('OTP Module');
         }
-        const isOwnerOrTest = isDev || cleanMobile === '9872066901' || cleanMobile === '9577622000' || process.env.ALLOW_DEV_OTP_RESPONSE === 'true';
+        const allowDevOtp = isDev || process.env.ALLOW_DEV_OTP_RESPONSE === 'true';
         return {
             success: true,
             deliveredVia: channels,
             mobile: cleanMobile,
             message: channels.length > 0
                 ? `Admin Step-Up 2FA code sent via ${channels.join(' & ')}.`
-                : isOwnerOrTest
+                : allowDevOtp
                     ? 'Authorization code generated.'
                     : 'Admin authorization code generated for critical change confirmation.',
-            devOtp: isOwnerOrTest ? otpCode : undefined,
+            ...(allowDevOtp ? { devOtp: otpCode } : {}),
             expiresInSeconds: 300,
         };
     }
@@ -793,6 +795,70 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
             update: { featureFlags: mergedFlags, updatedById: admin.id },
         });
     }
+    isSensitiveIntegrationKey(key) {
+        return /secret|apikey|apiSecret|authToken|password|salt|certificate|accessToken|serviceAccountJson|authHeaderValue|workingKey|accessCode/i.test(key);
+    }
+    maskSecretValue(val) {
+        const trimmed = val.trim();
+        if (!trimmed)
+            return '';
+        if (trimmed.length <= 4)
+            return '••••';
+        return `••••••••${trimmed.slice(-4)}`;
+    }
+    maskSecretsDeep(obj) {
+        if (Array.isArray(obj)) {
+            return obj.map((item) => this.maskSecretsDeep(item));
+        }
+        if (obj && typeof obj === 'object') {
+            const cloned = {};
+            for (const [key, value] of Object.entries(obj)) {
+                if (typeof value === 'string' && value && this.isSensitiveIntegrationKey(key)) {
+                    cloned[key] = this.maskSecretValue(value);
+                }
+                else {
+                    cloned[key] = this.maskSecretsDeep(value);
+                }
+            }
+            return cloned;
+        }
+        return obj;
+    }
+    preserveMaskedSecretsDeep(incoming, existing) {
+        if (Array.isArray(incoming) || !incoming || typeof incoming !== 'object') {
+            return incoming;
+        }
+        const result = {};
+        for (const [key, value] of Object.entries(incoming)) {
+            const existingVal = existing && typeof existing === 'object' ? existing[key] : undefined;
+            if (typeof value === 'string' &&
+                value.startsWith('••••') &&
+                this.isSensitiveIntegrationKey(key) &&
+                typeof existingVal === 'string') {
+                result[key] = existingVal;
+            }
+            else if (value && typeof value === 'object' && !Array.isArray(value)) {
+                result[key] = this.preserveMaskedSecretsDeep(value, existingVal);
+            }
+            else {
+                result[key] = value;
+            }
+        }
+        return result;
+    }
+    isCallerSuperAdmin(user) {
+        if (!user)
+            return false;
+        const activeRoles = (user.roles?.length ? user.roles : [user.role]).filter((r) => r && !(user.deactivatedRoles || []).includes(r));
+        return activeRoles.includes(client_1.Role.SUPER_ADMIN);
+    }
+    async getIntegrationsForCaller(user) {
+        const full = await this.getIntegrations();
+        if (this.isCallerSuperAdmin(user)) {
+            return full;
+        }
+        return this.maskSecretsDeep(full);
+    }
     async getIntegrations() {
         const settings = await this.getRawAppSettings();
         const stored = settings.featureFlags?.systemIntegrations;
@@ -1035,9 +1101,10 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
         if (!options?.skipStepUp) {
             await this.verifyAdminActionOtp(admin?.id, rawPayload?.adminConfirmationOtp);
         }
-        const { adminConfirmationOtp: _ignoredOtp, ...payload } = rawPayload || {};
+        const { adminConfirmationOtp: _ignoredOtp, ...rawIntegrationsPayload } = rawPayload || {};
         this.clearCache();
         const current = await this.getIntegrations();
+        const payload = this.preserveMaskedSecretsDeep(rawIntegrationsPayload, current);
         const merged = {
             sms: {
                 ...current.sms,
@@ -1295,6 +1362,13 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
         this.clearCache();
         return merged;
     }
+    async getServiceConfigForCaller(user) {
+        const config = await this.getServiceConfig();
+        if (this.isCallerSuperAdmin(user)) {
+            return config;
+        }
+        return this.maskSecretsDeep(config);
+    }
     async getServiceConfig() {
         const settings = await this.prisma.appSetting.findUnique({ where: { id: SINGLETON_ID } });
         const flags = settings?.featureFlags || {};
@@ -1310,12 +1384,14 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
             ...(currentServiceConfig.activeProviders || {}),
             ...(body.serviceId ? { [body.serviceId]: body.activeProvider } : {}),
         };
+        const rawFieldValues = currentServiceConfig.fieldValues?.[body.serviceId] || {};
+        const sanitizedIncomingConfig = this.preserveMaskedSecretsDeep(body.config || {}, rawFieldValues);
         const fieldValues = {
             ...(currentServiceConfig.fieldValues || {}),
             ...(body.serviceId ? {
                 [body.serviceId]: {
-                    ...(currentServiceConfig.fieldValues?.[body.serviceId] || {}),
-                    ...(body.config || {}),
+                    ...rawFieldValues,
+                    ...sanitizedIncomingConfig,
                 },
             } : {}),
         };

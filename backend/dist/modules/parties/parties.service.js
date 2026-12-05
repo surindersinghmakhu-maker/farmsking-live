@@ -8,12 +8,16 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PartiesService = void 0;
 const common_1 = require("@nestjs/common");
 const client_1 = require("@prisma/client");
 const prisma_service_1 = require("../prisma/prisma.service");
 const chat_gateway_1 = require("../chat/chat.gateway");
+const market_rates_service_1 = require("../market-rates/market-rates.service");
 const effective_farmer_util_1 = require("../../common/utils/effective-farmer.util");
 const SIGN = {
     SALE_CREDIT: 1,
@@ -22,9 +26,10 @@ const SIGN = {
     EXPENSE_PAYMENT: 1,
 };
 let PartiesService = class PartiesService {
-    constructor(prisma, chatGateway) {
+    constructor(prisma, chatGateway, marketRatesService) {
         this.prisma = prisma;
         this.chatGateway = chatGateway;
+        this.marketRatesService = marketRatesService;
     }
     getFarmerId(user) {
         return (0, effective_farmer_util_1.getEffectiveFarmerId)(user);
@@ -351,6 +356,7 @@ let PartiesService = class PartiesService {
                 },
             });
         }
+        this.marketRatesService?.invalidateRatesCache();
         this.chatGateway.broadcastMarketRateUpdate({ source: 'farmer_sale_ledger' });
         return this.getStatement(user, partyId);
     }
@@ -931,7 +937,9 @@ let PartiesService = class PartiesService {
 exports.PartiesService = PartiesService;
 exports.PartiesService = PartiesService = __decorate([
     (0, common_1.Injectable)(),
+    __param(2, (0, common_1.Optional)()),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
-        chat_gateway_1.ChatGateway])
+        chat_gateway_1.ChatGateway,
+        market_rates_service_1.MarketRatesService])
 ], PartiesService);
 //# sourceMappingURL=parties.service.js.map

@@ -41,6 +41,13 @@ import {
 import ViewShot, { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import * as Print from 'expo-print';
+import {
+  A4_ASPECT_RATIO,
+  A4_JPG_MAX_ROWS,
+  downloadFileToDevice,
+  formatMoreEntriesIndicator,
+  shareFileToApps,
+} from '@/src/utils/shareOrDownload';
 
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -761,6 +768,8 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
 
   const ledgerRows = useMemo(() => buildPartyLedgerRows(entries as unknown as PopulatedLedgerEntry[]), [entries]);
+  const jpgLedgerRows = useMemo(() => ledgerRows.slice(0, A4_JPG_MAX_ROWS), [ledgerRows]);
+  const moreLedgerEntriesText = formatMoreEntriesIndicator(ledgerRows.length, A4_JPG_MAX_ROWS);
 
   const { height: windowHeight } = useWindowDimensions();
   const farmerName = user?.farmName || user?.name || 'Farm Owner';
@@ -919,23 +928,28 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
         result: Platform.OS === 'web' ? 'data-uri' : 'tmpfile',
       });
       const cleanFileName = `Party_Statement_${partyName.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.jpg`;
-
-      if (Platform.OS === 'web') {
-        const link = document.createElement('a');
-        link.href = uri;
-        link.download = cleanFileName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      } else {
-        await Sharing.shareAsync(uri, {
-          mimeType: 'image/jpeg',
-          dialogTitle: `Download Party Statement JPG`,
-          UTI: 'public.jpeg',
-        });
-      }
+      await downloadFileToDevice(uri, cleanFileName, 'image/jpeg');
     } catch (err) {
       console.error('Failed to capture statement JPG:', err);
+    } finally {
+      setIsSharing(false);
+    }
+  };
+
+  const handleShareStatement = async () => {
+    if (!shotRef.current) return;
+    tap();
+    setIsSharing(true);
+    try {
+      const uri = await captureRef(shotRef, {
+        format: 'jpg',
+        quality: 0.95,
+        result: Platform.OS === 'web' ? 'data-uri' : 'tmpfile',
+      });
+      const cleanFileName = `Party_Statement_${partyName.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.jpg`;
+      await shareFileToApps(uri, cleanFileName, 'image/jpeg', `${partyName} Account Statement`, 'Share Statement');
+    } catch (err) {
+      console.error('Failed to share statement JPG:', err);
     } finally {
       setIsSharing(false);
     }
@@ -1046,7 +1060,9 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
           printWindow.print();
         }
       } else {
-        await Print.printAsync({ html });
+        const { uri } = await Print.printToFileAsync({ html });
+        const pdfName = `Party_Statement_${partyName.replace(/\s+/g, '_')}.pdf`;
+        await downloadFileToDevice(uri, pdfName, 'application/pdf');
       }
     } catch (err) {
       console.error('Failed to export PDF statement:', err);
@@ -1071,7 +1087,7 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
             <ActivityIndicator color="#16a34a" size="large" style={{ marginVertical: 30 }} />
           ) : (
             <>
-              {/* Action Bar with Compact Download JPG & Download PDF Buttons */}
+              {/* Action Bar with Compact Download JPG, Download PDF & Share Buttons */}
               <View style={{ flexDirection: 'row', gap: 6, marginBottom: 6, marginTop: 2 }}>
                 <TouchableOpacity
                   style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: '#16a34a', paddingVertical: 6, borderRadius: RADIUS.md }}
@@ -1083,7 +1099,7 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
                     <ActivityIndicator color="#ffffff" size="small" />
                   ) : (
                     <>
-                      <Ionicons name="image-outline" size={14} color="#ffffff" />
+                      <Ionicons name="download-outline" size={14} color="#ffffff" />
                       <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#ffffff' }}>Download JPG</Text>
                     </>
                   )}
@@ -1100,15 +1116,30 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
                   ) : (
                     <>
                       <Ionicons name="document-text-outline" size={14} color="#ffffff" />
-                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#ffffff' }}>Share PDF</Text>
+                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#ffffff' }}>Download PDF</Text>
                     </>
                   )}
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={{ flex: 0.8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: '#7c3aed', paddingVertical: 6, borderRadius: RADIUS.md }}
+                  onPress={handleShareStatement}
+                  disabled={isSharing}
+                  activeOpacity={0.85}
+                >
+                  <Ionicons name="share-social-outline" size={14} color="#ffffff" />
+                  <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#ffffff' }}>Share</Text>
                 </TouchableOpacity>
               </View>
 
 
               <ScrollView style={{ maxHeight: Math.round(windowHeight * 0.68) }} showsVerticalScrollIndicator={false}>
-                <ViewShot ref={shotRef} options={{ format: 'jpg', quality: 0.95 }} style={{ backgroundColor: '#ffffff', padding: 2 }}>
+                <ViewShot
+                  ref={shotRef}
+                  options={{ format: 'jpg', quality: 0.95 }}
+                  style={{ backgroundColor: '#ffffff', padding: 10, aspectRatio: A4_ASPECT_RATIO, justifyContent: 'space-between' }}
+                >
+                  <View>
                   {/* 1. TOP HEADING: Compact FarmsKing Logo & Title */}
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 2, borderBottomColor: '#16a34a', paddingBottom: 6, marginBottom: 8 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -1163,12 +1194,12 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
                         <Text style={{ width: 62, fontSize: 9, fontFamily: FONT.bold, color: '#38bdf8', textAlign: 'right' }}>Balance</Text>
                       </View>
 
-                      {ledgerRows.length === 0 ? (
+                      {jpgLedgerRows.length === 0 ? (
                         <View style={{ padding: 14, alignItems: 'center' }}>
                           <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#94a3b8' }}>No ledger transactions yet.</Text>
                         </View>
                       ) : (
-                        ledgerRows.map((row, idx) => (
+                        jpgLedgerRows.map((row, idx) => (
                           <View key={row.id || idx} style={{ flexDirection: 'row', paddingHorizontal: 5, paddingVertical: 4, backgroundColor: idx % 2 === 0 ? '#ffffff' : '#f8fafc', borderBottomWidth: 1, borderBottomColor: '#f1f5f9', alignItems: 'center' }}>
                             <Text style={{ width: 44, fontSize: 8.5, fontFamily: FONT.medium, color: '#475569' }}>
                               {new Date(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
@@ -1207,7 +1238,21 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
                           </View>
                         ))
                       )}
+                      {moreLedgerEntriesText ? (
+                        <View style={{ backgroundColor: '#eff6ff', borderTopWidth: 1, borderTopColor: '#bfdbfe', paddingVertical: 5, paddingHorizontal: 8, alignItems: 'center' }}>
+                          <Text style={{ fontSize: 8.5, fontFamily: FONT.bold, color: '#1d4ed8', textAlign: 'center' }}>
+                            {moreLedgerEntriesText}
+                          </Text>
+                        </View>
+                      ) : null}
                     </View>
+                  </View>
+                  </View>
+
+                  <View style={{ borderTopWidth: 1, borderTopColor: '#e2e8f0', paddingTop: 5, alignItems: 'center' }}>
+                    <Text style={{ fontSize: 8, fontFamily: FONT.medium, color: '#94a3b8' }}>
+                      A4 Official Party Statement · FarmsKing Platform
+                    </Text>
                   </View>
                 </ViewShot>
               </ScrollView>
@@ -1265,7 +1310,7 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
                   activeOpacity={0.85}
                 >
                   <Ionicons name="document-text-outline" size={14} color="#ffffff" />
-                  <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#ffffff' }}>Share PDF</Text>
+                  <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#ffffff' }}>Download PDF</Text>
                 </TouchableOpacity>
               ) : null}
 

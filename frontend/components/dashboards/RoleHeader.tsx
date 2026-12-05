@@ -113,7 +113,7 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
         <View style={styles.mainUserRow}>
           {/* Left Block: Greeting + Name + Assigned Role Tag + Subtitle */}
           <View style={styles.userInfoLeftBlock}>
-            <Text style={[styles.greetingText, { color: colors.isDark ? 'rgba(255,255,255,0.85)' : '#0f172a' }]}>{greeting}</Text>
+            <Text style={[styles.greetingText, { color: colors.isDark ? 'rgba(255,255,255,0.85)' : '#0f172a' }]} numberOfLines={1}>{greeting}</Text>
             <Text style={[styles.nameText, { color: colors.isDark ? '#ffffff' : '#0f172a' }]} numberOfLines={1}>{profileName}</Text>
             
             {/* Role Tag Badge */}
@@ -125,12 +125,12 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
                   borderColor: colors.isDark ? 'rgba(255, 255, 255, 0.35)' : '#86efac',
                 }
               ]}>
-                <Text style={[styles.roleTagText, { color: colors.isDark ? '#ffffff' : '#14532d' }]}>{roleMeta.icon} {getRoleLabel(currentRole)}</Text>
+                <Text style={[styles.roleTagText, { color: colors.isDark ? '#ffffff' : '#14532d' }]} numberOfLines={1}>{roleMeta.icon} {getRoleLabel(currentRole)}</Text>
               </View>
             </View>
 
             {!isRedundantSubtitle && currentRole !== 'FARMER' && !isDoctorRole ? (
-              <Text style={[styles.subtitleText, { color: colors.isDark ? 'rgba(255,255,255,0.95)' : '#0f172a' }]}>{subtitle}</Text>
+              <Text style={[styles.subtitleText, { color: colors.isDark ? 'rgba(255,255,255,0.95)' : '#0f172a' }]} numberOfLines={1}>{subtitle}</Text>
             ) : null}
           </View>
 
@@ -185,7 +185,7 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
                     </View>
                   )}
                 </View>
-                <Text style={styles.headerMessengerBtnText}>Messenger</Text>
+                <Text style={styles.headerMessengerBtnText} numberOfLines={1}>Messenger</Text>
               </TouchableOpacity>
             )}
             {secondaryAvatarUrl !== undefined || secondaryName ? (
@@ -320,6 +320,7 @@ const styles = StyleSheet.create({
   },
   userInfoLeftBlock: {
     flex: 1,
+    minWidth: 0,
     justifyContent: 'center',
   },
   greetingText: {
@@ -388,6 +389,7 @@ const styles = StyleSheet.create({
   },
   planRightBlock: {
     flex: 1,
+    minWidth: 0,
     alignItems: 'flex-end',
     justifyContent: 'center',
   },
@@ -406,6 +408,7 @@ const styles = StyleSheet.create({
   },
   secondaryAvatarBlock: {
     flex: 1,
+    minWidth: 0,
     alignItems: 'flex-end',
     justifyContent: 'center',
   },
@@ -442,6 +445,7 @@ const styles = StyleSheet.create({
   },
   headerRightActions: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',

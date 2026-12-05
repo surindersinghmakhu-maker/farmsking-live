@@ -13,6 +13,7 @@ import { RoleThemes } from '../../constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '../../constants/theme';
 import { useExecutiveTheme } from '../store/theme-context';
 import { useLanguage } from '../store/language-context';
+import { buildReferralShareLinksFooter, resolveShareKingId } from '../utils/referralTracking';
 
 const theme = RoleThemes.FARMER;
 
@@ -25,6 +26,13 @@ interface CropRateItem {
   nationalMinRate: number | null;
   nationalMaxRate: number | null;
   nationalAvgRate: number | null;
+  stateRates?: Array<{
+    state: string;
+    minRate: number;
+    maxRate: number;
+    avgRate: number;
+    sampleCount: number;
+  }>;
 }
 
 /**
@@ -126,9 +134,14 @@ export function MarketRatesCard() {
   };
 
   const handleShareToWhatsApp = () => {
-    const userRefCode = user?.kingId ? user.kingId : 'FARMSKING';
-    const shareUrl = `https://farmsking.in/register?ref=${userRefCode}`;
-    const text = `🌾 *FarmsKing — Live Crop Mandi Price Widget* 📱\n\nOpen this link on your phone and tap *'Add to Home screen'* to keep live crop rates on your phone screen:\n👉 ${shareUrl}`;
+    const sharerKingId = resolveShareKingId(user);
+    const linksBlock = buildReferralShareLinksFooter(sharerKingId, {
+      customAppUrl: settingsData?.appDownloadUrl,
+    });
+    const text =
+      `🌾 *FarmsKing — Live Crop Mandi Price Widget* 📱\n\n` +
+      `Open FarmsKing to check daily APMC mandi rates and keep live prices on your phone:\n` +
+      `${linksBlock}`;
     const url = `whatsapp://send?text=${encodeURIComponent(text)}`;
     if (Platform.OS === 'web') {
       window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
@@ -140,13 +153,16 @@ export function MarketRatesCard() {
   };
 
   const handleCopyLink = () => {
-    const link = 'https://farmsking.in';
+    const sharerKingId = resolveShareKingId(user);
+    const linksBlock = buildReferralShareLinksFooter(sharerKingId, {
+      customAppUrl: settingsData?.appDownloadUrl,
+    });
     if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(link);
+      navigator.clipboard.writeText(linksBlock);
       setIsCopiedLink(true);
       setTimeout(() => setIsCopiedLink(false), 2500);
     } else {
-      Alert.alert('Link Copied', link);
+      Alert.alert('Links & King ID Copied', linksBlock);
     }
   };
 
@@ -171,52 +187,41 @@ export function MarketRatesCard() {
 
     const rawList = neighborsMap[homeState] || [homeState, 'Punjab', 'Haryana', 'Rajasthan'];
 
-    // Ensure Home State is first, Delhi NCR is always included for all pincodes, followed by regional neighboring states
     const uniqueStateSet = new Set<string>();
     uniqueStateSet.add(homeState);
-    uniqueStateSet.add('Delhi NCR');
     rawList.forEach((st) => uniqueStateSet.add(st));
 
-    const targetStates = Array.from(uniqueStateSet);
-
     const cropRateObj = (subcategoryRates || [])?.find((r) => r.displayTitle?.toLowerCase() === cropName.toLowerCase());
+    const realStateRatesMap = new Map<string, { minRate: number; maxRate: number; avgRate: number }>();
+    (cropRateObj?.stateRates || []).forEach((sr) => {
+      if (sr.state) {
+        uniqueStateSet.add(sr.state);
+        realStateRatesMap.set(sr.state.trim().toLowerCase(), sr);
+      }
+    });
+
+    const targetStates = Array.from(uniqueStateSet);
     const localAvg = cropRateObj?.localAvgRate ?? null;
     const localMin = cropRateObj?.localMinRate ?? localAvg;
     const localMax = cropRateObj?.localMaxRate ?? localAvg;
 
-    const natAvg = cropRateObj?.nationalAvgRate ?? null;
-    const natMin = cropRateObj?.nationalMinRate ?? natAvg;
-    const natMax = cropRateObj?.nationalMaxRate ?? natAvg;
-
     const unitStr = cropRateObj?.unit || 'Quintal';
 
     const stateList = targetStates.map((st) => {
-      const isHome = st === homeState;
+      const isHome = st.trim().toLowerCase() === homeState.trim().toLowerCase();
+      const realState = realStateRatesMap.get(st.trim().toLowerCase());
       let hasRateData = false;
       let lowPrice: number | null = null;
       let highPrice: number | null = null;
 
-      if (isHome && localAvg != null && localAvg > 0) {
+      if (realState && realState.avgRate > 0) {
+        hasRateData = true;
+        lowPrice = realState.minRate;
+        highPrice = realState.maxRate;
+      } else if (isHome && localAvg != null && localAvg > 0) {
         hasRateData = true;
         lowPrice = localMin;
         highPrice = localMax;
-      } else if (st === 'Delhi NCR' && natAvg != null && natAvg > 0) {
-        hasRateData = true;
-        lowPrice = natMin;
-        highPrice = natMax;
-      } else if (localAvg != null && localAvg > 0) {
-        const mulMap: Record<string, { minMul: number; maxMul: number }> = {
-          Haryana: { minMul: 0.96, maxMul: 1.04 },
-          Punjab: { minMul: 0.95, maxMul: 1.05 },
-          Rajasthan: { minMul: 0.92, maxMul: 0.99 },
-          'Himachal Pradesh': { minMul: 0.93, maxMul: 1.02 },
-          'Uttar Pradesh': { minMul: 0.92, maxMul: 1.03 },
-        };
-        if (mulMap[st]) {
-          hasRateData = true;
-          lowPrice = Math.round((localMin || localAvg) * mulMap[st].minMul);
-          highPrice = Math.round((localMax || localAvg) * mulMap[st].maxMul);
-        }
       }
 
       return {
@@ -333,6 +338,14 @@ export function MarketRatesCard() {
           ? convertRateForCropUnit(r?.nationalMaxRate ?? r?.nationalAvgRate!, sourceUnit, targetUnit)
           : null;
 
+      const stateRates = (r?.stateRates || []).map((sr) => ({
+        state: sr.state,
+        minRate: convertRateForCropUnit(sr.minRate, sourceUnit, targetUnit),
+        maxRate: convertRateForCropUnit(sr.maxRate, sourceUnit, targetUnit),
+        avgRate: convertRateForCropUnit(sr.avgRate, sourceUnit, targetUnit),
+        sampleCount: sr.sampleCount,
+      }));
+
       items.push({
         displayTitle,
         unit: targetUnit,
@@ -342,6 +355,7 @@ export function MarketRatesCard() {
         nationalMinRate,
         nationalMaxRate,
         nationalAvgRate,
+        stateRates,
       });
     });
 
@@ -363,10 +377,10 @@ export function MarketRatesCard() {
       hour12: true,
     });
 
-    const userRefCode = user?.kingId ? user.kingId : 'FARMSKING';
-    const shareLink = userRefCode
-      ? `https://farmsking.in/register?ref=${userRefCode}`
-      : `https://farmsking.in`;
+    const sharerKingId = resolveShareKingId(user);
+    const linksBlock = buildReferralShareLinksFooter(sharerKingId, {
+      customAppUrl: settingsData?.appDownloadUrl,
+    });
 
     const unitTag = crop.unit ? ` / ${crop.unit}` : '';
     const localMinStr = crop.localMinRate != null ? `${formatInr(crop.localMinRate)}${unitTag}` : '-';
@@ -382,9 +396,9 @@ export function MarketRatesCard() {
       `🌱 *Crop:* ${crop.displayTitle} (${todayDateStr} ${currentTimeStr})\n` +
       `🏛️ *State Mandi:* Avg ${localAvgStr} (Min ${localMinStr} · Max ${localMaxStr})\n` +
       `🇮🇳 *ALL INDIA:* Avg ${natAvgStr}\n\n` +
-      `✨ *FarmsKing Web App Features:* Live Mandi Rates • Farm Accounts & Expenses • Crop Doctor Advisory\n\n` +
-      `🎁 *GET ₹${bonusAmount} WELCOME CASH BONUS!* Code: \`${userRefCode}\`\n` +
-      `🌐 *VISIT NOW & REGISTER:* visit www.farmsking.in`;
+      `✨ *FarmsKing Features:* Live Mandi Rates • Farm Accounts & Expenses • Crop Doctor Advisory\n\n` +
+      (sharerKingId ? `🎁 *GET ₹${bonusAmount} WELCOME CASH BONUS!*\n` : '') +
+      `${linksBlock}`;
 
     try {
       await Share.share({
@@ -958,7 +972,7 @@ export function MarketRatesCard() {
       {/* Compact Header with LIVE Indicator & Mobile Widget Launcher */}
       <View style={styles.header}>
         <View style={styles.titleRow}>
-          <Text style={[styles.title, { color: colors.text }]}>{t('cropPricesLive', 'Your Crop Prices')}</Text>
+          <Text style={[styles.title, { color: colors.text }]}>{t('cropPricesLive', 'Crop Prices')}</Text>
           <View style={styles.liveBadge}>
             <View style={styles.redDot} />
             <Text style={styles.liveText}>LIVE 24H</Text>
@@ -980,7 +994,7 @@ export function MarketRatesCard() {
             onPress={() => setShowWidgetModal(true)}
           >
             <Ionicons name="phone-portrait-outline" size={11} color="#15803d" />
-            <Text style={styles.widgetShortcutBtnText}>📱 Phone Widget</Text>
+            <Text style={styles.widgetShortcutBtnText}>📱 Widget</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -993,8 +1007,8 @@ export function MarketRatesCard() {
         <>
           {/* Table Header */}
           <View style={[styles.columnHeaderRow, { borderBottomColor: colors.isDark ? 'rgba(255, 255, 255, 0.08)' : '#cbd5e1' }]}>
-            <Text style={[styles.columnHeader, styles.cropColumn, { color: colors.isDark ? '#cbd5e1' : '#0f172a' }]}>{t('tabCrops', 'YOUR CROP')}</Text>
-            <Text style={[styles.columnHeader, styles.rateColumn, { color: colors.isDark ? '#cbd5e1' : '#0f172a' }]}>{t('stateMandi', 'STATE MANDI')}</Text>
+            <Text style={[styles.columnHeader, styles.cropColumn, { color: colors.isDark ? '#cbd5e1' : '#0f172a' }]}>{t('tabCrops', 'CROP')}</Text>
+            <Text style={[styles.columnHeader, styles.rateColumn, { color: colors.isDark ? '#cbd5e1' : '#0f172a' }]} numberOfLines={1}>{data?.state ? `${data.state.toUpperCase()} MANDI` : t('stateMandi', 'STATE MANDI')}</Text>
             <Text style={[styles.columnHeader, styles.rateColumn, { color: colors.isDark ? '#cbd5e1' : '#0f172a' }]}>{t('nationalMandi', 'ALL INDIA')}</Text>
             <View style={styles.shareColumn} />
           </View>

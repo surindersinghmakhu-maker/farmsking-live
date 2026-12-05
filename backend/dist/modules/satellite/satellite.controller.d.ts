@@ -1,8 +1,9 @@
+import type { AuthUser } from '../../common/types/auth-user.type';
 import { SatelliteService } from './satellite.service';
 export declare class SatelliteController {
     private readonly satelliteService;
     constructor(satelliteService: SatelliteService);
-    getPlotSatelliteHealth(plotId: string): Promise<{
+    getPlotSatelliteHealth(user: AuthUser, plotId: string): Promise<{
         id: string;
         createdAt: Date;
         plotId: string;

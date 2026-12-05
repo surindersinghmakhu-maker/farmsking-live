@@ -55,6 +55,7 @@ export async function initiateFarmerPlanPayment(
   pointsToDeduct?: number,
   customAmount?: number,
   cropCycleId?: string,
+  hiringModel?: string,
 ): Promise<InitiateFarmerPlanPaymentResponse> {
   const { data } = await apiClient.post<InitiateFarmerPlanPaymentResponse>(
     '/farmer-plan-payments',
@@ -71,6 +72,7 @@ export async function initiateFarmerPlanPayment(
       pointsToDeduct,
       customAmount,
       cropCycleId,
+      hiringModel,
     },
     { params: farmerId ? { farmerId } : {} },
   );
@@ -99,5 +101,14 @@ export async function confirmFarmerPlanPayment(id: string): Promise<{ request: F
 
 export async function rejectFarmerPlanPayment(id: string, reason?: string): Promise<FarmerPlanPaymentRequest> {
   const { data } = await apiClient.post<FarmerPlanPaymentRequest>(`/farmer-plan-payments/${id}/reject`, { reason });
+  return data;
+}
+
+export async function verifyFarmerPlanPayment(id: string): Promise<{
+  verified: boolean;
+  status: FarmerPlanPaymentStatus;
+  request: FarmerPlanPaymentRequest;
+}> {
+  const { data } = await apiClient.post(`/farmer-plan-payments/${id}/verify`);
   return data;
 }

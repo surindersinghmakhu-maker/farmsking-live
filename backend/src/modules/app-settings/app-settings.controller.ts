@@ -60,12 +60,12 @@ export class AppSettingsController {
     return this.appSettingsService.updateSeo(dto);
   }
 
-  /** Get all active system integrations (Super Admin / Admin only — protects third-party API secrets) */
+  /** Get all active system integrations (unmasked secrets restricted to SUPER_ADMIN; masked for ADMIN) */
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.SUPER_ADMIN, Role.ADMIN)
   @Get('integrations')
-  getIntegrations() {
-    return this.appSettingsService.getIntegrations();
+  getIntegrations(@CurrentUser() user: AuthUser) {
+    return this.appSettingsService.getIntegrationsForCaller(user);
   }
 
   /** Request Step-up 2FA OTP before saving critical API/service configuration */
@@ -95,8 +95,8 @@ export class AppSettingsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.SUPER_ADMIN, Role.ADMIN)
   @Get('service-config')
-  getServiceConfig() {
-    return this.appSettingsService.getServiceConfig();
+  getServiceConfig(@CurrentUser() user: AuthUser) {
+    return this.appSettingsService.getServiceConfigForCaller(user);
   }
 
   /** Update third-party service provider configuration */

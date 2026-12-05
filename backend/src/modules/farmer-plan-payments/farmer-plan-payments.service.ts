@@ -1,5 +1,5 @@
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { FarmerSubscriptionPlan, NotificationType, PlanCouponCategory, PlanPaymentStatus, Role } from '@prisma/client';
+import { BadRequestException, ForbiddenException, Inject, Injectable, Logger, NotFoundException, Optional, forwardRef } from '@nestjs/common';
+import { CropAdvisorReviewStatus, FarmerSubscriptionPlan, HiringModelType, NotificationType, PlanCouponCategory, PlanPaymentStatus, Role, WalletTransactionType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AdvisorAssignmentService } from '../advisor-assignment/advisor-assignment.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -13,6 +13,7 @@ import { SubmitFarmerPlanPaymentDto } from './dto/submit-farmer-plan-payment.dto
 import { RejectFarmerPlanPaymentDto } from './dto/reject-farmer-plan-payment.dto';
 
 import { WalletService } from '../wallet/wallet.service';
+import { ReferralsService } from '../referrals/referrals.service';
 import { CashfreeService } from '../cashfree/cashfree.service';
 import { RazorpayService } from '../razorpay/razorpay.service';
 import { PhonePeService } from '../phonepe/phonepe.service';
@@ -34,9 +35,10 @@ export class FarmerPlanPaymentsService {
     private readonly appSettingsService: AppSettingsService,
     private readonly farmerPlansService: FarmerPlansService,
     private readonly walletService: WalletService,
-    private readonly cashfreeService: CashfreeService,
-    private readonly razorpayService: RazorpayService,
-    private readonly phonePeService: PhonePeService,
+    @Inject(forwardRef(() => CashfreeService)) private readonly cashfreeService: CashfreeService,
+    @Inject(forwardRef(() => RazorpayService)) private readonly razorpayService: RazorpayService,
+    @Inject(forwardRef(() => PhonePeService)) private readonly phonePeService: PhonePeService,
+    @Optional() private readonly referralsService?: ReferralsService,
   ) {}
 
   /** Farmer (or their advisor) taps "Upgrade" and picks BASIC/STANDARD/PREMIUM — generates a fixed-amount UPI link and opens a pending payment claim. */
@@ -86,21 +88,85 @@ export class FarmerPlanPaymentsService {
       });
     }
 
-    if (!pricing && (dto.customAmount === undefined || dto.customAmount === null)) {
-      throw new BadRequestException('Pricing for this plan is not configured yet. Please contact support.');
-    }
-
-    let baseAmount = dto.customAmount !== undefined && dto.customAmount !== null
-      ? Number(dto.customAmount)
-      : pricing
-        ? Number(pricing.price)
-        : 0;
+    const appSettings = await this.appSettingsService.get();
     const daysGranted = dto.billingPeriodDays ?? pricing?.billingPeriodDays ?? 30;
 
-    const appSettings = await this.appSettingsService.get();
+    // Server-side authoritative pricing calculation (NEVER trust client customAmount)
+    let baseAmount = 0;
+    const explicitDoctorOrAdvisorId = dto.selectedDoctorId || dto.selectedAdvisorId || undefined;
 
-    // Check if an Admin-configured special offer is active for this tier (if customAmount is not set)
-    if (dto.customAmount === undefined || dto.customAmount === null) {
+    if (explicitDoctorOrAdvisorId) {
+      const doctor = await this.prisma.user.findFirst({
+        where: { id: explicitDoctorOrAdvisorId, deletedAt: null },
+        select: {
+          id: true,
+          feePerConsultation: true,
+          feePerCropSeason: true,
+          feeVipMonthly: true,
+          feeAdditionalCropMonthly: true,
+          monthlyIncludedCrops: true,
+          doctorConsultationFee: true,
+        },
+      });
+      if (!doctor) {
+        throw new NotFoundException('Selected Crop Doctor/Advisor was not found.');
+      }
+
+      const inferredModel =
+        dto.hiringModel ||
+        (daysGranted <= 1
+          ? 'PAY_PER_CONSULTATION'
+          : daysGranted <= 31
+          ? 'MONTHLY_SUBSCRIPTION'
+          : 'PER_CROP');
+
+      const parseFee = (val: any, fallback: number): number => {
+        if (val === 0 || val === '0') return 0;
+        const n = Number(val);
+        return Number.isFinite(n) && n > 0 ? n : fallback;
+      };
+
+      let advisorFee = 0;
+      if (inferredModel === 'INCLUDED_FREE') {
+        const activeAssign = await this.prisma.advisorAssignment.findFirst({
+          where: { farmerId: targetFarmerId, advisorId: doctor.id, status: 'ACTIVE', deletedAt: null },
+          select: { id: true },
+        });
+        const includedCap = Number(doctor.monthlyIncludedCrops ?? 3);
+        const activeUnderDoc = await this.prisma.cropCycle.count({
+          where: {
+            deletedAt: null,
+            assignedAdvisorId: doctor.id,
+            advisorReviewStatus: { in: [CropAdvisorReviewStatus.PENDING, CropAdvisorReviewStatus.ACCEPTED] },
+            status: { notIn: ['COMPLETED', 'DEACTIVE', 'FAILED'] as any },
+            plot: { farm: { ownerId: targetFarmerId } },
+          },
+        });
+        advisorFee = activeAssign && activeUnderDoc < includedCap
+          ? 0
+          : parseFee(doctor.feeAdditionalCropMonthly, 300);
+      } else if (inferredModel === 'ADDITIONAL_CROP') {
+        advisorFee = parseFee(doctor.feeAdditionalCropMonthly, 300);
+      } else if (inferredModel === 'MONTHLY_SUBSCRIPTION') {
+        advisorFee = parseFee(doctor.feeVipMonthly, 299);
+      } else if (inferredModel === 'PAY_PER_CONSULTATION') {
+        advisorFee = parseFee(doctor.feePerConsultation ?? doctor.doctorConsultationFee, 150);
+      } else {
+        advisorFee = parseFee(doctor.feePerCropSeason, 499);
+      }
+
+      if (advisorFee > 0) {
+        const platformFeePct = Number(appSettings?.advisorPlatformFeePercent ?? 10);
+        const platformFee = Math.max(1, Math.round((advisorFee * platformFeePct) / 100));
+        const taxableBase = advisorFee + platformFee;
+        const gstTax = Math.max(1, Math.round((taxableBase * 18) / 100));
+        baseAmount = taxableBase + gstTax;
+      }
+    } else {
+      if (!pricing) {
+        throw new BadRequestException('Pricing for this plan is not configured yet. Please contact support.');
+      }
+      baseAmount = Number(pricing.price);
       const planConfig = (appSettings?.featureFlags as any)?.farmerPlanConfigs?.[dto.targetPlan];
       if (planConfig?.offer?.enabled && Number(planConfig.offer?.offerPrice) > 0) {
         baseAmount = Number(planConfig.offer.offerPrice);
@@ -123,7 +189,8 @@ export class FarmerPlanPaymentsService {
 
     let amount = Math.max(0, Math.round((baseAmount - proratedCredit) * 100) / 100);
 
-    // Wallet Points Redemption: ONLY allowed on Farmer Plan (not Doctor/Advisor Care) and capped at 10% of total bill
+    // Wallet Points Redemption: ONLY allowed on Farmer Plan (not Doctor/Advisor Care) and capped at 10%.
+    // NOTE: Points are held logically and ONLY debited once payment confirms inside fulfillPaymentRequest().
     let walletPointsUsed = 0;
     if (dto.useWalletPoints) {
       if (dto.selectedDoctorId || dto.selectedAdvisorId) {
@@ -135,12 +202,6 @@ export class FarmerPlanPaymentsService {
         walletPointsUsed = Math.min(currentWalletPoints, maxTenPercent);
         if (walletPointsUsed > 0) {
           amount = Math.max(0, Math.round((amount - walletPointsUsed) * 100) / 100);
-          await this.walletService.debit(
-            targetFarmerId,
-            walletPointsUsed,
-            `Redeemed ${walletPointsUsed} FarmsKing Points (max 10% of bill) for ${dto.targetPlan} Plan subscription`,
-            { relatedUserId: targetFarmerId },
-          );
         }
       }
     }
@@ -151,6 +212,7 @@ export class FarmerPlanPaymentsService {
         targetPlan: dto.targetPlan,
         amount,
         daysGranted,
+        utr: walletPointsUsed > 0 ? `[WALLET_HOLD:${walletPointsUsed}]` : null,
         selectedDoctorId: dto.selectedDoctorId ?? null,
         selectedAdvisorId: dto.selectedAdvisorId ?? null,
         doctorKingId: dto.doctorKingId ?? null,
@@ -159,33 +221,43 @@ export class FarmerPlanPaymentsService {
       include: DETAIL_INCLUDE,
     });
 
+    // Record selected crop temporarily on CropCycle.notes (untouched visually until payment succeeds)
+    const targetDocForCrop = dto.selectedDoctorId || dto.selectedAdvisorId || '';
+    if (dto.cropCycleId) {
+      const targetCrop = await this.prisma.cropCycle.findFirst({
+        where: { id: dto.cropCycleId, deletedAt: null, plot: { farm: { ownerId: targetFarmerId, deletedAt: null } } },
+        select: { id: true, notes: true },
+      });
+      if (targetCrop) {
+        const inferredModel =
+          daysGranted === 1
+            ? HiringModelType.PAY_PER_CONSULTATION
+            : daysGranted === 30
+              ? HiringModelType.MONTHLY_SUBSCRIPTION
+              : HiringModelType.PER_CROP;
+        const cleanedNotes = (targetCrop.notes || '').replace(/\[PENDING_PLAN_PAYMENT:[^\]]+\]/g, '').trim();
+        const tag = `[PENDING_PLAN_PAYMENT:${request.id}|${targetDocForCrop}|${inferredModel}]`;
+        await this.prisma.cropCycle.update({
+          where: { id: targetCrop.id },
+          data: { notes: [cleanedNotes, tag].filter(Boolean).join('\n') },
+        });
+      }
+    }
+
     const integrations = await this.appSettingsService.getIntegrations();
     const rawGateway = integrations.gateway?.activeGateway || integrations.gateway?.routing?.farmerPlanGateway || 'PHONEPE';
     const activeGateway = rawGateway === 'UPI_DIRECT' || rawGateway === 'TEST_MODE' ? 'PHONEPE' : rawGateway;
     const upiPayeeVpa = integrations.gateway.providers.upiDirect?.upiId || appSettings.upiId || 'surindersinghmakhu-5@oksbi';
     const upiPayeeName = integrations.gateway.providers.upiDirect?.payeeName || appSettings.upiPayeeName || 'FarmsKing Technologies';
 
-    // If fully covered by Wallet Points (₹0 payable), activate instantly!
+    // If fully covered by Wallet Points / Free Tier (₹0 payable), activate immediately!
     if (amount === 0) {
-      await this.farmerPlansService.applyPlanChange(
-        targetFarmerId,
-        dto.targetPlan,
-        daysGranted,
-        undefined,
-        dto.selectedAdvisorId || dto.selectedDoctorId,
-      );
-
-      const confirmedRequest = await this.prisma.farmerPlanPaymentRequest.update({
-        where: { id: request.id },
-        data: {
-          status: PlanPaymentStatus.CONFIRMED,
-          confirmedAt: new Date(),
-        },
-        include: DETAIL_INCLUDE,
+      const fulfilled = await this.fulfillPaymentRequest(request.id, 'WALLET-POINTS', {
+        confirmedById: targetFarmerId,
       });
 
       return {
-        ...confirmedRequest,
+        ...(fulfilled?.request ?? request),
         status: 'CONFIRMED',
         confirmed: true,
         activated: true,
@@ -199,7 +271,7 @@ export class FarmerPlanPaymentsService {
         upiLink: null,
         payeeVpa: upiPayeeVpa,
         payeeName: upiPayeeName,
-        message: 'Plan activated instantly using FarmsKing Points!',
+        message: 'Doctor Care activated immediately!',
       };
     }
 
@@ -276,13 +348,16 @@ export class FarmerPlanPaymentsService {
       }
     } else if (activeGateway === 'RAZORPAY') {
       try {
-        const rzpRes: any = await this.razorpayService.createStandardOrder({
+        const rzpRes: any = await this.razorpayService.createPaymentLink({
           orderId: `PLAN-${request.id}`,
           amount,
+          customerPhone: farmer.mobile,
+          customerName: farmer.name,
+          callbackUrl: redirectCallbackUrl,
           notes: { farmerPlanPaymentRequestId: request.id },
         });
-        razorpayShortUrl = rzpRes?.short_url || null;
-        paymentLink = rzpRes?.short_url || null;
+        razorpayShortUrl = rzpRes?.shortUrl || rzpRes?.short_url || rzpRes?.paymentLink || null;
+        paymentLink = razorpayShortUrl;
       } catch (err: any) {
         this.logger.error(`Razorpay createStandardOrder error for PLAN-${request.id}: ${err?.message || err}`);
         try {
@@ -364,9 +439,11 @@ export class FarmerPlanPaymentsService {
       throw new BadRequestException('This payment request has already been submitted or resolved.');
     }
 
+    const holdMatch = request.utr?.match(/\[WALLET_HOLD:[0-9.]+\]/);
+    const mergedUtr = [dto.utr, holdMatch?.[0]].filter(Boolean).join(' ').trim() || request.utr;
     const updated = await this.prisma.farmerPlanPaymentRequest.update({
       where: { id },
-      data: { status: PlanPaymentStatus.SUBMITTED, submittedAt: new Date(), utr: dto.utr, screenshotUrl: dto.screenshotUrl },
+      data: { status: PlanPaymentStatus.SUBMITTED, submittedAt: new Date(), utr: mergedUtr, screenshotUrl: dto.screenshotUrl },
       include: DETAIL_INCLUDE,
     });
 
@@ -418,7 +495,319 @@ export class FarmerPlanPaymentsService {
     });
   }
 
-  /** Admin has verified the UPI payment manually and confirms it — applies the plan upgrade/extension, generates assigned coupon, and splits revenue. */
+  /**
+   * Idempotent wallet credit helper for Doctor/Advisor payouts (never double-credits).
+   */
+  private async creditDoctorOrAdvisorShare(
+    request: { id: string; amount: any; targetPlan: FarmerSubscriptionPlan; selectedDoctorId: string | null; selectedAdvisorId: string | null },
+    farmerName: string,
+  ) {
+    const totalAmount = Number(request.amount || 0);
+    if (totalAmount <= 0) return;
+
+    const alreadyPaid = await this.prisma.walletTransaction.findFirst({
+      where: { reason: { contains: `(PaymentRef: ${request.id})` } },
+      select: { id: true },
+    });
+    if (alreadyPaid) return;
+
+    const appSettings = await this.prisma.appSetting.findUnique({ where: { id: 'default' } });
+    const platformFeePercent = appSettings?.advisorPlatformFeePercent ?? 10.0;
+    const adminFeePercent = appSettings?.advisorAdminFeePercent ?? 10.0;
+    const platformFee = Math.round(totalAmount * (platformFeePercent / 100));
+    const adminFee = Math.round(totalAmount * (adminFeePercent / 100));
+    const doctorAdvisorPayout = Math.max(0, totalAmount - (platformFee + adminFee));
+    if (doctorAdvisorPayout <= 0) return;
+
+    if (request.selectedDoctorId && request.selectedAdvisorId) {
+      const advisorCut = Math.round(doctorAdvisorPayout * 0.50);
+      const doctorCut = doctorAdvisorPayout - advisorCut;
+      await this.walletService.credit(
+        request.selectedAdvisorId,
+        advisorCut,
+        `Advisor consultation share (Net: ₹${advisorCut}, Platform Fee: ${platformFeePercent}%, Admin Fee: ${adminFeePercent}%) for ${request.targetPlan} plan by ${farmerName} (PaymentRef: ${request.id})`,
+      );
+      await this.walletService.credit(
+        request.selectedDoctorId,
+        doctorCut,
+        `Doctor consultation share (Net: ₹${doctorCut}, Platform Fee: ${platformFeePercent}%, Admin Fee: ${adminFeePercent}%) for ${request.targetPlan} plan by ${farmerName} (PaymentRef: ${request.id})`,
+      );
+    } else if (request.selectedDoctorId) {
+      await this.walletService.credit(
+        request.selectedDoctorId,
+        doctorAdvisorPayout,
+        `Crop Doctor consultation payout (Net: ₹${doctorAdvisorPayout}, Platform Fee: ${platformFeePercent}%, Admin Fee: ${adminFeePercent}%) for ${request.targetPlan} plan by ${farmerName} (PaymentRef: ${request.id})`,
+      );
+    } else if (request.selectedAdvisorId) {
+      await this.walletService.credit(
+        request.selectedAdvisorId,
+        doctorAdvisorPayout,
+        `Farm Advisor consultation payout (Net: ₹${doctorAdvisorPayout}, Platform Fee: ${platformFeePercent}%, Admin Fee: ${adminFeePercent}%) for ${request.targetPlan} plan by ${farmerName} (PaymentRef: ${request.id})`,
+      );
+    }
+  }
+
+  /**
+   * Unified idempotent fulfillment for ALL payment paths (PhonePe, Cashfree, Razorpay, Wallet Points, Admin UPI Confirm):
+   * 1. Marks request CONFIRMED
+   * 2. Immediately activates plan + hires selected Doctor as ACTIVE (no Doctor hire acceptance step!)
+   * 3. Submits any linked CropCycle to the Doctor's PENDING queue so Doctor sees it & sends 1st dose
+   * 4. Holds doctor payout in escrow on pending crop acceptance (releases immediately if no crop linked)
+   */
+  async fulfillPaymentRequest(
+    requestId: string,
+    utrRef?: string,
+    opts?: { confirmedById?: string; isRecurring?: boolean; allowRepair?: boolean },
+  ) {
+    const request = await this.prisma.farmerPlanPaymentRequest.findUnique({ where: { id: requestId }, include: DETAIL_INCLUDE });
+    if (!request) {
+      this.logger.warn(`FarmerPlanPaymentRequest ${requestId} not found for fulfillment.`);
+      return null;
+    }
+
+    const now = new Date();
+    const targetAdvisorOrDoctorId = request.selectedAdvisorId || request.selectedDoctorId || undefined;
+    const walletHoldMatch = request.utr?.match(/\[WALLET_HOLD:([0-9.]+)\]/);
+    const heldPoints = walletHoldMatch ? Number(walletHoldMatch[1]) : 0;
+    const cleanUtr =
+      (utrRef || request.utr || 'GATEWAY-PAID').replace(/\[WALLET_HOLD:[^\]]+\]/g, '').trim() || 'GATEWAY-PAID';
+
+    const claimed = await this.prisma.$transaction(async (tx) => {
+      const claimRes = await tx.farmerPlanPaymentRequest.updateMany({
+        where: { id: requestId, status: { not: PlanPaymentStatus.CONFIRMED } },
+        data: {
+          status: PlanPaymentStatus.CONFIRMED,
+          utr: cleanUtr,
+          submittedAt: request.submittedAt ?? now,
+          confirmedAt: now,
+          ...(opts?.confirmedById ? { confirmedById: opts.confirmedById } : {}),
+        },
+      });
+      if (claimRes.count > 0 && heldPoints > 0) {
+        await tx.$executeRaw`SELECT "id" FROM "users" WHERE "id" = ${request.farmerId} FOR UPDATE`;
+        const [credits, debits] = await Promise.all([
+          tx.walletTransaction.aggregate({
+            where: { userId: request.farmerId, type: WalletTransactionType.CREDIT },
+            _sum: { amount: true },
+          }),
+          tx.walletTransaction.aggregate({
+            where: { userId: request.farmerId, type: WalletTransactionType.DEBIT },
+            _sum: { amount: true },
+          }),
+        ]);
+        const liveBal = Math.max(0, Number(credits._sum.amount ?? 0) - Number(debits._sum.amount ?? 0));
+        const actualDebit = Math.min(liveBal, heldPoints);
+        if (actualDebit > 0) {
+          await tx.walletTransaction.create({
+            data: {
+              userId: request.farmerId,
+              type: WalletTransactionType.DEBIT,
+              amount: actualDebit,
+              reason: `Redeemed ${actualDebit} FarmsKing Points (max 10% of bill) for ${request.targetPlan} Plan (PlanPayRef: ${requestId})`,
+              relatedUserId: request.farmerId,
+            },
+          });
+        }
+      }
+      return claimRes;
+    });
+
+    const isAlreadyConfirmed = claimed.count === 0;
+    if (isAlreadyConfirmed && !opts?.allowRepair) {
+      return { request, alreadyConfirmed: true };
+    }
+
+    const isAdvisorPlan = Boolean(
+      targetAdvisorOrDoctorId ||
+      request.targetPlan === FarmerSubscriptionPlan.SMART ||
+      request.targetPlan === FarmerSubscriptionPlan.SUPER ||
+      request.targetPlan === FarmerSubscriptionPlan.GOLD ||
+      request.targetPlan === FarmerSubscriptionPlan.ROYAL,
+    );
+
+    let coupon = await this.prisma.farmerPlanCoupon.findFirst({
+      where: {
+        assignedFarmerId: request.farmerId,
+        usedAt: { gte: new Date(request.requestedAt.getTime() - 5000) },
+        plan: request.targetPlan,
+        assignedAdvisorId: targetAdvisorOrDoctorId ?? null,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!coupon) {
+      const prefix = request.targetPlan === FarmerSubscriptionPlan.PRO ? 'FB' : request.targetPlan === FarmerSubscriptionPlan.SMART ? 'FP' : 'FS';
+      const code = `${prefix}${Math.floor(100000 + Math.random() * 900000)}`;
+      coupon = await this.prisma.farmerPlanCoupon.create({
+        data: {
+          code,
+          category: isAdvisorPlan ? PlanCouponCategory.DOCTOR_CONSULTATION : PlanCouponCategory.FARMER_PLAN,
+          plan: request.targetPlan,
+          daysGranted: request.daysGranted,
+          assignedFarmerId: request.farmerId,
+          assignedAdvisorId: targetAdvisorOrDoctorId ?? undefined,
+          doctorKingId: request.doctorKingId ?? null,
+          advisorKingId: request.advisorKingId ?? null,
+          createdById: opts?.confirmedById ?? request.selectedDoctorId ?? request.farmerId,
+          createdByRole: Role.ADMIN,
+          isUsed: true,
+          usedAt: now,
+          usedByFarmerId: request.farmerId,
+          generationCostAmount: request.amount,
+        },
+      });
+    }
+
+    const result = await this.farmerPlansService.applyPlanChange(
+      request.farmerId,
+      request.targetPlan,
+      request.daysGranted,
+      coupon.id,
+      targetAdvisorOrDoctorId,
+    );
+
+    // Activate any CropCycle tagged with [PENDING_PLAN_PAYMENT:${requestId}|...] -> submit to Doctor's PENDING queue
+    const pendingTaggedCrops = await this.prisma.cropCycle.findMany({
+      where: {
+        deletedAt: null,
+        plot: { farm: { ownerId: request.farmerId } },
+        notes: { contains: `[PENDING_PLAN_PAYMENT:${requestId}` },
+      },
+    });
+
+    const totalAmount = Number(request.amount || 0);
+    for (const crop of pendingTaggedCrops) {
+      const match = crop.notes?.match(/\[PENDING_PLAN_PAYMENT:[^|\]]+\|([^|\]]*)\|([^\]]*)\]/);
+      const taggedDocId = match?.[1]?.trim() || targetAdvisorOrDoctorId || null;
+      const taggedModel = (match?.[2]?.trim() as HiringModelType) || HiringModelType.PER_CROP;
+      const baseNotes = (crop.notes || '')
+        .replace(/\[PENDING_PLAN_PAYMENT:[^\]]+\]/g, '')
+        .replace(/\[ADMIN_DECLINE_REVIEW:[^\]]+\]/g, '')
+        .replace(/\[ESCROW_PAYOUT:[^\]]+\]/g, '')
+        .trim();
+      const escrowTag = totalAmount > 0 && taggedDocId ? `[ESCROW_PAYOUT:${requestId}|${totalAmount}]` : '';
+      const nextNotes = [baseNotes, escrowTag].filter(Boolean).join('\n') || null;
+
+      await this.prisma.cropCycle.update({
+        where: { id: crop.id },
+        data: {
+          assignedAdvisorId: taggedDocId,
+          hiringModel: taggedModel,
+          advisorReviewStatus: CropAdvisorReviewStatus.PENDING,
+          submittedToAdvisorAt: now,
+          advisorAcceptedAt: null,
+          notes: nextNotes,
+        },
+      });
+
+      if (taggedDocId) {
+        await this.notificationsService.create(
+          taggedDocId,
+          NotificationType.SYSTEM,
+          `Pending Crop: ${crop.cropName} (Paid)`,
+          `${request.farmer.name} hired you and sent "${crop.cropName}" for review. Please accept the crop and prescribe the 1st dose.`,
+          { cropCycleId: crop.id, farmerId: request.farmerId },
+        );
+      }
+    }
+
+    // Escrow rule: if a pending crop is waiting doctor acceptance, hold payout until acceptByAdvisor(); otherwise credit immediately
+    if (pendingTaggedCrops.length === 0) {
+      await this.creditDoctorOrAdvisorShare(request, request.farmer.name);
+    }
+
+    if (!isAlreadyConfirmed && totalAmount > 0 && this.referralsService) {
+      await this.referralsService
+        .creditLifetimeRoyalty(
+          request.farmerId,
+          totalAmount,
+          targetAdvisorOrDoctorId ? 'SERVICE_HIRE' : 'PLAN_PURCHASE',
+          `PLANPAY-${requestId}`,
+        )
+        .catch((err) => this.logger.warn(`Lifetime royalty notice for PLANPAY-${requestId}: ${err?.message}`));
+    }
+
+    const updated = await this.prisma.farmerPlanPaymentRequest.findUnique({ where: { id: requestId }, include: DETAIL_INCLUDE });
+
+    if (!isAlreadyConfirmed) {
+      await this.notificationsService.create(
+        request.farmerId,
+        NotificationType.SYSTEM,
+        opts?.isRecurring ? '🔄 Auto-Debit Successful' : '✅ Payment Confirmed',
+        pendingTaggedCrops.length > 0
+          ? `Payment of ₹${request.amount} confirmed! Your Crop Doctor is hired and "${pendingTaggedCrops[0].cropName}" has been sent to the doctor's pending list for review & 1st dose.`
+          : `Your payment of ₹${request.amount} was confirmed! ${result.plan.plan} plan is active until ${result.newEndDate.toLocaleDateString('en-IN')}.${targetAdvisorOrDoctorId ? ' Your Crop Doctor is now hired and active.' : ''}`,
+        { farmerPlanPaymentRequestId: requestId, couponCode: coupon.code },
+      );
+    }
+
+    return { request: updated ?? request, coupon, ...result, submittedCropsCount: pendingTaggedCrops.length };
+  }
+
+  /** Live gateway verification called on browser redirect or app return to guarantee instant activation without waiting for webhooks. */
+  async verifyPaymentStatus(user: AuthUser, id: string) {
+    const request = await this.findOwnedOrThrow(user, id);
+
+    if (request.status === PlanPaymentStatus.CONFIRMED) {
+      const targetDoc = request.selectedDoctorId || request.selectedAdvisorId;
+      let needsRepair = false;
+      if (targetDoc) {
+        const activeAssign = await this.prisma.advisorAssignment.findFirst({
+          where: { farmerId: request.farmerId, advisorId: targetDoc, status: 'ACTIVE', deletedAt: null },
+          select: { id: true },
+        });
+        if (!activeAssign) needsRepair = true;
+      }
+      const unfulfilledTagCrop = await this.prisma.cropCycle.findFirst({
+        where: { deletedAt: null, notes: { contains: `[PENDING_PLAN_PAYMENT:${id}` } },
+        select: { id: true },
+      });
+      if (unfulfilledTagCrop || needsRepair) {
+        await this.fulfillPaymentRequest(id, request.utr || 'VERIFIED', { allowRepair: true });
+      }
+      return { verified: true, status: 'CONFIRMED', request };
+    }
+
+    if (request.status === PlanPaymentStatus.REJECTED) {
+      return { verified: false, status: 'REJECTED', request };
+    }
+
+    // Check PhonePe status live
+    if (this.phonePeService.isConfigured()) {
+      try {
+        const peStatus = await this.phonePeService.checkStatus(`PLAN-${id}`);
+        if (peStatus.state === 'COMPLETED') {
+          const fulfilled = await this.fulfillPaymentRequest(id, `PHONEPE-${peStatus.orderId || 'PAID'}`);
+          return { verified: true, status: 'CONFIRMED', request: fulfilled?.request ?? request };
+        }
+        if (peStatus.state === 'FAILED') {
+          const rejected = await this.prisma.farmerPlanPaymentRequest.update({
+            where: { id },
+            data: { status: PlanPaymentStatus.REJECTED, rejectedAt: new Date(), rejectionReason: 'PhonePe payment failed or cancelled.' },
+            include: DETAIL_INCLUDE,
+          });
+          return { verified: false, status: 'REJECTED', request: rejected };
+        }
+      } catch {
+        // Order may belong to another gateway
+      }
+    }
+
+    // Check Cashfree status live
+    try {
+      const cfStatus: any = await this.cashfreeService.verifyPayment(`PLAN-${id}`, user);
+      if (cfStatus?.order_status === 'PAID' || cfStatus?.status === 'PAID') {
+        const fulfilled = await this.fulfillPaymentRequest(id, 'CASHFREE-AUTO');
+        return { verified: true, status: 'CONFIRMED', request: fulfilled?.request ?? request };
+      }
+    } catch {
+      // Order may belong to another gateway
+    }
+
+    return { verified: false, status: request.status, request };
+  }
+
+  /** Admin has verified the UPI payment manually and confirms it — activates plan, hires doctor, submits pending crop & releases/holds escrow. */
   async confirm(admin: AuthUser, id: string) {
     const request = await this.prisma.farmerPlanPaymentRequest.findUnique({ where: { id }, include: DETAIL_INCLUDE });
     if (!request) {
@@ -428,76 +817,14 @@ export class FarmerPlanPaymentsService {
       throw new BadRequestException('Only submitted payment requests can be confirmed.');
     }
 
-    const prefix = request.targetPlan === FarmerSubscriptionPlan.PRO ? 'FB' : request.targetPlan === FarmerSubscriptionPlan.SMART ? 'FP' : 'FS';
-    const digits = Math.floor(100000 + Math.random() * 900000);
-    const code = `${prefix}${digits}`;
-
-    const isAdvisorPlan = (request.targetPlan === FarmerSubscriptionPlan.SMART || request.targetPlan === FarmerSubscriptionPlan.SUPER || request.targetPlan === FarmerSubscriptionPlan.GOLD || request.targetPlan === FarmerSubscriptionPlan.ROYAL);
-    const coupon = await this.prisma.farmerPlanCoupon.create({
-      data: {
-        code,
-        category: isAdvisorPlan ? PlanCouponCategory.DOCTOR_CONSULTATION : PlanCouponCategory.FARMER_PLAN,
-        plan: request.targetPlan,
-        daysGranted: request.daysGranted,
-        assignedFarmerId: request.farmerId,
-        assignedAdvisorId: request.selectedAdvisorId ?? undefined,
-        doctorKingId: request.doctorKingId ?? null,
-        advisorKingId: request.advisorKingId ?? null,
-        createdById: request.selectedDoctorId ?? admin.id,
-        createdByRole: admin.role,
-        isUsed: true,
-        usedAt: new Date(),
-        usedByFarmerId: request.farmerId,
-        generationCostAmount: request.amount,
-      },
+    const fulfilled = await this.fulfillPaymentRequest(id, request.utr || 'UPI-CONFIRMED', {
+      confirmedById: admin.id,
     });
-
-    const targetAdvisorOrDoctorId = request.selectedAdvisorId || request.selectedDoctorId || undefined;
-    const result = await this.farmerPlansService.applyPlanChange(
-      request.farmerId,
-      request.targetPlan,
-      request.daysGranted,
-      coupon.id,
-      targetAdvisorOrDoctorId,
-    );
-
-    // Revenue sharing credits: Dynamic Financial Split (Admin Configurable, separate Platform & Admin Fees)
-    const totalAmount = Number(request.amount || 0);
-    if (totalAmount > 0) {
-      const appSettings = await this.prisma.appSetting.findUnique({ where: { id: 'default' } });
-      const platformFeePercent = appSettings?.advisorPlatformFeePercent ?? 10.0;
-      const adminFeePercent = appSettings?.advisorAdminFeePercent ?? 10.0;
-      const platformFee = Math.round(totalAmount * (platformFeePercent / 100));
-      const adminFee = Math.round(totalAmount * (adminFeePercent / 100));
-      const doctorAdvisorPayout = Math.max(0, totalAmount - (platformFee + adminFee));
-
-      if (request.selectedDoctorId && request.selectedAdvisorId) {
-        const advisorCut = Math.round(doctorAdvisorPayout * 0.50);
-        const doctorCut = doctorAdvisorPayout - advisorCut;
-        await this.walletService.credit(request.selectedAdvisorId, advisorCut, `Advisor consultation share (Net: ₹${advisorCut}, Platform Fee: ${platformFeePercent}%, Admin Fee: ${adminFeePercent}%) for ${request.targetPlan} plan by ${request.farmer.name}`);
-        await this.walletService.credit(request.selectedDoctorId, doctorCut, `Doctor consultation share (Net: ₹${doctorCut}, Platform Fee: ${platformFeePercent}%, Admin Fee: ${adminFeePercent}%) for ${request.targetPlan} plan by ${request.farmer.name}`);
-      } else if (request.selectedDoctorId) {
-        await this.walletService.credit(request.selectedDoctorId, doctorAdvisorPayout, `Crop Doctor consultation payout (Net: ₹${doctorAdvisorPayout}, Platform Fee: ${platformFeePercent}%, Admin Fee: ${adminFeePercent}%) for ${request.targetPlan} plan by ${request.farmer.name}`);
-      } else if (request.selectedAdvisorId) {
-        await this.walletService.credit(request.selectedAdvisorId, doctorAdvisorPayout, `Farm Advisor consultation payout (Net: ₹${doctorAdvisorPayout}, Platform Fee: ${platformFeePercent}%, Admin Fee: ${adminFeePercent}%) for ${request.targetPlan} plan by ${request.farmer.name}`);
-      }
+    if (!fulfilled) {
+      throw new NotFoundException('Payment request could not be fulfilled.');
     }
 
-    const updated = await this.prisma.farmerPlanPaymentRequest.update({
-      where: { id },
-      data: { status: PlanPaymentStatus.CONFIRMED, confirmedAt: new Date(), confirmedById: admin.id },
-      include: DETAIL_INCLUDE,
-    });
-
-    await this.notificationsService.create(
-      request.farmerId,
-      NotificationType.SYSTEM,
-      'Payment confirmed',
-      `Your payment of ₹${request.amount} was confirmed! Coupon ${coupon.code} has been assigned & redeemed for your account. ${result.plan.plan} plan is active until ${result.newEndDate.toLocaleDateString('en-IN')}.${isAdvisorPlan ? ' Your Crop Doctor / Advisor supervision is now active.' : ''}`,
-      { farmerPlanPaymentRequestId: id, couponCode: coupon.code },
-    );
-
-    return { request: updated, coupon, ...result };
+    return { request: fulfilled.request, coupon: (fulfilled as any).coupon, plan: (fulfilled as any).plan, newEndDate: (fulfilled as any).newEndDate, advisorHired: (fulfilled as any).advisorHired ?? false };
   }
 
   /** Admin rejects a claim (e.g. no matching UPI transaction found). */

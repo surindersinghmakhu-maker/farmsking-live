@@ -30,14 +30,17 @@ const partner_apply_dto_1 = require("./dto/partner-apply.dto");
 const forgot_password_start_dto_1 = require("./dto/forgot-password-start.dto");
 const forgot_password_verify_dto_1 = require("./dto/forgot-password-verify.dto");
 const forgot_password_reset_dto_1 = require("./dto/forgot-password-reset.dto");
+const client_1 = require("@prisma/client");
 const jwt_auth_guard_1 = require("../../common/guards/jwt-auth.guard");
+const roles_guard_1 = require("../../common/guards/roles.guard");
+const roles_decorator_1 = require("../../common/decorators/roles.decorator");
 const current_user_decorator_1 = require("../../common/decorators/current-user.decorator");
 let AuthController = class AuthController {
     constructor(authService) {
         this.authService = authService;
     }
     sendWhatsAppOtp(body) {
-        return this.authService.sendWhatsAppOtp(body.mobile, body.otp);
+        return this.authService.sendWhatsAppOtp(body.mobile);
     }
     sendRegisterOtp(body) {
         return this.authService.sendRegisterOtp(body.mobile);
@@ -99,19 +102,25 @@ let AuthController = class AuthController {
         return this.authService.sendLoginOtp(body.mobile, body.portal);
     }
     verifyLoginOtp(body, req) {
-        return this.authService.verifyLoginOtp(body.mobile, body.otp, body.portal, this.extractClientMeta(req));
+        return this.authService.verifyLoginOtp(body.mobile, body.otp, body.portal, {
+            ...this.extractClientMeta(req),
+            referralCode: body.referralCode,
+        });
     }
     completeOtpRegistration(body) {
         return this.authService.completeOtpRegistration(body);
     }
     sendEmailOtp(body) {
-        return this.authService.sendEmailOtp(body.email, body.otp);
+        return this.authService.sendEmailOtp(body.email);
     }
     googleLogin(dto) {
         return this.authService.googleLogin(dto);
     }
     firebaseLogin(body, req) {
-        return this.authService.firebaseLogin(body.idToken, body.portal, this.extractClientMeta(req));
+        return this.authService.firebaseLogin(body.idToken, body.portal, {
+            ...this.extractClientMeta(req),
+            referralCode: body.referralCode,
+        });
     }
     linkGoogleAccount(user, dto) {
         return this.authService.linkGoogleAccount(user, dto);
@@ -173,7 +182,8 @@ let AuthController = class AuthController {
 };
 exports.AuthController = AuthController;
 __decorate([
-    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
     (0, throttler_1.Throttle)({ default: { limit: 3, ttl: 60_000 } }),
     (0, common_1.Post)('send-otp'),
     __param(0, (0, common_1.Body)()),
@@ -342,7 +352,8 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], AuthController.prototype, "completeOtpRegistration", null);
 __decorate([
-    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
     (0, throttler_1.Throttle)({ default: { limit: 3, ttl: 60_000 } }),
     (0, common_1.Post)('send-email-otp'),
     __param(0, (0, common_1.Body)()),

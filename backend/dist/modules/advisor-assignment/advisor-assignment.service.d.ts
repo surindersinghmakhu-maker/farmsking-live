@@ -358,7 +358,20 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         subscriptionId: string | null;
         assignedById: string | null;
     }) | null, null, import("@prisma/client/runtime/library").DefaultArgs, import(".prisma/client").Prisma.PrismaClientOptions>;
-    requestSpecificAdvisor(farmerId: string, advisorId: string, cropId?: string): Promise<{
+    requestSpecificAdvisor(farmerId: string, advisorId: string, cropId?: string, options?: {
+        bypassUnassignedCropCheck?: boolean;
+        forceActive?: boolean;
+    }): Promise<{
+        advisor: {
+            id: string;
+            mobile: string;
+            name: string;
+            photoUrl: string | null;
+            specialization: string | null;
+            bio: string | null;
+            yearsExperience: number | null;
+        };
+    } & {
         id: string;
         createdAt: Date;
         updatedAt: Date;

@@ -64,7 +64,9 @@ export class AppSettingsService {
 
     // Deliver 6-digit Step-Up 2FA OTP via configured WhatsApp / SMS / Email channels
     try {
-      this.logger.warn(`[Admin Step-Up 2FA OTP for admin ${admin.id} (${cleanMobile})]: ${otpCode}`);
+      if (isDev) {
+        this.logger.debug(`[Admin Step-Up 2FA] Generated authorization challenge for admin ${admin.id} (${cleanMobile})`);
+      }
 
       if (cleanMobile && this.moduleRef) {
         // 1. Text Message (SMS) Dispatch
@@ -113,7 +115,7 @@ export class AppSettingsService {
       channels.push('OTP Module');
     }
 
-    const isOwnerOrTest = isDev || cleanMobile === '9872066901' || cleanMobile === '9577622000' || process.env.ALLOW_DEV_OTP_RESPONSE === 'true';
+    const allowDevOtp = isDev || process.env.ALLOW_DEV_OTP_RESPONSE === 'true';
 
     return {
       success: true,
@@ -122,10 +124,10 @@ export class AppSettingsService {
       message:
         channels.length > 0
           ? `Admin Step-Up 2FA code sent via ${channels.join(' & ')}.`
-          : isOwnerOrTest
+          : allowDevOtp
           ? 'Authorization code generated.'
           : 'Admin authorization code generated for critical change confirmation.',
-      devOtp: isOwnerOrTest ? otpCode : undefined,
+      ...(allowDevOtp ? { devOtp: otpCode } : {}),
       expiresInSeconds: 300,
     };
   }
@@ -862,6 +864,76 @@ export class AppSettingsService {
     });
   }
 
+  private isSensitiveIntegrationKey(key: string): boolean {
+    return /secret|apikey|apiSecret|authToken|password|salt|certificate|accessToken|serviceAccountJson|authHeaderValue|workingKey|accessCode/i.test(
+      key,
+    );
+  }
+
+  private maskSecretValue(val: string): string {
+    const trimmed = val.trim();
+    if (!trimmed) return '';
+    if (trimmed.length <= 4) return '••••';
+    return `••••••••${trimmed.slice(-4)}`;
+  }
+
+  private maskSecretsDeep<T>(obj: T): T {
+    if (Array.isArray(obj)) {
+      return obj.map((item) => this.maskSecretsDeep(item)) as unknown as T;
+    }
+    if (obj && typeof obj === 'object') {
+      const cloned: Record<string, any> = {};
+      for (const [key, value] of Object.entries(obj as Record<string, any>)) {
+        if (typeof value === 'string' && value && this.isSensitiveIntegrationKey(key)) {
+          cloned[key] = this.maskSecretValue(value);
+        } else {
+          cloned[key] = this.maskSecretsDeep(value);
+        }
+      }
+      return cloned as T;
+    }
+    return obj;
+  }
+
+  private preserveMaskedSecretsDeep<T>(incoming: T, existing: any): T {
+    if (Array.isArray(incoming) || !incoming || typeof incoming !== 'object') {
+      return incoming;
+    }
+    const result: Record<string, any> = {};
+    for (const [key, value] of Object.entries(incoming as Record<string, any>)) {
+      const existingVal = existing && typeof existing === 'object' ? existing[key] : undefined;
+      if (
+        typeof value === 'string' &&
+        value.startsWith('••••') &&
+        this.isSensitiveIntegrationKey(key) &&
+        typeof existingVal === 'string'
+      ) {
+        result[key] = existingVal;
+      } else if (value && typeof value === 'object' && !Array.isArray(value)) {
+        result[key] = this.preserveMaskedSecretsDeep(value, existingVal);
+      } else {
+        result[key] = value;
+      }
+    }
+    return result as T;
+  }
+
+  private isCallerSuperAdmin(user?: AuthUser | null): boolean {
+    if (!user) return false;
+    const activeRoles = (user.roles?.length ? user.roles : [user.role]).filter(
+      (r) => r && !(user.deactivatedRoles || []).includes(r),
+    );
+    return activeRoles.includes(Role.SUPER_ADMIN);
+  }
+
+  async getIntegrationsForCaller(user: AuthUser): Promise<SystemIntegrationsConfig> {
+    const full = await this.getIntegrations();
+    if (this.isCallerSuperAdmin(user)) {
+      return full;
+    }
+    return this.maskSecretsDeep(full);
+  }
+
   async getIntegrations(): Promise<SystemIntegrationsConfig> {
     const settings = await this.getRawAppSettings();
     const stored = (settings as any).featureFlags?.systemIntegrations as Partial<SystemIntegrationsConfig> | null;
@@ -1109,9 +1181,10 @@ export class AppSettingsService {
     if (!options?.skipStepUp) {
       await this.verifyAdminActionOtp(admin?.id, rawPayload?.adminConfirmationOtp);
     }
-    const { adminConfirmationOtp: _ignoredOtp, ...payload } = rawPayload || {};
+    const { adminConfirmationOtp: _ignoredOtp, ...rawIntegrationsPayload } = rawPayload || {};
     this.clearCache();
     const current = await this.getIntegrations();
+    const payload = this.preserveMaskedSecretsDeep(rawIntegrationsPayload, current);
     const merged: SystemIntegrationsConfig = {
       sms: {
         ...current.sms,
@@ -1373,6 +1446,14 @@ export class AppSettingsService {
     return merged;
   }
 
+  async getServiceConfigForCaller(user: AuthUser) {
+    const config = await this.getServiceConfig();
+    if (this.isCallerSuperAdmin(user)) {
+      return config;
+    }
+    return this.maskSecretsDeep(config);
+  }
+
   async getServiceConfig() {
     const settings = await this.prisma.appSetting.findUnique({ where: { id: SINGLETON_ID } });
     const flags = ((settings as any)?.featureFlags as Record<string, any>) || {};
@@ -1391,12 +1472,15 @@ export class AppSettingsService {
       ...(body.serviceId ? { [body.serviceId]: body.activeProvider } : {}),
     };
 
+    const rawFieldValues = currentServiceConfig.fieldValues?.[body.serviceId] || {};
+    const sanitizedIncomingConfig = this.preserveMaskedSecretsDeep(body.config || {}, rawFieldValues);
+
     const fieldValues = {
       ...(currentServiceConfig.fieldValues || {}),
       ...(body.serviceId ? {
         [body.serviceId]: {
-          ...(currentServiceConfig.fieldValues?.[body.serviceId] || {}),
-          ...(body.config || {}),
+          ...rawFieldValues,
+          ...sanitizedIncomingConfig,
         },
       } : {}),
     };

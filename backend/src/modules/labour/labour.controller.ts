@@ -23,9 +23,10 @@ export class LabourController {
     return this.labourService.getLabourDashboard(user.id);
   }
 
-  /** Search worker/user by 10-digit mobile number (Authenticated users only; returns masked public summary) */
+  /** Search worker/user by 10-digit mobile number (Authorized staff/farmers/workers only; returns masked public summary) */
   @Get('search-mobile')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.LABOUR, Role.FARMER, Role.GARDENER, Role.SUPERVISOR, Role.ADMIN, Role.SUPER_ADMIN)
   searchByMobile(@Query('mobile') mobile: string) {
     return this.labourService.searchByMobile(mobile);
   }

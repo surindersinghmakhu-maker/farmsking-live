@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { advisorAssignPlanDirect, FarmerLookupResult, lookupFarmerForPlan } from '@/src/api/farmerPlans.api';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 const PLAN_OPTIONS = [
   { plan: 'PRO', days: 30, label: 'PRO (30 Days)' },
@@ -52,12 +53,12 @@ export function AdvisorDirectPlanCard({ theme }: { theme: { primary: string } })
       queryClient.invalidateQueries({ queryKey: ['wallet'] });
       queryClient.invalidateQueries({ queryKey: ['farmer-plans'] });
       const msg = `${chosen.label} activated for ${farmer.name}! FarmsKing share was deducted from your wallet and credited to FarmsKing.`;
-      Platform.OS === 'web' ? alert(msg) : Alert.alert('Plan Activated', msg);
+      Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Plan Activated', msg);
       setFarmer(null);
       setKingIdInput('');
     } catch (err: any) {
       const errMsg = err?.response?.data?.message || 'Insufficient wallet balance or failed to assign plan. Please ask Admin to add funds to your wallet.';
-      Platform.OS === 'web' ? alert(errMsg) : Alert.alert('Cannot Assign Plan', errMsg);
+      Platform.OS === 'web' ? showAppToast(errMsg, 'info') : Alert.alert('Cannot Assign Plan', errMsg);
     } finally {
       setAssigning(false);
     }

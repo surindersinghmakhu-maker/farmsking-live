@@ -9,6 +9,8 @@ export declare class ReferralsController {
     getMyReferralNetwork(user: AuthUser): Promise<{
         kingId: string;
         inviteUrl: string;
+        appDownloadUrl: string;
+        appWebDownloadUrl: string;
         directCount: number;
         extendedCount: number;
         totalNetworkCount: number;
@@ -24,8 +26,8 @@ export declare class ReferralsController {
         } & {
             id: string;
             createdAt: Date;
-            referrerId: string;
             referredUserId: string;
+            referrerId: string;
             level: number;
             isGuarantor: boolean;
             trustScoreBonus: number;
@@ -40,8 +42,8 @@ export declare class ReferralsController {
         } & {
             id: string;
             createdAt: Date;
-            referrerId: string;
             referredUserId: string;
+            referrerId: string;
             level: number;
             isGuarantor: boolean;
             trustScoreBonus: number;
@@ -65,8 +67,8 @@ export declare class ReferralsController {
     linkReferralOnSignUp(user: AuthUser, dto: LinkReferralDto): Promise<{
         id: string;
         createdAt: Date;
-        referrerId: string;
         referredUserId: string;
+        referrerId: string;
         level: number;
         isGuarantor: boolean;
         trustScoreBonus: number;

@@ -14,6 +14,7 @@ import {
 import { AdvisorAssignmentService } from '../advisor-assignment/advisor-assignment.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AppSettingsService } from '../app-settings/app-settings.service';
+import { WalletService } from '../wallet/wallet.service';
 import { AuthUser } from '../../common/types/auth-user.type';
 import { generateUniqueCropId } from '../../common/utils/crop-id.util';
 import { getEffectiveFarmerId } from '../../common/utils/effective-farmer.util';
@@ -62,7 +63,64 @@ export class CropsService {
     private readonly advisorAssignmentService: AdvisorAssignmentService,
     private readonly notificationsService: NotificationsService,
     private readonly appSettingsService: AppSettingsService,
+    private readonly walletService: WalletService,
   ) {}
+
+  /** Releases any held FarmerPlanPaymentRequest escrow for a crop when accepted by Doctor (idempotent). */
+  private async releasePaymentEscrowIfPending(
+    cropCycle: { id: string; cropName: string; notes: string | null },
+    farmerId: string,
+    farmerName: string,
+  ): Promise<string | null> {
+    const escrowMatch = cropCycle.notes?.match(/\[ESCROW_PAYOUT:([^\|\]]+)(?:\|[^\]]*)?\]/);
+    if (!escrowMatch) return cropCycle.notes ?? null;
+
+    const requestId = escrowMatch[1].trim();
+    const cleanedNotes = (cropCycle.notes || '').replace(/\[ESCROW_PAYOUT:[^\]]+\]/g, '').trim() || null;
+
+    const req = await this.prisma.farmerPlanPaymentRequest.findUnique({ where: { id: requestId } });
+    if (!req) return cleanedNotes;
+
+    const alreadyPaid = await this.prisma.walletTransaction.findFirst({
+      where: { reason: { contains: `(PaymentRef: ${requestId})` } },
+      select: { id: true },
+    });
+    if (alreadyPaid) return cleanedNotes;
+
+    const totalAmount = Number(req.amount || 0);
+    if (totalAmount > 0) {
+      const appSettings = await this.prisma.appSetting.findUnique({ where: { id: 'default' } });
+      const platformFeePercent = appSettings?.advisorPlatformFeePercent ?? 10.0;
+      const adminFeePercent = appSettings?.advisorAdminFeePercent ?? 10.0;
+      const platformFee = Math.round(totalAmount * (platformFeePercent / 100));
+      const adminFee = Math.round(totalAmount * (adminFeePercent / 100));
+      const doctorAdvisorPayout = Math.max(0, totalAmount - (platformFee + adminFee));
+
+      const recipientDoctorId = req.selectedDoctorId || req.selectedAdvisorId;
+      if (req.selectedDoctorId && req.selectedAdvisorId) {
+        const advisorCut = Math.round(doctorAdvisorPayout * 0.5);
+        const doctorCut = doctorAdvisorPayout - advisorCut;
+        await this.walletService.credit(
+          req.selectedAdvisorId,
+          advisorCut,
+          `Advisor share on accepting "${cropCycle.cropName}" (Net: ₹${advisorCut}) for ${farmerName} (PaymentRef: ${requestId})`,
+        );
+        await this.walletService.credit(
+          req.selectedDoctorId,
+          doctorCut,
+          `Doctor share on accepting "${cropCycle.cropName}" (Net: ₹${doctorCut}) for ${farmerName} (PaymentRef: ${requestId})`,
+        );
+      } else if (recipientDoctorId && doctorAdvisorPayout > 0) {
+        await this.walletService.credit(
+          recipientDoctorId,
+          doctorAdvisorPayout,
+          `Crop Doctor consultation payout on accepting "${cropCycle.cropName}" (Net: ₹${doctorAdvisorPayout}) for ${farmerName} (PaymentRef: ${requestId})`,
+        );
+      }
+    }
+
+    return cleanedNotes;
+  }
 
   /** The farmer's Advance Profile (photo, spray tank size, soil/water type) — an advisor needs these to give useful advice. */
   private async assertAdvanceProfileComplete(farmerId: string) {
@@ -601,34 +659,33 @@ export class CropsService {
       }
     }
 
-    // If autoActivate is requested (paid plan / instant adoption), activate immediately
+    // Ensure doctor assignment is ACTIVE immediately; crop remains PENDING until Doctor accepts & prescribes 1st dose
     const shouldAutoAccept = Boolean(dto?.autoActivate);
-
-    if (shouldAutoAccept) {
-      try {
-        const existingAssignment = await this.prisma.advisorAssignment.findFirst({
-          where: { advisorId: targetAdvisorId, farmerId: user.id, deletedAt: null },
+    try {
+      const existingAssignment = await this.prisma.advisorAssignment.findFirst({
+        where: { advisorId: targetAdvisorId, farmerId: user.id, deletedAt: null },
+      });
+      if (!existingAssignment) {
+        await this.prisma.advisorAssignment.create({
+          data: {
+            advisorId: targetAdvisorId,
+            farmerId: user.id,
+            status: AdvisorAssignmentStatus.ACTIVE,
+            startDate: new Date(),
+            notes: `Doctor hired for "${cropCycle.cropName}"`,
+          },
         });
-        if (!existingAssignment) {
-          await this.prisma.advisorAssignment.create({
-            data: {
-              advisorId: targetAdvisorId,
-              farmerId: user.id,
-              status: AdvisorAssignmentStatus.ACTIVE,
-              startDate: new Date(),
-              notes: `Auto-linked on paid Doctor Care adoption for "${cropCycle.cropName}"`,
-            },
-          });
-        } else if (existingAssignment.status !== AdvisorAssignmentStatus.ACTIVE) {
-          await this.prisma.advisorAssignment.update({
-            where: { id: existingAssignment.id },
-            data: { status: AdvisorAssignmentStatus.ACTIVE, startDate: new Date() },
-          });
-        }
-      } catch (err: any) {
-        this.logger.warn(`Could not ensure active AdvisorAssignment for autoActivate: ${err?.message || err}`);
+      } else if (existingAssignment.status !== AdvisorAssignmentStatus.ACTIVE) {
+        await this.prisma.advisorAssignment.update({
+          where: { id: existingAssignment.id },
+          data: { status: AdvisorAssignmentStatus.ACTIVE, startDate: new Date() },
+        });
       }
+    } catch (err: any) {
+      this.logger.warn(`Could not ensure active AdvisorAssignment on crop submit: ${err?.message || err}`);
     }
+
+    const baseCleanedNotes = (farmerComment || cropCycle.notes || '').replace(/\[ADMIN_DECLINE_REVIEW:[^\]]+\]/g, '').trim() || null;
 
     const updated = await this.prisma.cropCycle.update({
       where: { id },
@@ -636,7 +693,7 @@ export class CropsService {
         assignedAdvisorId: targetAdvisorId,
         hiringModel: dto?.hiringModel ?? HiringModelType.PER_CROP,
         subscriptionId: activeSub ? activeSub.id : undefined,
-        notes: farmerComment || cropCycle.notes,
+        notes: baseCleanedNotes,
         advisorReviewStatus: shouldAutoAccept
           ? CropAdvisorReviewStatus.ACCEPTED
           : CropAdvisorReviewStatus.PENDING,
@@ -768,11 +825,11 @@ export class CropsService {
     return updated;
   }
 
-  /** Advisor accepts a farmer's submitted crop — the crop shows up as accepted in the advisor's roster. */
+  /** Advisor accepts a farmer's submitted crop — unlocks treatment/first dose and releases held payment escrow. */
   async acceptByAdvisor(user: AuthUser, id: string, dto?: { plantCount?: number; stage?: CropCycleStage }) {
     const cropCycle = await this.prisma.cropCycle.findFirst({
       where: { id, deletedAt: null },
-      include: { plot: { include: { farm: true } } },
+      include: { plot: { include: { farm: { include: { owner: { select: { id: true, name: true } } } } } } },
     });
     if (!cropCycle) {
       throw new NotFoundException('Crop cycle not found.');
@@ -782,11 +839,10 @@ export class CropsService {
     }
 
     const farmerId = cropCycle.plot.farm.ownerId;
+    const farmerName = cropCycle.plot.farm.owner?.name || 'Farmer';
     if (cropCycle.assignedAdvisorId && cropCycle.assignedAdvisorId !== user.id) {
       throw new ForbiddenException('This crop adoption request was submitted to another advisor.');
     }
-
-    await this.assertAdvanceProfileComplete(farmerId);
 
     // Ensure AdvisorAssignment record exists for general relations (chat, VOIP call, etc.)
     const existingAssignment = await this.prisma.advisorAssignment.findFirst({
@@ -809,10 +865,13 @@ export class CropsService {
       });
     }
 
+    const cleanedNotesAfterEscrow = await this.releasePaymentEscrowIfPending(cropCycle, farmerId, farmerName);
+
     const updateData: any = {
       assignedAdvisorId: user.id,
       advisorReviewStatus: CropAdvisorReviewStatus.ACCEPTED,
       advisorAcceptedAt: new Date(),
+      notes: (cleanedNotesAfterEscrow || '').replace(/\[ADMIN_DECLINE_REVIEW:[^\]]+\]/g, '').trim() || null,
     };
 
     // If not one-time hiring, doctor can adjust number of plants and stage before accepting (locked afterwards)
@@ -837,7 +896,7 @@ export class CropsService {
       farmerId,
       NotificationType.SYSTEM,
       'Crop Accepted by Doctor',
-      `Your crop "${cropCycle.cropName}" is accepted by Dr. ${user.name}. Doctor Care is now active.`,
+      `Your crop "${cropCycle.cropName}" is accepted by Dr. ${user.name}. Your doctor is preparing your care schedule & 1st dose.`,
       { cropCycleId: updated.id, advisorId: user.id, status: 'ACCEPTED' },
     );
 
@@ -1076,11 +1135,11 @@ export class CropsService {
     }
   }
 
-  /** Advisor rejects a farmer's submitted crop — reverts it to NONE so the farmer can fix it up and resubmit. */
+  /** Advisor declines a farmer's submitted crop — notifies Admin & Farmer so Admin can reassign a compatible doctor or refund held amount. */
   async rejectByAdvisor(user: AuthUser, id: string, reason?: string) {
     const cropCycle = await this.prisma.cropCycle.findFirst({
       where: { id, deletedAt: null },
-      include: { plot: { include: { farm: true } } },
+      include: { plot: { include: { farm: { include: { owner: { select: { id: true, name: true } } } } } } },
     });
     if (!cropCycle) {
       throw new NotFoundException('Crop cycle not found.');
@@ -1090,9 +1149,17 @@ export class CropsService {
     }
 
     const farmerId = cropCycle.plot.farm.ownerId;
+    const farmerName = cropCycle.plot.farm.owner?.name || 'Farmer';
     if (cropCycle.assignedAdvisorId && cropCycle.assignedAdvisorId !== user.id) {
       throw new ForbiddenException('This crop adoption request was submitted to another advisor.');
     }
+
+    const cleanReason = (reason || 'Crop specialty mismatch / unavailable').replace(/[\|\[\]]/g, '').trim();
+    const escrowMatch = cropCycle.notes?.match(/\[ESCROW_PAYOUT:([^\|\]]+)/);
+    const escrowReqId = escrowMatch ? escrowMatch[1].trim() : '';
+    const existingNotesWithoutOldDecline = (cropCycle.notes || '').replace(/\[ADMIN_DECLINE_REVIEW:[^\]]+\]/g, '').trim();
+    const declineTag = `[ADMIN_DECLINE_REVIEW:${user.id}|${(user.name || 'Doctor').replace(/[\|\[\]]/g, '')}|${escrowReqId}|${cleanReason}|${new Date().toISOString()}]`;
+    const nextNotes = [existingNotesWithoutOldDecline, declineTag].filter(Boolean).join('\n');
 
     const updated = await this.prisma.cropCycle.update({
       where: { id },
@@ -1101,18 +1168,189 @@ export class CropsService {
         assignedAdvisorId: null,
         submittedToAdvisorAt: null,
         advisorAcceptedAt: null,
+        notes: nextNotes,
       },
     });
 
     await this.notificationsService.create(
       farmerId,
       NotificationType.SYSTEM,
-      'Crop submission declined',
-      `Doctor ${user.name} was unable to accept "${cropCycle.cropName}" for review${reason ? `: ${reason}.` : '.'} Please review and select another specialist.`,
-      { cropCycleId: id, advisorId: user.id },
+      'Crop Sent to Admin Review',
+      `Dr. ${user.name} requested to decline "${cropCycle.cropName}" (${cleanReason}). Admin will assign a compatible Crop Doctor or approve a refund shortly.`,
+      { cropCycleId: id, advisorId: user.id, escrowRequestId: escrowReqId || undefined },
+    );
+
+    const admins = await this.prisma.user.findMany({
+      where: { roles: { hasSome: [Role.ADMIN, Role.SUPER_ADMIN] }, deletedAt: null },
+      select: { id: true },
+    });
+    await Promise.all(
+      admins.map((admin) =>
+        this.notificationsService.create(
+          admin.id,
+          NotificationType.SYSTEM,
+          'Doctor Declined Crop — Admin Action Needed',
+          `Dr. ${user.name} declined "${cropCycle.cropName}" for farmer ${farmerName} (${cleanReason}). Open Admin Decline Reviews to reassign a compatible doctor or refund.`,
+          { cropCycleId: id, farmerId, declinedAdvisorId: user.id, escrowRequestId: escrowReqId || undefined },
+        ),
+      ),
     );
 
     return updated;
+  }
+
+  /** Admin list of declined crop requests waiting for reassignment or refund decision. */
+  async listDeclineReviewsForAdmin() {
+    return this.prisma.cropCycle.findMany({
+      where: {
+        deletedAt: null,
+        notes: { contains: '[ADMIN_DECLINE_REVIEW:' },
+      },
+      include: {
+        plot: {
+          include: {
+            farm: {
+              include: {
+                owner: { select: { id: true, name: true, mobile: true, kingId: true } },
+              },
+            },
+          },
+        },
+      },
+      orderBy: { updatedAt: 'desc' },
+    });
+  }
+
+  /** Admin resolves a declined crop: either reassign to a compatible doctor or refund held amount to farmer wallet. */
+  async resolveDeclineReviewByAdmin(
+    admin: AuthUser,
+    id: string,
+    dto: { action: 'REASSIGN' | 'REFUND'; newAdvisorId?: string; notes?: string },
+  ) {
+    const cropCycle = await this.prisma.cropCycle.findFirst({
+      where: { id, deletedAt: null },
+      include: { plot: { include: { farm: { include: { owner: { select: { id: true, name: true } } } } } } },
+    });
+    if (!cropCycle) throw new NotFoundException('Crop cycle not found.');
+
+    const farmerId = cropCycle.plot.farm.ownerId;
+    const farmerName = cropCycle.plot.farm.owner?.name || 'Farmer';
+    const escrowMatch = cropCycle.notes?.match(/\[ESCROW_PAYOUT:([^\|\]]+)/);
+    const declineMatch = cropCycle.notes?.match(/\[ADMIN_DECLINE_REVIEW:([^|]*)\|([^|]*)\|([^|]*)\|([^|\]]*)/);
+    const requestId = escrowMatch?.[1]?.trim() || declineMatch?.[3]?.trim() || '';
+
+    const stripReviewTags = (cropCycle.notes || '').replace(/\[ADMIN_DECLINE_REVIEW:[^\]]+\]/g, '').trim();
+
+    if (dto.action === 'REASSIGN') {
+      if (!dto.newAdvisorId) {
+        throw new BadRequestException('Please select a compatible Crop Doctor to reassign this crop.');
+      }
+      const newDoc = await this.prisma.user.findFirst({
+        where: { id: dto.newAdvisorId, deletedAt: null },
+        select: { id: true, name: true, isSeniorDoctor: true, kingId: true },
+      });
+      if (!newDoc) throw new NotFoundException('Selected Crop Doctor not found.');
+
+      await this.advisorAssignmentService.requestSpecificAdvisor(farmerId, newDoc.id, undefined, {
+        bypassUnassignedCropCheck: true,
+        forceActive: true,
+      });
+
+      if (requestId) {
+        await this.prisma.farmerPlanPaymentRequest.updateMany({
+          where: { id: requestId },
+          data: {
+            selectedDoctorId: newDoc.isSeniorDoctor ? newDoc.id : null,
+            selectedAdvisorId: !newDoc.isSeniorDoctor ? newDoc.id : null,
+            doctorKingId: newDoc.isSeniorDoctor ? newDoc.kingId : null,
+            advisorKingId: !newDoc.isSeniorDoctor ? newDoc.kingId : null,
+          },
+        });
+      }
+
+      const updated = await this.prisma.cropCycle.update({
+        where: { id },
+        data: {
+          assignedAdvisorId: newDoc.id,
+          advisorReviewStatus: CropAdvisorReviewStatus.PENDING,
+          submittedToAdvisorAt: new Date(),
+          advisorAcceptedAt: null,
+          notes: stripReviewTags || null,
+        },
+      });
+
+      await Promise.all([
+        this.notificationsService.create(
+          farmerId,
+          NotificationType.SYSTEM,
+          'Compatible Crop Doctor Assigned',
+          `Admin assigned Dr. ${newDoc.name} to "${cropCycle.cropName}" at no extra cost. Sent to doctor's pending list for 1st dose.`,
+          { cropCycleId: id, advisorId: newDoc.id },
+        ),
+        this.notificationsService.create(
+          newDoc.id,
+          NotificationType.SYSTEM,
+          `Admin Assigned Crop: ${cropCycle.cropName}`,
+          `Admin reassigned "${cropCycle.cropName}" (${farmerName}) to your pending queue. Please review & prescribe the 1st dose.`,
+          { cropCycleId: id, farmerId },
+        ),
+      ]);
+
+      return { action: 'REASSIGNED', cropCycle: updated, newDoctor: newDoc };
+    }
+
+    // REFUND
+    let refundedAmount = 0;
+    if (requestId) {
+      const paymentReq = await this.prisma.farmerPlanPaymentRequest.findUnique({ where: { id: requestId } });
+      if (paymentReq && Number(paymentReq.amount) > 0) {
+        const alreadyRefunded = await this.prisma.walletTransaction.findFirst({
+          where: { reason: { contains: `(RefundRef: ${requestId})` } },
+          select: { id: true },
+        });
+        if (!alreadyRefunded) {
+          refundedAmount = Number(paymentReq.amount);
+          await this.walletService.credit(
+            farmerId,
+            refundedAmount,
+            `Refund for "${cropCycle.cropName}" Crop Care after Doctor decline (Approved by Admin ${admin.name}) (RefundRef: ${requestId})`,
+            { relatedUserId: admin.id },
+          );
+          await this.prisma.farmerPlanPaymentRequest.update({
+            where: { id: requestId },
+            data: {
+              status: 'REJECTED' as any,
+              rejectedAt: new Date(),
+              rejectionReason: dto.notes?.trim() || 'Refunded by Admin after doctor declined crop.',
+            },
+          });
+        }
+      }
+    }
+
+    const cleanedAll = stripReviewTags.replace(/\[ESCROW_PAYOUT:[^\]]+\]/g, '').trim() || null;
+    const updated = await this.prisma.cropCycle.update({
+      where: { id },
+      data: {
+        assignedAdvisorId: null,
+        advisorReviewStatus: CropAdvisorReviewStatus.NONE,
+        submittedToAdvisorAt: null,
+        advisorAcceptedAt: null,
+        notes: cleanedAll,
+      },
+    });
+
+    await this.notificationsService.create(
+      farmerId,
+      NotificationType.SYSTEM,
+      'Crop Care Payment Refunded',
+      refundedAmount > 0
+        ? `Admin approved refund of ₹${refundedAmount} to your FarmsKing Wallet for "${cropCycle.cropName}".`
+        : `Admin resolved the decline request for "${cropCycle.cropName}".`,
+      { cropCycleId: id, refundedAmount },
+    );
+
+    return { action: 'REFUNDED', refundedAmount, cropCycle: updated };
   }
 
   /** Advisor's list of crops pending their review, across all currently-assigned farmers and direct crop adoptions. */
@@ -1207,5 +1445,322 @@ export class CropsService {
       },
       orderBy: { advisorAcceptedAt: 'desc' },
     });
+  }
+
+  /** Aggregates every farmer-facing activity & milestone linked to a CropCycle (excluding unapplied advisor entries). */
+  async getFullCropActivities(user: AuthUser, id: string) {
+    const cropCycle = await this.prisma.cropCycle.findFirst({
+      where: { id, deletedAt: null },
+      include: {
+        plot: { include: { farm: true } },
+        assignedAdvisor: { select: { id: true, name: true } },
+      },
+    });
+    if (!cropCycle) {
+      throw new NotFoundException('Crop cycle not found.');
+    }
+
+    const farmerOwnerId = cropCycle.plot.farm.ownerId;
+    const isAdmin = user.role === Role.ADMIN || user.role === Role.SUPER_ADMIN;
+    if (!isAdmin) {
+      if (user.role === Role.ADVISOR) {
+        await this.advisorAssignmentService.assertAdvisorAssignedToFarmer(user.id, farmerOwnerId);
+      } else {
+        await this.findOneOrThrow(user, id);
+      }
+    }
+
+    const [
+      expenses,
+      sales,
+      saleBills,
+      labourWork,
+      sprays,
+      fertilizerUsages,
+      irrigations,
+      harvests,
+      activitySchedules,
+      spraySchedules,
+    ] = await Promise.all([
+      this.prisma.expense.findMany({
+        where: { cropCycleId: id, deletedAt: null },
+        include: { category: { select: { labelEn: true } } },
+        orderBy: { expenseDate: 'desc' },
+      }),
+      this.prisma.sale.findMany({
+        where: { cropCycleId: id, deletedAt: null },
+        include: { customer: { select: { name: true } }, items: true },
+        orderBy: { saleDate: 'desc' },
+      }),
+      this.prisma.saleBill.findMany({
+        where: { farmerId: farmerOwnerId },
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.labourWorkEntry.findMany({
+        where: { cropCycleId: id, deletedAt: null },
+        include: { worker: { select: { name: true } } },
+        orderBy: { workDate: 'desc' },
+      }),
+      this.prisma.spray.findMany({
+        where: { cropCycleId: id, deletedAt: null },
+        orderBy: { sprayDate: 'desc' },
+      }),
+      this.prisma.fertilizerUsage.findMany({
+        where: { cropCycleId: id, deletedAt: null },
+        include: { fertilizer: { select: { name: true } } },
+        orderBy: { applicationDate: 'desc' },
+      }),
+      this.prisma.irrigationRecord.findMany({
+        where: { cropCycleId: id, deletedAt: null },
+        orderBy: { irrigationDate: 'desc' },
+      }),
+      this.prisma.harvest.findMany({
+        where: { cropCycleId: id, deletedAt: null },
+        orderBy: { harvestDate: 'desc' },
+      }),
+      this.prisma.cropActivitySchedule.findMany({
+        where: { cropCycleId: id, deletedAt: null },
+        include: { createdByAdvisor: { select: { id: true, name: true, role: true } } },
+        orderBy: { scheduledDate: 'desc' },
+      }),
+      this.prisma.spraySchedule.findMany({
+        where: { cropCycleId: id, deletedAt: null },
+        include: { createdByAdvisor: { select: { id: true, name: true, role: true } } },
+        orderBy: { scheduledDate: 'desc' },
+      }),
+    ]);
+
+    const items: {
+      id: string;
+      kind: string;
+      sourceLabel: string;
+      title: string;
+      details?: string;
+      amount?: number;
+      estExpense?: number;
+      date: string;
+      status: 'COMPLETED' | 'PENDING';
+      backendScheduleId?: string;
+      canDelete?: boolean;
+    }[] = [];
+
+    // 1. Crop Registration / Sowing milestone
+    items.push({
+      id: `life_created_${cropCycle.id}`,
+      kind: 'LIFECYCLE',
+      sourceLabel: 'Crop Added',
+      title: `Crop Registered: ${cropCycle.cropName}${cropCycle.variety ? ` (${cropCycle.variety})` : ''}`,
+      details: `${cropCycle.area ? `${cropCycle.area} ${cropCycle.plot.areaUnit || 'Acre'} · ` : ''}Plot: ${cropCycle.plot.name}`,
+      date: (cropCycle.sowingDate || cropCycle.createdAt).toISOString(),
+      status: 'COMPLETED',
+    });
+
+    // 2. Doctor Hire / Crop Submitted & Accepted milestones
+    const doctorName = cropCycle.assignedAdvisor?.name ? `Dr. ${cropCycle.assignedAdvisor.name}` : 'Crop Doctor';
+    if (cropCycle.submittedToAdvisorAt) {
+      items.push({
+        id: `doc_sent_${cropCycle.id}`,
+        kind: 'DOCTOR',
+        sourceLabel: 'Crop Doctor',
+        title: `Sent Crop to ${doctorName}`,
+        details: cropCycle.hiringModel ? `Plan: ${cropCycle.hiringModel.replace(/_/g, ' ')}` : 'Submitted for crop care & guidance',
+        date: cropCycle.submittedToAdvisorAt.toISOString(),
+        status: 'COMPLETED',
+      });
+    }
+    if (cropCycle.advisorAcceptedAt) {
+      items.push({
+        id: `doc_acc_${cropCycle.id}`,
+        kind: 'DOCTOR',
+        sourceLabel: 'Doctor Accepted',
+        title: `${doctorName} Accepted Crop`,
+        details: 'Active doctor monitoring & treatment started',
+        date: cropCycle.advisorAcceptedAt.toISOString(),
+        status: 'COMPLETED',
+      });
+    }
+    if (cropCycle.actualHarvestDate) {
+      items.push({
+        id: `life_done_${cropCycle.id}`,
+        kind: 'LIFECYCLE',
+        sourceLabel: 'Completed',
+        title: `Crop Completed: ${cropCycle.cropName}`,
+        date: cropCycle.actualHarvestDate.toISOString(),
+        status: 'COMPLETED',
+      });
+    }
+
+    // 3. Farmer Expenses for this crop (Privacy-safe: Category & Qty only, no vendor/price)
+    for (const e of expenses) {
+      const qtyTxt = e.quantity ? `${e.quantity} ${e.unit || ''}`.trim() : '';
+      items.push({
+        id: `exp_${e.id}`,
+        kind: 'EXPENSE',
+        sourceLabel: 'Input',
+        title: e.category?.labelEn || 'Farm Input',
+        details: qtyTxt || e.description || 'Applied',
+        date: e.expenseDate.toISOString(),
+        status: 'COMPLETED',
+      });
+    }
+
+    // 4. Direct Sales linked to this crop (Privacy-safe: Date & Qty only, no buyer/amount)
+    for (const s of sales) {
+      const qtySummary = s.items
+        .map((it) => `${it.quantity} ${it.unit}`.trim())
+        .filter(Boolean)
+        .join(', ');
+      items.push({
+        id: `sale_${s.id}`,
+        kind: 'SALE',
+        sourceLabel: 'Sale',
+        title: 'Crop Sold',
+        details: qtySummary || 'Harvest Sold',
+        date: s.saleDate.toISOString(),
+        status: 'COMPLETED',
+      });
+    }
+
+    // 5. Sale Bills (Mandi / Party / Cash Bills) matching this crop (Privacy-safe: Date & Qty only)
+    const cropNameLower = (cropCycle.cropName || '').trim().toLowerCase();
+    for (const bill of saleBills) {
+      const rawItems = Array.isArray(bill.items) ? (bill.items as any[]) : [];
+      const matchingItems = rawItems.filter(
+        (it) =>
+          it?.cropId === cropCycle.id ||
+          (cropCycle.cropId && it?.cropId === cropCycle.cropId) ||
+          (cropNameLower && String(it?.cropName || '').trim().toLowerCase() === cropNameLower),
+      );
+      if (matchingItems.length === 0) continue;
+
+      const qtyOnly = matchingItems
+        .map((it) => `${it?.qty ?? ''} ${it?.unit || ''}`.trim())
+        .filter(Boolean)
+        .join(' + ');
+      items.push({
+        id: `sb_${bill.id}`,
+        kind: 'SALE',
+        sourceLabel: 'Sale',
+        title: 'Crop Sold',
+        details: qtyOnly || 'Harvest Sold',
+        date: bill.createdAt.toISOString(),
+        status: 'COMPLETED',
+      });
+    }
+
+    // 6. Labour Work Entries linked to this crop (Privacy-safe: Work Type & Qty only, no worker/wage)
+    for (const w of labourWork) {
+      items.push({
+        id: `lab_${w.id}`,
+        kind: 'LABOUR',
+        sourceLabel: 'Labour',
+        title: w.workType,
+        details: `${w.quantity} ${w.unit}`.trim(),
+        date: w.workDate.toISOString(),
+        status: 'COMPLETED',
+      });
+    }
+
+    // 7. Spray Logs, Fertilizer Usage, Irrigation, Harvest
+    for (const sp of sprays) {
+      items.push({
+        id: `sp_${sp.id}`,
+        kind: 'SPRAY',
+        sourceLabel: 'Spray Log',
+        title: `Spray: ${sp.productName}`,
+        details: [sp.quantity ? `${sp.quantity} ${sp.unit || ''}`.trim() : '', sp.notes].filter(Boolean).join(' · ') || undefined,
+        date: sp.sprayDate.toISOString(),
+        status: 'COMPLETED',
+      });
+    }
+    for (const fu of fertilizerUsages) {
+      items.push({
+        id: `fert_${fu.id}`,
+        kind: 'FERTILIZER',
+        sourceLabel: 'Fertilizer',
+        title: `Fertilizer: ${fu.fertilizer?.name || 'Nutrition'}`,
+        details: [`${fu.quantity} ${fu.unit}`, fu.applicationMethod, fu.notes].filter(Boolean).join(' · ') || undefined,
+        date: fu.applicationDate.toISOString(),
+        status: 'COMPLETED',
+      });
+    }
+    for (const ir of irrigations) {
+      items.push({
+        id: `irr_${ir.id}`,
+        kind: 'IRRIGATION',
+        sourceLabel: 'Watering',
+        title: `Watering · ${ir.waterSource || ir.method || 'Irrigation'}`,
+        details: [ir.durationMinutes ? `${ir.durationMinutes} min` : '', ir.notes].filter(Boolean).join(' · ') || undefined,
+        date: ir.irrigationDate.toISOString(),
+        status: 'COMPLETED',
+      });
+    }
+    for (const hv of harvests) {
+      items.push({
+        id: `harv_${hv.id}`,
+        kind: 'HARVEST',
+        sourceLabel: 'Harvest',
+        title: `Harvest: ${hv.totalQuantity} ${hv.unit}`,
+        details: hv.notes || undefined,
+        date: hv.harvestDate.toISOString(),
+        status: 'COMPLETED',
+      });
+    }
+
+    // 8. Farmer +Log entries AND Applied Doctor Doses ONLY (Pending Doctor entries are strictly hidden!)
+    for (const sched of activitySchedules) {
+      const createdByAdvisorRole = sched.createdByAdvisor?.role === Role.ADVISOR;
+      if (createdByAdvisorRole) {
+        // Hide unapplied / pending doctor entries! Only show once Farmer marks Done / applies it.
+        if (sched.status !== 'COMPLETED') continue;
+        items.push({
+          id: `doc_sched_${sched.id}`,
+          kind: 'DOCTOR_DOSE_APPLIED',
+          sourceLabel: 'Doctor Dose Applied',
+          title: sched.title,
+          details: [sched.description, sched.notes].filter(Boolean).join(' · ') || undefined,
+          date: (sched.completedAt || sched.updatedAt || sched.scheduledDate).toISOString(),
+          status: 'COMPLETED',
+        });
+      } else {
+        let estExpense: number | undefined;
+        let cleanNote: string | undefined;
+        if (sched.notes && sched.notes.trim().startsWith('EST_RS:')) {
+          const val = Number(sched.notes.trim().slice(7));
+          if (!Number.isNaN(val) && val > 0) estExpense = val;
+        } else if (sched.notes) {
+          cleanNote = sched.notes;
+        }
+        items.push({
+          id: `sched_${sched.id}`,
+          backendScheduleId: sched.id,
+          kind: 'SELF_LOG',
+          sourceLabel: 'Self Log',
+          title: sched.title,
+          details: [sched.description, cleanNote].filter(Boolean).join(' · ') || undefined,
+          estExpense,
+          date: sched.scheduledDate.toISOString(),
+          status: sched.status === 'COMPLETED' ? 'COMPLETED' : 'PENDING',
+          canDelete: sched.createdByAdvisorId === user.id || user.role === Role.ADVISOR || isAdmin,
+        });
+      }
+    }
+
+    // 9. Doctor Spray Schedules — ONLY show once Farmer marks Done / applied!
+    for (const spSched of spraySchedules) {
+      if (spSched.status !== 'COMPLETED') continue;
+      items.push({
+        id: `doc_sp_${spSched.id}`,
+        kind: 'DOCTOR_DOSE_APPLIED',
+        sourceLabel: 'Doctor Dose Applied',
+        title: `Spray Applied: ${spSched.recommendedProduct || 'Doctor Dose'}`,
+        details: [spSched.dosageInstructions, spSched.notes].filter(Boolean).join(' · ') || undefined,
+        date: (spSched.updatedAt || spSched.scheduledDate).toISOString(),
+        status: 'COMPLETED',
+      });
+    }
+
+    items.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    return items;
   }
 }

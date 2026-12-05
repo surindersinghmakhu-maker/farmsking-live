@@ -1785,7 +1785,7 @@ const styles = StyleSheet.create({
   },
   farmingFeatureCard: {
     flex: 1,
-    minWidth: 340,
+    minWidth: 260,
     maxWidth: 530,
     backgroundColor: '#ffffff',
     borderRadius: 22,

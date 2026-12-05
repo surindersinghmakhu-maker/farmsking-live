@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert, ActivityIndicator, Image } from 'react-native';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert, ActivityIndicator, Image, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
@@ -299,18 +299,18 @@ export const IsoStaffProfileForm: React.FC<IsoStaffProfileFormProps> = ({ user, 
           <TouchableOpacity
             onPress={() => setTermsAccepted((v) => !v)}
             activeOpacity={0.7}
-            style={{ cursor: 'pointer' as any }}
+            style={{ ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: termsAccepted }}
           >
             <Ionicons name={termsAccepted ? 'checkbox' : 'square-outline'} size={20} color={termsAccepted ? '#16a34a' : '#64748b'} />
           </TouchableOpacity>
           <Text style={{ flex: 1, color: '#cbd5e1', fontSize: 12, lineHeight: 17 }}>
-            <Text onPress={() => setTermsAccepted((v) => !v)} style={{ cursor: 'pointer' as any }}>
+            <Text onPress={() => setTermsAccepted((v) => !v)} style={{ ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}>
               I confirm that my KYC, PAN &amp; Bank details are genuine, consent to statutory Income Tax TDS deduction (Sec 194-J/194-H; 20% under Sec 206AA if PAN is invalid), and accept{' '}
             </Text>
             <Text
-              style={{ color: '#38bdf8', textDecorationLine: 'underline', cursor: 'pointer' as any }}
+              style={{ color: '#38bdf8', textDecorationLine: 'underline', ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
               onPress={(e) => {
                 e?.stopPropagation?.();
                 setLegalPolicyType('TERMS_OF_SERVICE');
@@ -319,11 +319,11 @@ export const IsoStaffProfileForm: React.FC<IsoStaffProfileFormProps> = ({ user, 
             >
               Terms
             </Text>
-            <Text onPress={() => setTermsAccepted((v) => !v)} style={{ cursor: 'pointer' as any }}>
+            <Text onPress={() => setTermsAccepted((v) => !v)} style={{ ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}>
               {' '}&amp;{' '}
             </Text>
             <Text
-              style={{ color: '#38bdf8', textDecorationLine: 'underline', cursor: 'pointer' as any }}
+              style={{ color: '#38bdf8', textDecorationLine: 'underline', ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
               onPress={(e) => {
                 e?.stopPropagation?.();
                 setLegalPolicyType('PRIVACY_POLICY');
@@ -332,7 +332,7 @@ export const IsoStaffProfileForm: React.FC<IsoStaffProfileFormProps> = ({ user, 
             >
               Privacy Policy
             </Text>
-            <Text onPress={() => setTermsAccepted((v) => !v)} style={{ cursor: 'pointer' as any }}>
+            <Text onPress={() => setTermsAccepted((v) => !v)} style={{ ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}>
               .
             </Text>
           </Text>

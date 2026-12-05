@@ -26,21 +26,3 @@ export async function fetchMyAdminChatMessages(): Promise<{ messages: AdminChatM
   return res.data;
 }
 
-export async function fetchAdminConversations(): Promise<any[]> {
-  const res = await apiClient.get<any[]>('/admin-chat/admin/conversations');
-  return res.data;
-}
-
-export async function fetchAdminFarmerThread(farmerId: string): Promise<{ farmer: any; messages: AdminChatMessage[] }> {
-  const res = await apiClient.get<{ farmer: any; messages: AdminChatMessage[] }>(`/admin-chat/admin/conversations/${farmerId}`);
-  return res.data;
-}
-
-export async function resolveAdminFarmerThread(farmerId: string, notes?: string): Promise<{ message: string; data: AdminChatMessage }> {
-  const res = await apiClient.post<{ message: string; data: AdminChatMessage }>(
-    `/admin-chat/admin/conversations/${farmerId}/resolve`,
-    { notes }
-  );
-  return res.data;
-}
-

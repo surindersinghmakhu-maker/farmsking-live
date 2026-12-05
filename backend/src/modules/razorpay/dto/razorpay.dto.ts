@@ -67,5 +67,9 @@ export class VerifyRazorpayPaymentDto {
 
   @IsString()
   razorpaySignature: string;
+
+  @IsOptional()
+  @IsString()
+  orderId?: string;
 }
 

@@ -7086,7 +7086,7 @@ const S = StyleSheet.create({
   },
   // ─── Mobile Docked Bottom App Bar ───────────────────────────────────────────
   mobileBottomBar: {
-    position: 'fixed' as any,
+    position: Platform.OS === 'web' ? ('fixed' as any) : 'absolute',
     bottom: 0,
     left: 0,
     right: 0,

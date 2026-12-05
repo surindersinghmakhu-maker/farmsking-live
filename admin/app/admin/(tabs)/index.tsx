@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Pressable, StyleSheet, SafeAreaView, StatusBar, Platform } from 'react-native';
 import { Redirect } from 'expo-router';
-import { RoleThemes } from '@/constants/Colors';
+import { RoleThemes, UserRole } from '@/constants/Colors';
 import { useRole } from '@/src/store/role-context';
 import { useAuth } from '@/src/store/auth-context';
 import { useMyWallet } from '@/src/hooks/useWallet';
@@ -95,7 +95,7 @@ export default function HomeScreen() {
         return <FarmerDashboardView onOpenAdminChat={() => setShowAdminChatModal(true)} />;
       case 'ADVISOR':
       case 'FARM_ADVISOR':
-      case 'DOCTOR':
+      case ('DOCTOR' as UserRole):
         return <AdvisorDashboardView />;
       case 'GARDEN_ADVISOR':
         return <GardenAdvisorDashboardView />;

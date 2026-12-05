@@ -20,6 +20,12 @@ export declare class CropActivitySchedulesService {
     private assertCropCycleNotLocked;
     private assertAdvisorAssignedToCropCycle;
     create(user: AuthUser, dto: CreateActivityScheduleDto): Promise<{
+        createdByAdvisor: {
+            id: string;
+            role: import(".prisma/client").$Enums.Role;
+            name: string;
+        };
+    } & {
         id: string;
         createdAt: Date;
         updatedAt: Date;
@@ -51,7 +57,13 @@ export declare class CropActivitySchedulesService {
         completedAt: Date | null;
         completedById: string | null;
     }[]>;
-    findAllForCropCycle(user: AuthUser, cropCycleId: string): Promise<{
+    findAllForCropCycle(user: AuthUser, cropCycleId: string): Promise<({
+        createdByAdvisor: {
+            id: string;
+            role: import(".prisma/client").$Enums.Role;
+            name: string;
+        };
+    } & {
         id: string;
         createdAt: Date;
         updatedAt: Date;
@@ -66,7 +78,7 @@ export declare class CropActivitySchedulesService {
         activityType: import(".prisma/client").$Enums.ActivityType;
         completedAt: Date | null;
         completedById: string | null;
-    }[]>;
+    })[]>;
     findTodayForFarmer(user: AuthUser): Promise<({
         cropCycle: {
             id: string;

@@ -1,5 +1,13 @@
 import { apiClient } from './client';
 
+export interface StateCropRateSummary {
+  state: string;
+  minRate: number;
+  maxRate: number;
+  avgRate: number;
+  sampleCount: number;
+}
+
 export interface CropRateSummary {
   cropName: string;
   unit: string;
@@ -11,6 +19,7 @@ export interface CropRateSummary {
   nationalMaxRate: number | null;
   nationalAvgRate: number | null;
   nationalSampleCount: number;
+  stateRates?: StateCropRateSummary[];
 }
 
 export interface MyCropRatesResponse {

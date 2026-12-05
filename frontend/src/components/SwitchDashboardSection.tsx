@@ -231,7 +231,11 @@ export function SwitchDashboardSection({
     if (isNextPartner) {
       router.replace('/(partner)/(tabs)' as any);
     } else if (nextRole === 'ADMIN' || nextRole === 'SUPER_ADMIN') {
-      router.replace('/admin' as any);
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        window.open('https://admin.farmsking.in', '_blank');
+      } else {
+        Alert.alert('Admin Web Portal', 'Administrative controls are available on the secure web console at https://admin.farmsking.in.');
+      }
     } else {
       router.replace('/(user)/(tabs)' as any);
     }

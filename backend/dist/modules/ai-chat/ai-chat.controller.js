@@ -15,6 +15,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.AiChatController = void 0;
 const common_1 = require("@nestjs/common");
 const throttler_1 = require("@nestjs/throttler");
+const jwt_auth_guard_1 = require("../../common/guards/jwt-auth.guard");
 const ai_chat_service_1 = require("./ai-chat.service");
 let AiChatController = class AiChatController {
     constructor(aiChatService) {
@@ -46,7 +47,7 @@ __decorate([
 ], AiChatController.prototype, "diagnoseLeaf", null);
 exports.AiChatController = AiChatController = __decorate([
     (0, common_1.Controller)('ai-chat'),
-    (0, common_1.UseGuards)(throttler_1.ThrottlerGuard),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, throttler_1.ThrottlerGuard),
     __metadata("design:paramtypes", [ai_chat_service_1.AiChatService])
 ], AiChatController);
 //# sourceMappingURL=ai-chat.controller.js.map

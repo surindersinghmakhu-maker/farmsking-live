@@ -11,6 +11,7 @@ const common_1 = require("@nestjs/common");
 const core_1 = require("@nestjs/core");
 const config_1 = require("@nestjs/config");
 const throttler_1 = require("@nestjs/throttler");
+const schedule_1 = require("@nestjs/schedule");
 const app_controller_1 = require("./app.controller");
 const app_service_1 = require("./app.service");
 const prisma_module_1 = require("./modules/prisma/prisma.module");
@@ -78,6 +79,7 @@ const nursery_module_1 = require("./modules/nursery/nursery.module");
 const prisma_exception_filter_1 = require("./common/filters/prisma-exception.filter");
 const audit_log_interceptor_1 = require("./common/interceptors/audit-log.interceptor");
 const redis_module_1 = require("./modules/redis/redis.module");
+const automation_cron_module_1 = require("./modules/automation-cron/automation-cron.module");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -85,6 +87,7 @@ exports.AppModule = AppModule = __decorate([
     (0, common_1.Module)({
         imports: [
             config_1.ConfigModule.forRoot({ isGlobal: true }),
+            schedule_1.ScheduleModule.forRoot(),
             throttler_1.ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
             redis_module_1.RedisModule,
             prisma_module_1.PrismaModule,
@@ -149,6 +152,7 @@ exports.AppModule = AppModule = __decorate([
             compliance_module_1.ComplianceModule,
             seo_module_1.SeoModule,
             nursery_module_1.NurseryModule,
+            automation_cron_module_1.AutomationCronModule,
         ],
         controllers: [app_controller_1.AppController],
         providers: [

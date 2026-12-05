@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { verifyCashfreePayment } from '@/src/services/cashfree-payment';
+import { verifyFarmerPlanPayment } from '@/src/api/farmerPlanPayments.api';
 import { useAuth } from '@/src/store/auth-context';
 import { FONT, RADIUS } from '@/constants/theme';
 
@@ -26,7 +27,30 @@ export function PaymentReturnScreen({ title = 'Payment Status' }: { title?: stri
     let active = true;
     async function verify() {
       try {
-        if (params.order_id) {
+        const planPaymentId = params.plan_payment_id
+          ? String(params.plan_payment_id)
+          : params.order_id && String(params.order_id).startsWith('PLAN-')
+            ? String(params.order_id).replace('PLAN-', '')
+            : null;
+
+        if (planPaymentId) {
+          const res = await verifyFarmerPlanPayment(planPaymentId);
+          if (!active) return;
+          const st = String(res?.status || '').toUpperCase();
+          if (res?.verified || st === 'CONFIRMED') {
+            setStatusLabel('SUCCESS');
+            setMessage('Payment confirmed! Your Crop Doctor is now active and your selected crop has been sent to the doctor for review & 1st dose.');
+          } else if (st === 'REJECTED') {
+            setStatusLabel('FAILED');
+            setMessage('Payment was declined or failed. Please try again from Crop Care.');
+          } else if (params.status === 'success') {
+            setStatusLabel('PENDING');
+            setMessage('Payment is still syncing with the gateway. Tap "Back to Dashboard" and open Crop Care in a few seconds.');
+          } else {
+            setStatusLabel('PENDING');
+            setMessage('Your payment is still pending confirmation.');
+          }
+        } else if (params.order_id) {
           const res = await verifyCashfreePayment(String(params.order_id));
           if (!active) return;
           const st = String(res?.orderStatus || res?.status || '').toUpperCase();
@@ -40,7 +64,7 @@ export function PaymentReturnScreen({ title = 'Payment Status' }: { title?: stri
             setStatusLabel('PENDING');
             setMessage('Your payment is being processed. Please check your Orders or Plan status.');
           }
-        } else if (params.plan_payment_id || params.status === 'success') {
+        } else if (params.status === 'success') {
           setStatusLabel('SUCCESS');
           setMessage('Payment return received. Your plan or order status is updating.');
         } else {
@@ -51,6 +75,11 @@ export function PaymentReturnScreen({ title = 'Payment Status' }: { title?: stri
         await Promise.allSettled([
           queryClient.invalidateQueries({ queryKey: ['my-orders'] }),
           queryClient.invalidateQueries({ queryKey: ['farmer-plan-payments'] }),
+          queryClient.invalidateQueries({ queryKey: ['farmerPlan'] }),
+          queryClient.invalidateQueries({ queryKey: ['advisor-assignments'] }),
+          queryClient.invalidateQueries({ queryKey: ['crops'] }),
+          queryClient.invalidateQueries({ queryKey: ['my-crops'] }),
+          queryClient.invalidateQueries({ queryKey: ['subscriptions'] }),
           queryClient.invalidateQueries({ queryKey: ['plan-payments'] }),
           queryClient.invalidateQueries({ queryKey: ['subscription-status'] }),
           queryClient.invalidateQueries({ queryKey: ['wallet'] }),
@@ -59,7 +88,7 @@ export function PaymentReturnScreen({ title = 'Payment Status' }: { title?: stri
       } catch {
         if (!active) return;
         setStatusLabel('PENDING');
-        setMessage('Returned from payment gateway. Please check your Orders or Dashboard for live status.');
+        setMessage('Returned from payment gateway. Please check your Dashboard for live status.');
       } finally {
         if (active) setChecking(false);
       }

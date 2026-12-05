@@ -64,7 +64,7 @@ let CropActivitySchedulesController = class CropActivitySchedulesController {
 };
 exports.CropActivitySchedulesController = CropActivitySchedulesController;
 __decorate([
-    (0, roles_decorator_1.Roles)(client_1.Role.ADVISOR),
+    (0, roles_decorator_1.Roles)(client_1.Role.ADVISOR, client_1.Role.FARMER, client_1.Role.SUPERVISOR),
     (0, common_1.Post)(),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Body)()),
@@ -143,7 +143,7 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], CropActivitySchedulesController.prototype, "complete", null);
 __decorate([
-    (0, roles_decorator_1.Roles)(client_1.Role.ADVISOR),
+    (0, roles_decorator_1.Roles)(client_1.Role.ADVISOR, client_1.Role.FARMER, client_1.Role.SUPERVISOR),
     (0, common_1.Delete)(':id'),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Param)('id')),

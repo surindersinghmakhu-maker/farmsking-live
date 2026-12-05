@@ -42,4 +42,9 @@ __decorate([
     (0, class_validator_1.IsString)(),
     __metadata("design:type", String)
 ], CreateActivityScheduleDto.prototype, "notes", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsEnum)(client_1.ActivityStatus),
+    __metadata("design:type", String)
+], CreateActivityScheduleDto.prototype, "status", void 0);
 //# sourceMappingURL=create-activity-schedule.dto.js.map

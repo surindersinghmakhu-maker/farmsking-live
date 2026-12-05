@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
-import { getDefaultApiUrl } from '../constants/config';
+import { apiClient } from '@/src/api/client';
 import { useFarmerPlan } from '@/src/hooks/useFarmerPlan';
 import { useAuth } from '@/src/store/auth-context';
 import { FarmerPlanUpgradeModal } from '@/src/components/FarmerPlanUpgradeModal';
@@ -132,71 +132,31 @@ export function AgriAiChatbot({ isModal = false }: AgriAiChatbotProps) {
     return EXPLICIT_NON_FARMING_KEYWORDS.some((kw) => qLower.includes(kw));
   };
 
-  const detectLanguage = (query: string): LanguageCode => {
-    const qLower = query.toLowerCase();
-
-    if (qLower.includes('punjabi') || qLower.includes('gurmukhi') || /[\u0A00-\u0A7F]/.test(query)) {
-      return 'GURMUKHI';
-    }
-    if (qLower.includes('hindi') || qLower.includes('हिंदी') || /[\u0900-\u097F]/.test(query)) {
-      return 'DEVANAGARI';
-    }
-    if (qLower.includes('english')) {
-      return 'ENGLISH';
-    }
-
-    const punjabiWords = [
-      'krda', 'karda', 'krdi', 'kardi', 'ha', 'haan', 'han', 'hunda', 'hunde',
-      'vich', 'te', 'nu', 'saada', 'saadi', 'tuhanu', 'puaa', 'pao', 'karni',
-      'dasso', 'daso', 'mera', 'meri', 'de', 'da', 'di', 'khet', 'khetan', 'laayi',
-      'layi', 'pind', 'kisaan', 'paude', 'kra', 'paani', 'din', 'gende', 'genda',
-      'ehnu', 'ehda', 'kadon', 'kado', 'laiye', 'kera', 'krie', 'kini', 'pava', 'kehde',
-      'mahine', 'kiti', 'jandi', 'lagai', 'lagaye', 'kinna', 'kinni', 'jhaad', 'jhad', 'dindi', 'mircha', 'mirch'
-    ];
-    const hindiWords = [
-      'krta', 'karta', 'krti', 'karti', 'hu', 'hoon', 'hai', 'hain', 'kaise',
-      'kya', 'kaun', 'chahiye', 'batao', 'karein', 'kare', 'ki', 'ke', 'ko',
-      'mein', 'se', 'par', 'karte', 'hoge', 'karo', 'dijiye', 'paudhe', 'isme',
-      'kaunse', 'mahine', 'kab', 'kitna', 'kitni'
-    ];
-
-    let pCount = 0;
-    let hCount = 0;
-    const words = qLower.split(/\s+/);
-
-    words.forEach((w) => {
-      if (punjabiWords.includes(w)) pCount++;
-      if (hindiWords.includes(w)) hCount++;
-    });
-
-    if (pCount > hCount) return 'GURMUKHI';
-    if (hCount > pCount) return 'DEVANAGARI';
-
-    // Default Roman Indian input to Gurmukhi script for Punjabi farmers
-    return 'GURMUKHI';
+  const detectLanguage = (_query: string): LanguageCode => {
+    return 'ENGLISH';
   };
 
   // Extract crop entity from current text
   const extractCropTopic = (text: string): CropTopic | null => {
     const q = text.toLowerCase();
-    if (q.includes('mirch') || q.includes('mircha') || q.includes('mirchan') || q.includes('chilli') || q.includes('chili') || q.includes('chillies') || q.includes('ਮਿਰਚ') || q.includes('ਮਿਰਚਾਂ') || q.includes('ਮਿਰਚਾ') || q.includes('मिर्च')) return 'CHILLI';
-    if (q.includes('pyaaz') || q.includes('piaz') || q.includes('gandha') || q.includes('onion') || q.includes('ਪਿਆਜ਼') || q.includes('ਗੰਢਾ') || q.includes('प्याज')) return 'ONION';
-    if (q.includes('lassan') || q.includes('lesan') || q.includes('garlic') || q.includes('ਲਸਣ') || q.includes('लहसुन')) return 'GARLIC';
-    if (q.includes('gobhi') || q.includes('cauliflower') || q.includes('cabbage') || q.includes('ਗੋਭੀ') || q.includes('गोभी')) return 'GOBHI';
-    if (q.includes('genda') || q.includes('gende') || q.includes('marigold') || q.includes('ਗੇਂਦਾ') || q.includes('ਗੇਂਦੇ') || q.includes('गेंदा')) return 'GENDA';
-    if (q.includes('kanak') || q.includes('gehu') || q.includes('wheat') || q.includes('ਕਣਕ') || q.includes('ਗੇਂਹੂ') || q.includes('rust') || q.includes('ਕੁੰਗੀ')) return 'WHEAT';
-    if (q.includes('jhona') || q.includes('dhan') || q.includes('paddy') || q.includes('rice') || q.includes('ਝੋਨਾ') || q.includes('ਧਾਨ') || q.includes('blast')) return 'PADDY';
-    if (q.includes('narma') || q.includes('kapas') || q.includes('cotton') || q.includes('ਨਰਮਾ') || q.includes('ਕਪਾਹ') || q.includes('whitefly')) return 'COTTON';
-    if (q.includes('ganna') || q.includes('kumaad') || q.includes('sugarcane') || q.includes('ਗੰਨਾ') || q.includes('गन्ना')) return 'SUGARCANE';
-    if (q.includes('aloo') || q.includes('potato') || q.includes('ਆਲੂ') || q.includes('आलू')) return 'POTATO';
-    if (q.includes('tamatar') || q.includes('tomato') || q.includes('sabzi') || q.includes('ਟਮਾਟਰ') || q.includes('ਸਬਜ਼ੀ') || q.includes('टमाटर')) return 'TOMATO';
-    if (q.includes('sarson') || q.includes('mustard') || q.includes('ਸਰ੍ਹੋਂ') || q.includes('सरसों')) return 'MUSTARD';
-    if (q.includes('majh') || q.includes('gai') || q.includes('cow') || q.includes('buffalo') || q.includes('milk') || q.includes('doodh') || q.includes('ਮੱਝ') || q.includes('ਗਾਂ') || q.includes('ਦੁੱਧ')) return 'DAIRY';
+    if (q.includes('mirch') || q.includes('mircha') || q.includes('mirchan') || q.includes('chilli') || q.includes('chili') || q.includes('chillies')) return 'CHILLI';
+    if (q.includes('pyaaz') || q.includes('piaz') || q.includes('gandha') || q.includes('onion')) return 'ONION';
+    if (q.includes('lassan') || q.includes('lesan') || q.includes('garlic')) return 'GARLIC';
+    if (q.includes('gobhi') || q.includes('cauliflower') || q.includes('cabbage')) return 'GOBHI';
+    if (q.includes('genda') || q.includes('gende') || q.includes('marigold')) return 'GENDA';
+    if (q.includes('kanak') || q.includes('gehu') || q.includes('wheat') || q.includes('rust')) return 'WHEAT';
+    if (q.includes('jhona') || q.includes('dhan') || q.includes('paddy') || q.includes('rice') || q.includes('blast')) return 'PADDY';
+    if (q.includes('narma') || q.includes('kapas') || q.includes('cotton') || q.includes('whitefly')) return 'COTTON';
+    if (q.includes('ganna') || q.includes('kumaad') || q.includes('sugarcane')) return 'SUGARCANE';
+    if (q.includes('aloo') || q.includes('potato')) return 'POTATO';
+    if (q.includes('tamatar') || q.includes('tomato') || q.includes('sabzi')) return 'TOMATO';
+    if (q.includes('sarson') || q.includes('mustard')) return 'MUSTARD';
+    if (q.includes('majh') || q.includes('gai') || q.includes('cow') || q.includes('buffalo') || q.includes('milk') || q.includes('doodh')) return 'DAIRY';
     if (q.includes('farmsking') || q.includes('app') || q.includes('store') || q.includes('wallet') || q.includes('dukan')) return 'STORE';
-    if (q.includes('mandi') || q.includes('bhav') || q.includes('rate') || q.includes('price') || q.includes('ਮੰਡੀ') || q.includes('ਭਾਵ')) return 'MANDI';
-    if (q.includes('mausam') || q.includes('weather') || q.includes('rain') || q.includes('barish') || q.includes('ਮੌਸਮ')) return 'WEATHER';
-    if (q.includes('urea') || q.includes('dap') || q.includes('npk') || q.includes('khad') || q.includes('ਖਾਦ') || q.includes('खाद')) return 'FERTILIZER';
-    if (q.includes('20 din') || q.includes('15 din') || q.includes('25 din') || q.includes('30 din') || q.includes('paude') || q.includes('ਪੌਦੇ')) return 'PLANT_AGE_20';
+    if (q.includes('mandi') || q.includes('bhav') || q.includes('rate') || q.includes('price')) return 'MANDI';
+    if (q.includes('mausam') || q.includes('weather') || q.includes('rain') || q.includes('barish')) return 'WEATHER';
+    if (q.includes('urea') || q.includes('dap') || q.includes('npk') || q.includes('khad')) return 'FERTILIZER';
+    if (q.includes('20 din') || q.includes('15 din') || q.includes('25 din') || q.includes('30 din') || q.includes('paude')) return 'PLANT_AGE_20';
     return null;
   };
 
@@ -215,12 +175,7 @@ export function AgriAiChatbot({ isModal = false }: AgriAiChatbotProps) {
       qLower.includes('isda') ||
       qLower.includes('isdi') ||
       qLower.includes('isnu') ||
-      qLower.includes('isvich') ||
-      qLower.includes('ਇਹ') ||
-      qLower.includes('ਇਹਦਾ') ||
-      qLower.includes('ਇਹਨੂੰ') ||
-      qLower.includes('ਇਸਦਾ') ||
-      qLower.includes('ਇਸਦੀ');
+      qLower.includes('isvich');
 
     // ONLY inherit previous crop from history IF the user used explicit continuation pronouns!
     if (hasContinuationWord) {
@@ -260,15 +215,7 @@ export function AgriAiChatbot({ isModal = false }: AgriAiChatbotProps) {
       q.includes('bijai') ||
       q.includes('bijaai') ||
       q.includes('bije') ||
-      q.includes('sowing') ||
-      q.includes('ਸਮਾਂ') ||
-      q.includes('ਮਹੀਨੇ') ||
-      q.includes('ਮਹੀਨਾ') ||
-      q.includes('ਕਦੋਂ') ||
-      q.includes('ਕਦ') ||
-      q.includes('ਬਿਜਾਈ') ||
-      q.includes('ਮਹੀਨਿਆਂ') ||
-      q.includes('महीने')
+      q.includes('sowing')
     ) {
       return 'MONTH_SEASON';
     }
@@ -287,19 +234,13 @@ export function AgriAiChatbot({ isModal = false }: AgriAiChatbotProps) {
       q.includes('profit') ||
       q.includes('quintel') ||
       q.includes('quintal') ||
-      q.includes('kuintal') ||
-      q.includes('ਕੁਇੰਟਲ') ||
-      q.includes('ਝਾੜ') ||
-      q.includes('ਕਮਾਈ') ||
-      q.includes('ਮੁਨਾਫ਼ਾ') ||
-      q.includes('झाड़') ||
-      q.includes('उपज')
+      q.includes('kuintal')
     ) {
       return 'YIELD_PROFIT';
     }
 
     // Priority 3: Water / Irrigation questions
-    if (q.includes('pani') || q.includes('paani') || q.includes('water') || q.includes('irrigation') || q.includes('ਪਾਣੀ') || q.includes('ਸਿੰਚਾਈ') || q.includes('पानी')) {
+    if (q.includes('pani') || q.includes('paani') || q.includes('water') || q.includes('irrigation')) {
       return 'WATER';
     }
 
@@ -328,48 +269,38 @@ export function AgriAiChatbot({ isModal = false }: AgriAiChatbotProps) {
       q.includes('leaves') ||
       q.includes('leaf') ||
       q.includes('blight') ||
-      q.includes('wilt') ||
-      q.includes('ਸਪ੍ਰੇ') ||
-      q.includes('ਦਵਾਈ') ||
-      q.includes('ਬੀਮਾਰੀ') ||
-      q.includes('ਇਲਾਜ') ||
-      q.includes('ਕੀੜਾ') ||
-      q.includes('ਸੁੱਕ') ||
-      q.includes('ਪੱਤੇ') ||
-      q.includes('ਰੋਗ') ||
-      q.includes('कीड़ा') ||
-      q.includes('इलाज')
+      q.includes('wilt')
     ) {
       return 'SPRAY_DISEASE';
     }
 
     // Priority 5: Fertilizer questions
-    if (q.includes('khad') || q.includes('urea') || q.includes('dap') || q.includes('npk') || q.includes('kini') || q.includes('dosage') || q.includes('ਖਾਦ') || q.includes('ਯੂਰੀਆ') || q.includes('खाद')) {
+    if (q.includes('khad') || q.includes('urea') || q.includes('dap') || q.includes('npk') || q.includes('kini') || q.includes('dosage')) {
       return 'FERTILIZER_DOSAGE';
     }
 
     // Priority 6: Growth / Tillering
-    if (q.includes('growth') || q.includes('phutara') || q.includes('futara') || q.includes('vadhara') || q.includes('ਫੁੱਟਾਰਾ') || q.includes('ਗ੍ਰੋਥ') || q.includes('फुटाव')) {
+    if (q.includes('growth') || q.includes('phutara') || q.includes('futara') || q.includes('vadhara')) {
       return 'GROWTH_TILLERING';
     }
 
     // Priority 7: Weed control
-    if (q.includes('nadin') || q.includes('gulli') || q.includes('danda') || q.includes('weed') || q.includes('ghas') || q.includes('ਨਦੀਨ') || q.includes('ਗੁੱਲੀ') || q.includes('खरपतवार')) {
+    if (q.includes('nadin') || q.includes('gulli') || q.includes('danda') || q.includes('weed') || q.includes('ghas')) {
       return 'WEED_CONTROL';
     }
 
     // Priority 8: Seeds & Sowing
-    if (q.includes('beej') || q.includes('sowing') || q.includes('bijai') || q.includes('variety') || q.includes('ਕਿਸਮ') || q.includes('ਬੀਜ') || q.includes('ਬਿਜਾਈ') || q.includes('बीज')) {
+    if (q.includes('beej') || q.includes('sowing') || q.includes('bijai') || q.includes('variety')) {
       return 'SEED_SOWING';
     }
 
     // Priority 9: Mandi Rates
-    if (q.includes('mandi') || q.includes('rate') || q.includes('bhav') || q.includes('price') || q.includes('ਮੰਡੀ') || q.includes('ਭਾਵ')) {
+    if (q.includes('mandi') || q.includes('rate') || q.includes('bhav') || q.includes('price')) {
       return 'MANDI_RATE';
     }
 
     // Priority 10: Weather
-    if (q.includes('weather') || q.includes('rain') || q.includes('mausam') || q.includes('ਮੌਸਮ') || q.includes('मौसम')) {
+    if (q.includes('weather') || q.includes('rain') || q.includes('mausam')) {
       return 'WEATHER_INFO';
     }
 
@@ -378,154 +309,124 @@ export function AgriAiChatbot({ isModal = false }: AgriAiChatbotProps) {
 
   const generateAgriResponse = (query: string, history: ChatMessage[]): string => {
     const q = query.toLowerCase().trim();
-    const lang = detectLanguage(query);
     const { crop } = getContextCrop(query, history);
     const action = extractActionTopic(query);
 
-    // 1. Language Request Command
-    if ((q.includes('punjabi') || q.includes('ਪੰਜਾਬੀ')) && (q.includes('language') || q.includes('gall') || q.includes('use') || q.includes('speak') || q.includes('vich') || q.includes('ch'))) {
-      return `🌾 **ਸਤਿ ਸ਼੍ਰੀ ਅਕਾਲ ਜੀ!**\n\nਜੀ ਹਾਂ, ਹੁਣ ਮੈਂ ਤੁਹਾਡੇ ਨਾਲ ਪੂਰੀ ਤਰ੍ਹਾਂ ਪੰਜਾਬੀ (ਗੁਰਮੁਖੀ) ਵਿੱਚ ਗੱਲਬਾਤ ਕਰਾਂਗਾ। ਤੁਸੀਂ ਆਪਣੀ ਫਸਲ ਬਾਰੇ ਕੋਈ ਵੀ ਸਵਾਲ ਪੁੱਛੋ!`;
-    }
-
-    // 2. MARIGOLD / GENDA FLOWER FARMING
+    // 1. MARIGOLD / GENDA FLOWER FARMING
     if (crop === 'GENDA') {
       if (action === 'MONTH_SEASON') {
-        if (lang === 'DEVANAGARI') {
-          return `🌼 **गेंदा बुआई के महीने:**\n\n1. **बरसाती गेंदा:** जून - जुलाई में नर्सरी लगाएं (फूल: सितंबर - अक्टूबर)।\n2. **सर्दी का गेंदा:** सितंबर - अक्टूबर में नर्सरी लगाएं (फूल: दिसंबर - फरवरी)।\n3. **गर्मी का गेंदा:** जनवरी - फरवरी में नर्सरी लगाएं (फूल: अप्रैल - मई)।`;
-        }
-        if (lang === 'ENGLISH') {
-          return `🌼 **Marigold Sowing Months & Seasons:**\n\n1. **Rainy Crop:** Sow nursery in June - July (Harvest: Sept - Oct).\n2. **Winter Crop:** Sow nursery in Sept - Oct (Harvest: Dec - Feb).\n3. **Summer Crop:** Sow nursery in Jan - Feb (Harvest: April - May).`;
-        }
-        return `🌼 **ਗੇਂਦੇ ਦੀ ਬਿਜਾਈ ਦੇ ਮਹੀਨੇ (Sowing Months):**\n\n1. **ਬਰਸਾਤੀ ਗੇਂਦਾ:** ਜੂਨ - ਜੁਲਾਈ ਵਿੱਚ ਪਨੀਰੀ ਲਾਓ (ਫੁੱਲ: ਸਤੰਬਰ - ਅਕਤੂਬਰ)।\n2. **ਸਰਦੀਆਂ ਦਾ ਗੇਂਦਾ:** ਸਤੰਬਰ - ਅਕਤੂਬਰ ਵਿੱਚ ਪਨੀਰੀ ਲਾਓ (ਫੁੱਲ: ਦਸੰਬਰ - ਫਰਵਰੀ)।\n3. **ਗਰਮੀਆਂ ਦਾ ਗੇਂਦਾ:** ਜਨਵਰੀ - ਫਰਵਰੀ ਵਿੱਚ ਪਨੀਰੀ ਲਾਓ (ਫੁੱਲ: ਅਪ੍ਰੈਲ - ਮਈ)।`;
+        return `🌼 **Marigold Sowing Months & Seasons:**\n\n1. **Rainy Crop:** Sow nursery in June - July (Harvest: Sept - Oct).\n2. **Winter Crop:** Sow nursery in Sept - Oct (Harvest: Dec - Feb).\n3. **Summer Crop:** Sow nursery in Jan - Feb (Harvest: April - May).`;
       }
       if (action === 'YIELD_PROFIT') {
-        return `🌼 **ਗੇਂਦੇ ਦੀ ਫਸਲ ਤੋਂ ਝਾੜ:**\n\n1. 1 ਏਕੜ ਗੇਂਦੇ ਤੋਂ 80 ਤੋਂ 100 ਕੁਇੰਟਲ ਤਾਜ਼ੇ ਫੁੱਲ ਪ੍ਰਾਪਤ ਹੁੰਦੇ ਹਨ।`;
+        return `🌼 **Marigold Expected Yield:**\n\n1. Fresh flower yield averages 80 to 100 quintals per acre with timely picking and balanced fertilization.`;
       }
       if (action === 'WATER') {
-        return `🌼 **ਗੇਂਦੇ ਦੀ ਫਸਲ — ਪਾਣੀ ਦੀ ਸਲਾਹ:**\n\n1. **ਪਹਿਲਾ ਪਾਣੀ:** ਪੌਦੇ ਲਾਉਣ ਤੋਂ ਤੁਰੰਤ ਬਾਅਦ ਪਹਿਲਾ ਹਲਕਾ ਪਾਣੀ ਲਾਓ।\n2. **ਸਮਾਂ:** ਸ਼ੁਰੂਆਤੀ 20 ਦਿਨਾਂ ਵਿੱਚ ਹਰ 7-8 ਦਿਨਾਂ ਬਾਅਦ ਪਾਣੀ ਦਿਓ।`;
+        return `🌼 **Marigold Irrigation Advice:**\n\n1. **First Irrigation:** Give a light irrigation immediately after transplanting seedlings.\n2. **Schedule:** Water every 7 to 8 days during the first 20 days while avoiding waterlogging.`;
       }
       if (action === 'SPRAY_DISEASE' || q.includes('sukk') || q.includes('sukh') || q.includes('patte') || q.includes('ilaj') || q.includes('ilaaj')) {
-        if (lang === 'DEVANAGARI') {
-          return `🌼 **गेंदे के पत्ते सूखने एवं बीमारी का इलाज:**\n\n1. **लीफ ब्लाइट (पत्ते सूखना):** मैन्कोजेब (Mancozeb 75% WP) 2 ग्राम प्रति लीटर पानी (400g/एकड़) में मिलाकर छिड़कें।\n2. **जड़ गलन/सूखा (Wilt):** बाविस्टिन (Bavistin) 1.5g/L पानी मिलाकर पौधों की जड़ों में दें।`;
-        }
-        return `🌼 **ਗੇਂਦੇ ਦੇ ਪੱਤੇ ਸੁੱਕਣ ਅਤੇ ਝੁਲਸ ਰੋਗ ਦਾ ਇਲਾਜ:**\n\n1. **ਝੁਲਸ ਰੋਗ / ਪੱਤੇ ਸੁੱਕਣਾ (Leaf Blight):** ਪੱਤੇ ਸੁੱਕਣ ਜਾਂ ਕਾਲੇ ਦਾਗ਼ ਹੋਣ 'ਤੇ **ਮੈਂਕੋਜ਼ੇਬ (Mancozeb 75% WP)** 2 ਗ੍ਰਾਮ ਪ੍ਰਤੀ ਲੀਟਰ ਪਾਣੀ (400g ਪ੍ਰਤੀ ਏਕੜ) ਵਿੱਚ ਮਿਲਾ ਕੇ ਛਿੜਕਾਅ ਕਰੋ।\n2. **ਜੜ੍ਹ ਗਲਣ / ਸੁਕਾਅ (Wilt/Root Rot):** ਜੇਕਰ ਪੌਦਾ ਜੜ੍ਹ ਤੋਂ ਸੁੱਕ ਰਿਹਾ ਹੈ, ਤਾਂ **ਕਾਰਬੈਂਡਾਜ਼ਿਮ (Bavistin)** 1.5g ਪ੍ਰਤੀ ਲੀਟਰ ਪਾਣੀ ਨਾਲ ਜੜ੍ਹਾਂ ਨੂੰ ਭਿਓ ਦਿਓ।\n3. **ਕੀੜਿਆਂ ਦਾ ਛਿੜਕਾਅ:** ਜੇਕਰ ਤੇਲਾ/ਮੱਖੀ ਹੋਵੇ ਤਾਂ ਥਿਆਮੈਥੋਕਸਾਮ (Actara) 40g ਪ੍ਰਤੀ ਏਕੜ ਛਿੜਕੋ।`;
+        return `🌼 **Marigold Leaf Blight & Wilt Treatment:**\n\n1. **Leaf Blight / Drying Leaves:** Spray **Mancozeb 75% WP** at 2g per liter of water (400g/acre).\n2. **Root Rot / Wilt:** Drench the root zone with **Carbendazim (Bavistin)** at 1.5g per liter of water.\n3. **Sap-Sucking Pests:** Spray **Thiamethoxam (Actara)** at 40g per acre if aphids or whiteflies appear.`;
       }
-      return `🌼 **ਗੇਂਦੇ ਦੀ ਖੇਤੀ (Marigold Farming):**\n\n1. **ਬਿਜਾਈ ਦੇ ਮਹੀਨੇ:** ਜੂਨ-ਜੁਲਾਈ (ਬਰਸਾਤੀ) ਅਤੇ ਸਤੰਬਰ-ਅਕਤੂਬਰ (ਸਰਦੀਆਂ)।\n2. **ਉੱਤਮ ਕਿਸਮਾਂ:** ਪੂਸਾ ਨਾਰੰਗੀ ਅਤੇ ਪੂਸਾ ਬਸੰਤੀ ਗੇਂਦਾ।`;
+      return `🌼 **Marigold Farming Advisory:**\n\n1. **Sowing Months:** June - July (Rainy crop) and Sept - Oct (Winter crop).\n2. **Top Varieties:** Pusa Narangi Gainda and Pusa Basanti Gainda.`;
     }
 
-    // 3. CHILLI / MIRCH FARMING
+    // 2. CHILLI / MIRCH FARMING
     if (crop === 'CHILLI') {
       if (action === 'SPRAY_DISEASE' || q.includes('bimari') || q.includes('beemari') || q.includes('ilaj') || q.includes('ilaaj') || q.includes('sukk') || q.includes('patte') || q.includes('curling') || q.includes('churda')) {
-        return `🌶️ **ਮਿਰਚਾਂ ਦੀਆਂ ਆਮ ਬੀਮਾਰੀਆਂ ਅਤੇ ਇਲਾਜ (Chilli Diseases & Spray):**\n\n1. **ਚੂੜਾ-ਮੂੜਾ / ਪੱਤਾ ਮਰੋੜ ਰੋਗ (Leaf Curl Virus):** ਚਿੱਟੀ ਮੱਖੀ ਅਤੇ ਥ੍ਰਿਪਸ ਰਸ ਚੂਸਦੇ ਹਨ। ਇਸ ਲਈ **ਸੇਫੀਨਾ (Sefina)** 400ml/ਏਕੜ ਜਾਂ **ਇਮੀਡਾਕਲੋਪ੍ਰਿਡ (Confidor)** 0.5ml/L ਪਾਣੀ ਸਪ੍ਰੇ ਕਰੋ।\n2. **ਫ਼ਲ ਗਲਣ / ਡਾਈ-ਬੈਕ (Fruit Rot / Anthracnose):** ਫ਼ਲ ਗਲਣ 'ਤੇ **ਟੈਬੂਕੋਨਾਜ਼ੋਲ (Folicur)** 1ml/L ਪਾਣੀ ਵਿੱਚ ਛਿੜਕੋ।\n3. **ਜੜ੍ਹ ਗਲਣ / ਉਖੜਾ ਰੋਗ (Wilt):** **ਟ੍ਰਾਈਕੋਡਰਮਾ (Trichoderma)** 2kg/ਏਕੜ ਰੂੜੀ ਵਿੱਚ ਮਿਲਾ ਕੇ ਖੇਤ ਵਿੱਚ ਦਿਓ।`;
+        return `🌶️ **Chilli Diseases & Spray Schedule:**\n\n1. **Leaf Curl Virus (Thrips / Whitefly):** Spray **Sefina** at 400ml/acre or **Imidacloprid** at 0.5ml per liter of water.\n2. **Fruit Rot / Die-Back (Anthracnose):** Spray **Tebuconazole (Folicur)** at 1ml per liter of water.\n3. **Root Wilt Control:** Apply **Trichoderma** at 2kg/acre mixed with well-decomposed farmyard manure.`;
       }
       if (action === 'MONTH_SEASON') {
-        return `🌶️ **ਮਿਰਚਾਂ ਦੀ ਬਿਜਾਈ ਅਤੇ ਲਵਾਈ ਦੇ ਮਹੀਨੇ:**\n\n1. **ਪਨੀਰੀ ਬੀਜਣਾ:** ਅਕਤੂਬਰ - ਨਵੰਬਰ (ਸਰਦੀਆਂ) ਅਤੇ ਅਪ੍ਰੈਲ - ਮਈ (ਗਰਮੀਆਂ)।\n2. **ਖੇਤ ਵਿੱਚ ਲਵਾਈ:** ਫਰਵਰੀ - ਮਾਰਚ (ਬਸੰਤ) ਅਤੇ ਜੂਨ - ਜੁਲਾਈ (ਬਰਸਾਤ)।`;
+        return `🌶️ **Chilli Sowing & Transplanting Schedule:**\n\n1. **Nursery Sowing:** Oct - Nov (Winter) and April - May (Summer).\n2. **Main Field Transplanting:** Feb - March (Spring) and June - July (Monsoon).`;
       }
       if (action === 'YIELD_PROFIT') {
-        return `🌶️ **ਮਿਰਚਾਂ ਦਾ ਪ੍ਰਤੀ ਏਕੜ ਝਾੜ:**\n\n1. **ਹਰੀਆਂ ਮਿਰਚਾਂ:** 80 ਤੋਂ 100 ਕੁਇੰਟਲ ਪ੍ਰਤੀ ਏਕੜ।\n2. **ਸੁੱਕੀਆਂ ਲਾਲ ਮਿਰਚਾਂ:** 15 ਤੋਂ 18 ਕੁਇੰਟਲ ਪ੍ਰਤੀ ਏਕੜ।`;
+        return `🌶️ **Chilli Yield per Acre:**\n\n1. **Green Chillies:** 80 to 100 quintals per acre.\n2. **Dried Red Chillies:** 15 to 18 quintals per acre.`;
       }
-      return `🌶️ **ਮਿਰਚਾਂ ਦੀ ਖੇਤੀ ਸਲਾਹ (Chilli Advisory):**\n\n1. **ਆਮ ਬੀਮਾਰੀਆਂ:** ਪੱਤਾ ਮਰੋੜ (ਚੂੜਾ-ਮੂੜਾ), ਫ਼ਲ ਗਲਣ ਅਤੇ ਥ੍ਰਿਪਸ।\n2. **ਸਪ੍ਰੇ:** ਪੱਤਾ ਮਰੋੜ ਲਈ ਸੇਫੀਨਾ (400ml/ਏਕੜ) ਅਤੇ ਫ਼ਲ ਗਲਣ ਲਈ ਫੋਲੀਕੁਰ (Folicur) ਸਪ੍ਰੇ ਕਰੋ।`;
+      return `🌶️ **Chilli Farming Advisory:**\n\n1. **Common Issues:** Leaf Curl Virus, Thrips, and Fruit Rot.\n2. **Recommended Care:** Control thrips/whitefly early with Sefina (400ml/acre) and prevent fungal fruit rot with Folicur.`;
     }
 
     // 3. WHEAT / KANAK / GEHU
     if (crop === 'WHEAT') {
       if (action === 'YIELD_PROFIT') {
-        if (lang === 'DEVANAGARI') {
-          return `🌾 **गेहूं का प्रति एकड़ उत्पादन (Yield):**\n\n1. **औसत पैदावार:** 1 एकड़ से 22 से 26 क्विंटल गेहूं की पैदावार होती है।`;
-        }
-        if (lang === 'ENGLISH') {
-          return `🌾 **Wheat Yield per Acre:**\n\n1. **Average Yield:** 22 to 26 Quintals per acre with timely sowing and proper management.`;
-        }
-        return `🌾 **ਕਣਕ ਦਾ ਪ੍ਰਤੀ ਏਕੜ ਝਾੜ (Wheat Yield):**\n\n1. **ਔਸਤਨ ਝਾੜ:** 1 ਏਕੜ ਤੋਂ 22 ਤੋਂ 26 ਕੁਇੰਟਲ ਕਣਕ ਦਾ ਝਾੜ ਮਿਲਦਾ ਹੈ (ਚੰਗੀ ਦੇਖਭਾਲ ਅਤੇ ਸਮੇਂ ਸਿਰ ਬਿਜਾਈ ਨਾਲ)।`;
+        return `🌾 **Wheat Yield per Acre:**\n\n1. **Average Yield:** 22 to 26 quintals per acre with timely sowing and balanced nutrient management.`;
       }
       if (action === 'MONTH_SEASON') {
-        if (lang === 'DEVANAGARI') {
-          return `🌾 **गेहूं की बुआई का समय:**\n\n1. **सबसे उत्तम समय:** 25 अक्टूबर से 15 नवंबर।\n2. **पछेती बुआई:** 16 नवंबर से 10 दिसंबर।`;
-        }
-        if (lang === 'ENGLISH') {
-          return `🌾 **Wheat Sowing Period:**\n\n1. **Optimum Time:** 25th Oct to 15th Nov.\n2. **Late Sowing:** 16th Nov to 10th Dec.`;
-        }
-        return `🌾 **ਕਣਕ ਦੀ ਬਿਜਾਈ ਦਾ ਸਮਾਂ:**\n\n1. **ਸਭ ਤੋਂ ਉੱਤਮ ਸਮਾਂ:** 25 ਅਕਤੂਬਰ ਤੋਂ 15 ਨਵੰਬਰ।\n2. **ਪਛੇਤੀ ਬਿਜਾਈ (Late Sowing):** 16 ਨਵੰਬਰ ਤੋਂ 10 ਦਸੰਬਰ।`;
+        return `🌾 **Wheat Sowing Period:**\n\n1. **Optimum Time:** October 25 to November 15.\n2. **Late Sowing:** November 16 to December 10.`;
       }
       if (action === 'WATER') {
-        return `🌾 **ਕਣਕ ਨੂੰ ਪਾਣੀ (CRI Stage):**\n\n1. ਬਿਜਾਈ ਤੋਂ 20-22 ਦਿਨਾਂ ਬਾਅਦ ਪਹਿਲਾ ਪਾਣੀ ਲਾਓ।\n2. ਪਾਣੀ ਹਲਕਾ ਲਾਓ ਅਤੇ ਪਾਣੀ ਤੋਂ ਤੁਰੰਤ ਬਾਅਦ ਪ੍ਰਤੀ ਏਕੜ 45kg (1 ਗੱਟਾ) ਯੂਰੀਆ ਪਾਓ।`;
+        return `🌾 **Wheat First Irrigation (CRI Stage):**\n\n1. Apply the first light irrigation 20 to 22 days after sowing.\n2. Top-dress 45kg Urea (1 bag) per acre immediately after irrigation.`;
       }
       if (action === 'SPRAY_DISEASE') {
-        return `🌾 **ਕਣਕ ਦੀ ਪੀਲੀ ਕੁੰਗੀ ਦਾ ਇਲਾਜ:**\n\n1. ਪ੍ਰੋਪੀਕੋਨਾਜ਼ੋਲ 25% EC (ਟਿਲਟ / Tilt) 200 ਮਿ.ਲੀ. ਪ੍ਰਤੀ ਏਕੜ 200 ਲੀਟਰ ਪਾਣੀ ਵਿੱਚ ਮਿਲਾ ਕੇ ਛਿੜਕੋ।`;
+        return `🌾 **Wheat Yellow Rust Treatment:**\n\n1. Spray **Propiconazole 25% EC (Tilt)** at 200ml per acre mixed in 200 liters of water at first signs of yellow streaks.`;
       }
       if (action === 'WEED_CONTROL') {
-        return `🌾 **ਕਣਕ ਵਿੱਚ ਗੁੱਲੀ ਡੰਡਾ / ਨਦੀਨ:**\n\n1. ਪਹਿਲੇ ਪਾਣੀ ਤੋਂ 3-4 ਦਿਨ ਬਾਅਦ ਐਕਸੀਅਲ (Axial 400ml/ਏਕੜ) ਸਪ੍ਰੇ ਕਰੋ।`;
+        return `🌾 **Wheat Weed Control (Phalaris minor / Gulli Danda):**\n\n1. Spray **Axial** at 400ml/acre 3 to 4 days after the first irrigation on clear, calm days.`;
       }
-      return `🌾 **ਕਣਕ ਦਾ ਪ੍ਰਤੀ ਏਕੜ ਝਾੜ:**\n\n1. 1 ਏਕੜ ਤੋਂ 22 ਤੋਂ 26 ਕੁਇੰਟਲ ਝਾੜ ਮਿਲਦਾ ਹੈ।`;
+      return `🌾 **Wheat Yield & Care:**\n\n1. **Average Yield:** 22 to 26 quintals per acre.\n2. Apply first light irrigation at 20-22 days with 45kg Urea/acre.`;
     }
 
     // 4. PADDY / RICE / JHONA
     if (crop === 'PADDY') {
       if (action === 'YIELD_PROFIT') {
-        return `🌱 **ਝੋਨੇ ਦਾ ਪ੍ਰਤੀ ਏਕੜ ਝਾੜ:**\n\n1. **ਪਰਮਲ ਝੋਨਾ:** 30 ਤੋਂ 35 ਕੁਇੰਟਲ ਪ੍ਰਤੀ ਏਕੜ।\n2. **ਬਾਸਮਤੀ:** 20 ਤੋਂ 25 ਕੁਇੰਟਲ ਪ੍ਰਤੀ ਏਕੜ।`;
+        return `🌱 **Paddy Yield per Acre:**\n\n1. **Parmal Paddy:** 30 to 35 quintals per acre.\n2. **Basmati Rice:** 20 to 25 quintals per acre.`;
       }
       if (action === 'MONTH_SEASON') {
-        return `🌱 **ਝੋਨੇ ਦੀ ਲਵਾਈ ਦੇ ਮਹੀਨੇ (PAU ਸਿਫਾਰਿਸ਼):**\n\n1. **ਪਨੀਰੀ ਬੀਜਣਾ:** 15 ਮਈ ਤੋਂ 30 ਮਈ।\n2. **ਖੇਤ ਵਿੱਚ ਲਵਾਈ:** 15 ਜੂਨ ਤੋਂ 30 ਜੂਨ।`;
+        return `🌱 **Paddy Transplanting Dates (PAU Advisory):**\n\n1. **Nursery Sowing:** May 15 to May 30.\n2. **Main Field Transplanting:** June 15 to June 30.`;
       }
-      return `🌱 **ਝੋਨੇ ਦਾ ਬਲਾਸਟ/ਝੁਲਸ ਰੋਗ:**\n\n1. **ਸਪ੍ਰੇ:** ਟ੍ਰਾਈਸਾਈਕਲਾਜ਼ੋਲ 75% WP (Beam) 120g ਪ੍ਰਤੀ ਏਕੜ 200L ਪਾਣੀ ਵਿੱਚ ਛਿੜਕੋ।`;
+      return `🌱 **Paddy Blast / Sheath Blight Care:**\n\n1. **Spray:** Apply **Tricyclazole 75% WP (Beam)** at 120g per acre in 200L water for blast symptoms.`;
     }
 
     // 5. COTTON / NARMA
     if (crop === 'COTTON') {
       if (action === 'YIELD_PROFIT') {
-        return `☁️ **ਨਰਮੇ ਦਾ ਪ੍ਰਤੀ ਏਕੜ ਝਾੜ:**\n\n1. **ਔਸਤਨ ਝਾੜ:** 1 ਏਕੜ ਤੋਂ 10 ਤੋਂ 14 ਕੁਇੰਟਲ ਨਰਮਾ ਮਿਲਦਾ ਹੈ।`;
+        return `☁️ **Cotton Yield per Acre:**\n\n1. **Average Yield:** 10 to 14 quintals of seed cotton per acre.`;
       }
       if (action === 'MONTH_SEASON') {
-        return `☁️ **ਨਰਮੇ ਦੀ ਬਿਜਾਈ ਦੇ ਮਹੀਨੇ:**\n\n1. **ਸਮਾਂ:** 15 ਅਪ੍ਰੈਲ ਤੋਂ 15 ਮਈ।`;
+        return `☁️ **Cotton Sowing Window:**\n\n1. **Optimum Time:** April 15 to May 15.`;
       }
-      return `☁️ **ਨਰਮੇ ਦੀ ਗੁਲਾਬੀ ਸੁੰਡੀ/ਚਿੱਟੀ ਮੱਖੀ:**\n\n1. **ਸਪ੍ਰੇ:** ਇਮਾਮੈਕਟਿਨ ਬੈਂਜ਼ੋਏਟ 5% SG (100g) + ਸੇਫੀਨਾ (400ml) ਪ੍ਰਤੀ ਏਕੜ 200L ਪਾਣੀ ਵਿੱਚ ਛਿੜਕੋ।`;
+      return `☁️ **Cotton Bollworm & Whitefly Care:**\n\n1. **Spray:** Use **Emamectin Benzoate 5% SG** (100g/acre) + **Sefina** (400ml/acre) in 200L water when pest counts cross threshold.`;
     }
 
     // 6. MUSTARD / SARSON
     if (crop === 'MUSTARD') {
       if (action === 'YIELD_PROFIT') {
-        return `🌼 **ਸਰ੍ਹੋਂ ਦਾ ਪ੍ਰਤੀ ਏਕੜ ਝਾੜ:**\n\n1. **ਔਸਤਨ ਝਾੜ:** 1 ਏਕੜ ਤੋਂ 8 ਤੋਂ 11 ਕੁਇੰਟਲ ਸਰ੍ਹੋਂ ਮਿਲਦੀ ਹੈ।`;
+        return `🌼 **Mustard Yield per Acre:**\n\n1. **Average Yield:** 8 to 11 quintals per acre.`;
       }
       if (action === 'MONTH_SEASON') {
-        return `🌼 **ਸਰ੍ਹੋਂ ਦੀ ਬਿਜਾਈ ਦੇ ਮਹੀਨੇ:**\n\n1. **ਸਮਾਂ:** 25 ਸਤੰਬਰ ਤੋਂ 20 ਅਕਤੂਬਰ।`;
+        return `🌼 **Mustard Sowing Period:**\n\n1. **Optimum Time:** September 25 to October 20.`;
       }
-      return `🌼 **ਸਰ੍ਹੋਂ ਦੀ ਫਸਲ ਤੇ ਤੇਲਾ/ਚੇਪਾ:**\n\n1. **ਸਪ੍ਰੇ:** ਥਿਆਮੈਥੋਕਸਾਮ (Actara) 40g ਪ੍ਰਤੀ ਏਕੜ 200L ਪਾਣੀ ਵਿੱਚ ਛਿੜਕੋ।`;
+      return `🌼 **Mustard Aphid Control:**\n\n1. **Spray:** Apply **Thiamethoxam (Actara)** at 40g per acre in 200L water when aphids cluster on twigs.`;
     }
 
     // 7. POTATO / ALOO
     if (crop === 'POTATO') {
       if (action === 'YIELD_PROFIT') {
-        return `🥔 **ਆਲੂਆਂ ਦਾ ਪ੍ਰਤੀ ਏਕੜ ਝਾੜ:**\n\n1. **ਔਸਤਨ ਝਾੜ:** 1 ਏਕੜ ਤੋਂ 120 ਤੋਂ 150 ਕੁਇੰਟਲ ਆਲੂ ਮਿਲਦੇ ਹਨ।`;
+        return `🥔 **Potato Yield per Acre:**\n\n1. **Average Yield:** 120 to 150 quintals per acre.`;
       }
-      return `🥔 **ਆਲੂਆਂ ਦੇ ਝੁਲਸ ਰੋਗ ਦਾ ਹੱਲ:**\n\n1. **ਸਪ੍ਰੇ:** ਐਕਰੋਬੈਟ (400g) + ਮੈਂਕੋਜ਼ੇਬ (600g) 200L ਪਾਣੀ ਵਿੱਚ ਪ੍ਰਤੀ ਏਕੜ ਛਿੜਕੋ।`;
+      return `🥔 **Potato Late Blight Treatment:**\n\n1. **Spray:** Mix **Acrobat** (400g) + **Mancozeb** (600g) per acre in 200L water before humid fog spells intensify.`;
     }
 
     // 8. 20-30 DAY PLANT AGE ADVISORY
     if (crop === 'PLANT_AGE_20' || action === 'WATER') {
-      return `🌱 **20-25 ਦਿਨਾਂ ਦੇ ਪੌਦਿਆਂ ਲਈ ਪਾਣੀ & ਯੂਰੀਆ:**\n\n1. **ਪਹਿਲਾ ਪਾਣੀ:** 20-22 ਦਿਨਾਂ ਦੀ ਫਸਲ ਨੂੰ ਹਲਕਾ ਪਾਣੀ ਲਾਓ ਅਤੇ ਪ੍ਰਤੀ ਏਕੜ 45kg ਯੂਰੀਆ ਦਿਓ।`;
+      return `🌱 **Irrigation & Urea for 20-25 Day Crops:**\n\n1. **First Irrigation:** Give a light irrigation at 20-22 days and apply 45kg Urea per acre for steady vegetative growth.`;
     }
 
     // 9. DAIRY / LIVESTOCK
     if (crop === 'DAIRY') {
-      return `🥛 **ਪਸ਼ੂ ਦਾ ਦੁੱਧ ਵਧਾਉਣ ਦੀ ਸਲਾਹ:**\n\n1. **ਮਿਨਰਲ ਮਿਕਸਚਰ:** ਮੱਝ/ਗਾਂ ਨੂੰ ਰੋਜ਼ਾਨਾ 50g-100g ਮਿਨਰਲ ਮਿਕਸਚਰ ਖੁਰਾਕ ਵਿੱਚ ਦਿਓ।`;
+      return `🥛 **Dairy Milk Yield Advisory:**\n\n1. **Mineral Mixture:** Feed 50g to 100g quality mineral mixture daily to milch cattle and provide clean drinking water at all times.`;
     }
 
     // 10. MANDI RATES
     if (crop === 'MANDI' || action === 'MANDI_RATE') {
-      return `📊 **ਅੱਜ ਦੇ ਮੰਡੀ ਭਾਵ:**\n\n• **ਕਣਕ:** ₹2,275 - ₹2,450 / ਕੁਇੰਟਲ\n• **ਝੋਨਾ (ਬਾਸਮਤੀ):** ₹3,800 - ₹4,250 / ਕੁਇੰਟਲ\n• **ਟਮਾਟਰ:** ₹1,400 - ₹1,800 / ਕੁਇੰਟਲ\n• **ਸਰ੍ਹੋਂ:** ₹5,400 - ₹5,850 / ਕੁਇੰਟਲ`;
+      return `📊 **Reference Mandi Rates:**\n\n• **Wheat:** ₹2,275 - ₹2,450 / quintal\n• **Basmati Paddy:** ₹3,800 - ₹4,250 / quintal\n• **Tomato:** ₹1,400 - ₹1,800 / quintal\n• **Mustard:** ₹5,400 - ₹5,850 / quintal\n\nOpen the **Live Mandi** tab for real-time APMC updates.`;
     }
 
     // 11. WEATHER ADVISORY
     if (crop === 'WEATHER' || action === 'WEATHER_INFO') {
-      return `🌤️ **ਮੌਸਮ ਜਾਣਕਾਰੀ:**\n\n• ਤੇਜ਼ ਹਵਾ (15 km/h ਤੋਂ ਵੱਧ) ਜਾਂ ਬਾਰਿਸ਼ ਦੀ ਸੰਭਾਵਨਾ ਹੋਣ 'ਤੇ ਖੇਤ ਵਿੱਚ ਸਪ੍ਰੇ ਨਾ ਕਰੋ।`;
+      return `🌤️ **Field Spray & Weather Rule:**\n\n• Avoid foliar sprays when wind speed exceeds 15 km/h or when rain is expected within the next 6 hours.`;
     }
 
     // 12. GENERAL YIELD FALLBACK
     if (action === 'YIELD_PROFIT') {
-      if (lang === 'DEVANAGARI') {
-        return `🌾 **प्रति एकड़ औसत पैदावार (Yield):**\n\n• **गेहूं:** 22 - 26 क्विंटल/एकड़।\n• **धान:** 30 - 35 क्विंटल/एकड़।\n• **गेंदा:** 80 - 100 क्विंटल/एकड़।`;
-      }
-      return `🌾 **ਫਸਲਾਂ ਦਾ ਪ੍ਰਤੀ ਏਕੜ ਔਸਤਨ ਝਾੜ:**\n\n• **ਕਣਕ:** 22 - 26 ਕੁਇੰਟਲ/ਏਕੜ।\n• **ਝੋਨਾ:** 30 - 35 ਕੁਇੰਟਲ/ਏਕੜ।\n• **ਗੇਂਦਾ:** 80 - 100 ਕੁਇੰਟਲ/ਏਕੜ।\n• **ਨਰਮਾ:** 10 - 14 ਕੁਇੰਟਲ/ਏਕੜ।`;
+      return `🌾 **Average Crop Yields per Acre:**\n\n• **Wheat:** 22 - 26 quintals/acre\n• **Paddy:** 30 - 35 quintals/acre\n• **Marigold:** 80 - 100 quintals/acre\n• **Cotton:** 10 - 14 quintals/acre`;
     }
 
     // 13. DIRECT TARGETED DYNAMIC FALLBACK WITH KEYWORD CHECK
@@ -541,24 +442,15 @@ export function AgriAiChatbot({ isModal = false }: AgriAiChatbotProps) {
       'tomato', 'tamatar', 'baingan', 'bhindi', 'moong', 'chana', 'matar', 'agriculture',
       'farm', 'crop', 'soil', 'water', 'weather', 'mausam', 'baarish', 'rain', 'dudh',
       'milk', 'cow', 'buffalo', 'goat', 'sheep', 'bee', 'honey', 'poultry', 'fish', 'meat',
-      'kisan', 'farmer', 'kisaani', 'faslan', 'boota', 'paude', 'patte', 'jad'
+      'farmer', 'kisaani', 'faslan', 'boota', 'paude', 'patte', 'jad'
     ];
 
     const isFarmingRelated = farmingKeywords.some(kw => q.includes(kw));
-    const cleanQ = query.trim();
 
     if (isFarmingRelated) {
-      if (lang === 'DEVANAGARI') {
-        return `🌾 **कृषि सलाह:**\n\n1. **सिंचाई एवं पानी:** फसल की आवश्यकता अनुसार हल्का पानी दें। जलजमाव न होने दें।\n2. **उर्वरक की मात्रा:** 45kg यूरिया प्रति एकड़ सिंचाई के साथ दें और micronutrient स्प्रे करें।\n3. **कीट/बीमारी सुरक्षा:** सुबह के समय पत्तों की जांच करें। सुंडी या तेले का लक्षण होने पर सिफारिश के अनुसार स्प्रे करें।`;
-      }
-      if (lang === 'ENGLISH') {
-        return `🌾 **FarmsKing Kisan Advisory:**\n\n1. **Irrigation:** Water early morning or late evening depending on soil moisture.\n2. **Fertilizer:** Top-dress 45kg Urea per acre during vegetative growth stage.\n3. **Pest Control:** Inspect crop regularly for thrips or fungal spots; apply recommended PAU/ICAR sprays.`;
-      }
-      return `🌾 **ਖੇਤੀਬਾੜੀ ਸਲਾਹ:**\n\n1. **ਪਾਣੀ ਅਤੇ ਸਿੰਚਾਈ:** ਫਸਲ ਨੂੰ ਲੋੜ ਅਨੁਸਾਰ ਹਲਕਾ ਪਾਣੀ ਲਾਓ। ਜੜ੍ਹਾਂ ਵਿੱਚ ਪਾਣੀ ਖੜ੍ਹਾ ਨਾ ਹੋਣ ਦਿਓ।\n2. **ਯੂਰੀਆ / ਖਾਦ ਦੀ ਖੁਰਾਕ:** ਸਿਫਾਰਿਸ਼ ਅਨੁਸਾਰ ਯੂਰੀਆ ਜਾਂ DAP ਖਾਦ ਦੀ ਵਰਤੋਂ ਕਰੋ।\n3. **ਬੀਮਾਰੀ ਅਤੇ ਕੀੜਿਆਂ ਦੀ ਰੋਕਥਾਮ:** ਸਵੇਰੇ ਫਸਲ ਦੇ ਪੱਤੇ ਚੈੱਕ ਕਰੋ। ਤੇਲਾ ਜਾਂ ਝੁਲਸ ਰੋਗ ਦਿਸਣ 'ਤੇ ਸਮੇਂ ਸਿਰ ਸਿਫਾਰਿਸ਼ ਕੀਤੀ ਸਪ੍ਰੇ ਕਰੋ।`;
+      return `🌾 **FarmsKing Kisan Advisory:**\n\n1. **Irrigation:** Water early morning or late evening based on soil moisture, and prevent water stagnation.\n2. **Fertilizer:** Top-dress 45kg Urea per acre during active growth stage when soil is moist.\n3. **Pest Control:** Inspect leaves weekly for pests or fungal spots and apply ICAR/PAU recommended sprays.`;
     } else {
-      if (lang === 'DEVANAGARI') return "⚠️ **केवल कृषि प्रश्न:**\n\nमैं केवल कृषि, फसलों, उर्वरक, स्प्रे, मौसम और मंडी भाव से संबंधित प्रश्नों का उत्तर दे सकता हूँ। कृपया कृषि से संबंधित प्रश्न पूछें।";
-      if (lang === 'ENGLISH') return "⚠️ **Agricultural Questions Only:**\n\nI can only answer questions related to crops, fertilizers, sprays, seeds, weather, and mandi rates. Please ask a farming-related question!";
-      return "⚠️ **ਸਿਰਫ਼ ਖੇਤੀਬਾੜੀ ਸਵਾਲ:**\n\nਮੈਂ ਸਿਰਫ਼ ਖੇਤੀ, ਫਸਲਾਂ, ਖਾਦਾਂ, ਸਪ੍ਰੇ, ਮੌਸਮ ਅਤੇ ਮੰਡੀ ਭਾਵ ਨਾਲ ਸਬੰਧਤ ਸਵਾਲਾਂ ਦੇ ਜਵਾਬ ਦੇ ਸਕਦਾ ਹਾਂ। ਕਿਰਪਾ ਕਰਕੇ ਖੇਤੀ ਨਾਲ ਸਬੰਧਤ ਕੋਈ ਸਵਾਲ ਪੁੱਛੋ।";
+      return "⚠️ **Agricultural Questions Only:**\n\nI can only answer questions related to crops, fertilizers, sprays, seeds, weather, and mandi rates. Please ask a farming-related question!";
     }
   };
 
@@ -630,39 +522,31 @@ export function AgriAiChatbot({ isModal = false }: AgriAiChatbotProps) {
       return;
     }
 
-    // Try backend NestJS AI API route
+    // Try backend NestJS AI API route (authenticated via apiClient)
     try {
-      const baseUrl = getDefaultApiUrl();
       const historyPayload = updatedMessages.slice(-6).map((m) => ({
         role: m.sender === 'USER' ? ('user' as const) : ('assistant' as const),
         content: m.text,
       }));
-      const response = await fetch(`${baseUrl}/ai-chat/ask`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: query,
-          history: historyPayload,
-        }),
+      const { data } = await apiClient.post('/ai-chat/ask', {
+        message: query,
+        history: historyPayload,
       });
 
-      if (response.ok) {
-        const data = await response.json();
-        if (data && data.answer) {
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: `ai-${Date.now()}`,
-              sender: 'AI',
-              text: data.answer,
-              timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-              category: 'FARMING',
-            },
-          ]);
-          setIsLoading(false);
-          setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 100);
-          return;
-        }
+      if (data && data.answer) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `ai-${Date.now()}`,
+            sender: 'AI',
+            text: data.answer,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            category: 'FARMING',
+          },
+        ]);
+        setIsLoading(false);
+        setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 100);
+        return;
       }
     } catch (err) {
       console.warn('Backend AI Chat API failed, using fallback generator:', err);

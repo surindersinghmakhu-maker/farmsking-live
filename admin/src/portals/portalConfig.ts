@@ -2,7 +2,7 @@ import { UserRole } from '@/constants/Colors';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-export type PortalId = 'ADMIN_HQ' | 'GARDEN' | 'SHOP' | 'FARMER' | 'STAFF';
+export type PortalId = 'ADMIN_HQ' | 'STAFF';
 
 export interface PortalTheme {
   name: string;
@@ -28,43 +28,7 @@ export const PORTALS: Record<PortalId, PortalTheme> = {
     bgGradient: ['#040f1c', '#061a30'],
     sidebarBg: '#040f1c',
     icon: 'shield-checkmark',
-    allowedRoles: ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'OPERATOR', 'TECHNICAL_TRAINER', 'ACCOUNTANT', 'ADVISOR', 'FARM_ADVISOR', 'DOCTOR'],
-  },
-  GARDEN: {
-    name: 'GreenSpace™',
-    tagline: 'Your Garden, Elevated',
-    badge: 'GARDEN',
-    urlPrefix: '/garden/(tabs)',
-    primaryColor: '#ec4899',
-    accentColor: '#10b981',
-    bgGradient: ['#1a0a14', '#0d1a12'],
-    sidebarBg: '#150811',
-    icon: 'flower',
-    allowedRoles: ['GARDENER', 'GARDEN_ADVISOR', 'SUPER_ADMIN', 'ADMIN'],
-  },
-  SHOP: {
-    name: 'FarmsKing Commerce',
-    tagline: 'Agri-Market, Powered',
-    badge: 'COMMERCE',
-    urlPrefix: '/shop/(tabs)',
-    primaryColor: '#0284c7',
-    accentColor: '#f59e0b',
-    bgGradient: ['#0a1424', '#081c38'],
-    sidebarBg: '#071224',
-    icon: 'bag-handle',
-    allowedRoles: ['SELLER', 'OPERATOR', 'TRADER', 'SUPER_ADMIN', 'ADMIN'],
-  },
-  FARMER: {
-    name: 'Agri-Hub',
-    tagline: 'Intelligence for Every Field',
-    badge: 'AGRI',
-    urlPrefix: '/farmer/(tabs)',
-    primaryColor: '#16a34a',
-    accentColor: '#84cc16',
-    bgGradient: ['#07170c', '#0c2414'],
-    sidebarBg: '#07170c',
-    icon: 'leaf',
-    allowedRoles: ['FARMER', 'SUPERVISOR', 'LABOUR', 'FARM_ADVISOR', 'ADVISOR', 'DOCTOR', 'SUPER_ADMIN', 'ADMIN'],
+    allowedRoles: ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'OPERATOR', 'TECHNICAL_TRAINER', 'ACCOUNTANT'],
   },
   STAFF: {
     name: 'Operations Desk',
@@ -76,7 +40,7 @@ export const PORTALS: Record<PortalId, PortalTheme> = {
     bgGradient: ['#0c0a21', '#141038'],
     sidebarBg: '#0c0a21',
     icon: 'people',
-    allowedRoles: ['MANAGER', 'TECHNICAL_TRAINER', 'AGENT', 'ADVISOR', 'FARM_ADVISOR', 'DOCTOR', 'SUPER_ADMIN', 'ADMIN'],
+    allowedRoles: ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'OPERATOR', 'TECHNICAL_TRAINER', 'ACCOUNTANT'],
   },
 };
 
@@ -89,13 +53,10 @@ export function getPortalForRole(role?: string | null): PortalId {
   if (!role) return 'ADMIN_HQ';
   const r = role.toUpperCase();
 
-  if (['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'OPERATOR', 'TECHNICAL_TRAINER', 'ACCOUNTANT', 'ADVISOR', 'FARM_ADVISOR', 'DOCTOR'].includes(r)) return 'ADMIN_HQ';
-  if (['GARDENER', 'GARDEN_ADVISOR'].includes(r)) return 'GARDEN';
-  if (['SELLER', 'TRADER'].includes(r)) return 'SHOP';
-  if (['FARMER', 'SUPERVISOR', 'LABOUR'].includes(r)) return 'FARMER';
-  if (r === 'AGENT') return 'STAFF';
-
-  return 'ADMIN_HQ';
+  if (['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'OPERATOR', 'TECHNICAL_TRAINER', 'ACCOUNTANT'].includes(r)) {
+    return 'ADMIN_HQ';
+  }
+  return 'STAFF';
 }
 
 /**

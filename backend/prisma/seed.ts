@@ -90,6 +90,11 @@ async function main() {
     });
   }
 
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_PRODUCTION_DEMO_SEED !== 'true') {
+    console.log('Skipping demo account creation/password seeding in production.');
+    return;
+  }
+
   const demoAdvisorMobile = '9999900001';
   const existingAdvisor = await prisma.user.findUnique({ where: { mobile: demoAdvisorMobile } });
   if (!existingAdvisor) {
@@ -108,8 +113,8 @@ async function main() {
     });
   }
 
+  const forceDemoReset = process.env.FORCE_DEMO_SEED === 'true' && process.env.NODE_ENV !== 'production';
   const demoSuperAdminMobile = '9872066901';
-  const superAdminPasswordHash = await argon2.hash('12345678');
   const existingUserWithMobile = await prisma.user.findUnique({ where: { mobile: demoSuperAdminMobile } });
 
   if (existingUserWithMobile) {
@@ -117,22 +122,17 @@ async function main() {
     await prisma.user.update({
       where: { id: existingUserWithMobile.id },
       data: {
-        passwordHash: superAdminPasswordHash,
+        ...(forceDemoReset ? { passwordHash: await argon2.hash('12345678') } : {}),
         role: Role.SUPER_ADMIN,
         roles: Array.from(new Set([...roles, Role.SUPER_ADMIN])),
       },
     });
   } else {
     const existingSuperAdmin = await prisma.user.findFirst({ where: { role: Role.SUPER_ADMIN } });
-    if (existingSuperAdmin) {
-      await prisma.user.update({
-        where: { id: existingSuperAdmin.id },
-        data: {
-          mobile: demoSuperAdminMobile,
-          passwordHash: superAdminPasswordHash,
-        },
-      });
-    } else {
+    if (!existingSuperAdmin) {
+      const superAdminPasswordHash = await argon2.hash(
+        process.env.SEED_SUPER_ADMIN_PASSWORD || '12345678',
+      );
       await prisma.user.create({
         data: {
           kingId: await generateUniqueKingId(prisma),

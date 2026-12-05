@@ -16,6 +16,8 @@ exports.NurseryController = void 0;
 const common_1 = require("@nestjs/common");
 const swagger_1 = require("@nestjs/swagger");
 const jwt_auth_guard_1 = require("../../common/guards/jwt-auth.guard");
+const roles_guard_1 = require("../../common/guards/roles.guard");
+const roles_decorator_1 = require("../../common/decorators/roles.decorator");
 const public_decorator_1 = require("../../common/decorators/public.decorator");
 const current_user_decorator_1 = require("../../common/decorators/current-user.decorator");
 const nursery_service_1 = require("./nursery.service");
@@ -104,6 +106,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], NurseryController.prototype, "getBatchById", null);
 __decorate([
+    (0, roles_decorator_1.Roles)(client_1.Role.FARMER, client_1.Role.GARDENER, client_1.Role.CUSTOMER, client_1.Role.AGENT, client_1.Role.ADVISOR, client_1.Role.NURSERY_OWNER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
     (0, common_1.Post)('orders'),
     (0, swagger_1.ApiOperation)({ summary: 'Book nursery seedlings with central escrow protection' }),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
@@ -113,6 +116,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], NurseryController.prototype, "createOrder", null);
 __decorate([
+    (0, roles_decorator_1.Roles)(client_1.Role.FARMER, client_1.Role.GARDENER, client_1.Role.CUSTOMER, client_1.Role.AGENT, client_1.Role.ADVISOR, client_1.Role.NURSERY_OWNER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
     (0, common_1.Get)('my-orders'),
     (0, swagger_1.ApiOperation)({ summary: 'List orders placed by the current logged-in buyer' }),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
@@ -121,6 +125,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], NurseryController.prototype, "getMyOrders", null);
 __decorate([
+    (0, roles_decorator_1.Roles)(client_1.Role.FARMER, client_1.Role.GARDENER, client_1.Role.CUSTOMER, client_1.Role.AGENT, client_1.Role.ADVISOR, client_1.Role.NURSERY_OWNER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
     (0, common_1.Get)('orders/:id'),
     (0, swagger_1.ApiOperation)({ summary: 'Get detailed order tracking and delivery details' }),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
@@ -130,6 +135,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], NurseryController.prototype, "getOrderById", null);
 __decorate([
+    (0, roles_decorator_1.Roles)(client_1.Role.FARMER, client_1.Role.GARDENER, client_1.Role.CUSTOMER, client_1.Role.AGENT, client_1.Role.ADVISOR, client_1.Role.NURSERY_OWNER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
     (0, common_1.Post)('orders/:id/confirm-delivery'),
     (0, swagger_1.ApiOperation)({ summary: 'Confirm delivery via 4-digit OTP and trigger escrow payout release' }),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
@@ -140,6 +146,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], NurseryController.prototype, "confirmDeliveryReceived", null);
 __decorate([
+    (0, roles_decorator_1.Roles)(client_1.Role.FARMER, client_1.Role.GARDENER, client_1.Role.CUSTOMER, client_1.Role.AGENT, client_1.Role.ADVISOR, client_1.Role.NURSERY_OWNER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
     (0, common_1.Post)('orders/:id/extend-date'),
     (0, swagger_1.ApiOperation)({ summary: 'Extend delivery date for free (>48h notice required)' }),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
@@ -150,6 +157,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], NurseryController.prototype, "extendOrderDate", null);
 __decorate([
+    (0, roles_decorator_1.Roles)(client_1.Role.FARMER, client_1.Role.GARDENER, client_1.Role.CUSTOMER, client_1.Role.AGENT, client_1.Role.ADVISOR, client_1.Role.NURSERY_OWNER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
     (0, common_1.Post)('orders/:id/cancel'),
     (0, swagger_1.ApiOperation)({ summary: 'Cancel order subject to 3-tier cancellation fine schedule' }),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
@@ -160,6 +168,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], NurseryController.prototype, "cancelOrder", null);
 __decorate([
+    (0, roles_decorator_1.Roles)(client_1.Role.NURSERY_OWNER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
     (0, common_1.Post)('grower/batches'),
     (0, swagger_1.ApiOperation)({ summary: 'List a new seedling/plug batch for sale' }),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
@@ -169,6 +178,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], NurseryController.prototype, "createBatch", null);
 __decorate([
+    (0, roles_decorator_1.Roles)(client_1.Role.NURSERY_OWNER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
     (0, common_1.Get)('grower/batches'),
     (0, swagger_1.ApiOperation)({ summary: 'List all batches owned by the logged-in grower' }),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
@@ -177,6 +187,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], NurseryController.prototype, "getMyGrowerBatches", null);
 __decorate([
+    (0, roles_decorator_1.Roles)(client_1.Role.NURSERY_OWNER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
     (0, common_1.Get)('grower/orders'),
     (0, swagger_1.ApiOperation)({ summary: 'List incoming orders for the logged-in grower' }),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
@@ -185,6 +196,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], NurseryController.prototype, "getMyGrowerOrders", null);
 __decorate([
+    (0, roles_decorator_1.Roles)(client_1.Role.NURSERY_OWNER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
     (0, common_1.Patch)('grower/orders/:id/dispatch'),
     (0, swagger_1.ApiOperation)({ summary: 'Update bus/railway parcel tracking info and mark dispatched' }),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
@@ -195,6 +207,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], NurseryController.prototype, "updateDispatchDetails", null);
 __decorate([
+    (0, roles_decorator_1.Roles)(client_1.Role.AGENT, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
     (0, common_1.Post)('agent/enquiry'),
     (0, swagger_1.ApiOperation)({ summary: 'Agent logs enquiry/issue on behalf of farmer' }),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
@@ -204,6 +217,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], NurseryController.prototype, "logEnquiryTicket", null);
 __decorate([
+    (0, roles_decorator_1.Roles)(client_1.Role.AGENT, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
     (0, common_1.Get)('agent/orders'),
     (0, swagger_1.ApiOperation)({ summary: 'Get assigned orders for field agent coordination' }),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
@@ -214,7 +228,7 @@ __decorate([
 exports.NurseryController = NurseryController = __decorate([
     (0, swagger_1.ApiTags)('Nursery Marketplace'),
     (0, swagger_1.ApiBearerAuth)(),
-    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     (0, common_1.Controller)('nursery'),
     __metadata("design:paramtypes", [nursery_service_1.NurseryService])
 ], NurseryController);

@@ -168,11 +168,11 @@ export default function PublicBottomNav() {
       if (idx !== -1) return idx;
     }
     if (pathname.includes('/shop') || pathname.includes('/store')) {
-      const idx = navTabs.findIndex((t) => t.key === 'shop' || t.key === 'store' || t.key === 'admin_shop');
+      const idx = navTabs.findIndex((t) => t.key === 'shop' || t.key === 'store');
       if (idx !== -1) return idx;
     }
-    if (pathname.includes('/more') || pathname.includes('/admin_more')) {
-      const idx = navTabs.findIndex((t) => t.key === 'more' || t.key === 'admin_more');
+    if (pathname.includes('/more')) {
+      const idx = navTabs.findIndex((t) => t.key === 'more');
       if (idx !== -1) return idx;
     }
     if (pathname.startsWith('/ai-doctor') || pathname.startsWith('/crop-intelligence') || pathname.startsWith('/crop-disease-scanner') || pathname.startsWith('/topic/Crop-Doctors')) {

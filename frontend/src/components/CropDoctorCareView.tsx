@@ -43,6 +43,7 @@ import { useCreateCallRequest, useMyPendingCallRequest } from '@/src/hooks/useCa
 import { useAuth } from '@/src/store/auth-context';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { useLanguage } from '@/src/store/language-context';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 const theme = RoleThemes.FARMER;
 
@@ -81,19 +82,21 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
   const [isRenewModalOpen, setIsRenewModalOpen] = useState(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const [isCropCareModalOpen, setIsCropCareModalOpen] = useState(false);
+  const [preselectedCropId, setPreselectedCropId] = useState<string | null>(null);
   const [isReviewSectionExpanded, setIsReviewSectionExpanded] = useState(true);
   const [careSubTab, setCareSubTab] = useState<'DOCTOR' | 'CROPS' | 'ADD'>('DOCTOR');
   const [adoptionTargetCrop, setAdoptionTargetCrop] = useState<any | null>(null);
+  const [isSecondOpinionMode, setIsSecondOpinionMode] = useState(false);
 
   const handleCancelHireRequest = async () => {
     tap();
     try {
       await cancelPendingRequest.mutateAsync();
-      if (Platform.OS === 'web') alert('✅ Hire request cancelled successfully.');
+      if (Platform.OS === 'web') showAppToast('✅ Hire request cancelled successfully.', 'success');
       else Alert.alert('Cancelled', 'Your hire request has been cancelled.');
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Could not cancel request.';
-      if (Platform.OS === 'web') alert(msg);
+      if (Platform.OS === 'web') showAppToast(msg, 'info');
       else Alert.alert('Error', msg);
     }
   };
@@ -163,7 +166,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
     const docName = name || advisorName;
     const docId = id || advisorKingId;
     const notice = `🔒 100% In-App VOIP Protected: Connecting securely to Doctor ${docName} (King ID: ${docId}). No direct mobile numbers are shared to safeguard privacy.`;
-    if (Platform.OS === 'web') alert(notice);
+    if (Platform.OS === 'web') showAppToast(notice, 'info');
     else Alert.alert('FarmsKing In-App VOIP', notice);
   };
 
@@ -320,13 +323,17 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
   const [resumingCropId, setResumingCropId] = useState<string | null>(null);
 
   const withdrawnCrops = useMemo(() => {
-    return (Array.isArray(rawCrops) ? rawCrops : []).filter((c) => {
-      if (!c.notes?.includes('[WITHDRAWAL_PENDING:')) return false;
-      const match = c.notes.match(/\[WITHDRAWAL_PENDING:([^|]+)\|([^|]+)\|([^\]]+)\]/);
-      if (!match) return false;
-      const expiresUndo = new Date(match[3]);
-      return new Date() <= expiresUndo;
-    });
+    return (Array.isArray(rawCrops) ? rawCrops : [])
+      .map((c) => {
+        if (!c.notes?.includes('[WITHDRAWAL_PENDING:')) return null;
+        const match = c.notes.match(/\[WITHDRAWAL_PENDING:([^|]+)\|([^|]+)\|([^\]]+)\]/);
+        if (!match) return null;
+        const expiresUndo = new Date(match[3]);
+        if (new Date() > expiresUndo) return null;
+        const daysLeft = Math.max(0, Math.ceil((expiresUndo.getTime() - Date.now()) / 86400000));
+        return { ...c, daysLeft };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
   }, [rawCrops]);
 
   const isSleepMode = useMemo(() => {
@@ -360,10 +367,10 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
       try {
         await withdrawCropMutation.mutateAsync(cropId);
         const msg = `"${cropName}" has been withdrawn from Doctor Care.\nYou have 7 days to resume care if withdrawn by mistake.`;
-        Platform.OS === 'web' ? alert(msg) : Alert.alert('Withdrawn', msg);
+        Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Withdrawn', msg);
       } catch (err: any) {
         const msg = err?.response?.data?.message || 'Could not withdraw crop.';
-        Platform.OS === 'web' ? alert(msg) : Alert.alert('Error', msg);
+        Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Error', msg);
       } finally {
         setWithdrawingCropId(null);
       }
@@ -385,10 +392,10 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
     try {
       await resumeCareMutation.mutateAsync(cropId);
       const msg = `✅ Doctor Care resumed successfully for "${cropName}"!`;
-      Platform.OS === 'web' ? alert(msg) : Alert.alert('Care Resumed', msg);
+      Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Care Resumed', msg);
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Could not resume care.';
-      Platform.OS === 'web' ? alert(msg) : Alert.alert('Error', msg);
+      Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Error', msg);
     } finally {
       setResumingCropId(null);
     }
@@ -417,10 +424,10 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
       const message = isAccepted
         ? `Your crop ${label} has been accepted by the doctor!`
         : `Request sent to the doctor for ${label}. You will be notified once the doctor accepts your crop.`;
-      Platform.OS === 'web' ? alert(message) : Alert.alert(isAccepted ? 'Crop Accepted' : 'Request Sent', message);
+      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert(isAccepted ? 'Crop Accepted' : 'Request Sent', message);
     } catch (err: any) {
       const message = err?.response?.data?.message ?? 'Could not send this request. Please try again.';
-      Platform.OS === 'web' ? alert(message) : Alert.alert('Error', message);
+      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('Error', message);
     } finally {
       setSubmittingCropId(null);
     }
@@ -433,7 +440,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
       await cancelCropSubmission.mutateAsync(cropId);
     } catch (err: any) {
       const message = err?.response?.data?.message ?? 'Could not cancel this request. Please try again.';
-      Platform.OS === 'web' ? alert(message) : Alert.alert('Error', message);
+      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('Error', message);
     } finally {
       setCancellingCropId(null);
     }
@@ -466,14 +473,14 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
       await chooseAdvisor.mutateAsync(advisorId);
     } catch (err: any) {
       const message = err?.response?.data?.message ?? 'Could not assign this advisor. Please try again.';
-      Platform.OS === 'web' ? alert(message) : Alert.alert('Error', message);
+      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('Error', message);
     }
   };
 
   const pickProblemPhoto = async () => {
     if (problemPhotoUrls.length >= 3) {
       const msg = 'Maximum 3 photos allowed.';
-      Platform.OS === 'web' ? alert(msg) : Alert.alert('Limit Reached', msg);
+      Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Limit Reached', msg);
       return;
     }
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -496,7 +503,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
       setProblemPhotoUrls((prev) => [...prev, uploaded.fileUrl]);
     } catch {
       const message = 'Could not upload the photo. Please try again.';
-      Platform.OS === 'web' ? alert(message) : Alert.alert('Upload failed', message);
+      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('Upload failed', message);
     } finally {
       setIsUploadingProblemPhoto(false);
     }
@@ -511,7 +518,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
   const handleApplyProblemRemedy = async () => {
     if (problemPhotoUrls.length === 0) {
       if (Platform.OS === 'web') {
-        alert('📸 Photo Upload Mandatory!\nPlease upload at least 1 photo of the affected crop.');
+        showAppToast('📸 Photo Upload Mandatory!\nPlease upload at least 1 photo of the affected crop.', 'error');
       } else {
         Alert.alert('Photo Mandatory 📸', 'Please upload at least 1 photo of the affected crop.');
       }
@@ -520,13 +527,13 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
 
     if (!selectedRealCropId) {
       const message = 'Please register a crop in your farm/plot first — only then can an alert be sent to your advisor.';
-      Platform.OS === 'web' ? alert(message) : Alert.alert('No Crop Found', message);
+      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('No Crop Found', message);
       return;
     }
 
     if (problemDescription.trim().length < 30) {
       const message = 'Please write a description of your problem with at least 30 characters.';
-      Platform.OS === 'web' ? alert(message) : Alert.alert('Description Too Short', message);
+      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('Description Too Short', message);
       return;
     }
 
@@ -544,14 +551,14 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
       setProblemPhotoUrls([]);
     } catch (err: any) {
       const message = err?.response?.data?.message ?? 'Could not send the problem request. Please try again.';
-      Platform.OS === 'web' ? alert(message) : Alert.alert('Error', message);
+      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('Error', message);
       return;
     }
 
     setIsProblemTreatmentModalOpen(false);
     const message = `Instant SOS alert sent directly to your assigned crop doctor for free emergency diagnosis. Your doctor will respond shortly.`;
     if (Platform.OS === 'web') {
-      alert(`⚡ Instant SOS Alert Sent!\n\n${message}`);
+      showAppToast(`⚡ Instant SOS Alert Sent!\n\n${message}`, 'success');
     } else {
       Alert.alert('Instant SOS Sent ⚡', message);
     }
@@ -585,7 +592,11 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                 ...premiumShadow(isDark ? '#059669' : '#16a34a', 'sm'),
               }}
               activeOpacity={0.85}
-              onPress={() => setIsCropCareModalOpen(true)}
+              onPress={() => {
+                tap();
+                setPreselectedCropId(null);
+                setIsCropCareModalOpen(true);
+              }}
             >
               <LinearGradient
                 colors={isDark ? ['#00ff87', '#059669'] : ['#16a34a', '#15803d']}
@@ -602,7 +613,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
               >
                 <Ionicons name="person-add" size={16} color="#ffffff" />
                 <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#ffffff', letterSpacing: 0.2 }}>
-                  Hire a Crop Doctor
+                  Hire Crop Doctor &amp; Start Care
                 </Text>
               </LinearGradient>
             </TouchableOpacity>
@@ -736,6 +747,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                   // ── derive one clean status per crop ──────────────────
                   const isAccepted = crop.advisorReviewStatus === 'ACCEPTED';
                   const isPending  = crop.advisorReviewStatus === 'PENDING';
+                  const isAdminDeclineReview = Boolean(crop.notes?.includes('[ADMIN_DECLINE_REVIEW:'));
                   const reqCompleted = !!(crop.notes?.includes('[REQUIREMENT_COMPLETED') || crop.assignedSchedule);
                   const farmerConfirmed = !!crop.notes?.includes('[FARMER_CONFIRMED_REVIEW');
                   const hasFreeSlot = activeAdvisors.length > 0 && (activeAdvisors[0].freeSlotsRemaining ?? 0) > 0;
@@ -810,6 +822,18 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                             <Ionicons name="time-outline" size={11} color="#d97706" />
                             <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#d97706' }}>
                               Pending
+                            </Text>
+                          </View>
+                        ) : isAdminDeclineReview ? (
+                          <View style={{
+                            flexDirection: 'row', alignItems: 'center', gap: 4,
+                            backgroundColor: isDark ? 'rgba(245,158,11,0.16)' : '#fffbeb',
+                            paddingHorizontal: 8, paddingVertical: 4, borderRadius: RADIUS.pill,
+                            borderWidth: 1, borderColor: isDark ? 'rgba(245,158,11,0.4)' : '#fcd34d',
+                          }}>
+                            <Ionicons name="shield-outline" size={11} color="#d97706" />
+                            <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#d97706' }}>
+                              Admin Review
                             </Text>
                           </View>
                         ) : (
@@ -927,7 +951,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
                             <Ionicons name="hourglass-outline" size={14} color="#d97706" />
                             <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#d97706', flex: 1 }} numberOfLines={1}>
-                              Waiting for Dr. {crop.assignedAdvisor?.name || 'Doctor'} to accept
+                              Sent to Dr. {crop.assignedAdvisor?.name || 'Doctor'} · Waiting Acceptance &amp; 1st Dose
                             </Text>
                           </View>
                           <TouchableOpacity
@@ -993,19 +1017,35 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                             </Text>
                           </TouchableOpacity>
                         </View>
+                      ) : isAdminDeclineReview ? (
+                        <View style={{
+                          flexDirection: 'row', alignItems: 'center', gap: 8,
+                          backgroundColor: isDark ? 'rgba(245,158,11,0.1)' : '#fffbeb',
+                          borderRadius: RADIUS.md, paddingHorizontal: 12, paddingVertical: 9,
+                          borderWidth: 1, borderColor: isDark ? 'rgba(245,158,11,0.35)' : '#fde68a',
+                        }}>
+                          <Ionicons name="shield-half-outline" size={15} color="#d97706" />
+                          <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#d97706', flex: 1 }}>
+                            Doctor requested decline. Admin is reviewing to assign a compatible doctor or refund.
+                          </Text>
+                        </View>
                       ) : (
-                        /* No doctor hired at all — single CTA to open modal */
+                        /* No doctor hired at all — open unified CropCarePlanModal pre-selected for this crop */
                         <TouchableOpacity
                           style={{
                             flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
                             backgroundColor: colors.primary, borderRadius: RADIUS.md, paddingVertical: 10,
                           }}
                           activeOpacity={0.85}
-                          onPress={() => { tap(); setAdoptionTargetCrop(crop); setIsSecondOpinionMode(false); }}
+                          onPress={() => {
+                            tap();
+                            setPreselectedCropId(crop.id);
+                            setIsCropCareModalOpen(true);
+                          }}
                         >
                           <Ionicons name="person-add-outline" size={14} color="#ffffff" />
                           <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#ffffff' }}>
-                            Add Crop to Care
+                            Hire Doctor for This Crop
                           </Text>
                         </TouchableOpacity>
                       )}
@@ -1323,12 +1363,14 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                     key={tabItem.key}
                     style={{
                       flex: 1,
+                      minWidth: 0,
+                      minHeight: 36,
                       flexDirection: 'row',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      gap: 5,
-                      paddingVertical: 8,
-                      paddingHorizontal: 6,
+                      gap: 4,
+                      paddingVertical: 7,
+                      paddingHorizontal: 4,
                       borderRadius: 9,
                       backgroundColor: active ? (isDark ? '#10b981' : '#15803d') : 'transparent',
                     }}
@@ -1340,16 +1382,19 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                   >
                     <Ionicons
                       name={tabItem.icon}
-                      size={14}
+                      size={13}
                       color={active ? '#ffffff' : colors.textMuted}
                     />
                     <Text
                       style={{
-                        fontSize: 11.5,
+                        fontSize: 11,
                         fontFamily: active ? FONT.extraBold : FONT.semiBold,
                         color: active ? '#ffffff' : colors.textMuted,
+                        includeFontPadding: false,
                       }}
                       numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.82}
                     >
                       {tabItem.label}
                     </Text>
@@ -1854,7 +1899,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                 {isReviewSectionExpanded && (
                   <View style={{ marginTop: 10 }}>
                     <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: colors.textMuted, marginBottom: 12 }}>
-                      Share crops with {FALLBACK_ADVISOR.name} to unlock advisory scheduling.
+                      Send crops to Dr. {advisorName} so your doctor can accept them and prescribe the first dose.
                     </Text>
 
                     {shareableCrops.length === 0 ? (
@@ -1896,7 +1941,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                               ) : null}
                             </View>
 
-                            {advStatus === 'NONE' && (
+                            {advStatus === 'NONE' && !crop.notes?.includes('[ADMIN_DECLINE_REVIEW:') && (
                               <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
                                 {activeAdvisors.length > 0 && (activeAdvisors[0].freeSlotsRemaining ?? 0) > 0 ? (
                                   <TouchableOpacity
@@ -1948,7 +1993,8 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                                   activeOpacity={0.8}
                                   onPress={() => {
                                     tap();
-                                    setAdoptionTargetCrop(crop);
+                                    setPreselectedCropId(crop.id);
+                                    setIsCropCareModalOpen(true);
                                   }}
                                 >
                                   <Ionicons
@@ -1995,12 +2041,19 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                               </View>
                             )}
 
-                            {advStatus === 'PENDING' && (
+                            {crop.notes?.includes('[ADMIN_DECLINE_REVIEW:') ? (
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fffbeb', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: '#fde68a' }}>
+                                <Ionicons name="shield-half-outline" size={13} color="#d97706" />
+                                <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#b45309' }}>
+                                  Admin Reviewing (Reassigning Doctor or Refund)
+                                </Text>
+                              </View>
+                            ) : advStatus === 'PENDING' ? (
                               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                                 <View style={styles.pendingBadge}>
                                   <Ionicons name="time-outline" size={13} color="#d97706" />
                                   <Text style={styles.pendingBadgeText}>
-                                    ⏳ Awaiting {crop.assignedAdvisor?.name ? `Dr. ${crop.assignedAdvisor.name}` : 'Doctor'}
+                                    Sent to {crop.assignedAdvisor?.name ? `Dr. ${crop.assignedAdvisor.name}` : 'Doctor'} · Waiting 1st Dose
                                   </Text>
                                 </View>
                                 <TouchableOpacity
@@ -2016,7 +2069,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                                   )}
                                 </TouchableOpacity>
                               </View>
-                            )}
+                            ) : null}
 
                             {advStatus === 'ACCEPTED' && (
                               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -2195,10 +2248,10 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                                 try {
                                   await remindCropProblem.mutateAsync(appt.id);
                                   const msg = 'Urgent reminder sent to the doctor.';
-                                  Platform.OS === 'web' ? alert(msg) : Alert.alert('Reminder Sent', msg);
+                                  Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Reminder Sent', msg);
                                 } catch (err: any) {
                                   const msg = err?.response?.data?.message || err?.message || 'Reminder available after 2 hours.';
-                                  Platform.OS === 'web' ? alert(msg) : Alert.alert('Reminder', msg);
+                                  Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Reminder', msg);
                                 }
                               }}
                             >
@@ -2224,10 +2277,10 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                                 try {
                                   await cancelRefundCropProblem.mutateAsync(appt.id);
                                   const msg = 'Appointment cancelled and refund processed to your wallet.';
-                                  Platform.OS === 'web' ? alert(msg) : Alert.alert('Cancelled & Refunded', msg);
+                                  Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Cancelled & Refunded', msg);
                                 } catch (err: any) {
                                   const msg = err?.response?.data?.message || err?.message || 'Cancel & Refund available after 24 hours.';
-                                  Platform.OS === 'web' ? alert(msg) : Alert.alert('Cancel & Refund', msg);
+                                  Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Cancel & Refund', msg);
                                 }
                               }}
                             >
@@ -2683,10 +2736,10 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                                 setFarmerFeedbackVal('');
                                 setFarmerRatingVal(5);
                                 const msg = '⭐ Rating & Feedback submitted successfully!';
-                                Platform.OS === 'web' ? alert(msg) : Alert.alert('Submitted ⭐', msg);
+                                Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Submitted ⭐', msg);
                               } catch (err: any) {
                                 const msg = err?.response?.data?.message ?? 'Could not submit rating.';
-                                Platform.OS === 'web' ? alert(msg) : Alert.alert('Error', msg);
+                                Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Error', msg);
                               }
                             }}
                           >
@@ -2754,15 +2807,25 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
       </Modal>
 
       <FarmerPlanUpgradeModal visible={isUpgradeModalOpen} onClose={() => setIsUpgradeModalOpen(false)} tiers={['PRO']} />
-      <CropCarePlanModal visible={isCropCareModalOpen} onClose={() => setIsCropCareModalOpen(false)} />
+      <CropCarePlanModal
+        visible={isCropCareModalOpen}
+        initialCropId={preselectedCropId ?? undefined}
+        onClose={() => {
+          setIsCropCareModalOpen(false);
+          setPreselectedCropId(null);
+        }}
+      />
       <CropDoctorAdoptionModal
         visible={!!adoptionTargetCrop}
         crop={adoptionTargetCrop}
+        isSecondOpinion={isSecondOpinionMode}
         onClose={() => {
           setAdoptionTargetCrop(null);
+          setIsSecondOpinionMode(false);
         }}
         onUpgradePlan={() => {
           setAdoptionTargetCrop(null);
+          setIsSecondOpinionMode(false);
           setIsCropCareModalOpen(true);
         }}
       />
@@ -2891,11 +2954,11 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                         onSuccess: (res: any) => {
                           setRatingCrop(null);
                           const msg = res?.message || '✅ Thank you! Your review and requirement confirmation have been recorded.';
-                          Platform.OS === 'web' ? alert(msg) : Alert.alert('Requirement Confirmed', msg);
+                          Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Requirement Confirmed', msg);
                         },
                         onError: (err: any) => {
                           const msg = err?.response?.data?.message || err?.message || 'Could not submit review.';
-                          Platform.OS === 'web' ? alert(msg) : Alert.alert('Error', msg);
+                          Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Error', msg);
                         },
                       }
                     );
@@ -3164,4 +3227,36 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
   },
   modalSubmitBtnText: { color: '#ffffff', fontFamily: FONT.bold, fontSize: 13.5 },
+  sectionCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: RADIUS.lg,
+    padding: SPACING.md,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    gap: 10,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  sectionIconBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: '#e0f2fe',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionTitle: {
+    fontSize: 14,
+    fontFamily: FONT.extraBold,
+    color: '#0f172a',
+  },
+  sectionSubtitle: {
+    fontSize: 11.5,
+    fontFamily: FONT.medium,
+    color: '#64748b',
+    marginTop: 1,
+  },
 });

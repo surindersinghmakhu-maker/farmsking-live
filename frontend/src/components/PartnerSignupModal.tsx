@@ -730,7 +730,7 @@ export function PartnerSignupModal({
       setSubmittedMessage(res.message);
       setCurrentStep(4);
       if (onSubmitted) {
-        onSubmitted({ mobile: cleanMob, application: res.application });
+        onSubmitted({ mobile: cleanMob, application: (res as any).application ?? res });
       }
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.message || 'Submission failed. Check your entries and try again.';
@@ -1501,7 +1501,7 @@ export function PartnerSignupModal({
                   <TouchableOpacity
                     onPress={() => setTermsAccepted(!termsAccepted)}
                     activeOpacity={0.7}
-                    style={{ cursor: 'pointer' as any }}
+                    style={{ ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: termsAccepted }}
                   >
@@ -1512,11 +1512,11 @@ export function PartnerSignupModal({
                     />
                   </TouchableOpacity>
                   <Text style={styles.termsText}>
-                    <Text onPress={() => setTermsAccepted(!termsAccepted)} style={{ cursor: 'pointer' as any }}>
+                    <Text onPress={() => setTermsAccepted(!termsAccepted)} style={{ ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}>
                       I confirm that the statutory details and documents provided are accurate. I accept the{' '}
                     </Text>
                     <Text
-                      style={{ color: '#00ff87', fontFamily: FONT.bold, textDecorationLine: 'underline', cursor: 'pointer' as any }}
+                      style={{ color: '#00ff87', fontFamily: FONT.bold, textDecorationLine: 'underline', ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
                       onPress={(e) => {
                         e?.stopPropagation?.();
                         setShowLegalModal(true);
@@ -1524,7 +1524,7 @@ export function PartnerSignupModal({
                     >
                       FarmsKing Partner Terms of Service
                     </Text>
-                    <Text onPress={() => setTermsAccepted(!termsAccepted)} style={{ cursor: 'pointer' as any }}>
+                    <Text onPress={() => setTermsAccepted(!termsAccepted)} style={{ ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}>
                       {' '}and acknowledge Section 194-O / 194-H Income Tax TDS compliance deductions.
                     </Text>
                   </Text>
@@ -1803,6 +1803,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 10,
     paddingBottom: 4,
+  },
+  closeBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   headerIconBadge: {
     width: 36,
@@ -2389,11 +2397,11 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     backgroundColor: '#07150e',
     borderColor: 'rgba(255, 255, 255, 0.14)',
-    cursor: 'pointer' as any,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
   },
   selectorDisabled: {
     opacity: 0.6,
-    cursor: 'not-allowed' as any,
+    ...(Platform.OS === 'web' ? ({ cursor: 'not-allowed' } as any) : {}),
   },
   selectorActive: {
     borderColor: 'rgba(0, 255, 135, 0.35)',
@@ -2503,7 +2511,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     backgroundColor: '#04130b',
     borderColor: 'rgba(255, 255, 255, 0.08)',
-    cursor: 'pointer' as any,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
   },
   branchItemCardActive: {
     backgroundColor: 'rgba(0, 255, 135, 0.12)',

@@ -12,7 +12,7 @@ import * as Haptics from '@/src/utils/haptics';
 import * as Sharing from 'expo-sharing';
 import * as Print from 'expo-print';
 import ViewShot, { captureRef } from 'react-native-view-shot';
-import { shareOrDownloadFile } from '@/src/utils/shareOrDownload';
+import { downloadFileToDevice, shareFileToApps } from '@/src/utils/shareOrDownload';
 import { formatInr } from '@/src/utils/formatInr';
 import { formatDateDDMMYYYY } from '@/src/utils/formatDate';
 import { FONT, RADIUS } from '@/constants/theme';
@@ -208,7 +208,7 @@ export function BillPreview({ inv }: { inv: SavedSaleInvoice }) {
   const qrCodeUri = upiPayUrl
     ? `https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=1&ecc=H&data=${encodeURIComponent(upiPayUrl)}`
     : null;
-  const captureSafeQrUri = useCaptureSafeImageUri(qrCodeUri);
+  const captureSafeQrUri = useCaptureSafeImageUri(qrCodeUri ?? undefined);
   const resolvedQrUri = Platform.OS === 'web' ? captureSafeQrUri : qrCodeUri;
   const totalQtyText = useMemo(() => {
     const qtyByUnit: Record<string, number> = {};
@@ -613,7 +613,7 @@ export function useShareBillAsJpg() {
         }
       }
 
-      await shareOrDownloadFile(uri, cleanFileName, 'image/jpeg', `Share / Save ${cleanFileName}`);
+      await downloadFileToDevice(uri, cleanFileName, 'image/jpeg');
     } catch {
       Alert.alert('Bill Not Shared', 'Could not generate the HD bill image. Please try again.');
     } finally {
@@ -650,7 +650,7 @@ export function useShareBillAsJpg() {
       const rawName = fileName || (inv?.billNo ? `Bill-${inv.billNo}` : 'bill');
       const cleanFileName = rawName.toLowerCase().endsWith('.jpg') ? rawName : `${rawName}.jpg`;
       const summaryText = inv
-        ? `FarmsKing Sale Bill #${inv.billNo}\nBuyer: ${inv.buyerName || '-'}\nCrop: ${inv.cropName || '-'}\nNet Amount: Rs ${Number(inv.netBalance || inv.totalAmount || 0).toLocaleString('en-IN')}`
+        ? `FarmsKing Sale Bill #${inv.billNo}\nBuyer: ${inv.partyName || '-'}\nCrop: ${(inv as any).cropName || '-'}\nNet Amount: Rs ${Number(inv.netReceivable || inv.totalAmount || 0).toLocaleString('en-IN')}`
         : `FarmsKing Sale Bill (${cleanFileName})`;
 
       if (Platform.OS === 'web' && typeof navigator !== 'undefined' && (navigator as any).share) {
@@ -673,7 +673,7 @@ export function useShareBillAsJpg() {
         }
       }
 
-      await shareOrDownloadFile(uri, cleanFileName, 'image/jpeg', `Share ${cleanFileName}`);
+      await shareFileToApps(uri, cleanFileName, 'image/jpeg', summaryText, `Share ${cleanFileName}`);
     } catch {
       Alert.alert('Bill Not Shared', 'Could not share the bill right now. Please try again.');
     } finally {
@@ -1017,17 +1017,14 @@ export async function exportBillAsPdf(inv: SavedSaleInvoice, fileName?: string, 
     const rawName = fileName || `Bill-${inv.billNo}`;
     const cleanFileName = rawName.toLowerCase().endsWith('.pdf') ? rawName : `${rawName}.pdf`;
 
-    await Sharing.shareAsync(file.uri, {
-      mimeType: 'application/pdf',
-      dialogTitle: `Download ${cleanFileName}`,
-      UTI: 'com.adobe.pdf',
-    });
+    await downloadFileToDevice(file.uri, cleanFileName, 'application/pdf');
   }
 }
 
 export const billStyles = StyleSheet.create({
   billCard: {
     width: 350,
+    maxWidth: '100%',
     backgroundColor: '#ffffff',
     borderRadius: 12,
     borderWidth: 1,

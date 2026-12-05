@@ -301,6 +301,16 @@ export declare class AdvisorAssignmentController {
     requestSpecificAdvisor(user: AuthUser, advisorId: string, body?: {
         cropId?: string;
     }): Promise<{
+        advisor: {
+            id: string;
+            mobile: string;
+            name: string;
+            photoUrl: string | null;
+            specialization: string | null;
+            bio: string | null;
+            yearsExperience: number | null;
+        };
+    } & {
         id: string;
         createdAt: Date;
         updatedAt: Date;

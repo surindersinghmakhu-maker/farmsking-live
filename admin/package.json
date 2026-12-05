@@ -10,7 +10,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web --port 8082",
     "build:web": "node build.js",
-    "deploy:hostinger": "cd .. && node build.js && git add . && git commit -m \"deploy: hostinger live update\" && git push origin main",
+    "deploy:hostinger": "node -e \"console.error('Automatic live deploy is disabled (Rule 6). Deploy only on explicit user instruction.'); process.exit(1);\"",
     "serve:web": "npx serve dist -s",
     "test": "jest",
     "lint": "expo lint"

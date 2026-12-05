@@ -17,6 +17,7 @@ const app_settings_module_1 = require("../app-settings/app-settings.module");
 const phonepe_module_1 = require("../phonepe/phonepe.module");
 const shiprocket_module_1 = require("../shiprocket/shiprocket.module");
 const cashfree_module_1 = require("../cashfree/cashfree.module");
+const referrals_module_1 = require("../referrals/referrals.module");
 const orders_controller_1 = require("./orders.controller");
 const orders_service_1 = require("./orders.service");
 const billing_service_1 = require("./billing.service");
@@ -33,6 +34,7 @@ exports.OrdersModule = OrdersModule = __decorate([
             phonepe_module_1.PhonePeModule,
             shiprocket_module_1.ShiprocketModule,
             cashfree_module_1.CashfreeModule,
+            referrals_module_1.ReferralsModule,
             whatsapp_module_1.WhatsappBotModule,
             sms_module_1.SmsModule,
         ],

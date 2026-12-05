@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
     zIndex: 999999,
   },
   backdropTouchable: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 999999,
   },
   card: {

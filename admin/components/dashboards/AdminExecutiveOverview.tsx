@@ -476,7 +476,7 @@ export const AdminExecutiveOverview: React.FC = () => {
               activeOpacity={0.8}
             >
               <View style={[styles.alertIconWrap, { backgroundColor: 'rgba(239, 68, 68, 0.2)' }]}>
-                <Ionicons name="notifications-active" size={18} color="#ef4444" />
+                <Ionicons name="notifications-circle" size={18} color="#ef4444" />
               </View>
               <View style={{ flex: 1 }}>
                 <View style={styles.alertHeaderLine}>

@@ -16,7 +16,7 @@ import { Platform } from 'react-native';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/hooks/useColorScheme';
-import { AuthProvider, useAuth } from '@/src/store/auth-context';
+import { AuthProvider, useAuth, hasActiveAdminStaffRole } from '@/src/store/auth-context';
 import { RoleProvider } from '@/src/store/role-context';
 import { CropsProvider } from '@/src/store/crops-context';
 import { CartProvider } from '@/src/store/cart-context';
@@ -63,13 +63,19 @@ function RootNavigation() {
     const isPublicRoute = isRootRoute || currentGroup === 'topic' || currentGroup === 'seo' || currentGroup === 'dose' || currentGroup === 'doses' || currentGroup === 'my' || currentGroup === 'you' || currentGroup === 'public-store' || currentGroup === 'support' || currentGroup === 'contact-us';
     const isStaffSetupRoute = segments.join('/') === 'staff-profile-setup';
 
-    const STAFF_ROLES = ['TECHNICAL_TRAINER', 'FARM_ADVISOR', 'DOCTOR', 'ADVISOR'];
+    const ADMIN_SETUP_ROLES = ['TECHNICAL_TRAINER'];
 
     if (!user && !inAuthGroup && !isPublicRoute) {
       router.replace('/(auth)/login');
     } else if (user) {
-      const userRoles = [user.role, ...(user.roles || [])];
-      const isStaff = STAFF_ROLES.includes(user.role);
+      if (!hasActiveAdminStaffRole(user)) {
+        if (!inAuthGroup && !isPublicRoute) {
+          router.replace('/(auth)/login');
+        }
+        return;
+      }
+
+      const isStaff = ADMIN_SETUP_ROLES.includes(user.role);
       const profileSubmitted = !!(user as any).staffProfileSubmitted || (user as any).profileStatus === 'UNDER_REVIEW' || (user as any).profileStatus === 'APPROVED';
 
       // Redirect unsubmitted staff to profile setup
@@ -79,12 +85,12 @@ function RootNavigation() {
       }
 
       // ─── URL-BASED PORTAL ROUTING ENGINE ────────────────────────────
-      const PORTAL_GROUPS = ['admin', 'garden', 'shop', 'farmer', 'staff'];
+      const PORTAL_GROUPS = ['admin', 'staff'];
       const targetPortalId = getPortalForRole(user.role);
       const targetPortal = PORTALS[targetPortalId];
 
       if (PORTAL_GROUPS.includes(currentGroup)) {
-        const activePortalId = (currentGroup === 'admin' ? 'ADMIN_HQ' : currentGroup.toUpperCase()) as PortalId;
+        const activePortalId = (currentGroup === 'admin' ? 'ADMIN_HQ' : 'STAFF') as PortalId;
         const allowed = isRoleAllowedInPortal(user.role, activePortalId);
         if (!allowed) {
           console.warn(`[RootRouter] Role ${user.role} unauthorized in ${currentGroup}. Redirecting to ${targetPortal.urlPrefix}`);
@@ -93,7 +99,7 @@ function RootNavigation() {
       } else if (inAuthGroup || isRootRoute) {
         // First check if user had a saved portal preference that they are authorized for
         getSavedPortal().then((saved) => {
-          if (saved && isRoleAllowedInPortal(user.role, saved)) {
+          if (saved && PORTALS[saved] && isRoleAllowedInPortal(user.role, saved)) {
             router.replace(PORTALS[saved].urlPrefix as any);
           } else {
             router.replace(targetPortal.urlPrefix as any);
@@ -124,9 +130,6 @@ function RootNavigation() {
     <Stack>
       <Stack.Screen name="index" options={{ headerShown: false, title: 'FarmsKing - Admin Staff' }} />
       <Stack.Screen name="admin" options={{ headerShown: false, title: 'FarmsKing - Admin Staff' }} />
-      <Stack.Screen name="garden" options={{ headerShown: false, title: 'FarmsKing - Admin Staff' }} />
-      <Stack.Screen name="shop" options={{ headerShown: false, title: 'FarmsKing - Admin Staff' }} />
-      <Stack.Screen name="farmer" options={{ headerShown: false, title: 'FarmsKing - Admin Staff' }} />
       <Stack.Screen name="staff" options={{ headerShown: false, title: 'FarmsKing - Admin Staff' }} />
       <Stack.Screen name="(auth)" options={{ headerShown: false, title: 'FarmsKing - Admin Staff' }} />
       <Stack.Screen name="public-store" options={{ headerShown: false, title: 'FarmsKing - Admin Staff' }} />
@@ -135,7 +138,6 @@ function RootNavigation() {
       <Stack.Screen name="contact-us" options={{ headerShown: false, title: 'FarmsKing - Admin Staff' }} />
       <Stack.Screen name="dose" options={{ headerShown: false, title: 'FarmsKing - Admin Staff' }} />
       <Stack.Screen name="you" options={{ headerShown: false, title: 'FarmsKing - Admin Staff' }} />
-      <Stack.Screen name="seller-dashboard" options={{ headerShown: false, title: 'FarmsKing - Admin Staff' }} />
       <Stack.Screen name="farmer-profile-setup" options={{ headerShown: false, title: 'FarmsKing - Admin Staff' }} />
       <Stack.Screen name="staff-profile-setup" options={{ headerShown: false, title: 'FarmsKing - Admin Staff' }} />
       <Stack.Screen name="crop-intelligence" options={{ headerShown: false, title: 'FarmsKing - Admin Staff' }} />

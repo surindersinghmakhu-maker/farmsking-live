@@ -25,6 +25,7 @@ import {
   resignSupervisor,
 } from '../api/users.api';
 import { SupervisorFeaturesConfig, SupervisorRequest, FeaturePermission } from '../types/api';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -158,7 +159,7 @@ export function SupervisorManagementModal({
       queryClient.invalidateQueries({ queryKey: ['my-supervisors'] });
       queryClient.invalidateQueries({ queryKey: ['my-supervisor-requests'] });
       const msg = res.message || 'Appointment request sent successfully!';
-      if (Platform.OS === 'web') alert('✅ ' + msg);
+      if (Platform.OS === 'web') showAppToast('✅ ' + msg, 'success');
       else Alert.alert('Request Sent', msg);
       setCandidate(null);
       setSearchKingId('');
@@ -167,7 +168,7 @@ export function SupervisorManagementModal({
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || err.message || 'Failed to send appointment request.';
-      if (Platform.OS === 'web') alert('❌ ' + msg);
+      if (Platform.OS === 'web') showAppToast('❌ ' + msg, 'error');
       else Alert.alert('Notice', msg);
     },
   });
@@ -178,12 +179,12 @@ export function SupervisorManagementModal({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['my-supervisors'] });
       setEditingSupervisor(null);
-      if (Platform.OS === 'web') alert('✅ Supervisor features updated!');
+      if (Platform.OS === 'web') showAppToast('✅ Supervisor features updated!', 'success');
       else Alert.alert('Updated', 'Supervisor feature permissions updated successfully.');
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'Failed to update permissions.';
-      if (Platform.OS === 'web') alert(msg);
+      if (Platform.OS === 'web') showAppToast(msg, 'info');
       else Alert.alert('Error', msg);
     },
   });
@@ -193,12 +194,12 @@ export function SupervisorManagementModal({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['my-supervisors'] });
       queryClient.invalidateQueries({ queryKey: ['my-supervisor-requests'] });
-      if (Platform.OS === 'web') alert('✅ Supervisor has been released from your account.');
+      if (Platform.OS === 'web') showAppToast('✅ Supervisor has been released from your account.', 'success');
       else Alert.alert('Supervisor Released', 'The supervisor has been released from your account.');
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.message || 'Failed to release supervisor.';
-      if (Platform.OS === 'web') alert(msg);
+      if (Platform.OS === 'web') showAppToast(msg, 'info');
       else Alert.alert('Error', msg);
     },
   });

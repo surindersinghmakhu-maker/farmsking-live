@@ -1,6 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { AdvisorAssignmentStatus, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AppSettingsService } from '../app-settings/app-settings.service';
+import { AuthUser } from '../../common/types/auth-user.type';
+import { getEffectiveFarmerId } from '../../common/utils/effective-farmer.util';
+import { getActiveRolesList } from '../../common/utils/role-policy.util';
 
 @Injectable()
 export class SatelliteService {
@@ -9,15 +13,41 @@ export class SatelliteService {
     private readonly appSettingsService: AppSettingsService,
   ) {}
 
-  /** Fetch latest satellite crop health scan for a farm plot based on admin activeProvider */
-  async getPlotSatelliteHealth(plotId: string) {
+  /** Fetch latest satellite crop health scan for a farm plot after verifying plot ownership or advisor access */
+  async getPlotSatelliteHealth(user: AuthUser, plotId: string) {
     const plot = await this.prisma.plot.findUnique({
       where: { id: plotId },
-      include: { farm: { select: { name: true, village: true } } },
+      include: { farm: { select: { name: true, village: true, ownerId: true } } },
     });
 
     if (!plot) {
       throw new NotFoundException('Plot not found');
+    }
+
+    const activeRoles = getActiveRolesList(user);
+    const isAdminOrOps = activeRoles.some((r) => r === Role.ADMIN || r === Role.SUPER_ADMIN || r === Role.OPERATOR);
+    if (!isAdminOrOps) {
+      const ownerId = plot.farm?.ownerId;
+      const effectiveFarmerId = getEffectiveFarmerId(user);
+      const isOwner = ownerId && (ownerId === user.id || ownerId === effectiveFarmerId);
+      if (!isOwner) {
+        let isAssignedAdvisor = false;
+        if (ownerId && activeRoles.some((r) => r === Role.ADVISOR)) {
+          const assignment = await this.prisma.advisorAssignment.findFirst({
+            where: {
+              farmerId: ownerId,
+              advisorId: user.id,
+              status: AdvisorAssignmentStatus.ACTIVE,
+              deletedAt: null,
+            },
+            select: { id: true },
+          });
+          isAssignedAdvisor = Boolean(assignment);
+        }
+        if (!isAssignedAdvisor) {
+          throw new ForbiddenException('You do not have permission to view satellite telemetry for this plot.');
+        }
+      }
     }
 
     // Check system integrations settings for satellite provider

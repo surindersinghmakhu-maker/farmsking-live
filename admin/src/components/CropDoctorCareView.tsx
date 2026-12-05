@@ -2451,6 +2451,11 @@ const styles = StyleSheet.create({
     width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
     backgroundColor: '#fef2f2', borderWidth: 1, borderColor: '#fca5a5',
   },
+  cancelPendingText: {
+    fontSize: 10.5,
+    fontFamily: FONT.bold,
+    color: '#dc2626',
+  },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(15, 23, 42, 0.6)',

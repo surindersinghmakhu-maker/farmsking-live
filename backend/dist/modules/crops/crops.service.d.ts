@@ -5,6 +5,7 @@ import { FarmerPlansService } from '../farmer-plans/farmer-plans.service';
 import { AdvisorAssignmentService } from '../advisor-assignment/advisor-assignment.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AppSettingsService } from '../app-settings/app-settings.service';
+import { WalletService } from '../wallet/wallet.service';
 import { AuthUser } from '../../common/types/auth-user.type';
 import { CreateCropDto } from './dto/create-crop.dto';
 import { UpdateCropDto } from './dto/update-crop.dto';
@@ -16,8 +17,10 @@ export declare class CropsService {
     private readonly advisorAssignmentService;
     private readonly notificationsService;
     private readonly appSettingsService;
+    private readonly walletService;
     private readonly logger;
-    constructor(prisma: PrismaService, plotsService: PlotsService, farmerPlansService: FarmerPlansService, advisorAssignmentService: AdvisorAssignmentService, notificationsService: NotificationsService, appSettingsService: AppSettingsService);
+    constructor(prisma: PrismaService, plotsService: PlotsService, farmerPlansService: FarmerPlansService, advisorAssignmentService: AdvisorAssignmentService, notificationsService: NotificationsService, appSettingsService: AppSettingsService, walletService: WalletService);
+    private releasePaymentEscrowIfPending;
     private assertAdvanceProfileComplete;
     create(user: AuthUser, dto: CreateCropDto): Promise<{
         id: string;
@@ -28,9 +31,9 @@ export declare class CropsService {
         category: import(".prisma/client").$Enums.CropCategory | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
+        assignedAdvisorId: string | null;
         unit: string | null;
         plotId: string;
-        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         cropId: string | null;
         cropName: string;
@@ -87,9 +90,9 @@ export declare class CropsService {
         category: import(".prisma/client").$Enums.CropCategory | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
+        assignedAdvisorId: string | null;
         unit: string | null;
         plotId: string;
-        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         cropId: string | null;
         cropName: string;
@@ -116,9 +119,9 @@ export declare class CropsService {
         category: import(".prisma/client").$Enums.CropCategory | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
+        assignedAdvisorId: string | null;
         unit: string | null;
         plotId: string;
-        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         cropId: string | null;
         cropName: string;
@@ -184,9 +187,9 @@ export declare class CropsService {
         category: import(".prisma/client").$Enums.CropCategory | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
+        assignedAdvisorId: string | null;
         unit: string | null;
         plotId: string;
-        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         cropId: string | null;
         cropName: string;
@@ -245,9 +248,9 @@ export declare class CropsService {
         category: import(".prisma/client").$Enums.CropCategory | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
+        assignedAdvisorId: string | null;
         unit: string | null;
         plotId: string;
-        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         cropId: string | null;
         cropName: string;
@@ -306,9 +309,9 @@ export declare class CropsService {
         category: import(".prisma/client").$Enums.CropCategory | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
+        assignedAdvisorId: string | null;
         unit: string | null;
         plotId: string;
-        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         cropId: string | null;
         cropName: string;
@@ -336,9 +339,9 @@ export declare class CropsService {
         category: import(".prisma/client").$Enums.CropCategory | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
+        assignedAdvisorId: string | null;
         unit: string | null;
         plotId: string;
-        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         cropId: string | null;
         cropName: string;
@@ -367,9 +370,9 @@ export declare class CropsService {
         category: import(".prisma/client").$Enums.CropCategory | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
+        assignedAdvisorId: string | null;
         unit: string | null;
         plotId: string;
-        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         cropId: string | null;
         cropName: string;
@@ -396,9 +399,9 @@ export declare class CropsService {
         category: import(".prisma/client").$Enums.CropCategory | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
+        assignedAdvisorId: string | null;
         unit: string | null;
         plotId: string;
-        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         cropId: string | null;
         cropName: string;
@@ -425,9 +428,9 @@ export declare class CropsService {
         category: import(".prisma/client").$Enums.CropCategory | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
+        assignedAdvisorId: string | null;
         unit: string | null;
         plotId: string;
-        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         cropId: string | null;
         cropName: string;
@@ -454,9 +457,9 @@ export declare class CropsService {
         category: import(".prisma/client").$Enums.CropCategory | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
+        assignedAdvisorId: string | null;
         unit: string | null;
         plotId: string;
-        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         cropId: string | null;
         cropName: string;
@@ -483,9 +486,9 @@ export declare class CropsService {
         category: import(".prisma/client").$Enums.CropCategory | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
+        assignedAdvisorId: string | null;
         unit: string | null;
         plotId: string;
-        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         cropId: string | null;
         cropName: string;
@@ -515,9 +518,9 @@ export declare class CropsService {
         category: import(".prisma/client").$Enums.CropCategory | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
+        assignedAdvisorId: string | null;
         unit: string | null;
         plotId: string;
-        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         cropId: string | null;
         cropName: string;
@@ -544,9 +547,9 @@ export declare class CropsService {
         category: import(".prisma/client").$Enums.CropCategory | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
+        assignedAdvisorId: string | null;
         unit: string | null;
         plotId: string;
-        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         cropId: string | null;
         cropName: string;
@@ -573,9 +576,9 @@ export declare class CropsService {
         category: import(".prisma/client").$Enums.CropCategory | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
+        assignedAdvisorId: string | null;
         unit: string | null;
         plotId: string;
-        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         cropId: string | null;
         cropName: string;
@@ -607,9 +610,9 @@ export declare class CropsService {
         category: import(".prisma/client").$Enums.CropCategory | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
+        assignedAdvisorId: string | null;
         unit: string | null;
         plotId: string;
-        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         cropId: string | null;
         cropName: string;
@@ -626,6 +629,150 @@ export declare class CropsService {
         advisorReviewStatus: import(".prisma/client").$Enums.CropAdvisorReviewStatus;
         submittedToAdvisorAt: Date | null;
         advisorAcceptedAt: Date | null;
+    }>;
+    listDeclineReviewsForAdmin(): Promise<({
+        plot: {
+            farm: {
+                owner: {
+                    id: string;
+                    kingId: string | null;
+                    mobile: string;
+                    name: string;
+                };
+            } & {
+                id: string;
+                name: string;
+                village: string | null;
+                district: string | null;
+                state: string | null;
+                soilType: string | null;
+                createdAt: Date;
+                updatedAt: Date;
+                deletedAt: Date | null;
+                notes: string | null;
+                ownerId: string;
+                totalArea: number;
+                areaUnit: import(".prisma/client").$Enums.AreaUnit;
+                irrigationSource: string | null;
+            };
+        } & {
+            id: string;
+            name: string;
+            soilType: string | null;
+            createdAt: Date;
+            updatedAt: Date;
+            deletedAt: Date | null;
+            area: number;
+            notes: string | null;
+            areaUnit: import(".prisma/client").$Enums.AreaUnit;
+            farmId: string;
+            irrigationType: string | null;
+            waterSource: string | null;
+        };
+    } & {
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        deletedAt: Date | null;
+        area: number | null;
+        category: import(".prisma/client").$Enums.CropCategory | null;
+        status: import(".prisma/client").$Enums.CropStatus;
+        notes: string | null;
+        assignedAdvisorId: string | null;
+        unit: string | null;
+        plotId: string;
+        subscriptionId: string | null;
+        cropId: string | null;
+        cropName: string;
+        variety: string | null;
+        plantCount: number | null;
+        sowingDate: Date | null;
+        transplantDate: Date | null;
+        expectedHarvestDate: Date | null;
+        actualHarvestDate: Date | null;
+        stage: import(".prisma/client").$Enums.CropCycleStage;
+        harvestType: import(".prisma/client").$Enums.CropHarvestType;
+        assignedSchedule: string | null;
+        hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
+        advisorReviewStatus: import(".prisma/client").$Enums.CropAdvisorReviewStatus;
+        submittedToAdvisorAt: Date | null;
+        advisorAcceptedAt: Date | null;
+    })[]>;
+    resolveDeclineReviewByAdmin(admin: AuthUser, id: string, dto: {
+        action: 'REASSIGN' | 'REFUND';
+        newAdvisorId?: string;
+        notes?: string;
+    }): Promise<{
+        action: string;
+        cropCycle: {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            deletedAt: Date | null;
+            area: number | null;
+            category: import(".prisma/client").$Enums.CropCategory | null;
+            status: import(".prisma/client").$Enums.CropStatus;
+            notes: string | null;
+            assignedAdvisorId: string | null;
+            unit: string | null;
+            plotId: string;
+            subscriptionId: string | null;
+            cropId: string | null;
+            cropName: string;
+            variety: string | null;
+            plantCount: number | null;
+            sowingDate: Date | null;
+            transplantDate: Date | null;
+            expectedHarvestDate: Date | null;
+            actualHarvestDate: Date | null;
+            stage: import(".prisma/client").$Enums.CropCycleStage;
+            harvestType: import(".prisma/client").$Enums.CropHarvestType;
+            assignedSchedule: string | null;
+            hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
+            advisorReviewStatus: import(".prisma/client").$Enums.CropAdvisorReviewStatus;
+            submittedToAdvisorAt: Date | null;
+            advisorAcceptedAt: Date | null;
+        };
+        newDoctor: {
+            id: string;
+            kingId: string | null;
+            name: string;
+            isSeniorDoctor: boolean;
+        };
+        refundedAmount?: undefined;
+    } | {
+        action: string;
+        refundedAmount: number;
+        cropCycle: {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            deletedAt: Date | null;
+            area: number | null;
+            category: import(".prisma/client").$Enums.CropCategory | null;
+            status: import(".prisma/client").$Enums.CropStatus;
+            notes: string | null;
+            assignedAdvisorId: string | null;
+            unit: string | null;
+            plotId: string;
+            subscriptionId: string | null;
+            cropId: string | null;
+            cropName: string;
+            variety: string | null;
+            plantCount: number | null;
+            sowingDate: Date | null;
+            transplantDate: Date | null;
+            expectedHarvestDate: Date | null;
+            actualHarvestDate: Date | null;
+            stage: import(".prisma/client").$Enums.CropCycleStage;
+            harvestType: import(".prisma/client").$Enums.CropHarvestType;
+            assignedSchedule: string | null;
+            hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
+            advisorReviewStatus: import(".prisma/client").$Enums.CropAdvisorReviewStatus;
+            submittedToAdvisorAt: Date | null;
+            advisorAcceptedAt: Date | null;
+        };
+        newDoctor?: undefined;
     }>;
     listPendingForAdvisor(user: AuthUser): Promise<({
         plot: {
@@ -666,9 +813,9 @@ export declare class CropsService {
         category: import(".prisma/client").$Enums.CropCategory | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
+        assignedAdvisorId: string | null;
         unit: string | null;
         plotId: string;
-        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         cropId: string | null;
         cropName: string;
@@ -725,9 +872,9 @@ export declare class CropsService {
         category: import(".prisma/client").$Enums.CropCategory | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
+        assignedAdvisorId: string | null;
         unit: string | null;
         plotId: string;
-        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         cropId: string | null;
         cropName: string;
@@ -745,4 +892,17 @@ export declare class CropsService {
         submittedToAdvisorAt: Date | null;
         advisorAcceptedAt: Date | null;
     })[]>;
+    getFullCropActivities(user: AuthUser, id: string): Promise<{
+        id: string;
+        kind: string;
+        sourceLabel: string;
+        title: string;
+        details?: string;
+        amount?: number;
+        estExpense?: number;
+        date: string;
+        status: "COMPLETED" | "PENDING";
+        backendScheduleId?: string;
+        canDelete?: boolean;
+    }[]>;
 }

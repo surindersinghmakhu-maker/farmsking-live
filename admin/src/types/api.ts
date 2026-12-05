@@ -1,6 +1,9 @@
 export type Role =
   | 'FARMER'
   | 'ADVISOR'
+  | 'FARM_ADVISOR'
+  | 'GARDEN_ADVISOR'
+  | 'DOCTOR'
   | 'GARDENER'
   | 'CUSTOMER'
   | 'AGENT'
@@ -13,7 +16,8 @@ export type Role =
   | 'LABOUR'
   | 'TECHNICAL_TRAINER'
   | 'ACCOUNTANT'
-  | 'TRADER';
+  | 'TRADER'
+  | 'NURSERY_OWNER';
 export type AdvisorType = 'FARM' | 'GARDEN';
 export type AreaUnit = 'ACRE' | 'HECTARE' | 'BIGHA' | 'GUNTA';
 export type SoilType =
@@ -142,6 +146,7 @@ export interface AdminUser {
   canRestore?: boolean;
   isOnline?: boolean;
   lastSeenAt?: string | null;
+  totalOnlineSeconds?: number;
   // Advisor-only
   specialization?: string | null;
   bio?: string | null;
@@ -293,9 +298,32 @@ export interface AvailableAdvisor {
   isSeniorDoctor?: boolean | null;
   seniorDoctorId?: string | null;
   doctorConsultationFee?: number | null;
+  feePerConsultation?: number | null;
+  feePerCropSeason?: number | null;
+  feeVipMonthly?: number | null;
+  monthlyIncludedCrops?: number;
+  feeAdditionalCropMonthly?: number | null;
+  specializedCategories?: string[];
+  specializedCrops?: string[];
+  allCropsSelected?: boolean;
+  singleConsultationPlanEnabled?: boolean;
+  cropSeasonPlanEnabled?: boolean;
+  monthlyPlanEnabled?: boolean;
+  qualification?: string | null;
+  profileTitle?: string | null;
   rating?: number | null;
   ratingCount?: number;
   ratingLabel?: string;
+  quota?: {
+    hasActiveMonthlySubscription: boolean;
+    activeSubscriptionId?: string | null;
+    subscriptionEndDate?: string | null;
+    quotaStatus: 'INCLUDED_FREE' | 'ADDITIONAL_CROP_FEE' | 'NOT_SUBSCRIBED';
+    monthlyIncludedCrops: number;
+    activeCropsUnderAdvisor: number;
+    freeSlotsRemaining: number;
+    additionalCropFee: number;
+  };
 }
 
 export interface AdvisorSubscription {
@@ -345,6 +373,7 @@ export interface CropCycle {
   plotId: string;
   category?: CropCategory | null;
   cropName: string;
+  name?: string | null;
   variety?: string | null;
   area?: number | null;
   plantCount?: number | null;
@@ -358,6 +387,27 @@ export interface CropCycle {
   harvestType?: 'ONE_TIME' | 'CONTINUOUS';
   notes?: string | null;
   assignedSchedule?: string | null;
+  assignedAdvisorId?: string | null;
+  hiringModel?: 'PAY_PER_CONSULTATION' | 'PER_CROP' | 'MONTHLY_SUBSCRIPTION' | null;
+  subscriptionId?: string | null;
+  assignedAdvisor?: {
+    id: string;
+    kingId?: string | null;
+    name: string;
+    photoUrl?: string | null;
+    mobile?: string | null;
+    specialization?: string | null;
+    qualification?: string | null;
+    profileTitle?: string | null;
+    feePerConsultation?: number | null;
+    feePerCropSeason?: number | null;
+    feeVipMonthly?: number | null;
+    monthlyIncludedCrops?: number;
+    feeAdditionalCropMonthly?: number | null;
+    rating?: number | null;
+    ratingLabel?: string | null;
+    ratingCount?: number | null;
+  } | null;
   advisorReviewStatus?: 'NONE' | 'PENDING' | 'ACCEPTED';
   submittedToAdvisorAt?: string | null;
   advisorAcceptedAt?: string | null;
@@ -376,6 +426,7 @@ export interface AdvisorReviewCropCycle extends CropCycle {
     soilType?: string | null;
     irrigationType?: string | null;
     waterSource?: string | null;
+    waterQuality?: string | null;
     farm: {
       id: string;
       name: string;
@@ -387,6 +438,7 @@ export interface AdvisorReviewCropCycle extends CropCycle {
       owner: {
         name: string;
         mobile: string;
+        kingId?: string | null;
         village?: string | null;
         district?: string | null;
         state?: string | null;
@@ -520,6 +572,7 @@ export interface CropProblem {
   status: CropProblemStatus;
   assignedAdvisorId?: string | null;
   advisorResponse?: string | null;
+  diagnosis?: string | null;
   recommendedProduct?: string | null;
   farmerRating?: number | null;
   farmerFeedback?: string | null;
@@ -528,7 +581,7 @@ export interface CropProblem {
   createdAt: string;
   updatedAt: string;
   photos: CropProblemPhoto[];
-  reportedBy?: { id: string; name: string; mobile: string; sprayTankSizeL?: number | null };
+  reportedBy?: { id: string; name: string; mobile: string; kingId?: string | null; village?: string | null; district?: string | null; sprayTankSizeL?: number | null };
   assignedAdvisor?: { id: string; name: string; mobile: string };
   cropCycle?: { id: string; cropName: string; plot?: { id: string; name: string; farmId: string } };
 }

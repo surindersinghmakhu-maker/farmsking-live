@@ -15,6 +15,7 @@ const client_1 = require("@prisma/client");
 const prisma_service_1 = require("../prisma/prisma.service");
 const advisor_assignment_service_1 = require("../advisor-assignment/advisor-assignment.service");
 const notifications_service_1 = require("../notifications/notifications.service");
+const effective_farmer_util_1 = require("../../common/utils/effective-farmer.util");
 let SprayScheduleService = class SprayScheduleService {
     constructor(prisma, advisorAssignmentService, notificationsService) {
         this.prisma = prisma;
@@ -73,11 +74,34 @@ let SprayScheduleService = class SprayScheduleService {
         });
     }
     async update(user, id, dto) {
-        const existing = await this.prisma.spraySchedule.findFirst({ where: { id, deletedAt: null } });
+        const existing = await this.prisma.spraySchedule.findFirst({
+            where: { id, deletedAt: null },
+            include: { cropCycle: { include: { plot: { include: { farm: true } } } } },
+        });
         if (!existing) {
             throw new common_1.NotFoundException('Spray schedule item not found.');
         }
-        await this.assertAdvisorAssignedToCropCycle(user.id, existing.cropCycleId);
+        const isFarmerOrSupervisor = user.role === client_1.Role.FARMER || user.role === client_1.Role.SUPERVISOR;
+        if (user.role === client_1.Role.ADVISOR) {
+            await this.assertAdvisorAssignedToCropCycle(user.id, existing.cropCycleId);
+        }
+        else if (isFarmerOrSupervisor) {
+            const ownerId = (0, effective_farmer_util_1.getEffectiveFarmerId)(user);
+            if (existing.cropCycle.plot.farm.ownerId !== ownerId) {
+                throw new common_1.ForbiddenException('You do not have permission to update this spray schedule.');
+            }
+            const allowedStatus = dto.status;
+            return this.prisma.spraySchedule.update({
+                where: { id },
+                data: {
+                    ...(allowedStatus ? { status: allowedStatus } : {}),
+                    ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+                },
+            });
+        }
+        else {
+            throw new common_1.ForbiddenException('You do not have permission to update this spray schedule.');
+        }
         const { ...rest } = dto;
         const data = { ...rest };
         if (dto.scheduledDate)

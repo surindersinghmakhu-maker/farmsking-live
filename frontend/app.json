@@ -2,7 +2,7 @@
   "expo": {
     "name": "FarmsKing",
     "slug": "farmsking",
-    "version": "2.0.39",
+    "version": "2.0.41",
     "platforms": [
       "ios",
       "android",
@@ -18,7 +18,9 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.farmsking.app",
+      "buildNumber": "11",
       "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "FarmsKing requires camera access to scan crop diseases and upload product photos.",
         "NSPhotoLibraryUsageDescription": "FarmsKing requires photo library access to upload crop and profile images.",
         "NSMicrophoneUsageDescription": "FarmsKing requires microphone access for active group voice advisory calls.",
@@ -28,7 +30,7 @@
     "android": {
       "jsEngine": "hermes",
       "package": "com.farmsking.app",
-      "versionCode": 9,
+      "versionCode": 11,
       "targetSdkVersion": 35,
       "compileSdkVersion": 35,
       "adaptiveIcon": {
@@ -72,11 +74,14 @@
         {
           "photosPermission": "Allow FarmsKing to save bills and statements to your gallery.",
           "savePhotosPermission": "Allow FarmsKing to save bills and statements to your gallery.",
-          "isAccessMediaLocationEnabled": false
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": ["photo"]
         }
       ],
       "expo-status-bar",
       "expo-web-browser",
+      "./plugins/withPlayInstallReferrer",
+      "./plugins/withReleaseSigning",
         [
         "expo-build-properties",
         {

@@ -12,12 +12,13 @@ const parties_controller_1 = require("./parties.controller");
 const public_parties_controller_1 = require("./public-parties.controller");
 const parties_service_1 = require("./parties.service");
 const chat_module_1 = require("../chat/chat.module");
+const market_rates_module_1 = require("../market-rates/market-rates.module");
 let PartiesModule = class PartiesModule {
 };
 exports.PartiesModule = PartiesModule;
 exports.PartiesModule = PartiesModule = __decorate([
     (0, common_1.Module)({
-        imports: [chat_module_1.ChatModule],
+        imports: [chat_module_1.ChatModule, market_rates_module_1.MarketRatesModule],
         controllers: [parties_controller_1.PartiesController, public_parties_controller_1.PublicPartiesController],
         providers: [parties_service_1.PartiesService],
         exports: [parties_service_1.PartiesService],

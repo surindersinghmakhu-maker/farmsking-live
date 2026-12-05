@@ -41,19 +41,15 @@ export function AnimatedPurpleBottomBar({
       case 'farm': return t('tabCrops', 'Crops');
       case 'records': return t('tabRecords', 'Accounts');
       case 'shop': return t('tabStore', 'Store');
-      case 'more':
-      case 'admin_more': return t('tabMore', 'More');
+      case 'more': return t('tabMore', 'More');
       case 'garden': return t('tabGardens', 'Gardens');
       case 'farmers': return t('tabFarmers', 'Farmers');
       case 'chat': return t('tabChat', 'Chat');
       case 'wallet': return t('tabMyBusiness', 'Wallet');
-      case 'admin_shop': return t('agristoreHub', 'E-Commerce');
       case 'ai-doctor': return t('cropDoctor', 'AI Doctor');
       case 'categories': return t('tabCategories', 'Categories');
       case 'cart': return t('tabCart', 'Cart');
       case 'orders': return t('tabOrders', 'Orders');
-      case 'super-users': return t('tabUsers', 'Users');
-      case 'super-accounts': return t('tabAccounts', 'Finance');
       default: return typeof rawLabel === 'string' ? rawLabel : name;
     }
   };
@@ -84,8 +80,8 @@ export function AnimatedPurpleBottomBar({
       pathname === '/' ||
       pathname === '/(user)/(tabs)' ||
       pathname === '/(user)/(tabs)/index' ||
-      pathname === '/(tabs)' ||
-      pathname === '/(tabs)/index';
+      pathname === '/(partner)/(tabs)' ||
+      pathname === '/(partner)/(tabs)/index';
     if (isHome) {
       return 'index';
     }
@@ -376,6 +372,8 @@ function TabItemButton({
           },
         ]}
         numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.82}
       >
         {label}
       </Animated.Text>
@@ -448,9 +446,11 @@ const styles = StyleSheet.create({
   },
   tabItem: {
     flex: 1,
+    minWidth: 0,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 4,
+    paddingHorizontal: 2,
     position: 'relative',
     zIndex: 2,
   },
@@ -465,5 +465,6 @@ const styles = StyleSheet.create({
     marginTop: 2,
     textAlign: 'center',
     letterSpacing: -0.1,
+    includeFontPadding: false,
   },
 });

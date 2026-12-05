@@ -8,12 +8,16 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.OrdersService = void 0;
 exports.extractOrderRecipient = extractOrderRecipient;
 const email_service_1 = require("../email/email.service");
 const whatsapp_service_1 = require("../whatsapp/whatsapp.service");
 const sms_service_1 = require("../sms/sms.service");
+const referrals_service_1 = require("../referrals/referrals.service");
 const crypto_1 = require("crypto");
 const common_1 = require("@nestjs/common");
 const client_1 = require("@prisma/client");
@@ -55,7 +59,7 @@ function generateOrderNumber() {
     return `ORD-${Date.now().toString(36).toUpperCase()}-${(0, crypto_1.randomBytes)(2).toString('hex').toUpperCase()}`;
 }
 let OrdersService = class OrdersService {
-    constructor(prisma, notificationsService, couponsService, walletService, appSettingsService, phonePeService, shiprocketService, cashfreeService, billingService, emailService, whatsappBotService, smsService) {
+    constructor(prisma, notificationsService, couponsService, walletService, appSettingsService, phonePeService, shiprocketService, cashfreeService, billingService, emailService, whatsappBotService, smsService, referralsService) {
         this.prisma = prisma;
         this.notificationsService = notificationsService;
         this.couponsService = couponsService;
@@ -68,6 +72,7 @@ let OrdersService = class OrdersService {
         this.emailService = emailService;
         this.whatsappBotService = whatsappBotService;
         this.smsService = smsService;
+        this.referralsService = referralsService;
     }
     resolveEffectiveUnitPrice(product, quantity) {
         const unitPrice = Number(product.price);
@@ -177,7 +182,8 @@ let OrdersService = class OrdersService {
         const categoryCommMap = await this.getCategoryCommissionsMap(storeIds);
         const integrations = await this.appSettingsService.getIntegrations();
         const activeGateway = integrations?.gateway?.routing?.ecommerceStoreGateway || integrations?.gateway?.activeGateway || 'CASHFREE';
-        const isTestPaymentMode = activeGateway === 'TEST_MODE' || dto.paymentMode === 'TEST_MODE';
+        const allowTestEnv = process.env.NODE_ENV !== 'production' || process.env.ALLOW_TEST_PAYMENTS === 'true';
+        const isTestPaymentMode = allowTestEnv && (activeGateway === 'TEST_MODE' || dto.paymentMode === 'TEST_MODE');
         const isOnlineTest = isTestPaymentMode && (dto.paymentMode === client_1.OrderPaymentMode.ONLINE || dto.paymentMode === 'TEST_MODE');
         const order = await this.prisma.$transaction(async (tx) => {
             let totalAmount = postCouponAmount;
@@ -544,7 +550,8 @@ let OrdersService = class OrdersService {
         }
         const integrations = await this.appSettingsService.getIntegrations();
         const activeGateway = integrations?.gateway?.routing?.ecommerceStoreGateway || integrations?.gateway?.activeGateway || 'CASHFREE';
-        if (activeGateway === 'TEST_MODE') {
+        const allowTestEnv = process.env.NODE_ENV !== 'production' || process.env.ALLOW_TEST_PAYMENTS === 'true';
+        if (allowTestEnv && activeGateway === 'TEST_MODE') {
             await this.prisma.customerOrder.update({
                 where: { id },
                 data: {
@@ -569,7 +576,7 @@ let OrdersService = class OrdersService {
                 await this.prisma.customerOrder.update({
                     where: { id },
                     data: {
-                        phonepeMerchantOrderId: phonePeRes.orderId,
+                        phonepeMerchantOrderId: order.orderNumber,
                         phonepePaymentState: phonePeRes.state,
                         paymentStatus: client_1.OrderPaymentStatus.PENDING,
                     },
@@ -616,24 +623,62 @@ let OrdersService = class OrdersService {
         }
         return { paymentStatus };
     }
+    async fulfillPaidOrder(orderIdentifier, opts) {
+        const order = await this.prisma.customerOrder.findFirst({
+            where: {
+                OR: [
+                    { id: orderIdentifier },
+                    { orderNumber: orderIdentifier },
+                    { phonepeMerchantOrderId: orderIdentifier },
+                ],
+            },
+            include: DETAIL_INCLUDE,
+        });
+        if (!order) {
+            return null;
+        }
+        if (typeof opts?.paidAmount === 'number' && Number(order.totalAmount) > 0) {
+            if (opts.paidAmount + 0.01 < Number(order.totalAmount)) {
+                throw new common_1.BadRequestException(`Paid amount ₹${opts.paidAmount} is less than order total ₹${order.totalAmount}.`);
+            }
+        }
+        const claimed = await this.prisma.customerOrder.updateMany({
+            where: { id: order.id, paymentStatus: { not: client_1.OrderPaymentStatus.PAID } },
+            data: {
+                paymentStatus: client_1.OrderPaymentStatus.PAID,
+                status: order.status === client_1.OrderStatus.PLACED ? client_1.OrderStatus.CONFIRMED : order.status,
+                phonepeMerchantOrderId: opts?.gatewayOrderId?.trim() || order.phonepeMerchantOrderId || order.orderNumber,
+                phonepePaymentState: opts?.state?.trim() || 'PAID',
+            },
+        });
+        if (claimed.count === 0) {
+            return order;
+        }
+        await this.prisma.subOrder.updateMany({
+            where: { orderId: order.id, orderStatus: client_1.SubOrderStatus.PLACED },
+            data: { orderStatus: client_1.SubOrderStatus.ACCEPTED },
+        });
+        await this.ensurePendingSellerPayoutsForOrder(order.id).catch((err) => console.warn('Pending seller payout creation notice:', err));
+        await this.creditCouponCommission(order.id).catch((err) => console.warn('Paid order coupon commission credit notice:', err));
+        if (this.referralsService && Number(order.totalAmount) > 0) {
+            await this.referralsService
+                .creditLifetimeRoyalty(order.customerId, Number(order.totalAmount), 'STORE_PURCHASE', `ORDER-${order.id}`)
+                .catch((err) => console.warn('Paid order lifetime royalty notice:', err));
+        }
+        this.triggerShiprocketSubOrders(order.id).catch((err) => console.warn('Shiprocket dispatch trigger notice for paid order:', err));
+        await this.notifyCustomer(order.customerId, '💳 Payment Received', `Payment of ₹${order.totalAmount} for FarmsKing Order #${order.orderNumber} has been verified and confirmed.`, order.id, 'ORDER_CONFIRMED_SMS');
+        return this.prisma.customerOrder.findUnique({ where: { id: order.id }, include: DETAIL_INCLUDE });
+    }
     async markPaymentPaid(operator, id, transactionId, paymentNotes) {
         const order = await this.findOneOrThrow(operator, id);
         if (order.paymentStatus === client_1.OrderPaymentStatus.PAID) {
             return order;
         }
-        const updated = await this.prisma.customerOrder.update({
-            where: { id },
-            data: {
-                paymentStatus: client_1.OrderPaymentStatus.PAID,
-                phonepeMerchantOrderId: transactionId?.trim() || order.phonepeMerchantOrderId || `MANUAL-${Date.now()}`,
-                phonepePaymentState: paymentNotes?.trim() || 'VERIFIED_BY_ADMIN',
-            },
-            include: DETAIL_INCLUDE,
+        return this.fulfillPaidOrder(id, {
+            gatewayOrderId: transactionId?.trim() || order.phonepeMerchantOrderId || `MANUAL-${Date.now()}`,
+            state: paymentNotes?.trim() || 'VERIFIED_BY_ADMIN',
+            source: 'MANUAL',
         });
-        await this.ensurePendingSellerPayoutsForOrder(order.id).catch((err) => console.warn('Pending seller payout creation notice:', err));
-        await this.creditCouponCommission(order.id).catch((err) => console.warn('Paid order coupon commission credit notice:', err));
-        await this.notifyCustomer(order.customerId, '💳 Payment Received', `Payment of ₹${order.totalAmount} for FarmsKing Order #${order.orderNumber} has been verified and confirmed.`, id, 'ORDER_CONFIRMED_SMS');
-        return updated;
     }
     async submitPaymentUtr(customer, id, utrNumber) {
         const order = await this.findOneOrThrow(customer, id);
@@ -642,21 +687,22 @@ let OrdersService = class OrdersService {
         }
         const integrations = await this.appSettingsService.getIntegrations();
         const activeGateway = integrations?.gateway?.routing?.ecommerceStoreGateway || integrations?.gateway?.activeGateway || 'CASHFREE';
-        const isTestPayment = activeGateway === 'TEST_MODE' || utrNumber.toUpperCase().includes('TEST') || utrNumber === '123456';
+        const allowTestEnv = process.env.NODE_ENV !== 'production' || process.env.ALLOW_TEST_PAYMENTS === 'true';
+        const isTestPayment = allowTestEnv &&
+            (activeGateway === 'TEST_MODE' || utrNumber.toUpperCase().includes('TEST') || utrNumber === '123456');
         if (isTestPayment) {
-            await this.prisma.subOrder.updateMany({
-                where: { orderId: id },
-                data: { orderStatus: client_1.SubOrderStatus.ACCEPTED },
+            return this.fulfillPaidOrder(id, {
+                gatewayOrderId: utrNumber.trim(),
+                state: 'PAYMENT_SUCCESS_TEST_MODE',
+                source: 'TEST_MODE',
             });
-            this.triggerShiprocketSubOrders(id).catch((err) => console.warn('Shiprocket dispatch notice for test-paid order:', err));
         }
         return this.prisma.customerOrder.update({
             where: { id },
             data: {
                 phonepeMerchantOrderId: utrNumber.trim(),
-                phonepePaymentState: isTestPayment ? 'PAYMENT_SUCCESS_TEST_MODE' : 'UTR_SUBMITTED_BY_CUSTOMER',
-                paymentStatus: isTestPayment ? client_1.OrderPaymentStatus.PAID : client_1.OrderPaymentStatus.PENDING,
-                status: isTestPayment ? client_1.OrderStatus.CONFIRMED : order.status,
+                phonepePaymentState: 'UTR_SUBMITTED_BY_CUSTOMER',
+                paymentStatus: client_1.OrderPaymentStatus.PENDING,
             },
             include: DETAIL_INCLUDE,
         });
@@ -912,6 +958,11 @@ let OrdersService = class OrdersService {
             data: { orderStatus: client_1.SubOrderStatus.DELIVERED },
         });
         await this.ensurePendingSellerPayoutsForOrder(order.id).catch((err) => console.warn('Delivered payout creation notice:', err));
+        if (this.referralsService && updated.paymentStatus === client_1.OrderPaymentStatus.PAID && Number(updated.totalAmount) > 0) {
+            await this.referralsService
+                .creditLifetimeRoyalty(updated.customerId, Number(updated.totalAmount), 'STORE_PURCHASE', `ORDER-${updated.id}`)
+                .catch((err) => console.warn('Delivered order lifetime royalty notice:', err));
+        }
         await this.notifyCustomer(order.customerId, '📦 Order Delivered', `Your FarmsKing Order #${order.orderNumber} has been delivered successfully. Thank you for shopping with FarmsKing!`, id, 'ORDER_DELIVERED_SMS');
         return updated;
     }
@@ -1100,6 +1151,7 @@ let OrdersService = class OrdersService {
 exports.OrdersService = OrdersService;
 exports.OrdersService = OrdersService = __decorate([
     (0, common_1.Injectable)(),
+    __param(12, (0, common_1.Optional)()),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
         notifications_service_1.NotificationsService,
         coupons_service_1.CouponsService,
@@ -1111,6 +1163,7 @@ exports.OrdersService = OrdersService = __decorate([
         billing_service_1.BillingService,
         email_service_1.EmailService,
         whatsapp_service_1.WhatsappBotService,
-        sms_service_1.SmsService])
+        sms_service_1.SmsService,
+        referrals_service_1.ReferralsService])
 ], OrdersService);
 //# sourceMappingURL=orders.service.js.map

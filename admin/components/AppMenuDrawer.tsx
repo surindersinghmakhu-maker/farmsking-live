@@ -360,7 +360,7 @@ export const AppMenuDrawer: React.FC<AppMenuDrawerProps> = ({
                 ]}
                 onPress={() => {
                   onClose();
-                  router.push('/seller-dashboard');
+                  router.push('/admin/(tabs)/admin-sellers' as any);
                 }}
                 activeOpacity={0.8}
               >

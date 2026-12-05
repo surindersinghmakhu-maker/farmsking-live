@@ -32,6 +32,7 @@ import { useMyAddresses, useSetDefaultAddress } from '@/src/hooks/useAddresses';
 import type { CustomerAddress } from '@/src/api/addresses.api';
 import AddAddressModal from '@/src/components/AddAddressModal';
 import { LegalPoliciesModal, PolicyType } from '@/src/components/LegalPoliciesModal';
+import { showAppToast } from '@/src/components/GlobalToastHost';
 
 const tap = () => {
   if (Platform.OS !== 'web') {
@@ -186,7 +187,7 @@ export default function CartScreen() {
 
       const msg = `Order #${placedOrderNum} confirmed successfully! Total: ₹${finalPayableAmount.toLocaleString('en-IN')}`;
       if (Platform.OS === 'web') {
-        alert(msg);
+        showAppToast(msg, 'info');
       } else {
         Alert.alert('Order Confirmed 🎉', msg);
       }

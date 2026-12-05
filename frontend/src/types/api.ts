@@ -195,10 +195,6 @@ export interface AdminUser {
   isSeniorDoctor?: boolean;
   seniorDoctorId?: string | null;
   doctorConsultationFee?: number | null;
-  feePerConsultation?: number | null;
-  feePerCropSeason?: number | null;
-  feeVipMonthly?: number | null;
-  specializedCrops?: string[] | null;
   // Farmer-only
   sprayTankSizeL?: SprayTankSizeL | null;
   soilType?: SoilType | null;
@@ -343,6 +339,10 @@ export interface AvailableAdvisor {
   feeAdditionalCropMonthly?: number | null;
   specializedCategories?: string[];
   specializedCrops?: string[];
+  allCropsSelected?: boolean;
+  singleConsultationPlanEnabled?: boolean;
+  cropSeasonPlanEnabled?: boolean;
+  monthlyPlanEnabled?: boolean;
   qualification?: string | null;
   profileTitle?: string | null;
   rating?: number | null;
@@ -371,6 +371,7 @@ export interface AdvisorSubscription {
   startDate?: string | null;
   endDate?: string | null;
   cancelledAt?: string | null;
+  notes?: string | null;
 }
 
 export interface AdvisorAssignment {
@@ -404,8 +405,22 @@ export interface CropCycle {
   id: string;
   cropId?: string | null;
   plotId: string;
+  plot?: {
+    id: string;
+    name: string;
+    farmId?: string;
+    area?: number | null;
+    areaUnit?: AreaUnit | string | null;
+    soilType?: string | null;
+    irrigationType?: string | null;
+    waterSource?: string | null;
+    waterQuality?: string | null;
+    notes?: string | null;
+    farm?: any;
+  } | null;
   category?: CropCategory | null;
   cropName: string;
+  name?: string | null;
   variety?: string | null;
   area?: number | null;
   plantCount?: number | null;
@@ -451,15 +466,16 @@ export interface AdvisorReviewCropCycle extends CropCycle {
     name: string;
     farmId: string;
     area?: number | null;
-    areaUnit?: AreaUnit;
+    areaUnit?: AreaUnit | string | null;
     soilType?: string | null;
     irrigationType?: string | null;
     waterSource?: string | null;
+    waterQuality?: string | null;
     farm: {
       id: string;
       name: string;
       totalArea?: number;
-      areaUnit?: AreaUnit;
+      areaUnit?: AreaUnit | string | null;
       soilType?: string | null;
       irrigationSource?: string | null;
       ownerId: string;
@@ -564,6 +580,7 @@ export interface CropActivitySchedule {
   completedAt?: string | null;
   completedById?: string | null;
   createdByAdvisorId: string;
+  createdByAdvisor?: { id: string; name: string; role: string } | null;
   notes?: string | null;
   createdAt: string;
   updatedAt: string;
@@ -599,6 +616,7 @@ export interface CropProblem {
   status: CropProblemStatus;
   assignedAdvisorId?: string | null;
   advisorResponse?: string | null;
+  diagnosis?: string | null;
   recommendedProduct?: string | null;
   farmerRating?: number | null;
   farmerFeedback?: string | null;

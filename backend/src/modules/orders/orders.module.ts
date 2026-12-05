@@ -8,6 +8,7 @@ import { AppSettingsModule } from '../app-settings/app-settings.module';
 import { PhonePeModule } from '../phonepe/phonepe.module';
 import { ShiprocketModule } from '../shiprocket/shiprocket.module';
 import { CashfreeModule } from '../cashfree/cashfree.module';
+import { ReferralsModule } from '../referrals/referrals.module';
 import { OrdersController, OrdersPublicController } from './orders.controller';
 import { OrdersService } from './orders.service';
 import { BillingService } from './billing.service';
@@ -21,6 +22,7 @@ import { BillingService } from './billing.service';
     PhonePeModule,
     ShiprocketModule,
     CashfreeModule,
+    ReferralsModule,
     WhatsappBotModule,
     SmsModule,
   ],

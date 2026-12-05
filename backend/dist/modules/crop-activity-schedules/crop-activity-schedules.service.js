@@ -62,13 +62,37 @@ let CropActivitySchedulesService = class CropActivitySchedulesService {
         return cropCycle;
     }
     async create(user, dto) {
-        const cropCycle = await this.assertAdvisorAssignedToCropCycle(user.id, dto.cropCycleId);
+        const isAdvisor = (0, auth_user_util_1.hasActiveRole)(user, client_1.Role.ADVISOR);
+        let cropCycle;
+        if (isAdvisor) {
+            cropCycle = await this.assertAdvisorAssignedToCropCycle(user.id, dto.cropCycleId);
+        }
+        else if ((0, auth_user_util_1.hasActiveRole)(user, client_1.Role.FARMER) || (0, auth_user_util_1.hasActiveRole)(user, client_1.Role.SUPERVISOR)) {
+            await (0, supervisor_permission_util_1.assertSupervisorPermission)(this.prisma, user, 'spray', 'entry');
+            const owned = await this.cropsService.findOneOrThrow(user, dto.cropCycleId);
+            cropCycle = owned;
+        }
+        else {
+            throw new common_1.ForbiddenException('You do not have permission to log crop activities.');
+        }
         this.assertCropCycleNotLocked(cropCycle);
-        const { scheduledDate, ...rest } = dto;
+        const { scheduledDate, status, ...rest } = dto;
+        const isCompleted = status === client_1.ActivityStatus.COMPLETED;
         const activity = await this.prisma.cropActivitySchedule.create({
-            data: { ...rest, scheduledDate: new Date(scheduledDate), createdByAdvisorId: user.id },
+            data: {
+                ...rest,
+                scheduledDate: new Date(scheduledDate),
+                status: status ?? client_1.ActivityStatus.PENDING,
+                ...(isCompleted ? { completedAt: new Date(), completedById: user.id } : {}),
+                createdByAdvisorId: user.id,
+            },
+            include: {
+                createdByAdvisor: { select: { id: true, name: true, role: true } },
+            },
         });
-        await this.notificationsService.create(cropCycle.plot.farm.ownerId, client_1.NotificationType.SPRAY_REMINDER, 'New schedule added', `Your advisor scheduled "${dto.title}" for ${cropCycle.cropName} on ${new Date(scheduledDate).toLocaleDateString('en-IN')}.`, { cropCycleId: cropCycle.id, activityId: activity.id });
+        if (isAdvisor) {
+            await this.notificationsService.create(cropCycle.plot.farm.ownerId, client_1.NotificationType.SPRAY_REMINDER, 'New schedule added', `Your advisor scheduled "${dto.title}" for ${cropCycle.cropName} on ${new Date(scheduledDate).toLocaleDateString('en-IN')}.`, { cropCycleId: cropCycle.id, activityId: activity.id });
+        }
         return activity;
     }
     async bulkCreate(user, dto) {
@@ -104,7 +128,10 @@ let CropActivitySchedulesService = class CropActivitySchedulesService {
         }
         return this.prisma.cropActivitySchedule.findMany({
             where: { cropCycleId, deletedAt: null },
-            orderBy: { scheduledDate: 'asc' },
+            include: {
+                createdByAdvisor: { select: { id: true, name: true, role: true } },
+            },
+            orderBy: { scheduledDate: 'desc' },
         });
     }
     async findTodayForFarmer(user) {
@@ -234,7 +261,19 @@ let CropActivitySchedulesService = class CropActivitySchedulesService {
     }
     async remove(user, id) {
         const activity = await this.findOneOrThrow(id);
-        await this.advisorAssignmentService.assertAdvisorAssignedToFarmer(user.id, activity.cropCycle.plot.farm.ownerId);
+        if ((0, auth_user_util_1.hasActiveRole)(user, client_1.Role.ADVISOR)) {
+            await this.advisorAssignmentService.assertAdvisorAssignedToFarmer(user.id, activity.cropCycle.plot.farm.ownerId);
+        }
+        else if ((0, auth_user_util_1.hasActiveRole)(user, client_1.Role.FARMER) || (0, auth_user_util_1.hasActiveRole)(user, client_1.Role.SUPERVISOR)) {
+            await (0, supervisor_permission_util_1.assertSupervisorPermission)(this.prisma, user, 'spray', 'entry');
+            const ownerId = (0, effective_farmer_util_1.getEffectiveFarmerId)(user);
+            if (activity.cropCycle.plot.farm.ownerId !== ownerId || activity.createdByAdvisorId !== user.id) {
+                throw new common_1.ForbiddenException('You can only delete activities that you logged yourself.');
+            }
+        }
+        else {
+            throw new common_1.ForbiddenException('You do not have permission to delete this activity.');
+        }
         this.assertCropCycleNotLocked(activity.cropCycle);
         return this.prisma.cropActivitySchedule.update({ where: { id }, data: { deletedAt: new Date() } });
     }

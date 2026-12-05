@@ -43,6 +43,14 @@ export function useAvailableAdvisors(enabled: boolean = true) {
   });
 }
 
+export function useAvailableAdvisorsForCrop(cropCycleId?: string, enabled: boolean = true) {
+  return useQuery({
+    queryKey: ['advisor-assignments', 'available-for-crop', cropCycleId],
+    queryFn: () => advisorAssignmentsApi.listAvailableAdvisorsForCrop(cropCycleId!),
+    enabled: enabled && !!cropCycleId,
+  });
+}
+
 /** Advisor nudges a formerly-assigned (now inactive) farmer to renew their membership. */
 export function useSendRenewalReminder() {
   return useMutation({
@@ -68,9 +76,14 @@ export function useAcceptAssignment() {
 export function useChooseAdvisor() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (advisorId: string) => advisorAssignmentsApi.chooseAdvisor(advisorId),
+    mutationFn: (param: string | { advisorId: string; cropId?: string }) => {
+      const advId = typeof param === 'string' ? param : param.advisorId;
+      const cId = typeof param === 'string' ? undefined : param.cropId;
+      return advisorAssignmentsApi.chooseAdvisor(advId, cId);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['advisor-assignments'] });
+      queryClient.invalidateQueries({ queryKey: ['crops'] });
     },
   });
 }

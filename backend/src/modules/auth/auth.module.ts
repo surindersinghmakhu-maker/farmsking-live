@@ -12,6 +12,7 @@ import { AppSettingsModule } from '../app-settings/app-settings.module';
 import { WalletModule } from '../wallet/wallet.module';
 import { UploadsModule } from '../uploads/uploads.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { ReferralsModule } from '../referrals/referrals.module';
 
 import { UserSessionService } from './user-session.service';
 
@@ -23,6 +24,7 @@ import { UserSessionService } from './user-session.service';
     WalletModule,
     UploadsModule,
     NotificationsModule,
+    ReferralsModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

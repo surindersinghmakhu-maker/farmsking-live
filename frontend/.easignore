@@ -4,7 +4,10 @@ node_modules
 .agents
 .claude
 .tmp-*
+.expo-verify*
+.vscode
 dist
+public
 releases
 backend
 docs
@@ -22,5 +25,9 @@ assets/images/google-play-*.png
 assets/images/google-play-*.jpg
 *.aab
 *.apk
+*.keystore
+*.jks
+keystore.properties
 *.csv
 *.log
+*.tsbuildinfo

@@ -314,6 +314,33 @@ let MediaStoreService = MediaStoreService_1 = class MediaStoreService {
         }
         return { success: true };
     }
+    async cleanupExpiredMedia() {
+        try {
+            const rows = await this.prisma.$queryRawUnsafe(`SELECT "id", "provider", "storagePath" FROM "media_store" WHERE "expiresAt" IS NOT NULL AND "expiresAt" < CURRENT_TIMESTAMP AND COALESCE("isArchived", false) = false LIMIT 500`);
+            if (!rows || rows.length === 0)
+                return { deletedCount: 0 };
+            for (const row of rows) {
+                if (row.provider === 'LOCAL' && row.storagePath) {
+                    const localFile = path.resolve(process.cwd(), 'uploads', row.storagePath);
+                    if (localFile.startsWith(path.resolve(process.cwd(), 'uploads')) && fs.existsSync(localFile)) {
+                        try {
+                            fs.unlinkSync(localFile);
+                        }
+                        catch {
+                        }
+                    }
+                }
+            }
+            const ids = rows.map((r) => r.id);
+            await this.prisma.$executeRawUnsafe(`DELETE FROM "media_store" WHERE "id" = ANY($1::text[])`, ids);
+            this.logger.log(`[MediaStore Cron] Cleaned up ${ids.length} expired media record(s).`);
+            return { deletedCount: ids.length };
+        }
+        catch (err) {
+            this.logger.warn(`[MediaStore Cron] Expired media cleanup skipped: ${err?.message}`);
+            return { deletedCount: 0 };
+        }
+    }
 };
 exports.MediaStoreService = MediaStoreService;
 exports.MediaStoreService = MediaStoreService = MediaStoreService_1 = __decorate([

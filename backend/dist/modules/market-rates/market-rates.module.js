@@ -17,6 +17,7 @@ exports.MarketRatesModule = MarketRatesModule = __decorate([
     (0, common_1.Module)({
         controllers: [market_rates_controller_1.MarketRatesController],
         providers: [market_rates_service_1.MarketRatesService],
+        exports: [market_rates_service_1.MarketRatesService],
     })
 ], MarketRatesModule);
 //# sourceMappingURL=market-rates.module.js.map

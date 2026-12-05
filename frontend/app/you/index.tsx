@@ -13,7 +13,7 @@ import {
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { captureRef } from 'react-native-view-shot';
-import * as Sharing from 'expo-sharing';
+import { downloadFileToDevice } from '@/src/utils/shareOrDownload';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 interface DoseItem {
@@ -92,21 +92,7 @@ export default function YouPage() {
       });
 
       const fileName = `Marigold_Drenching_Schedule_${(farmerName || 'Report').replace(/\s+/g, '_')}.jpg`;
-
-      if (Platform.OS === 'web') {
-        const link = document.createElement('a');
-        link.href = uri;
-        link.download = fileName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      } else {
-        if (await Sharing.isAvailableAsync()) {
-          await Sharing.shareAsync(uri, { mimeType: 'image/jpeg', dialogTitle: 'Download Marigold Schedule' });
-        } else {
-          Alert.alert('JPG Image Download', `Marigold Schedule image captured! File: ${fileName}`);
-        }
-      }
+      await downloadFileToDevice(uri, fileName, 'image/jpeg');
     } catch (err: any) {
       console.error('JPG capture error:', err);
       Alert.alert('Download Failed', 'Could not generate JPG image report. Please try again.');

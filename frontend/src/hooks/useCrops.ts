@@ -217,3 +217,12 @@ export function useRateCropAdvisor() {
     },
   });
 }
+
+export function useCropFullActivities(cropCycleId: string | undefined, enabled: boolean = true) {
+  return useQuery({
+    queryKey: ['crop-full-activities', cropCycleId],
+    queryFn: () => cropsApi.getCropFullActivities(cropCycleId as string),
+    enabled: !!cropCycleId && enabled,
+    staleTime: 15_000,
+  });
+}

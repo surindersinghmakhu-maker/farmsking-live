@@ -1,6 +1,6 @@
 import { apiClient } from './client';
 
-export type FarmerPlanType = 'FREE' | 'PRO' | 'SMART' | 'SUPER' | 'SILVER' | 'GOLD' | 'ROYAL';
+export type FarmerPlanType = 'FREE' | 'PRO' | 'SMART' | 'SUPER' | 'VIP' | 'BASIC' | 'SILVER' | 'GOLD' | 'PLATINUM' | 'DIAMOND' | 'ROYAL';
 
 export interface MyFarmerPlanResponse {
   farmerId: string;
@@ -509,6 +509,30 @@ export async function updateFarmerPlanConfigs(payload: { configs?: Record<string
 
 export async function cancelFarmerPlanRequest(reason?: string, requestId?: string) {
   const { data } = await apiClient.post('/farmer-plans/cancel-request', { reason, requestId });
+  return data;
+}
+
+export interface UpgradeQuoteResponse {
+  isAllowed: boolean;
+  isDowngrade?: boolean;
+  isUpgrade?: boolean;
+  isSameTierRenewal?: boolean;
+  currentPlan: FarmerPlanType;
+  targetPlan: FarmerPlanType;
+  targetPlanPrice: number;
+  unusedCreditAmount: number;
+  netPayableAmount: number;
+  daysRemaining: number;
+  daysGranted: number;
+  reason?: string;
+  savingsText?: string | null;
+  extensionNotice?: string | null;
+}
+
+export async function getUpgradeQuote(targetPlan: FarmerPlanType, billingPeriodDays?: number): Promise<UpgradeQuoteResponse> {
+  const { data } = await apiClient.get<UpgradeQuoteResponse>('/farmer-plans/upgrade-quote', {
+    params: { targetPlan, billingPeriodDays },
+  });
   return data;
 }
 

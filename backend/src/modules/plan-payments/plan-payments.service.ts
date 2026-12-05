@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, BadRequestException, ForbiddenException, NotFoundException, Logger, Optional, Inject, forwardRef } from '@nestjs/common';
 import { NotificationType, PlanPaymentStatus, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AdvisorAssignmentService } from '../advisor-assignment/advisor-assignment.service';
@@ -8,6 +8,8 @@ import { AuthUser } from '../../common/types/auth-user.type';
 import { hasActiveRole } from '../../common/utils/auth-user.util';
 import { buildUpiPaymentLink } from '../../common/utils/upi.util';
 import { AppSettingsService } from '../app-settings/app-settings.service';
+import { ReferralsService } from '../referrals/referrals.service';
+import { WalletService } from '../wallet/wallet.service';
 import { SubmitPlanPaymentDto } from './dto/submit-plan-payment.dto';
 import { RejectPlanPaymentDto } from './dto/reject-plan-payment.dto';
 
@@ -23,12 +25,16 @@ function cycleDays(billingCycle: string): number {
 
 @Injectable()
 export class PlanPaymentsService {
+  private readonly logger = new Logger(PlanPaymentsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly advisorAssignmentService: AdvisorAssignmentService,
     private readonly planRenewalService: PlanRenewalService,
     private readonly notificationsService: NotificationsService,
     private readonly appSettingsService: AppSettingsService,
+    @Optional() private readonly referralsService?: ReferralsService,
+    @Optional() @Inject(forwardRef(() => WalletService)) private readonly walletService?: WalletService,
   ) {}
 
   /** Farmer taps "Renew" — generates a fixed-amount UPI link and opens a pending payment claim. */
@@ -194,6 +200,15 @@ export class PlanPaymentsService {
       data: { status: PlanPaymentStatus.CONFIRMED, confirmedAt: new Date(), confirmedById: admin.id },
       include: DETAIL_INCLUDE,
     });
+
+    if (Number(request.amount) > 0) {
+      await this.walletService?.processPaidPlanReferralBonus(request.farmerId).catch((err) =>
+        this.logger.warn(`Paid plan referral bonus skipped for ${id}: ${err?.message}`),
+      );
+      await this.referralsService
+        ?.creditLifetimeRoyalty(request.farmerId, Number(request.amount), 'SERVICE_HIRE', `SUBPAY-${id}`)
+        .catch((err) => this.logger.warn(`Lifetime royalty skipped for SUBPAY-${id}: ${err?.message}`));
+    }
 
     await this.notificationsService.create(
       request.farmerId,

@@ -1933,7 +1933,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 3,
     backgroundColor: 'rgba(22, 163, 74, 0.04)',
-    cursor: Platform.OS === 'web' ? 'pointer' : undefined,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
   },
   emptySlotCircle: {
     width: 26,
@@ -1968,7 +1968,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 5,
     marginTop: 4,
-    cursor: Platform.OS === 'web' ? 'pointer' : undefined,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
   },
   noVideoCircle: {
     width: 38,

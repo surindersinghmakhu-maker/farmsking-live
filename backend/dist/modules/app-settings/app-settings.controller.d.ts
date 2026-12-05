@@ -1,9 +1,13 @@
+import { JwtService } from '@nestjs/jwt';
 import type { AuthUser } from '../../common/types/auth-user.type';
 import { AppSettingsService } from './app-settings.service';
 import { PublicInquiryDto, UpdateAppSettingsDto } from './dto/update-app-settings.dto';
+import { UserSessionService } from '../auth/user-session.service';
 export declare class AppSettingsController {
     private readonly appSettingsService;
-    constructor(appSettingsService: AppSettingsService);
+    private readonly jwtService?;
+    private readonly userSessionService?;
+    constructor(appSettingsService: AppSettingsService, jwtService?: JwtService | undefined, userSessionService?: UserSessionService | undefined);
     get(): Promise<any>;
     getSupportContact(): Promise<{
         name: any;

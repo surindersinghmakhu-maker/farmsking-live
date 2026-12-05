@@ -144,20 +144,20 @@ const ONBOARDING_ROLE_CARDS: Array<{
     role: 'FARMER',
     icon: 'leaf',
     title: 'Farmer',
-    badge: 'MOST POPULAR',
-    desc: 'Scan crop diseases, check mandi rates & manage your farm',
+    badge: 'POPULAR',
+    desc: 'Crop doctor, mandi rates & farm logs',
   },
   {
     role: 'GARDENER',
     icon: 'flower',
     title: 'Home Gardener',
-    desc: 'Care for kitchen gardens, terrace pots & home plants',
+    desc: 'Kitchen garden, pots & home plants',
   },
   {
     role: 'CUSTOMER',
     icon: 'cart',
     title: 'Shop Buyer Only',
-    desc: 'Buy certified seeds, sprays, fertilizers & farm tools',
+    desc: 'Seeds, sprays & farm tools store',
   },
 ];
 
@@ -173,8 +173,9 @@ export default function LoginScreen() {
     ref?: string;
     referralCode?: string;
   }>();
-  const { width } = useWindowDimensions();
+  const { width, height: windowHeight } = useWindowDimensions();
   const isDesktop = width >= 960;
+  const isCompactMobile = width < 380 || windowHeight < 680;
 
   const handleBackHome = () => {
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
@@ -340,6 +341,7 @@ export default function LoginScreen() {
       })
       .catch(() => {});
   }, [refParam, referralCodeParam]);
+  const [onboardingStep, setOnboardingStep] = useState<1 | 2>(1);
   const [newUserPassword, setNewUserPassword] = useState('');
   const [newUserConfirmPassword, setNewUserConfirmPassword] = useState('');
   const [showNewUserPassword, setShowNewUserPassword] = useState(false);
@@ -885,10 +887,34 @@ export default function LoginScreen() {
   };
 
   useEffect(() => {
-    if (isNewUserModal && !newUserPincode && !newUserState) {
-      handleAutoDetectLocation();
+    if (isNewUserModal) {
+      setOnboardingStep(1);
+      setModalError(null);
+      if (!newUserPincode && !newUserState) {
+        handleAutoDetectLocation();
+      }
     }
   }, [isNewUserModal]);
+
+  const handleAdvanceOnboardingStep = () => {
+    setModalError(null);
+    const trimmedName = newUserName.trim();
+    if (!trimmedName) {
+      setModalError('Please enter your full name to continue.');
+      return;
+    }
+    const trimmedPin = newUserPincode.trim();
+    if (!trimmedPin && !newUserState.trim()) {
+      setModalError('Please enter your 6-digit Postal PIN Code or select your State.');
+      return;
+    }
+    if (trimmedPin && trimmedPin.length !== 6) {
+      setModalError('Postal PIN Code must be exactly 6 digits.');
+      return;
+    }
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setOnboardingStep(2);
+  };
 
   // Step 3: Complete Role Selection for New Users
   const handleCompleteRegistration = async () => {
@@ -1964,7 +1990,7 @@ export default function LoginScreen() {
       </ScrollView>
 
       {/* ══════════════════════════════════════════════════════
-          ONBOARDING ROLE SELECTION MODAL (New Users Only)
+          ONBOARDING ROLE SELECTION MODAL (2-Step Compact & Responsive)
          ══════════════════════════════════════════════════════ */}
       <Modal
         visible={isNewUserModal}
@@ -1972,354 +1998,482 @@ export default function LoginScreen() {
         animationType="fade"
         onRequestClose={() => {}}
       >
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, premiumShadow('#10b981', 'lg')]}>
-            <View style={styles.modalHeader}>
-              <View style={styles.modalBadge}>
-                <Text style={styles.modalBadgeText}>WELCOME TO FARMSKING</Text>
-              </View>
-              <Text style={styles.modalTitle}>Tell Us Who You Are</Text>
-              <Text style={styles.modalSubtitle}>
-                Choose your profile below. Seeds &amp; farm store access is included for all users.
-              </Text>
-            </View>
-
-            {/* Error Message inside Modal */}
-            {modalError ? (
-              <View style={[styles.errorBox, { marginBottom: 12 }]}>
-                <Ionicons name="alert-circle" size={16} color="#ef4444" />
-                <Text style={styles.errorText}>{modalError}</Text>
-              </View>
-            ) : null}
-
-            {/* Mandatory Full Name Input */}
-            <View style={{ marginBottom: 14 }}>
-              <Text style={styles.fieldLabel}>
-                Your Full Name <Text style={{ color: '#ef4444' }}>*</Text>
-              </Text>
-              <TextInput
-                style={styles.modalInput}
-                placeholder="Enter your name (e.g. Gurpreet Singh)"
-                placeholderTextColor="#64748b"
-                value={newUserName}
-                onChangeText={(t) => {
-                  setNewUserName(t);
-                  if (modalError) setModalError(null);
-                }}
-                autoCapitalize="words"
-                returnKeyType="next"
-              />
-            </View>
-
-            {/* Mandatory Postal PIN Code & State with Auto-Detect */}
-            <View style={{ marginBottom: 14 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
-                <Text style={styles.fieldLabel}>
-                  Postal PIN Code & State <Text style={{ color: '#ef4444' }}>*</Text>
-                </Text>
-                <TouchableOpacity
-                  style={styles.autoLocateBtn}
-                  onPress={handleAutoDetectLocation}
-                  disabled={isLocating}
-                  activeOpacity={0.8}
-                >
-                  {isLocating ? (
-                    <ActivityIndicator size="small" color="#10b981" />
-                  ) : (
-                    <>
-                      <Ionicons name="navigate" size={13} color="#10b981" />
-                      <Text style={styles.autoLocateBtnText}>Auto-Detect Location</Text>
-                    </>
-                  )}
-                </TouchableOpacity>
-              </View>
-
-              <View style={styles.pincodeInputRow}>
-                <View style={{ flex: 1, position: 'relative' }}>
-                  <TextInput
-                    style={styles.modalInput}
-                    placeholder="6-Digit PIN Code (e.g. 144601)"
-                    placeholderTextColor="#64748b"
-                    keyboardType="number-pad"
-                    maxLength={6}
-                    value={newUserPincode}
-                    onChangeText={handlePincodeChange}
-                  />
-                  {isPincodeVerifying ? (
-                    <View style={styles.pincodeSpinner}>
-                      <ActivityIndicator size="small" color="#10b981" />
-                    </View>
-                  ) : null}
-                </View>
-
-                <TouchableOpacity
-                  style={[styles.statePickerBtn, { borderColor: newUserState ? '#10b981' : 'rgba(255, 255, 255, 0.12)' }]}
-                  onPress={() => setShowStatePicker(true)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={[styles.statePickerBtnText, { color: newUserState ? '#ffffff' : '#94a3b8' }]} numberOfLines={1}>
-                    {newUserState || 'Select State'}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={[styles.modalBackdrop, isCompactMobile && { padding: 10 }]}
+        >
+          <View
+            style={[
+              styles.modalCard,
+              premiumShadow('#10b981', 'lg'),
+              {
+                maxHeight: Math.min(windowHeight * 0.9, 680),
+                padding: 0,
+                overflow: 'hidden',
+              },
+            ]}
+          >
+            {/* Sticky Compact Header + 2-Step Progress */}
+            <View
+              style={{
+                paddingHorizontal: isCompactMobile ? 16 : 20,
+                paddingTop: isCompactMobile ? 14 : 18,
+                paddingBottom: 12,
+                borderBottomWidth: 1,
+                borderBottomColor: 'rgba(255, 255, 255, 0.08)',
+                backgroundColor: '#0c1322',
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
+                <View style={[styles.modalBadge, { marginBottom: 0 }]}>
+                  <Text style={styles.modalBadgeText}>
+                    {onboardingStep === 1 ? 'STEP 1 OF 2 · PROFILE' : 'STEP 2 OF 2 · SECURITY'}
                   </Text>
-                  <Ionicons name="chevron-down" size={14} color="#94a3b8" />
-                </TouchableOpacity>
+                </View>
+                {onboardingStep === 2 ? (
+                  <TouchableOpacity
+                    onPress={() => {
+                      setModalError(null);
+                      setOnboardingStep(1);
+                    }}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 2, paddingHorizontal: 6 }}
+                  >
+                    <Ionicons name="arrow-back" size={14} color="#38bdf8" />
+                    <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#38bdf8' }}>Back</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#64748b' }}>
+                    Quick Setup
+                  </Text>
+                )}
               </View>
 
-              {/* Verified Location Badge */}
-              {locationNotice ? (
-                <View style={styles.locationBadgeRow}>
-                  <Ionicons name="checkmark-circle" size={14} color="#10b981" />
-                  <Text style={styles.locationBadgeText}>{locationNotice}</Text>
-                  <TouchableOpacity onPress={() => setShowStatePicker(true)}>
-                    <Text style={styles.locationChangeLink}>(Change State)</Text>
-                  </TouchableOpacity>
-                </View>
-              ) : (
-                <Text style={styles.locationHelpText}>
-                  Required for your local weather forecast, APMC mandi rates, and crop doctor advisory.
-                </Text>
-              )}
-            </View>
-
-            {/* User Custom Password Creation */}
-            <View style={{ marginBottom: 14 }}>
-              <Text style={styles.fieldLabel}>
-                Create Password (Min 8 chars) <Text style={{ color: '#ef4444' }}>*</Text>
-              </Text>
-              <View style={{ position: 'relative' }}>
-                <TextInput
-                  style={[styles.modalInput, { paddingRight: 42 }]}
-                  placeholder="Set your account password"
-                  placeholderTextColor="#64748b"
-                  secureTextEntry={!showNewUserPassword}
-                  value={newUserPassword}
-                  onChangeText={(t) => {
-                    setNewUserPassword(t);
-                    if (modalError) setModalError(null);
+              {/* Sleek 2-Step Progress Bar */}
+              <View style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>
+                <View style={{ flex: 1, height: 4, borderRadius: 999, backgroundColor: '#10b981' }} />
+                <View
+                  style={{
+                    flex: 1,
+                    height: 4,
+                    borderRadius: 999,
+                    backgroundColor: onboardingStep === 2 ? '#10b981' : 'rgba(255, 255, 255, 0.12)',
                   }}
                 />
-                <TouchableOpacity
-                  style={{ position: 'absolute', right: 12, top: 11 }}
-                  onPress={() => setShowNewUserPassword(!showNewUserPassword)}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
-                  <Ionicons
-                    name={showNewUserPassword ? 'eye-off' : 'eye'}
-                    size={18}
-                    color="#94a3b8"
-                  />
-                </TouchableOpacity>
               </View>
-            </View>
 
-            <View style={{ marginBottom: 14 }}>
-              <Text style={styles.fieldLabel}>
-                Confirm Password <Text style={{ color: '#ef4444' }}>*</Text>
+              <Text style={[styles.modalTitle, isCompactMobile && { fontSize: 16.5 }]}>
+                {onboardingStep === 1 ? 'Tell Us Who You Are' : 'Set Password & Finish'}
               </Text>
-              <TextInput
-                style={styles.modalInput}
-                placeholder="Re-enter your password"
-                placeholderTextColor="#64748b"
-                secureTextEntry={!showNewUserPassword}
-                value={newUserConfirmPassword}
-                onChangeText={(t) => {
-                  setNewUserConfirmPassword(t);
-                  if (modalError) setModalError(null);
-                }}
-              />
+              <Text style={[styles.modalSubtitle, { marginTop: 2 }]} numberOfLines={2}>
+                {onboardingStep === 1
+                  ? 'Enter your name, PIN code, and choose your profile.'
+                  : 'Create a secure password and accept terms to open your dashboard.'}
+              </Text>
             </View>
 
-            {/* Compact Data-Driven Role Selection Cards */}
-            <View style={{ gap: 9, marginBottom: 18 }}>
-              {ONBOARDING_ROLE_CARDS.map((card) => {
-                const active = selectedRole === card.role;
-                return (
-                  <TouchableOpacity
-                    key={card.role}
-                    style={[styles.roleCard, active && styles.roleCardActive]}
-                    onPress={() => setSelectedRole(card.role)}
-                    activeOpacity={0.85}
-                  >
-                    <View style={styles.roleCardIcon}>
-                      <Ionicons
-                        name={card.icon}
-                        size={20}
-                        color={active ? '#10b981' : '#64748b'}
-                      />
+            {/* Scrollable Body — Fits Every Mobile Screen Without Clipping */}
+            <ScrollView
+              style={{ flexShrink: 1 }}
+              contentContainerStyle={{
+                paddingHorizontal: isCompactMobile ? 16 : 20,
+                paddingTop: 14,
+                paddingBottom: 14,
+              }}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              bounces={false}
+            >
+              {/* Error Message inside Modal */}
+              {modalError ? (
+                <View style={[styles.errorBox, { marginBottom: 12 }]}>
+                  <Ionicons name="alert-circle" size={16} color="#ef4444" />
+                  <Text style={styles.errorText}>{modalError}</Text>
+                </View>
+              ) : null}
+
+              {onboardingStep === 1 ? (
+                <>
+                  {/* Mandatory Full Name Input */}
+                  <View style={{ marginBottom: 12 }}>
+                    <Text style={styles.fieldLabel}>
+                      Your Full Name <Text style={{ color: '#ef4444' }}>*</Text>
+                    </Text>
+                    <TextInput
+                      style={styles.modalInput}
+                      placeholder="Enter your name (e.g. Gurpreet Singh)"
+                      placeholderTextColor="#64748b"
+                      value={newUserName}
+                      onChangeText={(t) => {
+                        setNewUserName(t);
+                        if (modalError) setModalError(null);
+                      }}
+                      autoCapitalize="words"
+                      returnKeyType="next"
+                    />
+                  </View>
+
+                  {/* Mandatory Postal PIN Code & State with Auto-Detect */}
+                  <View style={{ marginBottom: 12 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5, gap: 6, flexWrap: 'wrap' }}>
+                      <Text style={styles.fieldLabel}>
+                        PIN Code &amp; State <Text style={{ color: '#ef4444' }}>*</Text>
+                      </Text>
+                      <TouchableOpacity
+                        style={styles.autoLocateBtn}
+                        onPress={handleAutoDetectLocation}
+                        disabled={isLocating}
+                        activeOpacity={0.8}
+                      >
+                        {isLocating ? (
+                          <ActivityIndicator size="small" color="#10b981" />
+                        ) : (
+                          <>
+                            <Ionicons name="navigate" size={13} color="#10b981" />
+                            <Text style={styles.autoLocateBtnText}>Auto-Detect</Text>
+                          </>
+                        )}
+                      </TouchableOpacity>
                     </View>
-                    <View style={{ flex: 1 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Text style={[styles.roleCardTitle, active && styles.roleCardTitleActive]}>
-                          {card.title}
-                        </Text>
-                        {card.badge ? (
-                          <View style={styles.roleRecommendedBadge}>
-                            <Text style={styles.roleRecommendedText}>{card.badge}</Text>
+
+                    <View style={styles.pincodeInputRow}>
+                      <View style={{ flex: 1, minWidth: 0, position: 'relative' }}>
+                        <TextInput
+                          style={styles.modalInput}
+                          placeholder="6-Digit PIN (144601)"
+                          placeholderTextColor="#64748b"
+                          keyboardType="number-pad"
+                          maxLength={6}
+                          value={newUserPincode}
+                          onChangeText={handlePincodeChange}
+                        />
+                        {isPincodeVerifying ? (
+                          <View style={styles.pincodeSpinner}>
+                            <ActivityIndicator size="small" color="#10b981" />
                           </View>
                         ) : null}
                       </View>
-                      <Text style={styles.roleCardDesc}>{card.desc}</Text>
+
+                      <TouchableOpacity
+                        style={[styles.statePickerBtn, { borderColor: newUserState ? '#10b981' : 'rgba(255, 255, 255, 0.12)' }]}
+                        onPress={() => setShowStatePicker(true)}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={[styles.statePickerBtnText, { color: newUserState ? '#ffffff' : '#94a3b8' }]} numberOfLines={1}>
+                          {newUserState || 'Select State'}
+                        </Text>
+                        <Ionicons name="chevron-down" size={14} color="#94a3b8" />
+                      </TouchableOpacity>
                     </View>
-                    <Ionicons
-                      name={active ? 'radio-button-on' : 'radio-button-off'}
-                      size={19}
-                      color={active ? '#10b981' : '#475569'}
-                    />
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
 
-            {/* Optional Invite / Referral King ID (Auto-filled from Invite Link) */}
-            <View style={{ marginBottom: 14 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
-                <Text style={styles.fieldLabel}>Invited By / Referral King ID (Optional)</Text>
-                {sanitizeReferralCode(newUserReferralCode) ? (
-                  <View style={{ backgroundColor: 'rgba(16, 185, 129, 0.16)', borderColor: '#10b981', borderWidth: 1, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 }}>
-                    <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#34d399' }}>Invite Linked</Text>
+                    {/* Verified Location Badge */}
+                    {locationNotice ? (
+                      <View style={styles.locationBadgeRow}>
+                        <Ionicons name="checkmark-circle" size={14} color="#10b981" />
+                        <Text style={[styles.locationBadgeText, { flex: 1 }]} numberOfLines={1}>{locationNotice}</Text>
+                        <TouchableOpacity onPress={() => setShowStatePicker(true)}>
+                          <Text style={styles.locationChangeLink}>(Change)</Text>
+                        </TouchableOpacity>
+                      </View>
+                    ) : (
+                      <Text style={styles.locationHelpText}>
+                        Used for local weather, mandi rates &amp; crop advisory.
+                      </Text>
+                    )}
                   </View>
-                ) : null}
-              </View>
-              <TextInput
-                style={styles.modalInput}
-                placeholder="Enter friend's King ID (if invited)"
-                placeholderTextColor="#64748b"
-                value={newUserReferralCode}
-                onChangeText={(t) => setNewUserReferralCode(t.trim())}
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-            </View>
 
-            {/* Mandatory Legal & DPDPA 2023 Consent */}
+                  {/* Compact Role Selection Cards */}
+                  <View style={{ gap: 8 }}>
+                    <Text style={styles.fieldLabel}>Select Your Profile</Text>
+                    {ONBOARDING_ROLE_CARDS.map((card) => {
+                      const active = selectedRole === card.role;
+                      return (
+                        <TouchableOpacity
+                          key={card.role}
+                          style={[
+                            styles.roleCard,
+                            { padding: 10, gap: 10 },
+                            active && styles.roleCardActive,
+                          ]}
+                          onPress={() => setSelectedRole(card.role)}
+                          activeOpacity={0.85}
+                        >
+                          <View style={[styles.roleCardIcon, { width: 34, height: 34 }]}>
+                            <Ionicons
+                              name={card.icon}
+                              size={18}
+                              color={active ? '#10b981' : '#64748b'}
+                            />
+                          </View>
+                          <View style={{ flex: 1, minWidth: 0 }}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                              <Text style={[styles.roleCardTitle, active && styles.roleCardTitleActive]}>
+                                {card.title}
+                              </Text>
+                              {card.badge ? (
+                                <View style={styles.roleRecommendedBadge}>
+                                  <Text style={styles.roleRecommendedText}>{card.badge}</Text>
+                                </View>
+                              ) : null}
+                            </View>
+                            <Text style={styles.roleCardDesc} numberOfLines={1}>{card.desc}</Text>
+                          </View>
+                          <Ionicons
+                            name={active ? 'radio-button-on' : 'radio-button-off'}
+                            size={18}
+                            color={active ? '#10b981' : '#475569'}
+                          />
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </>
+              ) : (
+                <>
+                  {/* Step 2: Password Creation + Confirm + Referral + Legal Consent */}
+                  <View style={{ marginBottom: 12 }}>
+                    <Text style={styles.fieldLabel}>
+                      Create Password (Min 8 chars) <Text style={{ color: '#ef4444' }}>*</Text>
+                    </Text>
+                    <View style={{ position: 'relative' }}>
+                      <TextInput
+                        style={[styles.modalInput, { paddingRight: 42 }]}
+                        placeholder="Set your account password"
+                        placeholderTextColor="#64748b"
+                        secureTextEntry={!showNewUserPassword}
+                        value={newUserPassword}
+                        onChangeText={(t) => {
+                          setNewUserPassword(t);
+                          if (modalError) setModalError(null);
+                        }}
+                      />
+                      <TouchableOpacity
+                        style={{ position: 'absolute', right: 12, top: 11 }}
+                        onPress={() => setShowNewUserPassword(!showNewUserPassword)}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      >
+                        <Ionicons
+                          name={showNewUserPassword ? 'eye-off' : 'eye'}
+                          size={18}
+                          color="#94a3b8"
+                        />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+
+                  <View style={{ marginBottom: 12 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                      <Text style={styles.fieldLabel}>
+                        Confirm Password <Text style={{ color: '#ef4444' }}>*</Text>
+                      </Text>
+                      {newUserConfirmPassword.length > 0 ? (
+                        <Text
+                          style={{
+                            fontSize: 10.5,
+                            fontFamily: FONT.bold,
+                            color: newUserPassword === newUserConfirmPassword ? '#10b981' : '#f87171',
+                          }}
+                        >
+                          {newUserPassword === newUserConfirmPassword ? '✓ Match' : 'Passwords differ'}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <TextInput
+                      style={styles.modalInput}
+                      placeholder="Re-enter your password"
+                      placeholderTextColor="#64748b"
+                      secureTextEntry={!showNewUserPassword}
+                      value={newUserConfirmPassword}
+                      onChangeText={(t) => {
+                        setNewUserConfirmPassword(t);
+                        if (modalError) setModalError(null);
+                      }}
+                    />
+                  </View>
+
+                  {/* Optional Invite / Referral King ID */}
+                  <View style={{ marginBottom: 12 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
+                      <Text style={styles.fieldLabel}>Referral King ID (Optional)</Text>
+                      {sanitizeReferralCode(newUserReferralCode) ? (
+                        <View style={{ backgroundColor: 'rgba(16, 185, 129, 0.16)', borderColor: '#10b981', borderWidth: 1, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 }}>
+                          <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#34d399' }}>Invite Linked</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                    <TextInput
+                      style={styles.modalInput}
+                      placeholder="Enter friend's King ID (if invited)"
+                      placeholderTextColor="#64748b"
+                      value={newUserReferralCode}
+                      onChangeText={(t) => setNewUserReferralCode(t.trim())}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                    />
+                  </View>
+
+                  {/* Mandatory Legal & DPDPA 2023 Consent */}
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'flex-start',
+                      gap: 10,
+                      padding: 10,
+                      borderRadius: 10,
+                      backgroundColor: termsAccepted ? 'rgba(16, 185, 129, 0.08)' : 'rgba(15, 23, 42, 0.65)',
+                      borderWidth: 1,
+                      borderColor: termsAccepted ? 'rgba(16, 185, 129, 0.45)' : '#1e293b',
+                    }}
+                  >
+                    <TouchableOpacity
+                      onPress={() => {
+                        setTermsAccepted((v) => !v);
+                        if (modalError) setModalError(null);
+                      }}
+                      activeOpacity={0.7}
+                      style={{ marginTop: 1, ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: termsAccepted }}
+                    >
+                      <Ionicons
+                        name={termsAccepted ? 'checkbox' : 'square-outline'}
+                        size={19}
+                        color={termsAccepted ? '#10b981' : '#64748b'}
+                      />
+                    </TouchableOpacity>
+                    <Text style={{ flex: 1, fontSize: 11.5, lineHeight: 17, color: '#cbd5e1' }}>
+                      <Text
+                        onPress={() => {
+                          setTermsAccepted((v) => !v);
+                          if (modalError) setModalError(null);
+                        }}
+                        style={{ ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
+                      >
+                        I agree to{' '}
+                      </Text>
+                      <Text
+                        style={{ color: '#34d399', fontWeight: '700', textDecorationLine: 'underline', ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
+                        onPress={(e) => {
+                          e?.stopPropagation?.();
+                          setLegalPolicyType('TERMS_OF_SERVICE');
+                          setShowLegalModal(true);
+                        }}
+                      >
+                        Terms of Service
+                      </Text>
+                      <Text
+                        onPress={() => {
+                          setTermsAccepted((v) => !v);
+                          if (modalError) setModalError(null);
+                        }}
+                        style={{ ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
+                      >
+                        ,{' '}
+                      </Text>
+                      <Text
+                        style={{ color: '#34d399', fontWeight: '700', textDecorationLine: 'underline', ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
+                        onPress={(e) => {
+                          e?.stopPropagation?.();
+                          setLegalPolicyType('PRIVACY_POLICY');
+                          setShowLegalModal(true);
+                        }}
+                      >
+                        Privacy Policy
+                      </Text>
+                      <Text
+                        onPress={() => {
+                          setTermsAccepted((v) => !v);
+                          if (modalError) setModalError(null);
+                        }}
+                        style={{ ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
+                      >
+                        {' '}&amp;{' '}
+                      </Text>
+                      <Text
+                        style={{ color: '#34d399', fontWeight: '700', textDecorationLine: 'underline', ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
+                        onPress={(e) => {
+                          e?.stopPropagation?.();
+                          setLegalPolicyType('REFUND_POLICY');
+                          setShowLegalModal(true);
+                        }}
+                      >
+                        Refund Policy
+                      </Text>
+                      <Text
+                        onPress={() => {
+                          setTermsAccepted((v) => !v);
+                          if (modalError) setModalError(null);
+                        }}
+                        style={{ ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
+                      >
+                        {' '}of FARMSKING TECHNOLOGIES PRIVATE LIMITED.
+                      </Text>
+                    </Text>
+                  </View>
+                </>
+              )}
+            </ScrollView>
+
+            {/* Sticky Bottom Footer — Action Button Always Visible on Every Phone */}
             <View
               style={{
-                flexDirection: 'row',
-                alignItems: 'flex-start',
-                gap: 10,
-                padding: 10,
-                borderRadius: 10,
-                backgroundColor: termsAccepted ? 'rgba(16, 185, 129, 0.08)' : 'rgba(15, 23, 42, 0.65)',
-                borderWidth: 1,
-                borderColor: termsAccepted ? 'rgba(16, 185, 129, 0.45)' : '#1e293b',
-                marginBottom: 14,
+                paddingHorizontal: isCompactMobile ? 16 : 20,
+                paddingVertical: 12,
+                borderTopWidth: 1,
+                borderTopColor: 'rgba(255, 255, 255, 0.08)',
+                backgroundColor: '#0c1322',
               }}
             >
-              <TouchableOpacity
-                onPress={() => {
-                  setTermsAccepted((v) => !v);
-                  if (modalError) setModalError(null);
-                }}
-                activeOpacity={0.7}
-                style={{ marginTop: 1, ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: termsAccepted }}
-              >
-                <Ionicons
-                  name={termsAccepted ? 'checkbox' : 'square-outline'}
-                  size={19}
-                  color={termsAccepted ? '#10b981' : '#64748b'}
-                />
-              </TouchableOpacity>
-              <Text style={{ flex: 1, fontSize: 11.5, lineHeight: 17, color: '#cbd5e1' }}>
-                <Text
-                  onPress={() => {
-                    setTermsAccepted((v) => !v);
-                    if (modalError) setModalError(null);
-                  }}
-                  style={{ ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
+              {onboardingStep === 1 ? (
+                <TouchableOpacity
+                  onPress={handleAdvanceOnboardingStep}
+                  activeOpacity={0.88}
+                  style={styles.primaryActionBtn}
                 >
-                  I agree to{' '}
-                </Text>
-                <Text
-                  style={{ color: '#34d399', fontWeight: '700', textDecorationLine: 'underline', ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
-                  onPress={(e) => {
-                    e?.stopPropagation?.();
-                    setLegalPolicyType('TERMS_OF_SERVICE');
-                    setShowLegalModal(true);
-                  }}
+                  <LinearGradient
+                    colors={['#10b981', '#059669']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.gradientBtn}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <Text style={styles.buttonText}>Continue</Text>
+                      <Ionicons name="arrow-forward" size={17} color="#fff" />
+                    </View>
+                  </LinearGradient>
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity
+                  onPress={handleCompleteRegistration}
+                  disabled={isCompletingReg || !newUserName.trim() || !termsAccepted || !newUserPassword.trim() || !newUserConfirmPassword.trim()}
+                  activeOpacity={0.88}
+                  style={[
+                    styles.primaryActionBtn,
+                    (isCompletingReg || !newUserName.trim() || !termsAccepted || !newUserPassword.trim() || !newUserConfirmPassword.trim()) && {
+                      opacity: 0.6,
+                    },
+                  ]}
                 >
-                  Terms of Service
-                </Text>
-                <Text
-                  onPress={() => {
-                    setTermsAccepted((v) => !v);
-                    if (modalError) setModalError(null);
-                  }}
-                  style={{ ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
-                >
-                  ,{' '}
-                </Text>
-                <Text
-                  style={{ color: '#34d399', fontWeight: '700', textDecorationLine: 'underline', ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
-                  onPress={(e) => {
-                    e?.stopPropagation?.();
-                    setLegalPolicyType('PRIVACY_POLICY');
-                    setShowLegalModal(true);
-                  }}
-                >
-                  Privacy Policy
-                </Text>
-                <Text
-                  onPress={() => {
-                    setTermsAccepted((v) => !v);
-                    if (modalError) setModalError(null);
-                  }}
-                  style={{ ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
-                >
-                  {' '}&amp;{' '}
-                </Text>
-                <Text
-                  style={{ color: '#34d399', fontWeight: '700', textDecorationLine: 'underline', ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
-                  onPress={(e) => {
-                    e?.stopPropagation?.();
-                    setLegalPolicyType('REFUND_POLICY');
-                    setShowLegalModal(true);
-                  }}
-                >
-                  Refund Policy
-                </Text>
-                <Text
-                  onPress={() => {
-                    setTermsAccepted((v) => !v);
-                    if (modalError) setModalError(null);
-                  }}
-                  style={{ ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
-                >
-                  {' '}of FARMSKING TECHNOLOGIES PRIVATE LIMITED.
-                </Text>
-              </Text>
+                  <LinearGradient
+                    colors={['#10b981', '#059669']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.gradientBtn}
+                  >
+                    {isCompletingReg ? (
+                      <ActivityIndicator color="#fff" size="small" />
+                    ) : (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                        <Ionicons name="checkmark-done" size={18} color="#fff" />
+                        <Text style={styles.buttonText}>Start Using FarmsKing</Text>
+                      </View>
+                    )}
+                  </LinearGradient>
+                </TouchableOpacity>
+              )}
             </View>
-
-            {/* Confirm & Launch Dashboard */}
-            <TouchableOpacity
-              onPress={handleCompleteRegistration}
-              disabled={isCompletingReg || !newUserName.trim() || !termsAccepted || !newUserPassword.trim() || !newUserConfirmPassword.trim()}
-              activeOpacity={0.88}
-              style={[
-                styles.primaryActionBtn,
-                (isCompletingReg || !newUserName.trim() || !termsAccepted || !newUserPassword.trim() || !newUserConfirmPassword.trim()) && {
-                  opacity: 0.6,
-                },
-              ]}
-            >
-              <LinearGradient
-                colors={['#10b981', '#059669']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.gradientBtn}
-              >
-                {isCompletingReg ? (
-                  <ActivityIndicator color="#fff" size="small" />
-                ) : (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Ionicons name="checkmark-done" size={18} color="#fff" />
-                    <Text style={styles.buttonText}>Start Using FarmsKing</Text>
-                  </View>
-                )}
-              </LinearGradient>
-            </TouchableOpacity>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* State Picker Modal */}
@@ -2384,8 +2538,22 @@ export default function LoginScreen() {
         animationType="fade"
         onRequestClose={() => setIsFpModalOpen(false)}
       >
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, premiumShadow('#38bdf8', 'lg')]}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={[styles.modalBackdrop, isCompactMobile && { padding: 10 }]}
+        >
+          <View
+            style={[
+              styles.modalCard,
+              premiumShadow('#38bdf8', 'lg'),
+              { maxHeight: Math.min(windowHeight * 0.9, 600), padding: isCompactMobile ? 16 : 22 },
+            ]}
+          >
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              bounces={false}
+            >
             <View style={styles.modalHeader}>
               <View style={[styles.modalBadge, { backgroundColor: 'rgba(56, 189, 248, 0.15)', borderColor: 'rgba(56, 189, 248, 0.3)' }]}>
                 <Ionicons name="key" size={11} color="#38bdf8" />
@@ -2565,8 +2733,9 @@ export default function LoginScreen() {
             >
               <Text style={{ fontSize: 12, color: '#94a3b8', fontFamily: FONT.medium }}>Cancel & Close</Text>
             </TouchableOpacity>
+            </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* ── FIRST-TIME USER DEFAULT PASSWORD WELCOME POPUP ── */}

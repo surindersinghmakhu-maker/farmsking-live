@@ -205,7 +205,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
       style={[styles.container, { backgroundColor: colors.bg }]}
       contentContainerStyle={[
         styles.scrollContent,
-        { paddingBottom: isDesktop ? 32 : 115 },
+        { paddingBottom: isDesktop ? 24 : 8 },
       ]}
       showsVerticalScrollIndicator={Platform.OS === 'web' ? true : false}
       refreshControl={
@@ -569,7 +569,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
 const styles = StyleSheet.create({
   container: { flex: 1 },
   scrollContent: { flexGrow: 1 },
-  content: { padding: SPACING.lg, paddingTop: 6, gap: SPACING.sm, paddingBottom: 20 },
+  content: { padding: SPACING.lg, paddingTop: 6, gap: SPACING.sm, paddingBottom: 12 },
   welcomeBannerCard: {
     borderRadius: RADIUS.lg,
     overflow: 'hidden',

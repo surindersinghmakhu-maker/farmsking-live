@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Headers, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Optional, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { Throttle } from '@nestjs/throttler';
 import { Role } from '@prisma/client';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -8,10 +9,15 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { AuthUser } from '../../common/types/auth-user.type';
 import { AppSettingsService } from './app-settings.service';
 import { PublicInquiryDto, UpdateAppSettingsDto } from './dto/update-app-settings.dto';
+import { UserSessionService } from '../auth/user-session.service';
 
 @Controller('app-settings')
 export class AppSettingsController {
-  constructor(private readonly appSettingsService: AppSettingsService) {}
+  constructor(
+    private readonly appSettingsService: AppSettingsService,
+    @Optional() private readonly jwtService?: JwtService,
+    @Optional() private readonly userSessionService?: UserSessionService,
+  ) {}
 
   /** Any visitor / user — needed to load branding, logo, app settings, UPI payee name */
   @Get()
@@ -171,6 +177,22 @@ export class AppSettingsController {
     const cfRegion = req?.headers?.['cf-region']?.toString() || req?.headers?.['cf-region-code']?.toString();
     const cfCountry = req?.headers?.['cf-ipcountry']?.toString();
     const cfAsn = req?.headers?.['cf-ipasn']?.toString() || req?.headers?.['cf-ray']?.toString();
+
+    // Update authenticated user's Last Seen & Online Time on every visit/heartbeat
+    const authHeader: string | undefined = req?.headers?.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ') && this.jwtService && this.userSessionService) {
+      const token = authHeader.slice(7).trim();
+      if (token) {
+        try {
+          const payload = this.jwtService.verify<{ sub?: string; sid?: string }>(token);
+          if (payload?.sub) {
+            this.userSessionService.touchSession(String(payload.sub), payload.sid ? String(payload.sid) : undefined);
+          }
+        } catch {
+          // Ignore expired or invalid token on public visit endpoint
+        }
+      }
+    }
 
     return this.appSettingsService.recordVisit(dto, {
       ip: rawIp,

@@ -291,15 +291,13 @@ function GlobalVisitorTelemetryRecorder() {
 
       heartbeatTimer = setInterval(() => {
         if (typeof document !== 'undefined' && document.hidden) return;
-        fetch('/api/v1/app-settings/record-visit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+        apiClient
+          .post('/app-settings/record-visit', {
             platform: 'WEB',
             sessionId: webSessionId,
             isHeartbeat: true,
-          }),
-        }).catch(() => {});
+          })
+          .catch(() => {});
       }, 60 * 1000);
 
       if (sessionStorage.getItem('farmsking_session_visit_recorded')) {
@@ -347,10 +345,8 @@ function GlobalVisitorTelemetryRecorder() {
         referrer = 'Google Organic Search';
       }
 
-      fetch('/api/v1/app-settings/record-visit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      apiClient
+        .post('/app-settings/record-visit', {
           platform: 'WEB',
           sessionId: webSessionId,
           device: isMobile ? 'mobile' : 'desktop',
@@ -367,8 +363,8 @@ function GlobalVisitorTelemetryRecorder() {
           rttLatency,
           downlinkSpeed,
           language: nav.language || 'en-IN',
-        }),
-      }).catch(() => {});
+        })
+        .catch(() => {});
     } catch {}
     return () => {
       if (heartbeatTimer) clearInterval(heartbeatTimer);

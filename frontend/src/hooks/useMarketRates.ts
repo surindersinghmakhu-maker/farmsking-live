@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { getMyCropRates, getWidgetSummary } from '../api/marketRates.api';
+import { getMyCropRates } from '../api/marketRates.api';
 import { getChatSocket } from '../lib/socket';
 
 export function useMyCropRates() {
@@ -36,16 +36,6 @@ export function useMyCropRates() {
     refetchInterval: 120_000, // Fallback refresh every 2 minutes
     refetchOnWindowFocus: false,
     retry: 1,
-  });
-}
-
-export function useWidgetSummary(crop = 'Marigold', state = 'Punjab', unit = 'KG') {
-  return useQuery({
-    queryKey: ['market-rates', 'widget-summary', crop, state, unit],
-    queryFn: () => getWidgetSummary(crop, state, unit),
-    staleTime: 60_000,
-    refetchInterval: 120_000,
-    refetchOnWindowFocus: false,
   });
 }
 

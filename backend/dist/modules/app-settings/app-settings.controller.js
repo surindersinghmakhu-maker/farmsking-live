@@ -14,6 +14,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PublicContactController = exports.AppSettingsController = void 0;
 const common_1 = require("@nestjs/common");
+const jwt_1 = require("@nestjs/jwt");
 const throttler_1 = require("@nestjs/throttler");
 const client_1 = require("@prisma/client");
 const jwt_auth_guard_1 = require("../../common/guards/jwt-auth.guard");
@@ -22,9 +23,12 @@ const roles_decorator_1 = require("../../common/decorators/roles.decorator");
 const current_user_decorator_1 = require("../../common/decorators/current-user.decorator");
 const app_settings_service_1 = require("./app-settings.service");
 const update_app_settings_dto_1 = require("./dto/update-app-settings.dto");
+const user_session_service_1 = require("../auth/user-session.service");
 let AppSettingsController = class AppSettingsController {
-    constructor(appSettingsService) {
+    constructor(appSettingsService, jwtService, userSessionService) {
         this.appSettingsService = appSettingsService;
+        this.jwtService = jwtService;
+        this.userSessionService = userSessionService;
     }
     get() {
         return this.appSettingsService.get();
@@ -88,6 +92,20 @@ let AppSettingsController = class AppSettingsController {
         const cfRegion = req?.headers?.['cf-region']?.toString() || req?.headers?.['cf-region-code']?.toString();
         const cfCountry = req?.headers?.['cf-ipcountry']?.toString();
         const cfAsn = req?.headers?.['cf-ipasn']?.toString() || req?.headers?.['cf-ray']?.toString();
+        const authHeader = req?.headers?.authorization;
+        if (authHeader && authHeader.startsWith('Bearer ') && this.jwtService && this.userSessionService) {
+            const token = authHeader.slice(7).trim();
+            if (token) {
+                try {
+                    const payload = this.jwtService.verify(token);
+                    if (payload?.sub) {
+                        this.userSessionService.touchSession(String(payload.sub), payload.sid ? String(payload.sid) : undefined);
+                    }
+                }
+                catch {
+                }
+            }
+        }
         return this.appSettingsService.recordVisit(dto, {
             ip: rawIp,
             cfCity,
@@ -242,7 +260,11 @@ __decorate([
 ], AppSettingsController.prototype, "updateVisitorStats", null);
 exports.AppSettingsController = AppSettingsController = __decorate([
     (0, common_1.Controller)('app-settings'),
-    __metadata("design:paramtypes", [app_settings_service_1.AppSettingsService])
+    __param(1, (0, common_1.Optional)()),
+    __param(2, (0, common_1.Optional)()),
+    __metadata("design:paramtypes", [app_settings_service_1.AppSettingsService,
+        jwt_1.JwtService,
+        user_session_service_1.UserSessionService])
 ], AppSettingsController);
 let PublicContactController = class PublicContactController {
     constructor(appSettingsService) {

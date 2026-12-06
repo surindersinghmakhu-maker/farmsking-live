@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import * as Haptics from '@/src/utils/haptics';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useDoctorSettings, useUpdateDoctorSettings } from '@/src/hooks/useDoctorSettings';
 import { useExecutiveTheme } from '@/src/store/theme-context';
@@ -23,6 +24,10 @@ import { showAppToast } from '@/src/components/GlobalToastHost';
 
 // All Indian crops available across FarmsKing
 const ALL_SYSTEM_CROPS_DEFAULT = INITIAL_CROPS_LIST.map((c) => c.name);
+
+const tap = () => {
+  if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+};
 
 // Helper to calculate discounted package fees from 1-month base fee & discount %
 export const computeDiscountPrice = (monthlyFee: number, months: number, discountPercent: number) => {
@@ -246,27 +251,30 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
     <ScrollView style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       {/* Top Action Bar */}
       <View style={styles.topBar}>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.mainHeading, { color: textColor }]}>
-            C-Panel (Doctor Governance Console)
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[styles.mainHeading, { color: textColor }]} numberOfLines={1}>
+            Doctor C-Panel
           </Text>
-          <Text style={[styles.mainSub, { color: subTextColor }]}>
-            Manage your doctor profile, statutory credentials, consultation plans, and crop fees.
+          <Text style={[styles.mainSub, { color: subTextColor }]} numberOfLines={1}>
+            Profile, plans & clinic settings
           </Text>
         </View>
 
         <TouchableOpacity
           style={[styles.saveBtn, updateMutation.isPending && { opacity: 0.7 }]}
           disabled={updateMutation.isPending}
-          onPress={handleSave}
+          onPress={() => {
+            tap();
+            handleSave();
+          }}
           activeOpacity={0.85}
         >
           {updateMutation.isPending ? (
             <ActivityIndicator color="#ffffff" size="small" />
           ) : (
             <>
-              <Ionicons name={savedNotice ? 'checkmark-circle' : 'save'} size={16} color="#ffffff" />
-              <Text style={styles.saveBtnText}>{savedNotice ? 'Saved!' : 'Save Settings'}</Text>
+              <Ionicons name={savedNotice ? 'checkmark-circle' : 'save-outline'} size={16} color="#ffffff" />
+              <Text style={styles.saveBtnText}>{savedNotice ? 'Saved' : 'Save'}</Text>
             </>
           )}
         </TouchableOpacity>
@@ -274,14 +282,14 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
 
       {savedNotice && (
         <View style={styles.successBanner}>
-          <Ionicons name="checkmark-circle" size={18} color="#15803d" />
+          <Ionicons name="checkmark-circle" size={16} color="#15803d" />
           <Text style={styles.successBannerText}>
-            Doctor settings and consultation parameters synchronized across all platforms.
+            Changes saved and synced.
           </Text>
         </View>
       )}
 
-            {/* C-PANEL DUAL TABS: Doctor Profile & Plans */}
+      {/* C-PANEL TABS: Profile | Plans | Settings */}
       <View
         style={[
           styles.cpanelTabContainer,
@@ -299,12 +307,15 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
               { backgroundColor: isLight ? '#ffffff' : '#1e293b' },
             ],
           ]}
-          onPress={() => setActiveCPanelTab('PROFILE')}
+          onPress={() => {
+            tap();
+            setActiveCPanelTab('PROFILE');
+          }}
           activeOpacity={0.8}
         >
           <Ionicons
-            name="person-circle"
-            size={19}
+            name="person-circle-outline"
+            size={18}
             color={activeCPanelTab === 'PROFILE' ? '#10b981' : (isLight ? '#64748b' : '#94a3b8')}
           />
           <Text
@@ -313,8 +324,9 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
               { color: activeCPanelTab === 'PROFILE' ? (isLight ? '#0f172a' : '#ffffff') : (isLight ? '#64748b' : '#94a3b8') },
               activeCPanelTab === 'PROFILE' && { fontFamily: FONT.bold },
             ]}
+            numberOfLines={1}
           >
-            Doctor Profile
+            Profile
           </Text>
         </TouchableOpacity>
 
@@ -326,12 +338,15 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
               { backgroundColor: isLight ? '#ffffff' : '#1e293b' },
             ],
           ]}
-          onPress={() => setActiveCPanelTab('PLANS')}
+          onPress={() => {
+            tap();
+            setActiveCPanelTab('PLANS');
+          }}
           activeOpacity={0.8}
         >
           <Ionicons
-            name="pricetags"
-            size={18}
+            name="pricetags-outline"
+            size={17}
             color={activeCPanelTab === 'PLANS' ? '#10b981' : (isLight ? '#64748b' : '#94a3b8')}
           />
           <Text
@@ -340,6 +355,7 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
               { color: activeCPanelTab === 'PLANS' ? (isLight ? '#0f172a' : '#ffffff') : (isLight ? '#64748b' : '#94a3b8') },
               activeCPanelTab === 'PLANS' && { fontFamily: FONT.bold },
             ]}
+            numberOfLines={1}
           >
             Plans
           </Text>
@@ -353,12 +369,15 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
               { backgroundColor: isLight ? '#ffffff' : '#1e293b' },
             ],
           ]}
-          onPress={() => setActiveCPanelTab('SETTINGS')}
+          onPress={() => {
+            tap();
+            setActiveCPanelTab('SETTINGS');
+          }}
           activeOpacity={0.8}
         >
           <Ionicons
             name="settings-outline"
-            size={18}
+            size={17}
             color={activeCPanelTab === 'SETTINGS' ? '#10b981' : (isLight ? '#64748b' : '#94a3b8')}
           />
           <Text
@@ -367,6 +386,7 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
               { color: activeCPanelTab === 'SETTINGS' ? (isLight ? '#0f172a' : '#ffffff') : (isLight ? '#64748b' : '#94a3b8') },
               activeCPanelTab === 'SETTINGS' && { fontFamily: FONT.bold },
             ]}
+            numberOfLines={1}
           >
             Settings
           </Text>
@@ -375,35 +395,35 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
 
       {activeCPanelTab === 'PROFILE' ? (
         <>
-          {/* SECTION 4: Agronomy Credential & Prescriptions Signature */}
+          {/* SECTION 4: Credentials & E-Parchi */}
       <View style={[styles.sectionCard, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder }]}>
         <View style={styles.sectionHeaderRow}>
           <View style={styles.iconBadgePurple}>
             <Ionicons name="ribbon" size={18} color="#8b5cf6" />
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[styles.sectionTitle, { color: textColor }]}>
-              Agronomy Credentials & Prescription Stamp
+              Credentials & E-Parchi
             </Text>
             <Text style={[styles.sectionSub, { color: subTextColor }]}>
-              Appears on digital prescriptions (E-Parchi) with FarmsKing statutory verified QR seal.
+              Shown on verified farmer prescriptions
             </Text>
           </View>
         </View>
 
-        <View style={styles.timingRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.inputLabel, { color: subTextColor }]}>ICAR / Agri Registration Number</Text>
+        <View style={[styles.timingRow, isCompact && { flexDirection: 'column', gap: 10 }]}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[styles.inputLabel, { color: subTextColor }]}>Registration No.</Text>
             <TextInput
               style={[styles.smallInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
               value={form.icarRegistrationNumber || ''}
-              placeholder="e.g. ICAR-DOC-2026-8812"
+              placeholder="ICAR-DOC-2026-8812"
               placeholderTextColor={subTextColor}
               onChangeText={(v) => setForm((prev) => ({ ...prev, icarRegistrationNumber: v }))}
             />
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.inputLabel, { color: subTextColor }]}>Max Active Farmer Capacity</Text>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[styles.inputLabel, { color: subTextColor }]}>Max Farmers</Text>
             <TextInput
               style={[styles.smallInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
               keyboardType="numeric"
@@ -414,17 +434,17 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
         </View>
 
         <View style={{ marginTop: 8, gap: 4 }}>
-          <Text style={[styles.inputLabel, { color: subTextColor }]}>Doctor Title & Academic Degree</Text>
+          <Text style={[styles.inputLabel, { color: subTextColor }]}>Qualification</Text>
           <TextInput
             style={[styles.smallInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
             value={form.qualificationTitle || ''}
-            placeholder="e.g. M.Sc Agronomy · ICAR Certified Plant Pathologist"
+            placeholder="M.Sc Agronomy · Plant Pathologist"
             placeholderTextColor={subTextColor}
             onChangeText={(v) => setForm((prev) => ({ ...prev, qualificationTitle: v }))}
           />
         </View>
-      
-        {/* Certificate & Photo Studio Navigation Card */}
+
+        {/* Certificate & Photo Studio */}
         <TouchableOpacity
           style={[
             styles.certNavCard,
@@ -433,41 +453,44 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
               borderColor: isLight ? '#e2e8f0' : 'rgba(16, 185, 129, 0.25)',
             },
           ]}
-          onPress={() => router.push('/advisor-profile')}
+          onPress={() => {
+            tap();
+            router.push('/advisor-profile');
+          }}
           activeOpacity={0.85}
         >
           <View style={styles.certNavLeft}>
             <View style={styles.certRibbonBox}>
-              <Ionicons name="ribbon" size={22} color="#10b981" />
+              <Ionicons name="ribbon" size={20} color="#10b981" />
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.certNavTitle, { color: textColor }]}>
-                Official Crop Doctor Certificate & Photograph
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[styles.certNavTitle, { color: textColor }]} numberOfLines={1}>
+                Certificate & Photo
               </Text>
-              <Text style={[styles.certNavSub, { color: subTextColor }]}>
-                Download official A4 Certificate of Excellence and update your public doctor photograph.
+              <Text style={[styles.certNavSub, { color: subTextColor }]} numberOfLines={1}>
+                Download A4 certificate & update photo
               </Text>
             </View>
           </View>
           <View style={styles.certNavArrow}>
-            <Text style={styles.certNavBtnText}>Open Studio</Text>
-            <Ionicons name="chevron-forward" size={15} color="#10b981" />
+            <Text style={styles.certNavBtnText}>Open</Text>
+            <Ionicons name="chevron-forward" size={14} color="#10b981" />
           </View>
         </TouchableOpacity>
-</View>
+      </View>
 
-      {/* Crops Selection & Specialization Feature (Bottom of Doctor Profile Tab) */}
+      {/* Crop Specialization (Bottom of Profile Tab) */}
       <View style={[styles.sectionCard, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder }]}>
         <View style={styles.sectionHeaderRow}>
           <View style={[styles.iconBadgeGreen, { backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.15)' }]}>
             <Ionicons name="leaf" size={18} color="#10b981" />
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[styles.sectionTitle, { color: textColor }]}>
-              Doctor Crop Specialization & Advisory Scope
+              Crop Specialization
             </Text>
             <Text style={[styles.sectionSub, { color: subTextColor }]}>
-              Choose whether you advise on all crops across India or specialize in specific crop categories and crops.
+              Select all crops or pick specific categories
             </Text>
           </View>
         </View>
@@ -485,15 +508,18 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
               styles.specializationModeBtn,
               !form.allCropsSelected && [styles.specializationModeBtnActive, { backgroundColor: isLight ? '#ffffff' : '#10b981' }]
             ]}
-            onPress={() => setForm((prev) => ({ ...prev, allCropsSelected: false }))}
+            onPress={() => {
+              tap();
+              setForm((prev) => ({ ...prev, allCropsSelected: false }));
+            }}
             activeOpacity={0.8}
           >
             <Ionicons name="ribbon" size={15} color={!form.allCropsSelected ? (isLight ? '#10b981' : '#04160c') : subTextColor} />
             <Text style={[
               styles.specializationModeBtnText,
               { color: !form.allCropsSelected ? (isLight ? '#0f172a' : '#04160c') : subTextColor }
-            ]}>
-              Specific Crop Specialist ({form.specializedCrops?.length ?? 0} Selected)
+            ]} numberOfLines={1}>
+              Specific Crops ({form.specializedCrops?.length ?? 0})
             </Text>
           </TouchableOpacity>
 
@@ -502,15 +528,18 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
               styles.specializationModeBtn,
               form.allCropsSelected && [styles.specializationModeBtnActive, { backgroundColor: isLight ? '#ffffff' : '#3b82f6' }]
             ]}
-            onPress={() => setForm((prev) => ({ ...prev, allCropsSelected: true }))}
+            onPress={() => {
+              tap();
+              setForm((prev) => ({ ...prev, allCropsSelected: true }));
+            }}
             activeOpacity={0.8}
           >
             <Ionicons name="globe" size={15} color={form.allCropsSelected ? (isLight ? '#3b82f6' : '#ffffff') : subTextColor} />
             <Text style={[
               styles.specializationModeBtnText,
               { color: form.allCropsSelected ? (isLight ? '#0f172a' : '#ffffff') : subTextColor }
-            ]}>
-              Universal Doctor (All Indian Crops)
+            ]} numberOfLines={1}>
+              All Crops
             </Text>
           </TouchableOpacity>
         </View>
@@ -766,28 +795,28 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
         </>
       ) : activeCPanelTab === 'PLANS' ? (
         <>
-          {/* SECTION 2: Consultation Plans & Pricing Model */}
+          {/* SECTION 2: Consultation Plans */}
           <View style={[styles.sectionCard, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder }]}>
             <View style={styles.sectionHeaderRow}>
               <View style={styles.iconBadgeBlue}>
                 <Ionicons name="pricetags" size={18} color="#3b82f6" />
               </View>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[styles.sectionTitle, { color: textColor }]}>
-                  Doctor Advisory Packs, Pricing & Master Switches
+                  Consultation Plans
                 </Text>
                 <Text style={[styles.sectionSub, { color: subTextColor }]}>
-                  Turn plans ON or OFF, customize consultation fees, and set voice/video quotas for farmers.
+                  Set pricing, quotas & active status
                 </Text>
               </View>
             </View>
 
-            {/* 3-Plan Tabs (Click a tab to configure & toggle Active/Inactive inside) */}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4, marginBottom: 8 }}>
+            {/* 3-Plan Tabs */}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4, marginBottom: 6 }}>
               {[
-                { tabKey: 'MONTHLY' as const, enabledKey: 'monthlyPlanEnabled' as const, title: '1. Monthly Care', sub: '30-Day + Bulk Packs', color: '#3b82f6' },
-                { tabKey: 'SEASON' as const, enabledKey: 'cropSeasonPlanEnabled' as const, title: '2. Crop Season Care', sub: 'Full Season Supervision', color: '#ea580c' },
-                { tabKey: 'SINGLE' as const, enabledKey: 'singleConsultationPlanEnabled' as const, title: '3. Quick Consultation', sub: 'Single Visit & Remedy', color: '#7c3aed' },
+                { tabKey: 'MONTHLY' as const, enabledKey: 'monthlyPlanEnabled' as const, title: 'Monthly Care', sub: '30 Days + Bulk', color: '#3b82f6' },
+                { tabKey: 'SEASON' as const, enabledKey: 'cropSeasonPlanEnabled' as const, title: 'Season Care', sub: '120 Days', color: '#ea580c' },
+                { tabKey: 'SINGLE' as const, enabledKey: 'singleConsultationPlanEnabled' as const, title: 'Quick Visit', sub: 'Single SOS', color: '#7c3aed' },
               ].map((opt) => {
                 const isSelectedTab = activePlanTab === opt.tabKey;
                 const isOn = form[opt.enabledKey] !== false;
@@ -795,21 +824,26 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                   <TouchableOpacity
                     key={opt.tabKey}
                     activeOpacity={0.85}
-                    onPress={() => setActivePlanTab(opt.tabKey)}
+                    onPress={() => {
+                      tap();
+                      setActivePlanTab(opt.tabKey);
+                    }}
                     style={{
                       flex: 1,
-                      minWidth: isCompact ? '100%' : 160,
+                      minWidth: isCompact ? '100%' : 145,
+                      minHeight: 48,
                       flexDirection: 'row',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      padding: 11,
+                      paddingHorizontal: 12,
+                      paddingVertical: 10,
                       borderRadius: RADIUS.md,
                       borderWidth: 1.5,
                       borderColor: isSelectedTab ? opt.color : (isLight ? '#e2e8f0' : '#334155'),
-                      backgroundColor: isSelectedTab ? `${opt.color}18` : (isLight ? '#f8fafc' : '#0f172a'),
+                      backgroundColor: isSelectedTab ? `${opt.color}16` : (isLight ? '#f8fafc' : '#0f172a'),
                     }}
                   >
-                    <View style={{ flex: 1, paddingRight: 8 }}>
+                    <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
                       <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: isSelectedTab ? opt.color : textColor }} numberOfLines={1}>
                         {opt.title}
                       </Text>
@@ -822,14 +856,15 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                         flexDirection: 'row',
                         alignItems: 'center',
                         gap: 4,
-                        paddingHorizontal: 7,
+                        flexShrink: 0,
+                        paddingHorizontal: 8,
                         paddingVertical: 3,
                         borderRadius: 999,
                         backgroundColor: isOn ? 'rgba(16, 185, 129, 0.14)' : 'rgba(100, 116, 139, 0.16)',
                       }}
                     >
                       <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: isOn ? '#10b981' : '#64748b' }} />
-                      <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: isOn ? '#10b981' : subTextColor }}>
+                      <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isOn ? '#10b981' : subTextColor }}>
                         {isOn ? 'Active' : 'Off'}
                       </Text>
                     </View>
@@ -838,28 +873,15 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
               })}
             </View>
 
-            {/* TAB 1: Monthly Retainer Consultation (3 Distinct Tier Plans + Long-Term Discounts) */}
+            {/* TAB 1: Monthly Care */}
             {activePlanTab === 'MONTHLY' && (
-            <View style={{ gap: 10, marginTop: 4 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
-                <View>
-                  <Text style={[styles.planBoxTitle, { color: textColor, fontSize: 14 }]}>
-                    1. Monthly Retainer Plans (3 Customizable Tiers)
-                  </Text>
-                  <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>
-                    Configure 3 distinct tiers. Set the 1-month fee, crop supervision quota, and features for each.
+            <View style={{ gap: 10, marginTop: 2 }}>
+              <View style={[styles.planMasterSwitchRow, { backgroundColor: form.monthlyPlanEnabled !== false ? (isLight ? '#eff6ff' : 'rgba(59, 130, 246, 0.14)') : (isLight ? '#f1f5f9' : '#0f172a') }]}>
+                <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
+                  <Text style={[styles.planMasterSwitchText, { color: form.monthlyPlanEnabled !== false ? '#2563eb' : subTextColor }]} numberOfLines={1}>
+                    {form.monthlyPlanEnabled !== false ? 'Monthly Care Active (30-Day Cycle)' : 'Monthly Care Off'}
                   </Text>
                 </View>
-                <View style={[styles.planDurationBadge, { backgroundColor: 'rgba(59, 130, 246, 0.12)' }]}>
-                  <Text style={[styles.planDurationText, { color: '#3b82f6' }]}>30-Day Base Cycle</Text>
-                </View>
-              </View>
-
-              {/* Master Monthly Switch */}
-              <View style={[styles.planMasterSwitchRow, { backgroundColor: form.monthlyPlanEnabled !== false ? (isLight ? '#eff6ff' : 'rgba(59, 130, 246, 0.15)') : (isLight ? '#f1f5f9' : '#0f172a') }]}>
-                <Text style={[styles.planMasterSwitchText, { color: form.monthlyPlanEnabled !== false ? '#2563eb' : subTextColor }]}>
-                  {form.monthlyPlanEnabled !== false ? '🟢 Monthly Retainer Service Active (Farmers Can Subscribe)' : '⚪ Monthly Retainer Service Disabled'}
-                </Text>
                 <Switch
                   value={form.monthlyPlanEnabled !== false}
                   onValueChange={() => handleToggle('monthlyPlanEnabled')}
@@ -1145,381 +1167,145 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
               const c12_3 = computeDiscountPrice(p3, 12, d12);
 
               return (
-                <View style={{ gap: 10, marginTop: 6 }}>
+                <View style={{ gap: 10, marginTop: 4 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
-                    <View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={[styles.planBoxTitle, { color: textColor, fontSize: 13.5 }]}>
-                        Long-Term Package Discounts (3, 6 & 12 Months)
+                        Multi-Month Discounts
                       </Text>
                       <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>
-                        Set discount (%) for 3, 6, and 12-month Monthly Care packs.
+                        Auto-calculated 3, 6 & 12-month pack rates
                       </Text>
-                    </View>
-                    <View style={[styles.planDurationBadge, { backgroundColor: 'rgba(16, 185, 129, 0.12)' }]}>
-                      <Text style={[styles.planDurationText, { color: '#10b981' }]}>Monthly Sub-Packs</Text>
                     </View>
                   </View>
 
-                  {/* Compact One-Screen Bulk Packs Bar (3-Mo, 6-Mo, 12-Mo) */}
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 }}>
+                  <View style={styles.pricingGrid}>
                     {[
                       {
                         enabledKey: 'plan3MonthsEnabled' as const,
                         discountKey: 'discount3Months' as const,
-                        months: 3,
-                        title: '3-Month Bulk',
+                        callKey: 'callLimit3Months' as const,
+                        videoKey: 'videoAllowed3Months' as const,
+                        title: '3 Months',
+                        badge: '90 Days',
                         defaultDisc: 10,
+                        defaultCalls: 15,
                         color: '#10b981',
+                        prices: [c3_1, c3_2, c3_3],
                       },
                       {
                         enabledKey: 'plan6MonthsEnabled' as const,
                         discountKey: 'discount6Months' as const,
-                        months: 6,
-                        title: '6-Month Bulk',
+                        callKey: 'callLimit6Months' as const,
+                        videoKey: 'videoAllowed6Months' as const,
+                        title: '6 Months',
+                        badge: '180 Days',
                         defaultDisc: 15,
+                        defaultCalls: 30,
                         color: '#ec4899',
+                        prices: [c6_1, c6_2, c6_3],
                       },
                       {
                         enabledKey: 'plan12MonthsEnabled' as const,
                         discountKey: 'discount12Months' as const,
-                        months: 12,
-                        title: '12-Month Bulk',
+                        callKey: 'callLimit12Months' as const,
+                        videoKey: 'videoAllowed12Months' as const,
+                        title: '12 Months',
+                        badge: '365 Days',
                         defaultDisc: 25,
+                        defaultCalls: 60,
                         color: '#f97316',
+                        prices: [c12_1, c12_2, c12_3],
                       },
-                    ].map((bulk) => {
-                      const isOn = form[bulk.enabledKey] !== false;
-                      const disc = Number(form[bulk.discountKey] ?? bulk.defaultDisc);
-                      const base = Number(form.monthlyPlan1Fee ?? form.monthlyFee ?? 299);
-                      const finalPrice = Math.round(base * bulk.months * (1 - disc / 100));
+                    ].map((pack) => {
+                      const isOn = form[pack.enabledKey] !== false;
+                      const disc = Number(form[pack.discountKey] ?? pack.defaultDisc);
+                      const calls = Number(form[pack.callKey] ?? pack.defaultCalls);
+                      const videoOn = form[pack.videoKey] !== false;
                       return (
                         <View
-                          key={bulk.enabledKey}
-                          style={{
-                            flex: 1,
-                            minWidth: 165,
-                            padding: 10,
-                            borderRadius: RADIUS.md,
-                            borderWidth: 1,
-                            borderColor: isOn ? bulk.color : (isLight ? '#e2e8f0' : '#334155'),
-                            backgroundColor: isLight ? '#f8fafc' : '#070f1a',
-                            gap: 6,
-                          }}
+                          key={pack.enabledKey}
+                          style={[
+                            styles.planBox,
+                            {
+                              backgroundColor: isLight ? '#f8fafc' : '#070f1a',
+                              borderColor: isOn ? pack.color : (isLight ? '#e2e8f0' : '#1e293b'),
+                            },
+                          ]}
                         >
-                          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isOn ? bulk.color : subTextColor }}>
-                              {bulk.title}
-                            </Text>
+                          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
+                              <Text style={[styles.planBoxTitle, { color: textColor }]} numberOfLines={1}>
+                                {pack.title}
+                              </Text>
+                              <View style={[styles.planDurationBadge, { backgroundColor: `${pack.color}18` }]}>
+                                <Text style={[styles.planDurationText, { color: pack.color }]}>{pack.badge}</Text>
+                              </View>
+                            </View>
                             <Switch
                               value={isOn}
-                              onValueChange={() => handleToggle(bulk.enabledKey)}
-                              trackColor={{ false: '#64748b', true: bulk.color }}
+                              onValueChange={() => handleToggle(pack.enabledKey)}
+                              trackColor={{ false: '#64748b', true: pack.color }}
                               thumbColor="#ffffff"
                             />
                           </View>
+
                           {isOn && (
-                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                                <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>Disc %:</Text>
-                                <TextInput
-                                  style={[styles.priceInput, { width: 48, paddingVertical: 4, textAlign: 'center', color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
-                                  keyboardType="numeric"
-                                  value={String(disc)}
-                                  onChangeText={(v) => setForm((prev) => ({ ...prev, [bulk.discountKey]: Number(v) || 0 }))}
-                                />
+                            <>
+                              <View style={styles.quotaRow}>
+                                <View style={{ flex: 1, minWidth: 0 }}>
+                                  <Text style={[styles.quotaLabel, { color: subTextColor }]}>Discount %</Text>
+                                  <TextInput
+                                    style={[styles.smallInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
+                                    keyboardType="numeric"
+                                    value={String(disc)}
+                                    onChangeText={(v) => setForm((prev) => ({ ...prev, [pack.discountKey]: Number(v) || 0 }))}
+                                  />
+                                </View>
+                                <View style={{ flex: 1, minWidth: 0 }}>
+                                  <Text style={[styles.quotaLabel, { color: subTextColor }]}>Calls</Text>
+                                  <TextInput
+                                    style={[styles.smallInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
+                                    keyboardType="numeric"
+                                    value={String(calls)}
+                                    onChangeText={(v) => setForm((prev) => ({ ...prev, [pack.callKey]: Number(v) || 0 }))}
+                                  />
+                                </View>
+                                <View style={{ alignItems: 'center' }}>
+                                  <Text style={[styles.quotaLabel, { color: subTextColor }]}>Video</Text>
+                                  <View style={{ height: 34, justifyContent: 'center' }}>
+                                    <Switch
+                                      value={videoOn}
+                                      onValueChange={() => handleToggle(pack.videoKey)}
+                                      trackColor={{ false: '#64748b', true: pack.color }}
+                                      thumbColor="#ffffff"
+                                    />
+                                  </View>
+                                </View>
                               </View>
-                              <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: textColor }}>
-                                ₹{finalPrice}
-                              </Text>
-                            </View>
+
+                              <View style={{ backgroundColor: isLight ? '#f1f5f9' : '#0b1622', borderRadius: 8, padding: 8, gap: 4, borderWidth: 1, borderColor: isLight ? '#e2e8f0' : '#1e293b' }}>
+                                {[
+                                  { label: name1, calc: pack.prices[0] },
+                                  { label: name2, calc: pack.prices[1] },
+                                  { label: name3, calc: pack.prices[2] },
+                                ].map((row) => (
+                                  <View key={row.label} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                                    <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor, flex: 1 }} numberOfLines={1}>
+                                      {row.label}
+                                    </Text>
+                                    <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: textColor }}>
+                                      ₹{row.calc.discounted}{' '}
+                                      <Text style={{ fontSize: 10, color: pack.color }}>(-₹{row.calc.savings})</Text>
+                                    </Text>
+                                  </View>
+                                ))}
+                              </View>
+                            </>
                           )}
                         </View>
                       );
                     })}
-                  </View>
-
-                  <View style={styles.pricingGrid}>
-                    {/* 3-Month Pack */}
-                    <View style={[styles.planBox, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: form.plan3MonthsEnabled !== false ? (isLight ? '#a7f3d0' : '#065f46') : (isLight ? '#e2e8f0' : '#1e293b') }]}>
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Text style={[styles.planBoxTitle, { color: textColor }]}>A. 3-Month Care Pack</Text>
-                        <View style={[styles.planDurationBadge, { backgroundColor: 'rgba(16, 185, 129, 0.12)' }]}>
-                          <Text style={[styles.planDurationText, { color: '#10b981' }]}>90 Days</Text>
-                        </View>
-                      </View>
-
-                      <View style={[styles.planMasterSwitchRow, { backgroundColor: form.plan3MonthsEnabled !== false ? (isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.15)') : (isLight ? '#f1f5f9' : '#0f172a') }]}>
-                        <Text style={[styles.planMasterSwitchText, { color: form.plan3MonthsEnabled !== false ? '#059669' : subTextColor }]}>
-                          {form.plan3MonthsEnabled !== false ? '🟢 3-Month Pack Active' : '⚪ Pack Disabled'}
-                        </Text>
-                        <Switch
-                          value={form.plan3MonthsEnabled !== false}
-                          onValueChange={() => handleToggle('plan3MonthsEnabled')}
-                          trackColor={{ false: '#64748b', true: '#10b981' }}
-                          thumbColor="#ffffff"
-                        />
-                      </View>
-
-                      {form.plan3MonthsEnabled !== false && (
-                        <>
-                          <View style={styles.inputGroup}>
-                            <Text style={[styles.inputLabel, { color: subTextColor }]}>
-                              Duration Discount Percentage (%)
-                            </Text>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                              <TextInput
-                                style={[styles.priceInput, { flex: 1, color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
-                                keyboardType="numeric"
-                                value={String(form.discount3Months ?? 10)}
-                                onChangeText={(v) => {
-                                  const num = Number(v) || 0;
-                                  setForm((prev) => ({ ...prev, discount3Months: num }));
-                                }}
-                              />
-                              <View style={{ backgroundColor: isLight ? '#e2e8f0' : '#1e293b', paddingHorizontal: 10, paddingVertical: 8, borderRadius: 6 }}>
-                                <Text style={{ fontFamily: FONT.extraBold, fontSize: 13, color: '#10b981' }}>% OFF</Text>
-                              </View>
-                            </View>
-                          </View>
-
-                          {/* Live Calculated Prices for all 3 Tiers */}
-                          <View style={{ backgroundColor: isLight ? '#f1f5f9' : '#0b1622', borderRadius: 8, padding: 8, gap: 5, borderWidth: 1, borderColor: isLight ? '#e2e8f0' : '#1e293b' }}>
-                            <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isLight ? '#334155' : '#cbd5e1' }}>
-                              Auto-Calculated Farmer Prices (3 Months):
-                            </Text>
-                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>{name1}:</Text>
-                              <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: textColor }}>
-                                ₹{c3_1.discounted} <Text style={{ fontSize: 10, color: '#10b981' }}>(Save ₹{c3_1.savings})</Text>
-                              </Text>
-                            </View>
-                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>{name2}:</Text>
-                              <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: textColor }}>
-                                ₹{c3_2.discounted} <Text style={{ fontSize: 10, color: '#10b981' }}>(Save ₹{c3_2.savings})</Text>
-                              </Text>
-                            </View>
-                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>{name3}:</Text>
-                              <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: textColor }}>
-                                ₹{c3_3.discounted} <Text style={{ fontSize: 10, color: '#10b981' }}>(Save ₹{c3_3.savings})</Text>
-                              </Text>
-                            </View>
-                          </View>
-
-                          <View style={styles.quotaRow}>
-                            <View style={{ flex: 1 }}>
-                              <Text style={[styles.quotaLabel, { color: subTextColor }]}>Calls (90 Days)</Text>
-                              <TextInput
-                                style={[styles.smallInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
-                                keyboardType="numeric"
-                                value={String(form.callLimit3Months ?? 15)}
-                                onChangeText={(v) => setForm((prev) => ({ ...prev, callLimit3Months: Number(v) || 0 }))}
-                              />
-                            </View>
-                            <View style={{ flex: 1 }}>
-                              <Text style={[styles.quotaLabel, { color: subTextColor }]}>Video Inspections</Text>
-                              <View style={{ height: 38, justifyContent: 'center' }}>
-                                <Switch
-                                  value={form.videoAllowed3Months !== false}
-                                  onValueChange={() => handleToggle('videoAllowed3Months')}
-                                  trackColor={{ false: '#64748b', true: '#10b981' }}
-                                  thumbColor="#ffffff"
-                                />
-                              </View>
-                            </View>
-                          </View>
-                        </>
-                      )}
-                    </View>
-
-                    {/* 6-Month Pack */}
-                    <View style={[styles.planBox, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: form.plan6MonthsEnabled !== false ? (isLight ? '#fbcfe8' : '#831843') : (isLight ? '#e2e8f0' : '#1e293b') }]}>
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Text style={[styles.planBoxTitle, { color: textColor }]}>B. 6-Month Care Pack</Text>
-                        <View style={[styles.planDurationBadge, { backgroundColor: 'rgba(236, 72, 153, 0.12)' }]}>
-                          <Text style={[styles.planDurationText, { color: '#ec4899' }]}>180 Days</Text>
-                        </View>
-                      </View>
-
-                      <View style={[styles.planMasterSwitchRow, { backgroundColor: form.plan6MonthsEnabled !== false ? (isLight ? '#fdf2f8' : 'rgba(236, 72, 153, 0.15)') : (isLight ? '#f1f5f9' : '#0f172a') }]}>
-                        <Text style={[styles.planMasterSwitchText, { color: form.plan6MonthsEnabled !== false ? '#db2777' : subTextColor }]}>
-                          {form.plan6MonthsEnabled !== false ? '🟢 6-Month Pack Active' : '⚪ Pack Disabled'}
-                        </Text>
-                        <Switch
-                          value={form.plan6MonthsEnabled !== false}
-                          onValueChange={() => handleToggle('plan6MonthsEnabled')}
-                          trackColor={{ false: '#64748b', true: '#ec4899' }}
-                          thumbColor="#ffffff"
-                        />
-                      </View>
-
-                      {form.plan6MonthsEnabled !== false && (
-                        <>
-                          <View style={styles.inputGroup}>
-                            <Text style={[styles.inputLabel, { color: subTextColor }]}>
-                              Duration Discount Percentage (%)
-                            </Text>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                              <TextInput
-                                style={[styles.priceInput, { flex: 1, color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
-                                keyboardType="numeric"
-                                value={String(form.discount6Months ?? 15)}
-                                onChangeText={(v) => {
-                                  const num = Number(v) || 0;
-                                  setForm((prev) => ({ ...prev, discount6Months: num }));
-                                }}
-                              />
-                              <View style={{ backgroundColor: isLight ? '#e2e8f0' : '#1e293b', paddingHorizontal: 10, paddingVertical: 8, borderRadius: 6 }}>
-                                <Text style={{ fontFamily: FONT.extraBold, fontSize: 13, color: '#ec4899' }}>% OFF</Text>
-                              </View>
-                            </View>
-                          </View>
-
-                          {/* Live Calculated Prices for all 3 Tiers */}
-                          <View style={{ backgroundColor: isLight ? '#f1f5f9' : '#0b1622', borderRadius: 8, padding: 8, gap: 5, borderWidth: 1, borderColor: isLight ? '#e2e8f0' : '#1e293b' }}>
-                            <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isLight ? '#334155' : '#cbd5e1' }}>
-                              Auto-Calculated Farmer Prices (6 Months):
-                            </Text>
-                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>{name1}:</Text>
-                              <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: textColor }}>
-                                ₹{c6_1.discounted} <Text style={{ fontSize: 10, color: '#ec4899' }}>(Save ₹{c6_1.savings})</Text>
-                              </Text>
-                            </View>
-                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>{name2}:</Text>
-                              <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: textColor }}>
-                                ₹{c6_2.discounted} <Text style={{ fontSize: 10, color: '#ec4899' }}>(Save ₹{c6_2.savings})</Text>
-                              </Text>
-                            </View>
-                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>{name3}:</Text>
-                              <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: textColor }}>
-                                ₹{c6_3.discounted} <Text style={{ fontSize: 10, color: '#ec4899' }}>(Save ₹{c6_3.savings})</Text>
-                              </Text>
-                            </View>
-                          </View>
-
-                          <View style={styles.quotaRow}>
-                            <View style={{ flex: 1 }}>
-                              <Text style={[styles.quotaLabel, { color: subTextColor }]}>Calls (180 Days)</Text>
-                              <TextInput
-                                style={[styles.smallInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
-                                keyboardType="numeric"
-                                value={String(form.callLimit6Months ?? 30)}
-                                onChangeText={(v) => setForm((prev) => ({ ...prev, callLimit6Months: Number(v) || 0 }))}
-                              />
-                            </View>
-                            <View style={{ flex: 1 }}>
-                              <Text style={[styles.quotaLabel, { color: subTextColor }]}>Video Inspections</Text>
-                              <View style={{ height: 38, justifyContent: 'center' }}>
-                                <Switch
-                                  value={form.videoAllowed6Months !== false}
-                                  onValueChange={() => handleToggle('videoAllowed6Months')}
-                                  trackColor={{ false: '#64748b', true: '#ec4899' }}
-                                  thumbColor="#ffffff"
-                                />
-                              </View>
-                            </View>
-                          </View>
-                        </>
-                      )}
-                    </View>
-
-                    {/* 12-Month Annual Pack */}
-                    <View style={[styles.planBox, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: form.plan12MonthsEnabled !== false ? (isLight ? '#fed7aa' : '#7c2d12') : (isLight ? '#e2e8f0' : '#1e293b') }]}>
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Text style={[styles.planBoxTitle, { color: textColor }]}>C. 12-Month Annual Pack</Text>
-                        <View style={[styles.planDurationBadge, { backgroundColor: 'rgba(249, 115, 22, 0.12)' }]}>
-                          <Text style={[styles.planDurationText, { color: '#f97316' }]}>365 Days</Text>
-                        </View>
-                      </View>
-
-                      <View style={[styles.planMasterSwitchRow, { backgroundColor: form.plan12MonthsEnabled !== false ? (isLight ? '#fff7ed' : 'rgba(249, 115, 22, 0.15)') : (isLight ? '#f1f5f9' : '#0f172a') }]}>
-                        <Text style={[styles.planMasterSwitchText, { color: form.plan12MonthsEnabled !== false ? '#ea580c' : subTextColor }]}>
-                          {form.plan12MonthsEnabled !== false ? '🟢 12-Month Annual Active' : '⚪ Pack Disabled'}
-                        </Text>
-                        <Switch
-                          value={form.plan12MonthsEnabled !== false}
-                          onValueChange={() => handleToggle('plan12MonthsEnabled')}
-                          trackColor={{ false: '#64748b', true: '#f97316' }}
-                          thumbColor="#ffffff"
-                        />
-                      </View>
-
-                      {form.plan12MonthsEnabled !== false && (
-                        <>
-                          <View style={styles.inputGroup}>
-                            <Text style={[styles.inputLabel, { color: subTextColor }]}>
-                              Duration Discount Percentage (%)
-                            </Text>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                              <TextInput
-                                style={[styles.priceInput, { flex: 1, color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
-                                keyboardType="numeric"
-                                value={String(form.discount12Months ?? 25)}
-                                onChangeText={(v) => {
-                                  const num = Number(v) || 0;
-                                  setForm((prev) => ({ ...prev, discount12Months: num }));
-                                }}
-                              />
-                              <View style={{ backgroundColor: isLight ? '#e2e8f0' : '#1e293b', paddingHorizontal: 10, paddingVertical: 8, borderRadius: 6 }}>
-                                <Text style={{ fontFamily: FONT.extraBold, fontSize: 13, color: '#f97316' }}>% OFF</Text>
-                              </View>
-                            </View>
-                          </View>
-
-                          {/* Live Calculated Prices for all 3 Tiers */}
-                          <View style={{ backgroundColor: isLight ? '#f1f5f9' : '#0b1622', borderRadius: 8, padding: 8, gap: 5, borderWidth: 1, borderColor: isLight ? '#e2e8f0' : '#1e293b' }}>
-                            <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isLight ? '#334155' : '#cbd5e1' }}>
-                              Auto-Calculated Farmer Prices (1 Year):
-                            </Text>
-                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>{name1}:</Text>
-                              <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: textColor }}>
-                                ₹{c12_1.discounted} <Text style={{ fontSize: 10, color: '#f97316' }}>(Save ₹{c12_1.savings})</Text>
-                              </Text>
-                            </View>
-                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>{name2}:</Text>
-                              <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: textColor }}>
-                                ₹{c12_2.discounted} <Text style={{ fontSize: 10, color: '#f97316' }}>(Save ₹{c12_2.savings})</Text>
-                              </Text>
-                            </View>
-                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>{name3}:</Text>
-                              <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: textColor }}>
-                                ₹{c12_3.discounted} <Text style={{ fontSize: 10, color: '#f97316' }}>(Save ₹{c12_3.savings})</Text>
-                              </Text>
-                            </View>
-                          </View>
-
-                          <View style={styles.quotaRow}>
-                            <View style={{ flex: 1 }}>
-                              <Text style={[styles.quotaLabel, { color: subTextColor }]}>Calls (1 Year)</Text>
-                              <TextInput
-                                style={[styles.smallInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
-                                keyboardType="numeric"
-                                value={String(form.callLimit12Months ?? 60)}
-                                onChangeText={(v) => setForm((prev) => ({ ...prev, callLimit12Months: Number(v) || 0 }))}
-                              />
-                            </View>
-                            <View style={{ flex: 1 }}>
-                              <Text style={[styles.quotaLabel, { color: subTextColor }]}>Video Inspections</Text>
-                              <View style={{ height: 38, justifyContent: 'center' }}>
-                                <Switch
-                                  value={form.videoAllowed12Months !== false}
-                                  onValueChange={() => handleToggle('videoAllowed12Months')}
-                                  trackColor={{ false: '#64748b', true: '#f97316' }}
-                                  thumbColor="#ffffff"
-                                />
-                              </View>
-                            </View>
-                          </View>
-                        </>
-                      )}
-                    </View>
                   </View>
                 </View>
               );
@@ -1529,20 +1315,19 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
             </View>
             )}
 
-            {/* TAB 2: Full Season Crop Care */}
+            {/* TAB 2: Crop Season Care */}
             {activePlanTab === 'SEASON' && (
               <View style={[styles.planBox, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: form.cropSeasonPlanEnabled !== false ? (isLight ? '#fed7aa' : '#7c2d12') : (isLight ? '#e2e8f0' : '#1e293b') }]}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={[styles.planBoxTitle, { color: textColor }]}>2. Full Season Crop Care</Text>
-                  <View style={styles.planDurationBadge}>
-                    <Text style={styles.planDurationText}>120 Days / Sowing to Harvest</Text>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <Text style={[styles.planBoxTitle, { color: textColor }]} numberOfLines={1}>Crop Season Care</Text>
+                  <View style={[styles.planDurationBadge, { backgroundColor: 'rgba(249, 115, 22, 0.14)' }]}>
+                    <Text style={[styles.planDurationText, { color: '#ea580c' }]}>120 Days</Text>
                   </View>
                 </View>
 
-                {/* Plan Master ON/OFF Switch */}
                 <View style={[styles.planMasterSwitchRow, { backgroundColor: form.cropSeasonPlanEnabled !== false ? (isLight ? '#fff7ed' : 'rgba(249, 115, 22, 0.15)') : (isLight ? '#f1f5f9' : '#0f172a') }]}>
                   <Text style={[styles.planMasterSwitchText, { color: form.cropSeasonPlanEnabled !== false ? '#ea580c' : subTextColor }]}>
-                    {form.cropSeasonPlanEnabled !== false ? '🟢 Plan Active (Farmers Can Buy)' : '⚪ Plan Inactive (Disabled)'}
+                    {form.cropSeasonPlanEnabled !== false ? 'Plan Active' : 'Plan Off'}
                   </Text>
                   <Switch
                     value={form.cropSeasonPlanEnabled !== false}
@@ -1553,58 +1338,54 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                 </View>
 
                 {form.cropSeasonPlanEnabled !== false && (
-                  <>
-                    <View style={styles.inputGroup}>
-                      <Text style={[styles.inputLabel, { color: subTextColor }]}>Full Season Fee (₹)</Text>
+                  <View style={styles.quotaRow}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={[styles.quotaLabel, { color: subTextColor }]}>Season Fee (₹)</Text>
                       <TextInput
-                        style={[styles.priceInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
+                        style={[styles.smallInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
                         keyboardType="numeric"
                         value={String(form.cropSeasonFee ?? 499)}
                         onChangeText={(v) => setForm((prev) => ({ ...prev, cropSeasonFee: Number(v) || 0 }))}
                       />
                     </View>
-
-                    <View style={styles.quotaRow}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.quotaLabel, { color: subTextColor }]}>Season Call Quota</Text>
-                        <TextInput
-                          style={[styles.smallInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
-                          keyboardType="numeric"
-                          value={String(form.cropSeasonCallLimit ?? 10)}
-                          onChangeText={(v) => setForm((prev) => ({ ...prev, cropSeasonCallLimit: Number(v) || 0 }))}
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={[styles.quotaLabel, { color: subTextColor }]}>Calls</Text>
+                      <TextInput
+                        style={[styles.smallInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
+                        keyboardType="numeric"
+                        value={String(form.cropSeasonCallLimit ?? 10)}
+                        onChangeText={(v) => setForm((prev) => ({ ...prev, cropSeasonCallLimit: Number(v) || 0 }))}
+                      />
+                    </View>
+                    <View style={{ alignItems: 'center' }}>
+                      <Text style={[styles.quotaLabel, { color: subTextColor }]}>Video</Text>
+                      <View style={{ height: 34, justifyContent: 'center' }}>
+                        <Switch
+                          value={Boolean(form.cropSeasonVideoAllowed)}
+                          onValueChange={() => handleToggle('cropSeasonVideoAllowed')}
+                          trackColor={{ false: '#64748b', true: '#10b981' }}
+                          thumbColor="#ffffff"
                         />
                       </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.quotaLabel, { color: subTextColor }]}>Video Inspections</Text>
-                        <View style={{ height: 38, justifyContent: 'center' }}>
-                          <Switch
-                            value={Boolean(form.cropSeasonVideoAllowed)}
-                            onValueChange={() => handleToggle('cropSeasonVideoAllowed')}
-                            trackColor={{ false: '#64748b', true: '#10b981' }}
-                            thumbColor="#ffffff"
-                          />
-                        </View>
-                      </View>
                     </View>
-                  </>
+                  </View>
                 )}
               </View>
             )}
 
-            {/* TAB 3: Single / SOS Consultation */}
+            {/* TAB 3: Quick Consultation */}
             {activePlanTab === 'SINGLE' && (
               <View style={[styles.planBox, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: form.singleConsultationPlanEnabled !== false ? (isLight ? '#ddd6fe' : '#4c1d95') : (isLight ? '#e2e8f0' : '#1e293b') }]}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={[styles.planBoxTitle, { color: textColor }]}>3. Quick / Single Consultation</Text>
-                  <View style={styles.planDurationBadge}>
-                    <Text style={styles.planDurationText}>1 Visit / SOS</Text>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <Text style={[styles.planBoxTitle, { color: textColor }]} numberOfLines={1}>Quick Consultation</Text>
+                  <View style={[styles.planDurationBadge, { backgroundColor: 'rgba(139, 92, 246, 0.14)' }]}>
+                    <Text style={[styles.planDurationText, { color: '#7c3aed' }]}>1 Visit</Text>
                   </View>
                 </View>
 
-                {/* Plan Master ON/OFF Switch */}
                 <View style={[styles.planMasterSwitchRow, { backgroundColor: form.singleConsultationPlanEnabled !== false ? (isLight ? '#f5f3ff' : 'rgba(139, 92, 246, 0.15)') : (isLight ? '#f1f5f9' : '#0f172a') }]}>
                   <Text style={[styles.planMasterSwitchText, { color: form.singleConsultationPlanEnabled !== false ? '#7c3aed' : subTextColor }]}>
-                    {form.singleConsultationPlanEnabled !== false ? '🟢 Plan Active (Farmers Can Buy)' : '⚪ Plan Inactive (Disabled)'}
+                    {form.singleConsultationPlanEnabled !== false ? 'Plan Active' : 'Plan Off'}
                   </Text>
                   <Switch
                     value={form.singleConsultationPlanEnabled !== false}
@@ -1617,7 +1398,7 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                 {form.singleConsultationPlanEnabled !== false && (
                   <>
                     <View style={styles.inputGroup}>
-                      <Text style={[styles.inputLabel, { color: subTextColor }]}>Per Consultation Fee (₹)</Text>
+                      <Text style={[styles.inputLabel, { color: subTextColor }]}>Visit Fee (₹)</Text>
                       <TextInput
                         style={[styles.priceInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
                         keyboardType="numeric"
@@ -1626,10 +1407,10 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                       />
                     </View>
 
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
-                      <View style={{ flex: 1, paddingRight: 8 }}>
-                        <Text style={[styles.quotaLabel, { color: textColor }]}>First Consultation Free</Text>
-                        <Text style={{ fontSize: 9.5, color: subTextColor }}>Offer 1st session free for new farmers</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+                      <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
+                        <Text style={[styles.quotaLabel, { color: textColor }]}>First Visit Free</Text>
+                        <Text style={{ fontSize: 10.5, color: subTextColor }}>Free 1st session for new farmers</Text>
                       </View>
                       <Switch
                         value={Boolean(form.freeConsultationEnabled)}
@@ -1646,18 +1427,18 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
         </>
       ) : (
         <>
-          {/* SECTION 3: Availability & Practice Timings */}
+          {/* SECTION 3: Availability & Hours */}
           <View style={[styles.sectionCard, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder }]}>
             <View style={styles.sectionHeaderRow}>
               <View style={styles.iconBadgeAmber}>
                 <Ionicons name="time" size={18} color="#f59e0b" />
               </View>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[styles.sectionTitle, { color: textColor }]}>
-                  Availability Status & Working Hours
+                  Availability & Hours
                 </Text>
                 <Text style={[styles.sectionSub, { color: subTextColor }]}>
-                  Let farmers know when you are active for instant consultations.
+                  Clinic status & consultation timings
                 </Text>
               </View>
             </View>
@@ -1667,19 +1448,26 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
               {(['AVAILABLE', 'BUSY', 'OFFLINE'] as const).map((st) => {
                 const isCur = form.availabilityStatus === st;
                 const color = st === 'AVAILABLE' ? '#10b981' : st === 'BUSY' ? '#f59e0b' : '#ef4444';
-                const label = st === 'AVAILABLE' ? '🟢 Available' : st === 'BUSY' ? '🟡 In Field / Busy' : '🔴 Offline';
+                const label = st === 'AVAILABLE' ? 'Available' : st === 'BUSY' ? 'Busy' : 'Offline';
                 return (
                   <TouchableOpacity
                     key={st}
                     style={[
                       styles.statusBtn,
                       {
-                        backgroundColor: isCur ? `${color}25` : isLight ? '#f8fafc' : 'rgba(255,255,255,0.03)',
+                        flexDirection: 'row',
+                        justifyContent: 'center',
+                        gap: 6,
+                        backgroundColor: isCur ? `${color}22` : isLight ? '#f8fafc' : 'rgba(255,255,255,0.03)',
                         borderColor: isCur ? color : isLight ? '#e2e8f0' : '#1e293b',
                       },
                     ]}
-                    onPress={() => setForm((prev) => ({ ...prev, availabilityStatus: st }))}
+                    onPress={() => {
+                      tap();
+                      setForm((prev) => ({ ...prev, availabilityStatus: st }));
+                    }}
                   >
+                    <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color }} />
                     <Text style={[styles.statusBtnText, { color: isCur ? color : subTextColor }]}>
                       {label}
                     </Text>
@@ -1690,16 +1478,16 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
 
             {/* Timings */}
             <View style={styles.timingRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.inputLabel, { color: subTextColor }]}>Consultation Start Time</Text>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[styles.inputLabel, { color: subTextColor }]}>Start Time</Text>
                 <TextInput
                   style={[styles.smallInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
                   value={form.workingHoursStart || '09:00 AM'}
                   onChangeText={(v) => setForm((prev) => ({ ...prev, workingHoursStart: v }))}
                 />
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.inputLabel, { color: subTextColor }]}>Consultation End Time</Text>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[styles.inputLabel, { color: subTextColor }]}>End Time</Text>
                 <TextInput
                   style={[styles.smallInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
                   value={form.workingHoursEnd || '07:00 PM'}
@@ -1709,11 +1497,11 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
             </View>
 
             {/* Emergency Calls */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
-              <View style={{ flex: 1, paddingRight: 10 }}>
-                <Text style={[styles.toggleTitle, { color: textColor }]}>Accept Emergency Night / Holiday Alerts</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+              <View style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
+                <Text style={[styles.toggleTitle, { color: textColor }]}>Emergency Alerts</Text>
                 <Text style={[styles.toggleDesc, { color: subTextColor }]}>
-                  Allow urgent alerts for sudden locust attacks, storm damage, or rapid pest outbreaks outside regular hours.
+                  Urgent pest & storm alerts after hours
                 </Text>
               </View>
               <Switch
@@ -1725,32 +1513,32 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
             </View>
 
             {/* Welcome Greeting Note */}
-            <View style={{ marginTop: 10, gap: 4 }}>
-              <Text style={[styles.inputLabel, { color: subTextColor }]}>Automated Greeting Note for New Farmers</Text>
+            <View style={{ marginTop: 8, gap: 4 }}>
+              <Text style={[styles.inputLabel, { color: subTextColor }]}>Welcome Note</Text>
               <TextInput
                 style={[styles.multilineInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
                 multiline
                 numberOfLines={2}
                 value={form.welcomeGreeting || ''}
                 onChangeText={(v) => setForm((prev) => ({ ...prev, welcomeGreeting: v }))}
-                placeholder="Write a welcome greeting for farmers attached to your clinic..."
+                placeholder="Greeting sent to new farmers..."
                 placeholderTextColor={subTextColor}
               />
             </View>
           </View>
 
-          {/* SECTION 1: Contact Privacy & Communication Channels */}
+          {/* SECTION 1: Privacy & Channels */}
           <View style={[styles.sectionCard, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder }]}>
             <View style={styles.sectionHeaderRow}>
               <View style={styles.iconBadgeGreen}>
                 <Ionicons name="shield-checkmark" size={18} color="#10b981" />
               </View>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[styles.sectionTitle, { color: textColor }]}>
-                  Contact Privacy & Communication Channels
+                  Privacy & Channels
                 </Text>
                 <Text style={[styles.sectionSub, { color: subTextColor }]}>
-                  Control how assigned farmers reach you for agronomy advice.
+                  Choose how farmers reach you
                 </Text>
               </View>
             </View>
@@ -1758,9 +1546,9 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
             <View style={styles.toggleList}>
               {/* 1. Hide/Show Mobile Number */}
               <View style={[styles.toggleRow, { borderBottomColor: isLight ? '#f1f5f9' : '#1e293b' }]}>
-                <View style={{ flex: 1, paddingRight: 12 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Text style={[styles.toggleTitle, { color: textColor }]}>Show Mobile Number to Farmers</Text>
+                <View style={{ flex: 1, minWidth: 0, paddingRight: 12 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <Text style={[styles.toggleTitle, { color: textColor }]}>Show Mobile Number</Text>
                     <View
                       style={[
                         styles.privacyTag,
@@ -1777,12 +1565,12 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                           { color: form.showMobileNumber ? '#3b82f6' : '#10b981' },
                         ]}
                       >
-                        {form.showMobileNumber ? '📞 Number Visible' : '🔒 100% Private (VOIP Only)'}
+                        {form.showMobileNumber ? 'Visible' : 'Private'}
                       </Text>
                     </View>
                   </View>
                   <Text style={[styles.toggleDesc, { color: subTextColor }]}>
-                    When disabled, your phone number is protected. Farmers can only contact you via encrypted In-App calling and messenger.
+                    Hide to use encrypted in-app calls only
                   </Text>
                 </View>
                 <Switch
@@ -1795,10 +1583,10 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
 
               {/* 2. WhatsApp Messaging */}
               <View style={[styles.toggleRow, { borderBottomColor: isLight ? '#f1f5f9' : '#1e293b' }]}>
-                <View style={{ flex: 1, paddingRight: 12 }}>
-                  <Text style={[styles.toggleTitle, { color: textColor }]}>Direct WhatsApp Consultations</Text>
+                <View style={{ flex: 1, minWidth: 0, paddingRight: 12 }}>
+                  <Text style={[styles.toggleTitle, { color: textColor }]}>WhatsApp</Text>
                   <Text style={[styles.toggleDesc, { color: subTextColor }]}>
-                    Display a WhatsApp button on your consultation cards so farmers can send crop photos.
+                    Allow crop photos via WhatsApp
                   </Text>
                 </View>
                 <Switch
@@ -1811,10 +1599,10 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
 
               {/* 3. Direct GSM Calling */}
               <View style={[styles.toggleRow, { borderBottomColor: isLight ? '#f1f5f9' : '#1e293b' }]}>
-                <View style={{ flex: 1, paddingRight: 12 }}>
-                  <Text style={[styles.toggleTitle, { color: textColor }]}>Direct Cellular GSM Phone Calling</Text>
+                <View style={{ flex: 1, minWidth: 0, paddingRight: 12 }}>
+                  <Text style={[styles.toggleTitle, { color: textColor }]}>Phone Calls (GSM)</Text>
                   <Text style={[styles.toggleDesc, { color: subTextColor }]}>
-                    Permit farmers to place standard telephone SIM calls to your registered number.
+                    Allow direct SIM calls
                   </Text>
                 </View>
                 <Switch
@@ -1827,10 +1615,10 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
 
               {/* 4. In-App Audio Voice Calling */}
               <View style={[styles.toggleRow, { borderBottomColor: isLight ? '#f1f5f9' : '#1e293b' }]}>
-                <View style={{ flex: 1, paddingRight: 12 }}>
-                  <Text style={[styles.toggleTitle, { color: textColor }]}>In-App VoIP Encrypted Voice Calls</Text>
+                <View style={{ flex: 1, minWidth: 0, paddingRight: 12 }}>
+                  <Text style={[styles.toggleTitle, { color: textColor }]}>In-App Voice</Text>
                   <Text style={[styles.toggleDesc, { color: subTextColor }]}>
-                    High-definition secure voice calls directly through the FarmsKing mobile app and web platform.
+                    Encrypted VoIP audio calls
                   </Text>
                 </View>
                 <Switch
@@ -1843,10 +1631,10 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
 
               {/* 5. In-App Video Inspection Calling */}
               <View style={[styles.toggleRow, { borderBottomWidth: 0 }]}>
-                <View style={{ flex: 1, paddingRight: 12 }}>
-                  <Text style={[styles.toggleTitle, { color: textColor }]}>In-App HD Video Crop Inspection</Text>
+                <View style={{ flex: 1, minWidth: 0, paddingRight: 12 }}>
+                  <Text style={[styles.toggleTitle, { color: textColor }]}>In-App Video</Text>
                   <Text style={[styles.toggleDesc, { color: subTextColor }]}>
-                    Live video consultation to inspect leaf discoloration, fungal spots, and crop canopy live with farmers.
+                    Live HD video crop inspection
                   </Text>
                 </View>
                 <Switch
@@ -1895,11 +1683,13 @@ const styles = StyleSheet.create({
   },
   cpanelTabBtn: {
     flex: 1,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 6,
     paddingVertical: 10,
+    paddingHorizontal: 8,
     borderRadius: RADIUS.md,
   },
   cpanelTabBtnActive: {
@@ -1992,6 +1782,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   saveBtn: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -2288,11 +2079,13 @@ const styles = StyleSheet.create({
   },
   statusBtn: {
     flex: 1,
-    minWidth: 100,
-    paddingVertical: 9,
+    minWidth: 92,
+    minHeight: 44,
+    paddingVertical: 10,
     borderRadius: RADIUS.md,
     borderWidth: 1.2,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   statusBtnText: {
     fontSize: 12,

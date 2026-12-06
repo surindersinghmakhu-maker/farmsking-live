@@ -307,9 +307,26 @@ export default function LoginScreen() {
           
           {/* Logo & Brand Header */}
           <View style={styles.brandBox}>
-            <BrandLogo size={52} emblem={true} useGoldRing={true} useHdQuality style={{ marginBottom: 10 }} />
-            <Text style={styles.brandName}>FarmsKing</Text>
-            <Text style={styles.brandTagline}>Smart Agriculture & Farm Management</Text>
+            <View
+              style={{
+                width: 60,
+                height: 60,
+                borderRadius: 16,
+                borderWidth: 1.5,
+                borderColor: 'rgba(250, 204, 21, 0.7)',
+                overflow: 'hidden',
+                marginBottom: 10,
+                backgroundColor: '#022c22',
+              }}
+            >
+              <Image
+                source={require('@/assets/images/admin-app-icon.png')}
+                style={{ width: '100%', height: '100%' }}
+                resizeMode="cover"
+              />
+            </View>
+            <Text style={styles.brandName}>FarmsKing Admin</Text>
+            <Text style={styles.brandTagline}>Admin Control &amp; Operations Portal</Text>
           </View>
 
           {/* Glassmorphism Card */}

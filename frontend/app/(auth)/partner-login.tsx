@@ -10,7 +10,9 @@ import {
   Platform,
   ScrollView,
   useWindowDimensions,
- RefreshControl } from 'react-native';
+  Image,
+  RefreshControl,
+} from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -610,9 +612,25 @@ export default function PartnerLoginScreen() {
                       onPress={() => router.replace('/')}
                       activeOpacity={0.8}
                     >
-                      <BrandLogo size={42} round useGoldRing useHdQuality />
+                      <View
+                        style={{
+                          width: 46,
+                          height: 46,
+                          borderRadius: 13,
+                          borderWidth: 1.5,
+                          borderColor: 'rgba(250, 204, 21, 0.75)',
+                          overflow: 'hidden',
+                          backgroundColor: '#022c22',
+                        }}
+                      >
+                        <Image
+                          source={require('@/assets/images/partner-app-icon.png')}
+                          style={{ width: '100%', height: '100%' }}
+                          resizeMode="cover"
+                        />
+                      </View>
                       <View style={{ marginLeft: 12 }}>
-                        <Text style={styles.showcaseBrandName}>FarmsKing</Text>
+                        <Text style={styles.showcaseBrandName}>FarmsKing Partner</Text>
                         <Text style={[styles.showcaseTagline, { color: '#fcd34d' }]}>
                           Partner &amp; Agronomist Portal
                         </Text>
@@ -685,14 +703,30 @@ export default function PartnerLoginScreen() {
 
                 {!isDesktop ? (
                   <TouchableOpacity
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
                     onPress={handleBackHome}
                     accessibilityRole="link"
                     {...(Platform.OS === 'web' ? { href: '/' } : {})}
                     activeOpacity={0.8}
                   >
-                    <BrandLogo size={26} round useGoldRing useHdQuality />
-                    <Text style={{ fontSize: 13.5, fontFamily: FONT.bold, color: '#f8fafc' }}>FarmsKing</Text>
+                    <View
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: 8,
+                        borderWidth: 1,
+                        borderColor: 'rgba(250, 204, 21, 0.75)',
+                        overflow: 'hidden',
+                        backgroundColor: '#022c22',
+                      }}
+                    >
+                      <Image
+                        source={require('@/assets/images/partner-app-icon.png')}
+                        style={{ width: '100%', height: '100%' }}
+                        resizeMode="cover"
+                      />
+                    </View>
+                    <Text style={{ fontSize: 13.5, fontFamily: FONT.bold, color: '#f8fafc' }}>FarmsKing Partner</Text>
                   </TouchableOpacity>
                 ) : null}
               </View>

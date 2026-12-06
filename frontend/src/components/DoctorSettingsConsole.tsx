@@ -54,6 +54,7 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
   const [selectedCropCategory, setSelectedCropCategory] = useState<string>('all');
   const [cropSearchQuery, setCropSearchQuery] = useState('');
   const [showSelectedOnly, setShowSelectedOnly] = useState(false);
+  const [showMultiMonthDiscounts, setShowMultiMonthDiscounts] = useState(false);
 
   // Master system crops with category mapping & doctor custom additions
   const masterSystemCrops = React.useMemo(() => {
@@ -811,12 +812,12 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
               </View>
             </View>
 
-            {/* 3-Plan Tabs */}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4, marginBottom: 6 }}>
+            {/* 3-Plan Tabs (Single Row) */}
+            <View style={{ flexDirection: 'row', gap: isCompact ? 6 : 8, marginTop: 4, marginBottom: 6 }}>
               {[
-                { tabKey: 'MONTHLY' as const, enabledKey: 'monthlyPlanEnabled' as const, title: 'Monthly Care', sub: '30 Days + Bulk', color: '#3b82f6' },
-                { tabKey: 'SEASON' as const, enabledKey: 'cropSeasonPlanEnabled' as const, title: 'Season Care', sub: '120 Days', color: '#ea580c' },
-                { tabKey: 'SINGLE' as const, enabledKey: 'singleConsultationPlanEnabled' as const, title: 'Quick Visit', sub: 'Single SOS', color: '#7c3aed' },
+                { tabKey: 'MONTHLY' as const, enabledKey: 'monthlyPlanEnabled' as const, title: 'Monthly', sub: '30d Bulk', color: '#3b82f6' },
+                { tabKey: 'SEASON' as const, enabledKey: 'cropSeasonPlanEnabled' as const, title: 'Season', sub: '120 Days', color: '#ea580c' },
+                { tabKey: 'SINGLE' as const, enabledKey: 'singleConsultationPlanEnabled' as const, title: 'Quick', sub: '1-Time SOS', color: '#7c3aed' },
               ].map((opt) => {
                 const isSelectedTab = activePlanTab === opt.tabKey;
                 const isOn = form[opt.enabledKey] !== false;
@@ -830,24 +831,33 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                     }}
                     style={{
                       flex: 1,
-                      minWidth: isCompact ? '100%' : 145,
+                      minWidth: 0,
                       minHeight: 48,
-                      flexDirection: 'row',
-                      alignItems: 'center',
+                      flexDirection: isCompact ? 'column' : 'row',
+                      alignItems: isCompact ? 'flex-start' : 'center',
                       justifyContent: 'space-between',
-                      paddingHorizontal: 12,
-                      paddingVertical: 10,
+                      paddingHorizontal: isCompact ? 8 : 12,
+                      paddingVertical: isCompact ? 8 : 10,
+                      gap: isCompact ? 4 : 6,
                       borderRadius: RADIUS.md,
                       borderWidth: 1.5,
                       borderColor: isSelectedTab ? opt.color : (isLight ? '#e2e8f0' : '#334155'),
                       backgroundColor: isSelectedTab ? `${opt.color}16` : (isLight ? '#f8fafc' : '#0f172a'),
                     }}
                   >
-                    <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
-                      <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: isSelectedTab ? opt.color : textColor }} numberOfLines={1}>
+                    <View style={{ width: isCompact ? '100%' : undefined, flex: isCompact ? undefined : 1, minWidth: 0 }}>
+                      <Text
+                        style={{ fontSize: isCompact ? 11.5 : 12.5, fontFamily: FONT.bold, color: isSelectedTab ? opt.color : textColor }}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.8}
+                      >
                         {opt.title}
                       </Text>
-                      <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: subTextColor }} numberOfLines={1}>
+                      <Text
+                        style={{ fontSize: isCompact ? 9.5 : 10.5, fontFamily: FONT.medium, color: subTextColor }}
+                        numberOfLines={1}
+                      >
                         {opt.sub}
                       </Text>
                     </View>
@@ -855,16 +865,16 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                       style={{
                         flexDirection: 'row',
                         alignItems: 'center',
-                        gap: 4,
+                        gap: 3,
                         flexShrink: 0,
-                        paddingHorizontal: 8,
-                        paddingVertical: 3,
+                        paddingHorizontal: isCompact ? 6 : 8,
+                        paddingVertical: 2,
                         borderRadius: 999,
                         backgroundColor: isOn ? 'rgba(16, 185, 129, 0.14)' : 'rgba(100, 116, 139, 0.16)',
                       }}
                     >
-                      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: isOn ? '#10b981' : '#64748b' }} />
-                      <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isOn ? '#10b981' : subTextColor }}>
+                      <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: isOn ? '#10b981' : '#64748b' }} />
+                      <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: isOn ? '#10b981' : subTextColor }}>
                         {isOn ? 'Active' : 'Off'}
                       </Text>
                     </View>
@@ -1168,17 +1178,55 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
 
               return (
                 <View style={{ gap: 10, marginTop: 4 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => {
+                      tap();
+                      setShowMultiMonthDiscounts((prev) => !prev);
+                    }}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 10,
+                      paddingHorizontal: 12,
+                      paddingVertical: 10,
+                      borderRadius: RADIUS.md,
+                      borderWidth: 1,
+                      borderColor: isLight ? '#e2e8f0' : '#334155',
+                      backgroundColor: isLight ? '#f8fafc' : '#0f172a',
+                    }}
+                  >
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={[styles.planBoxTitle, { color: textColor, fontSize: 13.5 }]}>
+                      <Text style={[styles.planBoxTitle, { color: textColor, fontSize: 13.5 }]} numberOfLines={1}>
                         Multi-Month Discounts
                       </Text>
-                      <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>
-                        Auto-calculated 3, 6 & 12-month pack rates
+                      <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }} numberOfLines={1}>
+                        {`3m (${d3}%) · 6m (${d6}%) · 12m (${d12}%)`}
                       </Text>
                     </View>
-                  </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                      <View
+                        style={{
+                          paddingHorizontal: 8,
+                          paddingVertical: 3,
+                          borderRadius: 999,
+                          backgroundColor: isLight ? '#e0f2fe' : 'rgba(56, 189, 248, 0.14)',
+                        }}
+                      >
+                        <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isLight ? '#0369a1' : '#38bdf8' }}>
+                          {showMultiMonthDiscounts ? 'Hide' : 'Edit'}
+                        </Text>
+                      </View>
+                      <Ionicons
+                        name={showMultiMonthDiscounts ? 'chevron-up' : 'chevron-down'}
+                        size={18}
+                        color={subTextColor}
+                      />
+                    </View>
+                  </TouchableOpacity>
 
+                  {showMultiMonthDiscounts && (
                   <View style={styles.pricingGrid}>
                     {[
                       {
@@ -1307,6 +1355,7 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                       );
                     })}
                   </View>
+                  )}
                 </View>
               );
             })()}

@@ -15,14 +15,14 @@ export default function Root({ children }: PropsWithChildren) {
         <link rel="canonical" href="https://farmsking.in/" />
         <meta name="theme-color" content="#166534" />
 
-        {/* App Favicon & Official K Brand Favicons - High-DPI Sharpness */}
-        <link rel="icon" type="image/png" sizes="128x128" href="/favicon.png?v=7" />
-        <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=7" />
-        <link rel="icon" type="image/png" sizes="16x16" href="/favicon.png?v=7" />
-        <link rel="shortcut icon" href="/favicon.ico?v=7" />
-        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=7" />
-        <link rel="icon" type="image/png" sizes="192x192" href="/icon.png?v=7" />
-        <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=7" />
+        {/* App Favicon & Official Admin Portal Icon - High-DPI Sharpness */}
+        <link rel="icon" type="image/png" sizes="128x128" href="/admin-app-icon.png?v=8" />
+        <link rel="icon" type="image/png" sizes="32x32" href="/admin-app-icon.png?v=8" />
+        <link rel="icon" type="image/png" sizes="16x16" href="/admin-app-icon.png?v=8" />
+        <link rel="shortcut icon" href="/admin-app-icon.png?v=8" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/admin-app-icon.png?v=8" />
+        <link rel="icon" type="image/png" sizes="192x192" href="/admin-app-icon.png?v=8" />
+        <link rel="icon" type="image/png" sizes="512x512" href="/admin-app-icon.png?v=8" />
 
         {/* Google Search Console Verification & Regional Search Meta Tags */}
         <meta name="google-site-verification" content="cLbkUgC7i1XUv8vvpPcjQP-UuD3FKtdXKH2o9DZik2o" />

@@ -1366,27 +1366,27 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                 </Text>
               </View>
 
-              <View style={{ flexDirection: isCompact ? 'column' : 'row', gap: 8 }}>
+              <View style={{ flexDirection: 'row', gap: isCompact ? 6 : 8 }}>
                 {(
                   [
                     {
                       key: 'MONTHLY_SUBSCRIPTION' as const,
                       title: 'Monthly',
-                      sub: 'Calls & follow-ups',
+                      sub: 'Calls & care',
                       icon: 'calendar-outline' as const,
                       accent: '#a855f7',
                     },
                     {
                       key: 'PER_CROP' as const,
                       title: 'Crop Wise',
-                      sub: 'Full crop cycle',
+                      sub: 'Full cycle',
                       icon: 'leaf-outline' as const,
                       accent: '#10b981',
                     },
                     {
                       key: 'PAY_PER_CONSULTATION' as const,
-                      title: 'Single Consult',
-                      sub: 'One-time check',
+                      title: 'Single',
+                      sub: '1-time check',
                       icon: 'flash-outline' as const,
                       accent: '#f59e0b',
                     },
@@ -1408,12 +1408,13 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                       setAdoptionTargetCrop(myCrops[0]);
                     }}
                     style={{
-                      flex: isCompact ? undefined : 1,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 9,
-                      paddingHorizontal: 11,
-                      paddingVertical: 10,
+                      flex: 1,
+                      minWidth: 0,
+                      flexDirection: isCompact ? 'column' : 'row',
+                      alignItems: isCompact ? 'flex-start' : 'center',
+                      gap: isCompact ? 5 : 9,
+                      paddingHorizontal: isCompact ? 8 : 11,
+                      paddingVertical: isCompact ? 9 : 10,
                       borderRadius: 11,
                       borderWidth: 1,
                       borderColor: isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0',
@@ -1422,25 +1423,30 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                   >
                     <View
                       style={{
-                        width: 32,
-                        height: 32,
+                        width: isCompact ? 28 : 32,
+                        height: isCompact ? 28 : 32,
                         borderRadius: 9,
                         backgroundColor: `${opt.accent}1a`,
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}
                     >
-                      <Ionicons name={opt.icon} size={16} color={opt.accent} />
+                      <Ionicons name={opt.icon} size={isCompact ? 14 : 16} color={opt.accent} />
                     </View>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={{ fontSize: 12.5, fontFamily: FONT.extraBold, color: colors.text }} numberOfLines={1}>
+                    <View style={{ width: isCompact ? '100%' : undefined, flex: isCompact ? undefined : 1, minWidth: 0 }}>
+                      <Text
+                        style={{ fontSize: isCompact ? 11.5 : 12.5, fontFamily: FONT.extraBold, color: colors.text }}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.8}
+                      >
                         {opt.title}
                       </Text>
-                      <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: colors.textMuted }} numberOfLines={1}>
+                      <Text style={{ fontSize: isCompact ? 9.5 : 10.5, fontFamily: FONT.medium, color: colors.textMuted }} numberOfLines={1}>
                         {opt.sub}
                       </Text>
                     </View>
-                    <Ionicons name="chevron-forward" size={15} color={colors.textMuted} />
+                    {!isCompact && <Ionicons name="chevron-forward" size={15} color={colors.textMuted} />}
                   </TouchableOpacity>
                 ))}
               </View>

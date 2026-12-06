@@ -78,13 +78,25 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
     () => (Array.isArray(rawCrops) ? rawCrops.filter((c) => !isCropCompleted(c)) : []),
     [rawCrops]
   );
+  const uncaredCropsCount = useMemo(
+    () =>
+      (myCrops ?? []).filter(
+        (c) =>
+          !c.assignedAdvisorId &&
+          !c.assignedAdvisor &&
+          c.advisorReviewStatus !== 'ACCEPTED' &&
+          c.advisorReviewStatus !== 'PENDING'
+      ).length,
+    [myCrops]
+  );
+  const canHireNewDoctor = uncaredCropsCount > 0;
   const cancelPendingRequest = useCancelPendingRequest();
   const [isRenewModalOpen, setIsRenewModalOpen] = useState(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const [isCropCareModalOpen, setIsCropCareModalOpen] = useState(false);
   const [preselectedCropId, setPreselectedCropId] = useState<string | null>(null);
   const [isReviewSectionExpanded, setIsReviewSectionExpanded] = useState(true);
-  const [careSubTab, setCareSubTab] = useState<'DOCTOR' | 'CROPS' | 'ADD'>('DOCTOR');
+  const [careSubTab, setCareSubTab] = useState<'DOCTOR' | 'CROPS'>('DOCTOR');
   const [adoptionTargetCrop, setAdoptionTargetCrop] = useState<any | null>(null);
   const [lockedCareType, setLockedCareType] = useState<'MONTHLY_SUBSCRIPTION' | 'PER_CROP' | 'PAY_PER_CONSULTATION' | null>(null);
   const [isSecondOpinionMode, setIsSecondOpinionMode] = useState(false);
@@ -590,17 +602,26 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                 borderRadius: RADIUS.md,
                 overflow: 'hidden',
                 alignSelf: 'center',
+                opacity: canHireNewDoctor ? 1 : 0.5,
                 ...premiumShadow(isDark ? '#059669' : '#16a34a', 'sm'),
               }}
               activeOpacity={0.85}
+              disabled={!canHireNewDoctor}
               onPress={() => {
+                if (!canHireNewDoctor) return;
                 tap();
                 setPreselectedCropId(null);
                 setIsCropCareModalOpen(true);
               }}
             >
               <LinearGradient
-                colors={isDark ? ['#00ff87', '#059669'] : ['#16a34a', '#15803d']}
+                colors={
+                  canHireNewDoctor
+                    ? isDark
+                      ? ['#00ff87', '#059669']
+                      : ['#16a34a', '#15803d']
+                    : ['#64748b', '#475569']
+                }
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={{
@@ -614,7 +635,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
               >
                 <Ionicons name="person-add" size={16} color="#ffffff" />
                 <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#ffffff', letterSpacing: 0.2 }}>
-                  Hire Crop Doctor
+                  Hire a New Doctor
                 </Text>
               </LinearGradient>
             </TouchableOpacity>
@@ -1332,123 +1353,58 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                   </Text>
                 </View>
               </View>
-              <View style={{
-                backgroundColor: colors.primaryLight,
-                paddingHorizontal: 9,
-                paddingVertical: 3,
-                borderRadius: RADIUS.pill,
-                borderWidth: 1,
-                borderColor: colors.cardBorder,
-              }}>
-                <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: colors.primary }}>
-                  {activeAdvisors.length} Active
-                </Text>
-              </View>
-            </View>
-
-            {/* SELECT CROP CARE TYPE (GUIDED 3-OPTION CARE FLOW) */}
-            <View
-              style={{
-                backgroundColor: colors.cardBg,
-                borderRadius: 14,
-                padding: 12,
-                borderWidth: 1,
-                borderColor: colors.cardBorder,
-                gap: 8,
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: colors.text }}>
-                  Choose Care Mode
-                </Text>
-                <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: colors.textMuted }}>
-                  Tap to start
-                </Text>
-              </View>
-
-              <View style={{ flexDirection: 'row', gap: isCompact ? 6 : 8 }}>
-                {(
-                  [
-                    {
-                      key: 'MONTHLY_SUBSCRIPTION' as const,
-                      title: 'Monthly',
-                      sub: 'Calls & care',
-                      icon: 'calendar-outline' as const,
-                      accent: '#a855f7',
-                    },
-                    {
-                      key: 'PER_CROP' as const,
-                      title: 'Crop Wise',
-                      sub: 'Full cycle',
-                      icon: 'leaf-outline' as const,
-                      accent: '#10b981',
-                    },
-                    {
-                      key: 'PAY_PER_CONSULTATION' as const,
-                      title: 'Single',
-                      sub: '1-time check',
-                      icon: 'flash-outline' as const,
-                      accent: '#f59e0b',
-                    },
-                  ] as const
-                ).map((opt) => (
-                  <TouchableOpacity
-                    key={opt.key}
-                    activeOpacity={0.85}
-                    onPress={() => {
-                      tap();
-                      if (myCrops.length === 0) {
-                        const msg = 'Please add an active crop in My Farm first to choose a Crop Doctor.';
-                        if (Platform.OS === 'web') showAppToast(msg, 'info');
-                        else Alert.alert('Add Crop First', msg);
-                        return;
-                      }
-                      setLockedCareType(opt.key);
-                      setIsSecondOpinionMode(false);
-                      setAdoptionTargetCrop(myCrops[0]);
-                    }}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  disabled={!canHireNewDoctor}
+                  onPress={() => {
+                    if (!canHireNewDoctor) return;
+                    tap();
+                    setPreselectedCropId(null);
+                    setIsCropCareModalOpen(true);
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 5,
+                    paddingHorizontal: 10,
+                    paddingVertical: 6,
+                    borderRadius: RADIUS.pill,
+                    backgroundColor: canHireNewDoctor
+                      ? '#16a34a'
+                      : isDark
+                      ? 'rgba(100,116,139,0.28)'
+                      : '#e2e8f0',
+                    opacity: canHireNewDoctor ? 1 : 0.6,
+                  }}
+                >
+                  <Ionicons
+                    name="person-add"
+                    size={12}
+                    color={canHireNewDoctor ? '#ffffff' : colors.textMuted}
+                  />
+                  <Text
                     style={{
-                      flex: 1,
-                      minWidth: 0,
-                      flexDirection: isCompact ? 'column' : 'row',
-                      alignItems: isCompact ? 'flex-start' : 'center',
-                      gap: isCompact ? 5 : 9,
-                      paddingHorizontal: isCompact ? 8 : 11,
-                      paddingVertical: isCompact ? 9 : 10,
-                      borderRadius: 11,
-                      borderWidth: 1,
-                      borderColor: isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0',
-                      backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : '#f8fafc',
+                      fontSize: 11,
+                      fontFamily: FONT.bold,
+                      color: canHireNewDoctor ? '#ffffff' : colors.textMuted,
                     }}
                   >
-                    <View
-                      style={{
-                        width: isCompact ? 28 : 32,
-                        height: isCompact ? 28 : 32,
-                        borderRadius: 9,
-                        backgroundColor: `${opt.accent}1a`,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Ionicons name={opt.icon} size={isCompact ? 14 : 16} color={opt.accent} />
-                    </View>
-                    <View style={{ width: isCompact ? '100%' : undefined, flex: isCompact ? undefined : 1, minWidth: 0 }}>
-                      <Text
-                        style={{ fontSize: isCompact ? 11.5 : 12.5, fontFamily: FONT.extraBold, color: colors.text }}
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        minimumFontScale={0.8}
-                      >
-                        {opt.title}
-                      </Text>
-                      <Text style={{ fontSize: isCompact ? 9.5 : 10.5, fontFamily: FONT.medium, color: colors.textMuted }} numberOfLines={1}>
-                        {opt.sub}
-                      </Text>
-                    </View>
-                    {!isCompact && <Ionicons name="chevron-forward" size={15} color={colors.textMuted} />}
-                  </TouchableOpacity>
-                ))}
+                    Hire a New Doctor
+                  </Text>
+                </TouchableOpacity>
+                <View style={{
+                  backgroundColor: colors.primaryLight,
+                  paddingHorizontal: 8,
+                  paddingVertical: 4,
+                  borderRadius: RADIUS.pill,
+                  borderWidth: 1,
+                  borderColor: colors.cardBorder,
+                }}>
+                  <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: colors.primary }}>
+                    {activeAdvisors.length} Active
+                  </Text>
+                </View>
               </View>
             </View>
 
@@ -1466,8 +1422,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
             >
               {[
                 { key: 'DOCTOR' as const, label: 'My Doctor', icon: 'medkit-outline' as const },
-                { key: 'CROPS' as const, label: `My Crops (${acceptedRealCrops.length})`, icon: 'leaf-outline' as const },
-                { key: 'ADD' as const, label: `Send Crop (${shareableCrops.length})`, icon: 'add-circle-outline' as const },
+                { key: 'CROPS' as const, label: `Under Care (${acceptedRealCrops.length})`, icon: 'leaf-outline' as const },
               ].map((tabItem) => {
                 const active = careSubTab === tabItem.key;
                 return (
@@ -1986,8 +1941,8 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
               </View>
               )}
 
-              {/* TAB 3: SHARE CROP FARMS WITH ADVISOR FOR SCHEDULE */}
-              {careSubTab === 'ADD' && (
+              {/* SEND CROPS TO DOCTOR (SHOWN BELOW DOCTOR CARD IN MY DOCTOR TAB) */}
+              {careSubTab === 'DOCTOR' && (
               <View style={[styles.progressCard, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, borderWidth: 1 }, premiumShadow(colors.shadowColor, 'sm')]}>
                 <TouchableOpacity
                   activeOpacity={0.7}

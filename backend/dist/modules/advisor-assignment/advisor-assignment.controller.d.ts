@@ -228,6 +228,18 @@ export declare class AdvisorAssignmentController {
         assignedById: string | null;
     }) | null, null, import("@prisma/client/runtime/library").DefaultArgs, import(".prisma/client").Prisma.PrismaClientOptions>;
     listAvailableAdvisors(user?: AuthUser): Promise<{
+        availablePlans: {
+            monthly: boolean;
+            perCrop: boolean;
+            singleConsultation: boolean;
+        };
+        monthlySubPlans: {
+            tier: 1 | 2 | 3;
+            name: string;
+            fee: number;
+            cropsLimit: number;
+            features?: string;
+        }[];
         rating: number | null;
         ratingCount: number;
         ratingLabel: string;

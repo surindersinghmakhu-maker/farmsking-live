@@ -18,7 +18,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from '@/src/utils/haptics';
 import { FONT, RADIUS, SPACING } from '@/constants/theme';
 import { resolveMediaUrl } from '@/src/api/client';
-import { useAvailableAdvisorsForCrop, useMyAdvisor } from '@/src/hooks/useAdvisorAssignments';
+import { useAvailableAdvisors, useAvailableAdvisorsForCrop, useMyAdvisor } from '@/src/hooks/useAdvisorAssignments';
 import { useMyCrops, useSubmitCropToAdvisor } from '@/src/hooks/useCrops';
 import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { useQueryClient } from '@tanstack/react-query';
@@ -106,11 +106,19 @@ export function CropDoctorAdoptionModal({
     return initialCrop;
   }, [availableCrops, selectedCropId, initialCrop]);
 
-  const { data: advisors, isLoading } = useAvailableAdvisorsForCrop(
+  const isMonthlyFlow = lockedCareType === 'MONTHLY_SUBSCRIPTION';
+  const isSingleCropFlow = lockedCareType === 'PER_CROP' || lockedCareType === 'PAY_PER_CONSULTATION';
+
+  const { data: cropAdvisors, isLoading: isCropAdvisorsLoading } = useAvailableAdvisorsForCrop(
     crop?.id,
-    visible,
+    visible && !isMonthlyFlow,
     lockedCareType ?? undefined,
   );
+  const { data: allAdvisors, isLoading: isAllAdvisorsLoading } = useAvailableAdvisors(
+    visible && isMonthlyFlow,
+  );
+  const advisors = isMonthlyFlow ? allAdvisors : cropAdvisors;
+  const isLoading = isMonthlyFlow ? isAllAdvisorsLoading : isCropAdvisorsLoading;
   const { data: myAdvisor } = useMyAdvisor();
   const { data: myCrops = [] } = useMyCrops();
   const { data: appSettings } = useAppSettings();
@@ -222,6 +230,7 @@ export function CropDoctorAdoptionModal({
     const categoryLower = (crop.category || '').toLowerCase();
 
     const matched = byPlan.filter((a) => {
+      if (isMonthlyFlow) return true; // Monthly lists all Monthly Care doctors first; crops filter below by selected doctor's category
       if (a.allCropsSelected) return true;
       const specialized = Array.isArray(a.specializedCrops) ? a.specializedCrops : [];
       const specializedCats = Array.isArray(a.specializedCategories) ? a.specializedCategories : [];
@@ -237,7 +246,7 @@ export function CropDoctorAdoptionModal({
     });
 
     return lockedCareType ? matched : matched.length > 0 ? matched : byPlan;
-  }, [advisors, crop, lockedCareType]);
+  }, [advisors, crop, lockedCareType, isMonthlyFlow]);
 
   const displayedDoctors = useMemo(() => {
     if (!lockedCareType && hiredDoctors.length > 0 && !chooseOtherDoctor) {
@@ -408,11 +417,58 @@ export function CropDoctorAdoptionModal({
   // Single SOS has no pre-booking gallery condition; photos/videos are uploaded after payment.
   const ensureGalleryComplete = (): boolean => true;
 
+  // Keep selectedMonthlyCropIds synced to crops matching the selected doctor in Monthly mode
+  const matchingCropsForSelectedDoctor = useMemo(() => {
+    if (!availableCrops || availableCrops.length === 0) return [];
+    if (!isMonthlyFlow || !selectedDoctor) return availableCrops;
+    if (selectedDoctor.allCropsSelected) return availableCrops;
+    const specCrops = Array.isArray(selectedDoctor.specializedCrops) ? selectedDoctor.specializedCrops : [];
+    const specCats = Array.isArray(selectedDoctor.specializedCategories) ? selectedDoctor.specializedCategories : [];
+    if (specCrops.length === 0 && specCats.length === 0) return availableCrops;
+    return availableCrops.filter((c) => {
+      const cName = (c.cropName || c.name || '').toLowerCase();
+      const cCat = (c.category || '').toLowerCase();
+      return (
+        specCrops.some((sc) => cName.includes(sc.toLowerCase()) || sc.toLowerCase().includes(cName)) ||
+        specCats.some((cat) => cCat.includes(cat.toLowerCase()) || cat.toLowerCase().includes(cCat))
+      );
+    });
+  }, [availableCrops, isMonthlyFlow, selectedDoctor]);
+
+  useEffect(() => {
+    if (isMonthlyFlow && selectedDoctor) {
+      const validIds = new Set(matchingCropsForSelectedDoctor.map((c) => c.id));
+      setSelectedMonthlyCropIds((prev) => {
+        const kept = prev.filter((id) => validIds.has(id));
+        if (kept.length > 0) return kept;
+        return matchingCropsForSelectedDoctor[0]?.id ? [matchingCropsForSelectedDoctor[0].id] : [];
+      });
+      if (matchingCropsForSelectedDoctor[0]?.id && (!selectedCropId || !validIds.has(selectedCropId))) {
+        setSelectedCropId(matchingCropsForSelectedDoctor[0].id);
+      }
+    }
+  }, [isMonthlyFlow, selectedDoctor?.id, matchingCropsForSelectedDoctor]);
+
   const handleStep1Next = () => {
     tap();
     if (!ensureGalleryComplete()) return;
+    if (isSingleCropFlow) {
+      if (!crop) {
+        const msg = 'Please select a crop first.';
+        Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Notice', msg);
+        return;
+      }
+      setSelectedDoctorId(null);
+      setCurrentStep(2);
+      return;
+    }
     if (!selectedDoctor) {
       const msg = 'Please select an available Crop Doctor.';
+      Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Notice', msg);
+      return;
+    }
+    if (isMonthlyFlow && selectedMonthlyCropIds.length === 0) {
+      const msg = 'Please tick at least one crop for this doctor.';
       Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Notice', msg);
       return;
     }
@@ -692,16 +748,18 @@ export function CropDoctorAdoptionModal({
                     <Text style={[styles.stepNumText, currentStep === 1 && styles.stepNumTextActive]}>1</Text>
                   )}
                 </View>
-                <Text style={[styles.stepTabText, currentStep === 1 && styles.stepTabTextActive]}>1. Doctor</Text>
+                <Text style={[styles.stepTabText, currentStep === 1 && styles.stepTabTextActive]}>
+                  {isSingleCropFlow ? '1. Crop' : isMonthlyFlow ? '1. Doctor & Crops' : '1. Doctor'}
+                </Text>
               </TouchableOpacity>
 
               <View style={[styles.stepLine, currentStep >= 2 && styles.stepLineActive]} />
 
               <TouchableOpacity
                 style={[styles.stepTab, currentStep === 2 && styles.stepTabActive]}
-                disabled={!selectedDoctor}
+                disabled={isSingleCropFlow ? !crop : !selectedDoctor}
                 onPress={() => {
-                  if (selectedDoctor && ensureGalleryComplete()) {
+                  if ((isSingleCropFlow ? crop : selectedDoctor) && ensureGalleryComplete()) {
                     tap();
                     setCurrentStep(2);
                   }
@@ -715,7 +773,9 @@ export function CropDoctorAdoptionModal({
                     <Text style={[styles.stepNumText, currentStep === 2 && styles.stepNumTextActive]}>2</Text>
                   )}
                 </View>
-                <Text style={[styles.stepTabText, currentStep === 2 && styles.stepTabTextActive]}>2. Package</Text>
+                <Text style={[styles.stepTabText, currentStep === 2 && styles.stepTabTextActive]}>
+                  {isSingleCropFlow ? '2. Doctor & Plan' : isMonthlyFlow ? '2. Plan' : '2. Package'}
+                </Text>
               </TouchableOpacity>
 
               <View style={[styles.stepLine, currentStep >= 3 && styles.stepLineActive]} />
@@ -734,7 +794,9 @@ export function CropDoctorAdoptionModal({
                 <View style={[styles.stepNumCircle, currentStep === 3 ? styles.stepNumCircleActive : null]}>
                   <Text style={[styles.stepNumText, currentStep === 3 && styles.stepNumTextActive]}>3</Text>
                 </View>
-                <Text style={[styles.stepTabText, currentStep === 3 && styles.stepTabTextActive]}>3. Notes & Bill</Text>
+                <Text style={[styles.stepTabText, currentStep === 3 && styles.stepTabTextActive]}>
+                  {lockedCareType ? '3. Payment' : '3. Notes & Bill'}
+                </Text>
               </TouchableOpacity>
             </View>
           )}
@@ -781,23 +843,71 @@ export function CropDoctorAdoptionModal({
                   Please complete payment via the Online Payment Gateway.
                 </Text>
               </View>
+            ) : isSingleCropFlow && currentStep === 1 ? (
+              /* SINGLE CROP FLOW — PAGE 2: SELECT CROP FIRST */
+              <View style={{ gap: 10 }}>
+                <Text style={styles.sectionHeader}>
+                  Select Your Crop ({availableCrops?.length || 0})
+                </Text>
+                <Text style={{ fontSize: 12, color: '#94a3b8', marginTop: -4 }}>
+                  Choose the crop for {lockedCareType === 'PAY_PER_CONSULTATION' ? 'Single Consultation' : 'Crop-Wise Care'}. Matching doctors will appear on the next page.
+                </Text>
+                {(availableCrops || []).map((c) => {
+                  const isCropSelected = c.id === crop?.id;
+                  return (
+                    <TouchableOpacity
+                      key={c.id}
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        tap();
+                        setSelectedCropId(c.id);
+                        setSelectedDoctorId(null);
+                      }}
+                      style={[
+                        styles.planCard,
+                        { padding: 12, gap: 10 },
+                        isCropSelected && styles.planCardActive,
+                      ]}
+                    >
+                      <View style={styles.cropTargetIconBox}>
+                        <Ionicons name="leaf" size={18} color={isCropSelected ? '#10b981' : '#64748b'} />
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={{ fontSize: 13.5, fontFamily: FONT.bold, color: '#ffffff' }} numberOfLines={1}>
+                          {c.cropName}{c.plot?.name ? ` · ${c.plot.name}` : ''}
+                        </Text>
+                        <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#94a3b8' }} numberOfLines={1}>
+                          {[c.category, c.area, c.variety].filter(Boolean).join(' · ') || 'Active Farm Crop'}
+                        </Text>
+                      </View>
+                      <Ionicons
+                        name={isCropSelected ? 'radio-button-on' : 'radio-button-off'}
+                        size={19}
+                        color={isCropSelected ? '#10b981' : '#475569'}
+                      />
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
             ) : isLoading ? (
               <View style={styles.loadingBox}>
                 <ActivityIndicator size="large" color="#00ff87" />
                 <Text style={styles.loadingText}>Finding FarmsKing Certified specialists for {crop.category || crop.cropName}...</Text>
               </View>
-            ) : !advisors || advisors.length === 0 ? (
+            ) : !advisors || advisors.length === 0 || (lockedCareType && cropRelevantDoctors.length === 0) ? (
               <View style={styles.emptyBox}>
                 <Ionicons name="alert-circle-outline" size={44} color="#f59e0b" />
                 <Text style={styles.emptyTitle}>No Matching Specialists Found</Text>
                 <Text style={styles.emptyDesc}>
-                  Currently no FarmsKing Certified doctors have registered for the {crop.category || crop.cropName} category. Please contact FarmsKing Agronomy Support.
+                  {lockedCareType === 'PAY_PER_CONSULTATION'
+                    ? `No other doctors offer Single Consultation for ${crop.cropName} right now (your active Monthly/Seasonal doctor already includes free SOS).`
+                    : `Currently no FarmsKing Certified doctors match ${crop.category || crop.cropName} with this care plan.`}
                 </Text>
               </View>
             ) : (
               <>
-                {/* STEP 1: SELECT DOCTOR */}
-                {currentStep === 1 && (
+                {/* STEP 1: SELECT DOCTOR (OR IN SINGLE CROP FLOW: STEP 2 DOCTOR + PLAN) */}
+                {(currentStep === 1 || (isSingleCropFlow && currentStep === 2)) && (
                   <>
                     {/* ═══ TARGET CROP SUMMARY HEADER (CROP IS LOCKED) ═══ */}
                     <View style={styles.cropTargetHeaderBox}>
@@ -820,121 +930,6 @@ export function CropDoctorAdoptionModal({
                         </Text>
                       </View>
                     </View>
-
-                    {/* Farmer's Active Crop Selector (Care-Type-First Flow) */}
-                    {availableCrops && availableCrops.length > 0 ? (() => {
-                      const matchesDocCategory = (c: CropCycle): boolean => {
-                        if (lockedCareType !== 'MONTHLY_SUBSCRIPTION' || !selectedDoctor) return true;
-                        if (selectedDoctor.allCropsSelected) return true;
-                        const specCrops = Array.isArray(selectedDoctor.specializedCrops) ? selectedDoctor.specializedCrops : [];
-                        const specCats = Array.isArray(selectedDoctor.specializedCategories) ? selectedDoctor.specializedCategories : [];
-                        if (specCrops.length === 0 && specCats.length === 0) return true;
-                        const cName = (c.cropName || c.name || '').toLowerCase();
-                        const cCat = (c.category || '').toLowerCase();
-                        return (
-                          specCrops.some((sc) => cName.includes(sc.toLowerCase()) || sc.toLowerCase().includes(cName)) ||
-                          specCats.some((cat) => cCat.includes(cat.toLowerCase()) || cat.toLowerCase().includes(cCat))
-                        );
-                      };
-                      const displayCrops = availableCrops.filter(matchesDocCategory);
-                      const isMonthlyMulti = lockedCareType === 'MONTHLY_SUBSCRIPTION';
-
-                      return (
-                        <View style={{ marginBottom: 12, gap: 6 }}>
-                          <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#94a3b8' }}>
-                            {isMonthlyMulti
-                              ? `SELECT CROPS IN DOCTOR'S CATEGORY (${selectedMonthlyCropIds.length} SELECTED)`
-                              : `SELECT YOUR CROP (${displayCrops.length})`}
-                          </Text>
-                          {isMonthlyMulti ? (
-                            <View style={{ gap: 6 }}>
-                              {displayCrops.map((c) => {
-                                const isChecked = selectedMonthlyCropIds.includes(c.id);
-                                return (
-                                  <TouchableOpacity
-                                    key={c.id}
-                                    activeOpacity={0.85}
-                                    onPress={() => {
-                                      tap();
-                                      setSelectedMonthlyCropIds((prev) => {
-                                        if (prev.includes(c.id)) {
-                                          if (prev.length === 1) return prev; // Keep at least 1 crop selected
-                                          const next = prev.filter((id) => id !== c.id);
-                                          if (selectedCropId === c.id) setSelectedCropId(next[0]);
-                                          return next;
-                                        }
-                                        if (!selectedCropId) setSelectedCropId(c.id);
-                                        return [...prev, c.id];
-                                      });
-                                    }}
-                                    style={{
-                                      flexDirection: 'row',
-                                      alignItems: 'center',
-                                      gap: 10,
-                                      paddingHorizontal: 12,
-                                      paddingVertical: 9,
-                                      borderRadius: 10,
-                                      borderWidth: 1.5,
-                                      borderColor: isChecked ? '#10b981' : 'rgba(255,255,255,0.12)',
-                                      backgroundColor: isChecked ? 'rgba(16, 185, 129, 0.14)' : '#0f172a',
-                                    }}
-                                  >
-                                    <Ionicons
-                                      name={isChecked ? 'checkbox' : 'square-outline'}
-                                      size={18}
-                                      color={isChecked ? '#10b981' : '#64748b'}
-                                    />
-                                    <View style={{ flex: 1, minWidth: 0 }}>
-                                      <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: '#ffffff' }} numberOfLines={1}>
-                                        {c.cropName}{c.plot?.name ? ` · ${c.plot.name}` : ''}
-                                      </Text>
-                                      {c.category ? (
-                                        <Text style={{ fontSize: 10, fontFamily: FONT.medium, color: '#94a3b8' }}>
-                                          Category: {c.category}
-                                        </Text>
-                                      ) : null}
-                                    </View>
-                                  </TouchableOpacity>
-                                );
-                              })}
-                            </View>
-                          ) : (
-                            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-                              {displayCrops.map((c) => {
-                                const isCropSelected = c.id === crop?.id;
-                                return (
-                                  <TouchableOpacity
-                                    key={c.id}
-                                    activeOpacity={0.85}
-                                    onPress={() => {
-                                      tap();
-                                      setSelectedCropId(c.id);
-                                      setSelectedDoctorId(null);
-                                    }}
-                                    style={{
-                                      flexDirection: 'row',
-                                      alignItems: 'center',
-                                      gap: 6,
-                                      paddingHorizontal: 12,
-                                      paddingVertical: 8,
-                                      borderRadius: 10,
-                                      borderWidth: 1.5,
-                                      borderColor: isCropSelected ? '#10b981' : 'rgba(255,255,255,0.12)',
-                                      backgroundColor: isCropSelected ? 'rgba(16, 185, 129, 0.16)' : '#0f172a',
-                                    }}
-                                  >
-                                    <Ionicons name="leaf" size={13} color={isCropSelected ? '#34d399' : '#64748b'} />
-                                    <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isCropSelected ? '#ffffff' : '#cbd5e1' }}>
-                                      {c.cropName}{c.plot?.name ? ` · ${c.plot.name}` : ''}
-                                    </Text>
-                                  </TouchableOpacity>
-                                );
-                              })}
-                            </ScrollView>
-                          )}
-                        </View>
-                      );
-                    })() : null}
 
                     {/* ═══ OPTION A: FARMER ALREADY HAS HIRED DOCTOR & HAS NOT CHOSEN OTHER ═══ */}
                     {!lockedCareType && hiredDoctors.length > 0 && !chooseOtherDoctor ? (
@@ -1201,11 +1196,115 @@ export function CropDoctorAdoptionModal({
                         </View>
                       </>
                     )}
+
+                    {/* Farmer's Matching Crops Checkboxes (Shown Below Doctor Selection in Monthly Flow) */}
+                    {isMonthlyFlow && selectedDoctor ? (() => {
+                      const displayCrops = matchingCropsForSelectedDoctor;
+
+                      return (
+                        <View style={{ marginTop: 14, marginBottom: 8, gap: 6 }}>
+                          <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#94a3b8' }}>
+                            CROPS MATCHING DR. {selectedDoctor.name.toUpperCase()} ({selectedMonthlyCropIds.length} SELECTED)
+                          </Text>
+                          {displayCrops.length === 0 ? (
+                            <View style={{ padding: 12, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(245, 158, 11, 0.35)', backgroundColor: 'rgba(245, 158, 11, 0.08)' }}>
+                              <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: '#fbbf24' }}>
+                                None of your active crops match Dr. {selectedDoctor.name}'s category. Select another doctor or add a matching crop.
+                              </Text>
+                            </View>
+                          ) : (
+                            <View style={{ gap: 6 }}>
+                              {displayCrops.map((c) => {
+                                const isChecked = selectedMonthlyCropIds.includes(c.id);
+                                return (
+                                  <TouchableOpacity
+                                    key={c.id}
+                                    activeOpacity={0.85}
+                                    onPress={() => {
+                                      tap();
+                                      setSelectedMonthlyCropIds((prev) => {
+                                        if (prev.includes(c.id)) {
+                                          if (prev.length === 1) return prev;
+                                          const next = prev.filter((id) => id !== c.id);
+                                          if (selectedCropId === c.id) setSelectedCropId(next[0]);
+                                          return next;
+                                        }
+                                        if (!selectedCropId) setSelectedCropId(c.id);
+                                        return [...prev, c.id];
+                                      });
+                                    }}
+                                    style={{
+                                      flexDirection: 'row',
+                                      alignItems: 'center',
+                                      gap: 10,
+                                      paddingHorizontal: 12,
+                                      paddingVertical: 9,
+                                      borderRadius: 10,
+                                      borderWidth: 1.5,
+                                      borderColor: isChecked ? '#10b981' : 'rgba(255,255,255,0.12)',
+                                      backgroundColor: isChecked ? 'rgba(16, 185, 129, 0.14)' : '#0f172a',
+                                    }}
+                                  >
+                                    <Ionicons
+                                      name={isChecked ? 'checkbox' : 'square-outline'}
+                                      size={18}
+                                      color={isChecked ? '#10b981' : '#64748b'}
+                                    />
+                                    <View style={{ flex: 1, minWidth: 0 }}>
+                                      <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: '#ffffff' }} numberOfLines={1}>
+                                        {c.cropName}{c.plot?.name ? ` · ${c.plot.name}` : ''}
+                                      </Text>
+                                      {c.category ? (
+                                        <Text style={{ fontSize: 10, fontFamily: FONT.medium, color: '#94a3b8' }}>
+                                          Category: {c.category}
+                                        </Text>
+                                      ) : null}
+                                    </View>
+                                  </TouchableOpacity>
+                                );
+                              })}
+                            </View>
+                          )}
+                        </View>
+                      );
+                    })() : null}
+
+                    {/* Single-Crop Flow: Show Selected Doctor's Plan Right Below Doctor Selection */}
+                    {isSingleCropFlow && selectedDoctor ? (
+                      <View style={{ marginTop: 14, gap: 6 }}>
+                        <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#94a3b8' }}>
+                          DOCTOR'S PLAN FOR {crop.cropName.toUpperCase()}
+                        </Text>
+                        <View style={[styles.planCard, styles.planCardActive, { padding: 12, gap: 10 }]}>
+                          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                            <View style={lockedCareType === 'PAY_PER_CONSULTATION' ? styles.planBadgeAmber : styles.planBadgeBlue}>
+                              <Text style={lockedCareType === 'PAY_PER_CONSULTATION' ? styles.planBadgeTextAmber : styles.planBadgeTextBlue}>
+                                {lockedCareType === 'PAY_PER_CONSULTATION' ? 'SINGLE CONSULTATION' : 'CROP SEASON CARE'}
+                              </Text>
+                            </View>
+                            <Text style={styles.planName}>
+                              {lockedCareType === 'PAY_PER_CONSULTATION' ? 'Quick Consultation' : 'Full-Cycle Crop Care'}
+                            </Text>
+                            <Text style={styles.planDesc} numberOfLines={2}>
+                              {lockedCareType === 'PAY_PER_CONSULTATION'
+                                ? 'One-time expert check, diagnosis & spray prescription.'
+                                : 'Complete season guidance & spray schedules until harvest.'}
+                            </Text>
+                          </View>
+                          <View style={styles.planPriceBox}>
+                            <Text style={styles.planPriceVal}>₹{pricingBreakdown.advisorFee}</Text>
+                            <Text style={styles.planPriceSub}>
+                              {lockedCareType === 'PAY_PER_CONSULTATION' ? 'one-time' : 'full season'}
+                            </Text>
+                          </View>
+                        </View>
+                      </View>
+                    ) : null}
                   </>
                 )}
 
-                {/* STEP 2: CHOOSE PACKAGE */}
-                {currentStep === 2 && selectedDoctor && (
+                {/* STEP 2: CHOOSE PACKAGE (SKIPPED IN SINGLE-CROP FLOW SINCE PLAN SHOWS BELOW DOCTOR) */}
+                {currentStep === 2 && !isSingleCropFlow && selectedDoctor && (
                   <View style={styles.plansSection}>
                     {/* Active Selected Doctor Banner */}
                     <View style={styles.activeSelectionBanner}>
@@ -1661,11 +1760,27 @@ export function CropDoctorAdoptionModal({
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    style={[styles.submitBtn, !selectedDoctor && styles.submitBtnDisabled]}
+                    style={[
+                      styles.submitBtn,
+                      (isSingleCropFlow
+                        ? !crop
+                        : !selectedDoctor || (isMonthlyFlow && selectedMonthlyCropIds.length === 0)) &&
+                        styles.submitBtnDisabled,
+                    ]}
                     onPress={handleStep1Next}
-                    disabled={!selectedDoctor}
+                    disabled={
+                      isSingleCropFlow
+                        ? !crop
+                        : !selectedDoctor || (isMonthlyFlow && selectedMonthlyCropIds.length === 0)
+                    }
                   >
-                    <Text style={styles.submitBtnText}>Next: Choose Package</Text>
+                    <Text style={styles.submitBtnText}>
+                      {isSingleCropFlow
+                        ? 'Next: Select Doctor'
+                        : isMonthlyFlow
+                        ? 'Next: Select Plan'
+                        : 'Next: Choose Package'}
+                    </Text>
                     <Ionicons name="arrow-forward" size={16} color="#090e17" />
                   </TouchableOpacity>
                 </>
@@ -1678,11 +1793,19 @@ export function CropDoctorAdoptionModal({
                       setCurrentStep(1);
                     }}
                   >
-                    <Text style={styles.cancelBtnText}>← Back to Doctors</Text>
+                    <Text style={styles.cancelBtnText}>
+                      {isSingleCropFlow ? '← Change Crop' : '← Back'}
+                    </Text>
                   </TouchableOpacity>
 
-                  <TouchableOpacity style={styles.submitBtn} onPress={handleStep2Next}>
-                    <Text style={styles.submitBtnText}>Next: Notes & Bill</Text>
+                  <TouchableOpacity
+                    style={[styles.submitBtn, !selectedDoctor && styles.submitBtnDisabled]}
+                    onPress={handleStep2Next}
+                    disabled={!selectedDoctor}
+                  >
+                    <Text style={styles.submitBtnText}>
+                      {lockedCareType ? 'Next: Payment' : 'Next: Notes & Bill'}
+                    </Text>
                     <Ionicons name="arrow-forward" size={16} color="#090e17" />
                   </TouchableOpacity>
                 </>

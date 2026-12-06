@@ -216,7 +216,20 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         subscriptionId: string | null;
         assignedById: string | null;
     }) | null>;
+    private buildAdvisorPlanMeta;
     listAvailableAdvisors(user?: AuthUser | null): Promise<{
+        availablePlans: {
+            monthly: boolean;
+            perCrop: boolean;
+            singleConsultation: boolean;
+        };
+        monthlySubPlans: {
+            tier: 1 | 2 | 3;
+            name: string;
+            fee: number;
+            cropsLimit: number;
+            features?: string;
+        }[];
         rating: number | null;
         ratingCount: number;
         ratingLabel: string;

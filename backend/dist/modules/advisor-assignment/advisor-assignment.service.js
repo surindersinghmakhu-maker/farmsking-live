@@ -230,6 +230,58 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
             },
         };
     }
+    buildAdvisorPlanMeta(advisor, docCfg) {
+        const monthlyFeeNum = Number(docCfg.monthlyPlan1Fee ?? docCfg.monthlyFee ?? advisor.feeVipMonthly ?? 0);
+        const perCropFeeNum = Number(docCfg.cropSeasonFee ?? advisor.feePerCropSeason ?? 0);
+        const consultFeeNum = Number(docCfg.singleConsultationFee ?? advisor.feePerConsultation ?? advisor.doctorConsultationFee ?? 0);
+        const maxIncluded = Number(advisor.monthlyIncludedCrops ?? 3);
+        const availablePlans = {
+            monthly: Number.isFinite(monthlyFeeNum) && monthlyFeeNum > 0,
+            perCrop: Number.isFinite(perCropFeeNum) && perCropFeeNum > 0,
+            singleConsultation: Number.isFinite(consultFeeNum) && consultFeeNum > 0,
+        };
+        const monthlySubPlans = [];
+        const p1Fee = Number(docCfg.monthlyPlan1Fee ?? docCfg.monthlyFee ?? advisor.feeVipMonthly ?? 0);
+        if (docCfg.monthlyPlan1Enabled !== false && Number.isFinite(p1Fee) && p1Fee > 0) {
+            monthlySubPlans.push({
+                tier: 1,
+                name: docCfg.monthlyPlan1Name || 'Basic Starter Care',
+                fee: p1Fee,
+                cropsLimit: Number(docCfg.monthlyPlan1CropsLimit ?? 1),
+                features: docCfg.monthlyPlan1Features || undefined,
+            });
+        }
+        const p2Fee = Number(docCfg.monthlyPlan2Fee ?? 0);
+        if (docCfg.monthlyPlan2Enabled !== false && Number.isFinite(p2Fee) && p2Fee > 0) {
+            monthlySubPlans.push({
+                tier: 2,
+                name: docCfg.monthlyPlan2Name || 'Standard Pro Care',
+                fee: p2Fee,
+                cropsLimit: Number(docCfg.monthlyPlan2CropsLimit ?? 3),
+                features: docCfg.monthlyPlan2Features || undefined,
+            });
+        }
+        const p3Fee = Number(docCfg.monthlyPlan3Fee ?? 0);
+        if (docCfg.monthlyPlan3Enabled !== false && Number.isFinite(p3Fee) && p3Fee > 0) {
+            monthlySubPlans.push({
+                tier: 3,
+                name: docCfg.monthlyPlan3Name || 'Complete Farm VIP',
+                fee: p3Fee,
+                cropsLimit: Number(docCfg.monthlyPlan3CropsLimit ?? 5),
+                features: docCfg.monthlyPlan3Features || undefined,
+            });
+        }
+        if (monthlySubPlans.length === 0 && Number.isFinite(monthlyFeeNum) && monthlyFeeNum > 0) {
+            monthlySubPlans.push({
+                tier: 1,
+                name: 'Monthly Care Plan',
+                fee: monthlyFeeNum,
+                cropsLimit: maxIncluded,
+            });
+        }
+        monthlySubPlans.sort((a, b) => a.cropsLimit - b.cropsLimit);
+        return { availablePlans, monthlySubPlans, maxIncluded };
+    }
     async listAvailableAdvisors(user) {
         const requiredType = this.roleToAdvisorType(user);
         const advisors = await this.prisma.user.findMany({
@@ -276,10 +328,14 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
         const doctorSettingsMap = appSettingsData?.featureFlags?.doctorSettings || {};
         return advisors.map(({ _count, ...advisor }) => {
             const rStats = ratingMap.get(advisor.id) ?? { rating: null, ratingCount: 0, ratingLabel: 'No rating till now' };
+            const docCfg = doctorSettingsMap[advisor.id] || {};
+            const { availablePlans, monthlySubPlans } = this.buildAdvisorPlanMeta(advisor, docCfg);
             return {
                 ...advisor,
                 activeFarmerCount: _count.advisorAssignmentsAsAdvisor,
                 ...rStats,
+                availablePlans,
+                monthlySubPlans,
             };
         });
     }
@@ -407,61 +463,14 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
                 activeSub.endDate < new Date() &&
                 Date.now() <= activeSub.endDate.getTime() + 7 * 24 * 60 * 60 * 1000);
             const isSleepMode = Boolean(activeSub?.notes?.includes('[SLEEP_MODE:'));
-            const monthlyFeeNum = Number(advisor.feeVipMonthly ?? 0);
-            const perCropFeeNum = Number(advisor.feePerCropSeason ?? 0);
-            const consultFeeNum = Number(advisor.feePerConsultation ?? advisor.doctorConsultationFee ?? 0);
-            const availablePlans = {
-                monthly: Number.isFinite(monthlyFeeNum) && monthlyFeeNum > 0,
-                perCrop: Number.isFinite(perCropFeeNum) && perCropFeeNum > 0,
-                singleConsultation: Number.isFinite(consultFeeNum) && consultFeeNum > 0,
-            };
             const docCfg = doctorSettingsMap[advisor.id] || {};
-            const rawSubPlans = [];
-            const p1Fee = Number(docCfg.monthlyPlan1Fee ?? docCfg.monthlyFee ?? advisor.feeVipMonthly ?? 0);
-            if (docCfg.monthlyPlan1Enabled !== false && Number.isFinite(p1Fee) && p1Fee > 0) {
-                rawSubPlans.push({
-                    tier: 1,
-                    name: docCfg.monthlyPlan1Name || 'Basic Starter Care',
-                    fee: p1Fee,
-                    cropsLimit: Number(docCfg.monthlyPlan1CropsLimit ?? 1),
-                    features: docCfg.monthlyPlan1Features || undefined,
-                });
-            }
-            const p2Fee = Number(docCfg.monthlyPlan2Fee ?? 0);
-            if (docCfg.monthlyPlan2Enabled !== false && Number.isFinite(p2Fee) && p2Fee > 0) {
-                rawSubPlans.push({
-                    tier: 2,
-                    name: docCfg.monthlyPlan2Name || 'Standard Pro Care',
-                    fee: p2Fee,
-                    cropsLimit: Number(docCfg.monthlyPlan2CropsLimit ?? 3),
-                    features: docCfg.monthlyPlan2Features || undefined,
-                });
-            }
-            const p3Fee = Number(docCfg.monthlyPlan3Fee ?? 0);
-            if (docCfg.monthlyPlan3Enabled !== false && Number.isFinite(p3Fee) && p3Fee > 0) {
-                rawSubPlans.push({
-                    tier: 3,
-                    name: docCfg.monthlyPlan3Name || 'Complete Farm VIP',
-                    fee: p3Fee,
-                    cropsLimit: Number(docCfg.monthlyPlan3CropsLimit ?? 5),
-                    features: docCfg.monthlyPlan3Features || undefined,
-                });
-            }
-            if (rawSubPlans.length === 0 && Number.isFinite(monthlyFeeNum) && monthlyFeeNum > 0) {
-                rawSubPlans.push({
-                    tier: 1,
-                    name: 'Monthly Care Plan',
-                    fee: monthlyFeeNum,
-                    cropsLimit: maxIncluded,
-                });
-            }
-            rawSubPlans.sort((a, b) => a.cropsLimit - b.cropsLimit);
+            const { availablePlans, monthlySubPlans } = this.buildAdvisorPlanMeta(advisor, docCfg);
             return {
                 ...advisor,
                 activeFarmerCount: _count.advisorAssignmentsAsAdvisor,
                 ...rStats,
                 availablePlans,
-                monthlySubPlans: rawSubPlans,
+                monthlySubPlans,
                 isAlreadyAssignedToThisCrop: isAlreadyAssigned,
                 isWithdrawnLocked,
                 assignedCropReviewStatus: isAlreadyAssigned ? cropCycle.advisorReviewStatus : null,

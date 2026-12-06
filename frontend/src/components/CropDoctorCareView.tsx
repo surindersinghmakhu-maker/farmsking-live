@@ -1354,10 +1354,10 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                 <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: colors.text }}>
-                  Select Crop Care Type
+                  1. Choose Consultation Feature:
                 </Text>
                 <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: colors.textMuted }}>
-                  Pick plan → Crop → Doctor
+                  Tap any option
                 </Text>
               </View>
 

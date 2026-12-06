@@ -1,8 +1,27 @@
 import { useEffect, useRef } from 'react';
 import { Alert, Platform } from 'react-native';
+import Constants from 'expo-constants';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as notificationsApi from '../api/notifications.api';
 import { showAppToast } from '@/src/components/GlobalToastHost';
+
+// Configure foreground system notification presentation on native devices
+if (Platform.OS !== 'web') {
+  try {
+    const Notifications = require('expo-notifications');
+    Notifications?.setNotificationHandler?.({
+      handleNotification: async () => ({
+        shouldShowAlert: true,
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: true,
+        shouldSetBadge: true,
+      }),
+    });
+  } catch {
+    // Fallback if native module is unavailable
+  }
+}
 
 export function useMyNotifications(enabled = true) {
   return useQuery({
@@ -108,9 +127,19 @@ export function usePushNotifications(enabled: boolean) {
       registeredNativeRef.current = true;
       (async () => {
         try {
-          // Dynamically resolve expo-notifications only if bundled in native runtime
           const Notifications = require('expo-notifications');
           if (!Notifications?.getPermissionsAsync) return;
+
+          if (Platform.OS === 'android' && Notifications.setNotificationChannelAsync) {
+            await Notifications.setNotificationChannelAsync('default', {
+              name: 'FarmsKing Alerts',
+              importance: Notifications.AndroidImportance?.MAX ?? 5,
+              vibrationPattern: [0, 250, 250, 250],
+              lightColor: '#16a34a',
+              sound: 'default',
+            });
+          }
+
           const { status: existingStatus } = await Notifications.getPermissionsAsync();
           let finalStatus = existingStatus;
           if (existingStatus !== 'granted') {
@@ -118,12 +147,20 @@ export function usePushNotifications(enabled: boolean) {
             finalStatus = status;
           }
           if (finalStatus !== 'granted') return;
-          const tokenData = await Notifications.getExpoPushTokenAsync?.();
+
+          const projectId =
+            Constants.expoConfig?.extra?.eas?.projectId ??
+            (Constants as any).easConfig?.projectId ??
+            'ad9bd2ac-409b-4f76-b6cb-37bf1bec59dd';
+
+          const tokenData = await Notifications.getExpoPushTokenAsync?.(
+            projectId ? { projectId } : undefined,
+          );
           if (tokenData?.data) {
             await notificationsApi.registerPushToken(tokenData.data, Platform.OS);
           }
         } catch {
-          // expo-notifications not installed in current client binary
+          // Push registration skipped if unavailable in current runtime
         }
       })();
     }
@@ -150,12 +187,32 @@ export function usePushNotifications(enabled: boolean) {
         window.Notification.permission === 'granted'
       ) {
         try {
-          new window.Notification(n.title, {
+          const notif = new window.Notification(n.title, {
             body: n.body,
-            icon: '/favicon.ico',
+            icon: '/favicon.png',
           });
+          notif.onclick = () => {
+            try {
+              window.focus();
+            } catch {}
+          };
         } catch {
           // Ignore browser Notification constructor errors
+        }
+      } else if (Platform.OS !== 'web') {
+        try {
+          const Notifications = require('expo-notifications');
+          Notifications?.scheduleNotificationAsync?.({
+            content: {
+              title: n.title,
+              body: n.body,
+              sound: 'default',
+              data: n.data || {},
+            },
+            trigger: null,
+          })?.catch?.(() => {});
+        } catch {
+          // Ignore if native module unavailable
         }
       }
     });

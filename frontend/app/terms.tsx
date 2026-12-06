@@ -97,7 +97,7 @@ export default function TermsOfServiceScreen() {
               Official Legal Agreement for Cultivators, Agronomists, Store Vendors, and Platform Members
             </Text>
             <Text style={[styles.effectiveDate, isDay ? styles.effectiveDateDay : styles.effectiveDateNight]}>
-              Last Updated: November 2026 • FARMSKING TECHNOLOGIES PRIVATE LIMITED • CIN: U62013PB2026PTC070389 • PAN: AAHCF3566C • TAN: AMRF11527F
+              Last Updated: December 2026 • FARMSKING TECHNOLOGIES PRIVATE LIMITED • CIN: U62013PB2026PTC070389 • PAN: AAHCF3566C • TAN: AMRF11527F
             </Text>
           </View>
 
@@ -206,19 +206,42 @@ export default function TermsOfServiceScreen() {
             </View>
           </View>
 
-          {/* Section 5: Data Privacy & Security */}
+          {/* Section 5: Data Privacy, DPDP Act 2023 & Play Store Data Safety */}
           <View style={[styles.sectionCard, isDay ? styles.sectionCardDay : styles.sectionCardNight]}>
             <View style={styles.cardHeaderRow}>
               <View style={[styles.iconCircle, { backgroundColor: isDay ? 'rgba(99,102,241,0.1)' : 'rgba(129,140,248,0.15)' }]}>
                 <Ionicons name="lock-closed-outline" size={18} color={isDay ? '#4f46e5' : '#818cf8'} />
               </View>
               <Text style={[styles.cardTitle, isDay ? styles.cardTitleDay : styles.cardTitleNight]}>
-                5. Data Protection & Plot Telemetry
+                5. Data Protection (DPDP Act 2023) &amp; Play Store Safety
               </Text>
             </View>
             <Text style={[styles.bodyText, isDay ? styles.bodyTextDay : styles.bodyTextNight]}>
-              Under the Digital Personal Data Protection Act (DPDPA), 2023, your personal credentials, farm GPS boundaries, financial ledgers, and transaction records remain strictly confidential. We never monetize cultivator crop data to third-party data brokers.
+              Under the Digital Personal Data Protection Act (DPDPA), 2023 and IT (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011, your personal credentials, farm GPS boundaries, financial ledgers, and transaction records remain strictly confidential. We never sell or monetize cultivator data to third-party data brokers.
             </Text>
+            <View style={styles.bulletList}>
+              <View style={styles.bulletItem}>
+                <Text style={[styles.bulletDot, isDay ? styles.bulletDotDay : styles.bulletDotNight]}>•</Text>
+                <Text style={[styles.bulletText, isDay ? styles.bulletTextDay : styles.bulletTextNight]}>
+                  <Text style={{ fontFamily: FONT.bold }}>Consent-Based Permissions: </Text>
+                  Camera, GPS Location, Microphone, Photo Library, and System Push Notifications are strictly optional and used only for their disclosed agricultural, advisory, order, and alert features. You may revoke any permission anytime from device settings.
+                </Text>
+              </View>
+              <View style={styles.bulletItem}>
+                <Text style={[styles.bulletDot, isDay ? styles.bulletDotDay : styles.bulletDotNight]}>•</Text>
+                <Text style={[styles.bulletText, isDay ? styles.bulletTextDay : styles.bulletTextNight]}>
+                  <Text style={{ fontFamily: FONT.bold }}>Right to Account &amp; Data Deletion: </Text>
+                  In compliance with Google Play Data Safety and DPDP Act 2023, you can permanently delete your account and personal data anytime from Profile Settings or our Web Deletion Portal (subject only to mandatory GST/Income Tax statutory record retention).
+                </Text>
+              </View>
+              <View style={styles.bulletItem}>
+                <Text style={[styles.bulletDot, isDay ? styles.bulletDotDay : styles.bulletDotNight]}>•</Text>
+                <Text style={[styles.bulletText, isDay ? styles.bulletTextDay : styles.bulletTextNight]}>
+                  <Text style={{ fontFamily: FONT.bold }}>Age Eligibility: </Text>
+                  Platform accounts and commercial transactions are intended for individuals aged 18 years or older (or under verified guardian supervision) in accordance with the Indian Contract Act, 1872.
+                </Text>
+              </View>
+            </View>
           </View>
 
           {/* Section 6: Farmer Software Subscription Plans, Prorated Upgrades & 24-Hour Policy */}
@@ -298,6 +321,9 @@ export default function TermsOfServiceScreen() {
               </Text>
               <Text style={[styles.officerDetail, isDay ? styles.officerDetailDay : styles.officerDetailNight]}>
                 Helpline: +91 95776-22000 (Farmer Support Desk • Mon–Sat 10:00 AM – 6:00 PM IST)
+              </Text>
+              <Text style={[styles.officerDetail, isDay ? styles.officerDetailDay : styles.officerDetailNight]}>
+                SLA Timeline: Complaints acknowledged within 24 hours and resolved within 15 days (Consumer Protection E-Commerce Rules, 2020 &amp; IT Rules, 2021).
               </Text>
               <Text style={[styles.officerDetail, isDay ? styles.officerDetailDay : styles.officerDetailNight]}>
                 Registered Office: C/o BALDEV SINGH, VILLAGE BOOH, Kapurthala, Kapurthala, Kapurthala - 144601, Punjab • Corporate HQ: Main Market, Makhu, District Ferozepur, Punjab - 142044 • Jurisdiction: Courts of Punjab, India

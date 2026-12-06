@@ -76,6 +76,13 @@ const FALLBACK_MODULES: PolicyModule[] = [
     isMandatory: false,
   },
   {
+    id: 'push_notifications',
+    titleEn: 'System & Push Notifications',
+    purposeEn: 'Delivers real-time crop spray reminders, doctor prescriptions, order updates, and mandi price alerts to your device even when the app is closed.',
+    dataCollected: ['Device Push Notification Token (Expo/FCM)', 'Notification Preference Toggle'],
+    isMandatory: false,
+  },
+  {
     id: 'data_deletion_rights',
     titleEn: 'User Control & Complete Account Deletion',
     purposeEn: 'In compliance with Google Play Store rules, users have the full right to delete their FarmsKing account and purge all personal data at any time via in-app Profile Settings or the Web Deletion Portal.',

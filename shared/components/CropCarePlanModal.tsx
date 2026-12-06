@@ -298,17 +298,22 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
     return realCropsList || [];
   }, [consultationType, selectedAdv, realCropsList]);
 
-  // Automatically keep selectedCropId synced to a valid eligible crop
+  const isCropLinkedToAnyDoctor = (c: any) =>
+    Boolean(c?.assignedAdvisorId) ||
+    Boolean(c?.assignedAdvisor) ||
+    c?.advisorReviewStatus === 'ACCEPTED' ||
+    c?.advisorReviewStatus === 'PENDING';
+
+  // Automatically keep selectedCropId synced to a valid unassigned eligible crop
   React.useEffect(() => {
     if (consultationType === 'HIRE_DOCTOR' && (eligibleSeasonCrops || []).length > 0) {
-      if (!selectedCropId || !eligibleSeasonCrops.some((c) => c.id === selectedCropId)) {
-        const unassigned = (eligibleSeasonCrops || []).find(
-          (c) => !c.assignedAdvisorId && !c.assignedAdvisor && c.advisorReviewStatus !== 'ACCEPTED',
-        );
-        setSelectedCropId(unassigned?.id ?? eligibleSeasonCrops[0]?.id ?? null);
+      const current = (eligibleSeasonCrops || []).find((c) => c.id === selectedCropId);
+      if (!current || (consultationMode === 'CROP_WISE' && isCropLinkedToAnyDoctor(current))) {
+        const unassigned = (eligibleSeasonCrops || []).find((c) => !isCropLinkedToAnyDoctor(c));
+        setSelectedCropId(unassigned?.id ?? null);
       }
     }
-  }, [consultationType, eligibleSeasonCrops, selectedCropId]);
+  }, [consultationType, consultationMode, eligibleSeasonCrops, selectedCropId]);
 
   // Selected Crop Object
   const selectedCrop = useMemo(() => {
@@ -399,23 +404,39 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
     return tiers;
   }, [selectedAdv]);
 
-  const selectedSubPlan = useMemo(
-    () => monthlySubPlans.find((t) => t.tierNum === selectedMonthlyTierNum) ?? monthlySubPlans[0] ?? null,
-    [monthlySubPlans, selectedMonthlyTierNum],
+  const hasActiveMonthlyWithSelectedDoc = Boolean(
+    selectedAdv?.quota?.hasActiveMonthlySubscription ||
+    (activeDoctorInfo?.hasActiveMonthly && activeDoctorInfo?.doctor?.id === selectedAdv?.id),
   );
+  const activeMonthlyCropsLimitWithSelectedDoc = hasActiveMonthlyWithSelectedDoc
+    ? Number(selectedAdv?.quota?.monthlyIncludedCrops || activeDoctorInfo?.maxIncluded || 0)
+    : 0;
+
+  const isTierLockedOrSmaller = (cropsLimit: number) =>
+    hasActiveMonthlyWithSelectedDoc && cropsLimit <= activeMonthlyCropsLimitWithSelectedDoc;
+
+  const upgradeableMonthlySubPlans = useMemo(
+    () => monthlySubPlans.filter((t) => !hasActiveMonthlyWithSelectedDoc || t.cropsLimit > activeMonthlyCropsLimitWithSelectedDoc),
+    [monthlySubPlans, hasActiveMonthlyWithSelectedDoc, activeMonthlyCropsLimitWithSelectedDoc],
+  );
+
+  const selectedSubPlan = useMemo(() => {
+    const exact = monthlySubPlans.find((t) => t.tierNum === selectedMonthlyTierNum);
+    if (exact && !isTierLockedOrSmaller(exact.cropsLimit)) return exact;
+    return upgradeableMonthlySubPlans[0] ?? null;
+  }, [monthlySubPlans, upgradeableMonthlySubPlans, selectedMonthlyTierNum, hasActiveMonthlyWithSelectedDoc, activeMonthlyCropsLimitWithSelectedDoc]);
 
   // Sync selectedMonthlyTierNum & trim/init selectedMonthlyCropIds when sub-plan or eligible crops change
   React.useEffect(() => {
-    if (monthlySubPlans.length > 0 && !monthlySubPlans.some((t) => t.tierNum === selectedMonthlyTierNum)) {
-      setSelectedMonthlyTierNum(monthlySubPlans[0].tierNum);
+    const firstSelectable = upgradeableMonthlySubPlans[0];
+    if (firstSelectable && (!selectedSubPlan || selectedSubPlan.tierNum !== selectedMonthlyTierNum)) {
+      setSelectedMonthlyTierNum(firstSelectable.tierNum);
     }
-  }, [monthlySubPlans, selectedMonthlyTierNum]);
+  }, [upgradeableMonthlySubPlans, selectedSubPlan, selectedMonthlyTierNum]);
 
   React.useEffect(() => {
     if (consultationMode !== 'MONTHLY_VIP' || !selectedSubPlan) return;
-    const unassignedEligible = (eligibleSeasonCrops || []).filter(
-      (c) => !c.assignedAdvisorId && !c.assignedAdvisor && c.advisorReviewStatus !== 'ACCEPTED',
-    );
+    const unassignedEligible = (eligibleSeasonCrops || []).filter((c) => !isCropLinkedToAnyDoctor(c));
     setSelectedMonthlyCropIds((prev) => {
       const validPrev = prev.filter((id) => unassignedEligible.some((c) => c.id === id));
       if (validPrev.length > 0) {
@@ -663,9 +684,11 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
       setStatusMessage('⚠️ Please choose a certified Crop Doctor first.');
       return;
     }
-    if (consultationType === 'HIRE_DOCTOR' && consultationMode === 'CROP_WISE' && !selectedCropId) {
-      setStatusMessage('⚠️ Please select a crop for Seasonal Care.');
-      return;
+    if (consultationType === 'HIRE_DOCTOR' && consultationMode === 'CROP_WISE') {
+      if (!selectedCropId || !selectedCrop || isCropLinkedToAnyDoctor(selectedCrop)) {
+        setStatusMessage('⚠️ Please select an available crop (not linked to another doctor) for Seasonal Care.');
+        return;
+      }
     }
     if (pricingData.isFree || pricingData.netPayable === 0) {
       handleFreeActivation();
@@ -961,7 +984,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                     <Text style={styles.isoTagBadgeText}>ISO 9001:2015</Text>
                   </View>
                 </View>
-                <Text style={styles.bannerSub}>Certified Agronomist Consultation · Spray & Disease Protection</Text>
+                <Text style={styles.bannerSub}>Crop Doctors · Spray &amp; Care</Text>
               </View>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
@@ -1132,16 +1155,17 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                 </View>
               )}
 
-              {/* Feature Selection Cards: Hire Dedicated Doctor vs One-Time Consultation */}
+              {/* Feature Selection Cards: Full Care vs Single Visit (Compact) */}
               <View style={{ gap: 6 }}>
                 <Text style={[styles.sectionHeading, { color: isDark ? '#ffffff' : '#0f172a' }]}>
                   1. Choose Consultation Feature:
                 </Text>
                 <View style={styles.serviceTypeRow}>
-                  {/* Card 1: Hire Dedicated Doctor */}
+                  {/* Card 1: Full Care */}
                   <TouchableOpacity
                     style={[
                       styles.serviceTypeCard,
+                      { padding: 10, gap: 4 },
                       consultationType === 'HIRE_DOCTOR' && styles.serviceTypeCardActive,
                       {
                         backgroundColor: isDark
@@ -1159,27 +1183,26 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                       setSelectedCropPackage('SEASON');
                     }}
                   >
-                    <View style={styles.serviceTypeHeader}>
-                      <View style={[styles.serviceTypeIconBox, { backgroundColor: '#dcfce7' }]}>
-                        <Ionicons name="shield-checkmark" size={18} color="#16a34a" />
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <View style={[styles.serviceTypeIconBox, { width: 28, height: 28, borderRadius: 8, backgroundColor: '#dcfce7' }]}>
+                        <Ionicons name="shield-checkmark" size={15} color="#16a34a" />
                       </View>
-                      <View style={[styles.badgePill, { backgroundColor: '#dcfce7' }]}>
-                        <Text style={[styles.badgePillText, { color: '#15803d' }]}>Full Care</Text>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={[styles.serviceTypeTitle, { fontSize: 13, color: isDark ? '#ffffff' : '#0f172a' }]} numberOfLines={1}>
+                          Full Care
+                        </Text>
+                        <Text style={[styles.serviceTypeSub, { fontSize: 10.5 }]} numberOfLines={1}>
+                          Monthly or Season
+                        </Text>
                       </View>
                     </View>
-                    <Text style={[styles.serviceTypeTitle, { color: isDark ? '#ffffff' : '#0f172a' }]}>
-                      Dedicated Doctor
-                    </Text>
-                    <Text style={styles.serviceTypeSub}>
-                      Full-season care or monthly plan with direct calls &amp; chat.
-                    </Text>
-                    <Text style={styles.serviceTypeHighlight}>✓ Full Supervision</Text>
                   </TouchableOpacity>
 
-                  {/* Card 2: One-Time Consultation */}
+                  {/* Card 2: Single Visit */}
                   <TouchableOpacity
                     style={[
                       styles.serviceTypeCard,
+                      { padding: 10, gap: 4 },
                       consultationType === 'ONE_TIME' && styles.serviceTypeCardActive,
                       {
                         backgroundColor: isDark
@@ -1198,21 +1221,19 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                       setSelectedCropPackage('PRESCRIPTION');
                     }}
                   >
-                    <View style={styles.serviceTypeHeader}>
-                      <View style={[styles.serviceTypeIconBox, { backgroundColor: '#e0f2fe' }]}>
-                        <Ionicons name="flash" size={18} color="#0284c7" />
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <View style={[styles.serviceTypeIconBox, { width: 28, height: 28, borderRadius: 8, backgroundColor: '#e0f2fe' }]}>
+                        <Ionicons name="flash" size={15} color="#0284c7" />
                       </View>
-                      <View style={[styles.badgePill, { backgroundColor: '#e0f2fe' }]}>
-                        <Text style={[styles.badgePillText, { color: '#0369a1' }]}>Instant SOS</Text>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={[styles.serviceTypeTitle, { fontSize: 13, color: isDark ? '#ffffff' : '#0f172a' }]} numberOfLines={1}>
+                          Single Visit
+                        </Text>
+                        <Text style={[styles.serviceTypeSub, { fontSize: 10.5 }]} numberOfLines={1}>
+                          1-time check
+                        </Text>
                       </View>
                     </View>
-                    <Text style={[styles.serviceTypeTitle, { color: isDark ? '#ffffff' : '#0f172a' }]}>
-                      Single Consult
-                    </Text>
-                    <Text style={styles.serviceTypeSub}>
-                      One-time photo check &amp; spray prescription.
-                    </Text>
-                    <Text style={[styles.serviceTypeHighlight, { color: '#0284c7' }]}>✓ Instant Prescription</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -1357,25 +1378,8 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                               }}
                             >
                               <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#94a3b8' : '#64748b' }}>
-                                Your Matching Crops:
+                                Matching Crops: {relatedFarmCrops.length}
                               </Text>
-                              {relatedFarmCrops.map((rc) => (
-                                <View
-                                  key={rc.id}
-                                  style={{
-                                    backgroundColor: isDark ? 'rgba(16, 185, 129, 0.14)' : '#dcfce7',
-                                    paddingHorizontal: 8,
-                                    paddingVertical: 2,
-                                    borderRadius: 12,
-                                    borderWidth: 1,
-                                    borderColor: isDark ? 'rgba(16, 185, 129, 0.3)' : '#86efac',
-                                  }}
-                                >
-                                  <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#34d399' : '#15803d' }}>
-                                    🌾 {rc.cropName}
-                                  </Text>
-                                </View>
-                              ))}
                             </View>
                           </TouchableOpacity>
                         );
@@ -1456,33 +1460,6 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                   {statusMessage}
                 </Text>
               ) : null}
-
-              {/* Bottom Strip & CTA for Step 1 */}
-              <View
-                style={[
-                  styles.selectedPlanSummaryStrip,
-                  {
-                    backgroundColor: isDark ? '#1e293b' : '#f8fafc',
-                    borderColor: isDark ? '#334155' : '#e2e8f0',
-                  },
-                ]}
-              >
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#64748b' }}>
-                    {consultationType === 'HIRE_DOCTOR' ? 'Selected Doctor:' : 'Selected Crop:'}
-                  </Text>
-                  <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: isDark ? '#ffffff' : '#0f172a' }}>
-                    {consultationType === 'HIRE_DOCTOR'
-                      ? selectedAdv
-                        ? `👨‍⚕️ Dr. ${selectedAdv.name} · Full Care`
-                        : 'Select a Doctor'
-                      : selectedCrop
-                      ? `🌾 ${selectedCrop.cropName} · Single Consultation`
-                      : 'Select a Crop'}
-                  </Text>
-                </View>
-                <Ionicons name="arrow-forward-circle" size={24} color="#16a34a" />
-              </View>
 
               <View style={styles.actionBtnRow}>
                 <TouchableOpacity
@@ -1587,8 +1564,8 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                               <Text style={[styles.badgePillText, { color: '#15803d' }]}>PER CROP</Text>
                             </View>
                           </View>
-                          <Text style={[styles.packageDesc, { color: isDark ? '#94a3b8' : '#64748b' }]}>
-                            Full seed-to-harvest supervision, spray schedule &amp; priority calls for 1 selected crop.
+                          <Text style={[styles.packageDesc, { color: isDark ? '#94a3b8' : '#64748b' }]} numberOfLines={1}>
+                            Full-season care, spray schedule &amp; calls (1 crop).
                           </Text>
                         </View>
                         <View style={{ alignItems: 'flex-end', gap: 2 }}>
@@ -1636,8 +1613,8 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                               </Text>
                             </View>
                           </View>
-                          <Text style={[styles.packageDesc, { color: isDark ? '#94a3b8' : '#64748b' }]}>
-                            30-day all-farm supervision with free crop slots, chat &amp; direct calls.
+                          <Text style={[styles.packageDesc, { color: isDark ? '#94a3b8' : '#64748b' }]} numberOfLines={1}>
+                            30-day care with free crop slots, chat &amp; calls.
                           </Text>
                         </View>
                         <View style={{ alignItems: 'flex-end', gap: 2 }}>
@@ -1669,11 +1646,8 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
 
                       <View style={styles.cropCardGrid}>
                         {eligibleSeasonCrops.map((crop) => {
-                          const isAssigned =
-                            Boolean(crop.assignedAdvisorId) ||
-                            Boolean(crop.assignedAdvisor) ||
-                            crop.advisorReviewStatus === 'ACCEPTED';
-                          const isSelected = selectedCropId === crop.id;
+                          const isAssigned = isCropLinkedToAnyDoctor(crop);
+                          const isSelected = !isAssigned && selectedCropId === crop.id;
 
                           return (
                             <TouchableOpacity
@@ -1714,7 +1688,10 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                                 </View>
                                 {isAssigned ? (
                                   <View style={styles.assignedGuardBadge}>
-                                    <Text style={styles.assignedGuardText}>Active: Dr. {crop.assignedAdvisor?.name || 'Doctor'}</Text>
+                                    <Text style={styles.assignedGuardText}>
+                                      {crop.advisorReviewStatus === 'PENDING' ? 'Pending: ' : 'With '}
+                                      Dr. {crop.assignedAdvisor?.name || 'Doctor'}
+                                    </Text>
                                   </View>
                                 ) : null}
                               </View>
@@ -1954,17 +1931,36 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                 </Text>
               </View>
 
-              {/* 1. Monthly Sub-Plans (NO PRICES SHOWN) */}
+              {/* 1. Monthly Sub-Plans */}
               <View style={{ gap: 8 }}>
                 <Text style={[styles.sectionHeading, { color: isDark ? '#ffffff' : '#0f172a' }]}>
                   1. Select Monthly Sub-Plan:
                 </Text>
 
+                {hasActiveMonthlyWithSelectedDoc && upgradeableMonthlySubPlans.length === 0 ? (
+                  <View
+                    style={{
+                      padding: 12,
+                      borderRadius: RADIUS.md,
+                      backgroundColor: isDark ? 'rgba(245, 158, 11, 0.14)' : '#fffbeb',
+                      borderWidth: 1,
+                      borderColor: '#fde68a',
+                    }}
+                  >
+                    <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isDark ? '#fbbf24' : '#b45309' }}>
+                      You already have Dr. {selectedAdv?.name}'s highest Monthly Plan active (up to {activeMonthlyCropsLimitWithSelectedDoc} crops). You can still use Seasonal Crop Care anytime.
+                    </Text>
+                  </View>
+                ) : null}
+
                 {monthlySubPlans.map((tier) => {
-                  const isSelected = selectedSubPlan?.tierNum === tier.tierNum;
+                  const isDisabledTier = isTierLockedOrSmaller(tier.cropsLimit);
+                  const isExactActive = hasActiveMonthlyWithSelectedDoc && tier.cropsLimit === activeMonthlyCropsLimitWithSelectedDoc;
+                  const isSelected = !isDisabledTier && selectedSubPlan?.tierNum === tier.tierNum;
                   return (
                     <TouchableOpacity
                       key={tier.tierNum}
+                      disabled={isDisabledTier}
                       activeOpacity={0.85}
                       onPress={() => {
                         tap();
@@ -1974,9 +1970,18 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                       style={[
                         styles.packageCard,
                         isSelected && styles.packageCardSelected,
+                        isDisabledTier && { opacity: 0.52 },
                         {
-                          borderColor: isSelected ? tier.color : isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0',
-                          backgroundColor: isSelected
+                          borderColor: isDisabledTier
+                            ? (isDark ? 'rgba(148,163,184,0.2)' : '#cbd5e1')
+                            : isSelected
+                            ? tier.color
+                            : isDark
+                            ? 'rgba(255,255,255,0.1)'
+                            : '#e2e8f0',
+                          backgroundColor: isDisabledTier
+                            ? (isDark ? 'rgba(15, 23, 42, 0.4)' : '#f1f5f9')
+                            : isSelected
                             ? isDark
                               ? `${tier.color}22`
                               : `${tier.color}10`
@@ -1989,7 +1994,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                         <View style={{ flex: 1, minWidth: 0 }}>
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                            <Text style={[styles.packageTitle, { color: isSelected ? tier.color : (isDark ? '#ffffff' : '#0f172a') }]}>
+                            <Text style={[styles.packageTitle, { color: isDisabledTier ? '#94a3b8' : isSelected ? tier.color : (isDark ? '#ffffff' : '#0f172a') }]}>
                               {tier.name}
                             </Text>
                             <View style={[styles.badgePill, { backgroundColor: `${tier.color}20` }]}>
@@ -1997,19 +2002,26 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                                 UP TO {tier.cropsLimit} {tier.cropsLimit === 1 ? 'CROP' : 'CROPS'}
                               </Text>
                             </View>
+                            {isDisabledTier ? (
+                              <View style={[styles.badgePill, { backgroundColor: isExactActive ? '#dcfce7' : '#e2e8f0' }]}>
+                                <Text style={[styles.badgePillText, { color: isExactActive ? '#15803d' : '#475569' }]}>
+                                  {isExactActive ? 'ACTIVE PLAN' : 'LOWER PLAN'}
+                                </Text>
+                              </View>
+                            ) : null}
                           </View>
                           <Text style={[styles.packageDesc, { color: isDark ? '#94a3b8' : '#64748b' }]}>
                             {tier.callLimit} Calls/mo · {tier.videoAllowed ? 'Video Calls Included' : 'Voice & Chat'} · {tier.features}
                           </Text>
                         </View>
                         <View style={{ alignItems: 'flex-end', gap: 3, flexShrink: 0 }}>
-                          <Text style={[styles.packagePrice, { color: isSelected ? tier.color : (isDark ? '#ffffff' : '#0f172a') }]}>
+                          <Text style={[styles.packagePrice, { color: isDisabledTier ? '#94a3b8' : isSelected ? tier.color : (isDark ? '#ffffff' : '#0f172a') }]}>
                             {tier.fee === 0 ? '₹0 Free' : `₹${tier.fee}/mo`}
                           </Text>
                           <Ionicons
-                            name={isSelected ? 'radio-button-on' : 'radio-button-off'}
+                            name={isDisabledTier ? 'lock-closed' : isSelected ? 'radio-button-on' : 'radio-button-off'}
                             size={18}
-                            color={isSelected ? tier.color : '#94a3b8'}
+                            color={isDisabledTier ? '#94a3b8' : isSelected ? tier.color : '#94a3b8'}
                           />
                         </View>
                       </View>
@@ -2031,11 +2043,8 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
 
                 <View style={styles.cropCardGrid}>
                   {eligibleSeasonCrops.map((crop) => {
-                    const isAssigned =
-                      Boolean(crop.assignedAdvisorId) ||
-                      Boolean(crop.assignedAdvisor) ||
-                      crop.advisorReviewStatus === 'ACCEPTED';
-                    const isChecked = selectedMonthlyCropIds.includes(crop.id);
+                    const isAssigned = isCropLinkedToAnyDoctor(crop);
+                    const isChecked = !isAssigned && selectedMonthlyCropIds.includes(crop.id);
                     const maxAllowed = selectedSubPlan?.cropsLimit ?? 1;
 
                     return (
@@ -2140,14 +2149,20 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={[styles.primarySubmitBtnFlex, { backgroundColor: '#7c3aed' }]}
-                  disabled={isProcessing}
+                  style={[
+                    styles.primarySubmitBtnFlex,
+                    { backgroundColor: !selectedSubPlan ? '#94a3b8' : '#7c3aed' },
+                    !selectedSubPlan && { opacity: 0.6 },
+                  ]}
+                  disabled={isProcessing || !selectedSubPlan}
                   onPress={() => {
-                    const hasUnassigned = eligibleSeasonCrops.some(
-                      (c) => !c.assignedAdvisorId && !c.assignedAdvisor && c.advisorReviewStatus !== 'ACCEPTED',
-                    );
+                    if (!selectedSubPlan) {
+                      setStatusMessage('No higher monthly sub-plan available with this doctor.');
+                      return;
+                    }
+                    const hasUnassigned = eligibleSeasonCrops.some((c) => !isCropLinkedToAnyDoctor(c));
                     if (hasUnassigned && selectedMonthlyCropIds.length === 0) {
-                      setStatusMessage('Please select at least 1 crop using the checkbox.');
+                      setStatusMessage('Please select at least 1 available crop using the checkbox.');
                       return;
                     }
                     tap();
@@ -2194,7 +2209,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
               <View style={[styles.orderReviewCard, { backgroundColor: isDark ? '#1e293b' : '#f8fafc', borderColor: isDark ? '#334155' : '#e2e8f0' }]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Text style={[styles.sectionHeading, { color: isDark ? '#ffffff' : '#0f172a' }]}>
-                    Consultation Order Summary
+                    Order Summary
                   </Text>
                   <View style={styles.verifiedBadge}>
                     <Text style={styles.verifiedBadgeText}>Verified Specialist</Text>
@@ -2257,7 +2272,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                 <View style={styles.breakdownHeaderRow}>
                   <Ionicons name="receipt-outline" size={14} color="#16a34a" />
                   <Text style={[styles.breakdownHeaderTitle, { color: isDark ? '#ffffff' : '#0f172a' }]}>
-                    Itemized Billing Breakdown
+                    Fee Breakdown
                   </Text>
                 </View>
                 <View style={styles.breakdownRow}>
@@ -2267,13 +2282,13 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                   </Text>
                 </View>
                 <View style={styles.breakdownRow}>
-                  <Text style={styles.breakdownLabel}>Platform Infrastructure Fee (10%):</Text>
+                  <Text style={styles.breakdownLabel}>Platform Fee (10%):</Text>
                   <Text style={[styles.breakdownValue, { color: isDark ? '#ffffff' : '#0f172a' }]}>
                     +₹{pricingData.platformFee}
                   </Text>
                 </View>
                 <View style={styles.breakdownRow}>
-                  <Text style={styles.breakdownLabel}>Statutory GST (18%):</Text>
+                  <Text style={styles.breakdownLabel}>GST (18%):</Text>
                   <Text style={[styles.breakdownValue, { color: '#0284c7' }]}>
                     +₹{pricingData.gstAmount}
                   </Text>
@@ -2780,10 +2795,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   orderReviewCard: {
-    padding: 12,
-    borderRadius: RADIUS.lg,
+    padding: 10,
+    borderRadius: RADIUS.md,
     borderWidth: 1,
-    gap: 6,
+    gap: 5,
   },
 
   tabSwitchContainer: {

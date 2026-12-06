@@ -547,18 +547,19 @@ export class CropsService {
       throw new BadRequestException('Please select a certified Crop Doctor to adopt and supervise this crop.');
     }
 
-    // Verify if this crop is already supervised by a Crop Doctor (strictly 1 doctor per crop)
+    // Verify if this crop is already supervised or pending by a Crop Doctor (strictly 1 doctor per crop)
     if (
       cropCycle.assignedAdvisorId &&
-      cropCycle.advisorReviewStatus === CropAdvisorReviewStatus.ACCEPTED
+      (cropCycle.advisorReviewStatus === CropAdvisorReviewStatus.ACCEPTED ||
+        cropCycle.advisorReviewStatus === CropAdvisorReviewStatus.PENDING)
     ) {
       if (cropCycle.assignedAdvisorId === targetAdvisorId) {
         throw new BadRequestException(
-          'This crop is already under professional supervision of this Crop Doctor. You cannot adopt the same doctor again for this crop.',
+          'This crop is already under care or pending review with this Crop Doctor.',
         );
       }
       throw new BadRequestException(
-        'This crop is already under supervision of another Crop Doctor. Only one Crop Doctor can supervise a crop at a time.',
+        'This crop is already linked with another Crop Doctor. Only one Crop Doctor can supervise a crop at a time.',
       );
     }
 

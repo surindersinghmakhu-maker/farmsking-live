@@ -2,7 +2,7 @@
   "expo": {
     "name": "FarmsKing",
     "slug": "farmsking",
-    "version": "2.0.41",
+    "version": "2.0.42",
     "platforms": [
       "ios",
       "android",
@@ -18,7 +18,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.farmsking.app",
-      "buildNumber": "11",
+      "buildNumber": "12",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "FarmsKing requires camera access to scan crop diseases and upload product photos.",
@@ -30,7 +30,7 @@
     "android": {
       "jsEngine": "hermes",
       "package": "com.farmsking.app",
-      "versionCode": 11,
+      "versionCode": 12,
       "targetSdkVersion": 35,
       "compileSdkVersion": 35,
       "adaptiveIcon": {
@@ -41,7 +41,8 @@
         "CAMERA",
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
-        "RECORD_AUDIO"
+        "RECORD_AUDIO",
+        "POST_NOTIFICATIONS"
       ]
     },
     "assetBundlePatterns": [
@@ -80,6 +81,13 @@
       ],
       "expo-status-bar",
       "expo-web-browser",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/icon.png",
+          "color": "#16a34a"
+        }
+      ],
       "./plugins/withPlayInstallReferrer",
       "./plugins/withReleaseSigning",
         [

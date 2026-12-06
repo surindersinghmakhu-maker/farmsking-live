@@ -466,11 +466,12 @@ let CropsService = CropsService_1 = class CropsService {
             throw new common_1.BadRequestException('Please select a certified Crop Doctor to adopt and supervise this crop.');
         }
         if (cropCycle.assignedAdvisorId &&
-            cropCycle.advisorReviewStatus === client_1.CropAdvisorReviewStatus.ACCEPTED) {
+            (cropCycle.advisorReviewStatus === client_1.CropAdvisorReviewStatus.ACCEPTED ||
+                cropCycle.advisorReviewStatus === client_1.CropAdvisorReviewStatus.PENDING)) {
             if (cropCycle.assignedAdvisorId === targetAdvisorId) {
-                throw new common_1.BadRequestException('This crop is already under professional supervision of this Crop Doctor. You cannot adopt the same doctor again for this crop.');
+                throw new common_1.BadRequestException('This crop is already under care or pending review with this Crop Doctor.');
             }
-            throw new common_1.BadRequestException('This crop is already under supervision of another Crop Doctor. Only one Crop Doctor can supervise a crop at a time.');
+            throw new common_1.BadRequestException('This crop is already linked with another Crop Doctor. Only one Crop Doctor can supervise a crop at a time.');
         }
         const advisor = await this.prisma.user.findFirst({
             where: { id: targetAdvisorId, deletedAt: null },

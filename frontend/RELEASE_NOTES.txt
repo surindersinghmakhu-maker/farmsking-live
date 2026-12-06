@@ -1,0 +1,8 @@
+FarmsKing v2.0.42 (Build 12) — Play Store Release Notes
+
+What's New:
+- Real-time system push notifications (even when the app is closed) for crop spray reminders, doctor prescriptions, order updates, and mandi alerts.
+- Redesigned Crop Doctor Care hub with cleaner, shorter English labels and compact native layouts.
+- Added Monthly Sub-Plan selection with min-max price range, crop checkboxes, and transparent itemized billing before payment.
+- Updated Terms of Service & Privacy Policy for Indian IT Act, DPDP Act 2023, E-Commerce Rules, and Google Play compliance.
+- Updated Partner Login branding and performance/theme improvements across all screens.

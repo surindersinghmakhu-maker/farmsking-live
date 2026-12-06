@@ -108,3 +108,10 @@ When the user types **`MYTEST`**, automatically execute the personal pre-release
 - **Strict Explicit-Only Builds & Deployments**: NEVER automatically build `.aab` / `.apk` (`gradlew.bat bundleRelease` / `assembleRelease` / `eas build`) or run deployments (`npm run deploy` / `git push hostinger`) during normal feature, UI, or bug-fix tasks.
 - **Trigger Only When Told**: Execute `.aab`/`.apk` builds or live deployments **ONLY** when the user explicitly instructs (e.g. `aab file banao`, `LOCALAAB`, `AAB`, `MYTEST`, `APK`, `npm run deploy`, `live deploy kro`).
 - **Default Verification**: For regular coding tasks, verify with fast `tsc --noEmit` (and `expo export` only when needed) without triggering Gradle `.aab`/`.apk` builds or live deployments.
+
+## 16. Permanent `.aab` Build Standard (Zero Admin & Nursery, Small Size & Release Notes)
+Whenever the user explicitly asks to build an `.aab` file (`AAB`, `LOCALAAB`, `MYTEST`, `EASAAB`, `aab file banao`, etc.):
+1. **Exclude Admin & Nursery Modules**: NEVER include Admin or Nursery modules in the `.aab` bundle (`NurseryOwnerDashboardView.native.tsx`, `nursery.native.tsx`, `.easignore`, zero admin code/routes).
+2. **Minimum Bundle Size**: Keep `enableProguardInReleaseBuilds=true`, `enableShrinkResourcesInReleaseBuilds=true`, phone-only ABIs (`armeabi-v7a,arm64-v8a`), and `.easignore` clean so the `.aab` file size stays as small as possible.
+3. **Always Generate Release Notes**: Automatically prepare clear, concise Play Store **Release Notes** (in English) alongside every `.aab` build and save/output them (e.g., `frontend/RELEASE_NOTES.txt` and in the final reply).
+4. **Build Only When Ordered**: Never start an `.aab` build without an explicit user command.

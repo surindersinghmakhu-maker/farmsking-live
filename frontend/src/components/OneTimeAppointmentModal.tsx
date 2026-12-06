@@ -156,7 +156,7 @@ export function OneTimeAppointmentModal({ visible, crop, onClose }: OneTimeAppoi
       });
       resetAndClose();
       const okMsg =
-        'Photos/video uploaded and request sent to the doctor! The doctor can now review your crop history and send your prescription.';
+        'Sent! Your doctor will review and send your prescription soon.';
       Platform.OS === 'web' ? showAppToast(okMsg, 'info') : Alert.alert('Sent to Doctor', okMsg);
     } catch (err: any) {
       const errMsg = err?.response?.data?.message || err?.message || 'Could not send request to doctor.';
@@ -173,12 +173,12 @@ export function OneTimeAppointmentModal({ visible, crop, onClose }: OneTimeAppoi
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
               <Text style={styles.title}>
-                {bookedProblemId ? 'Add Crop Photos & Video' : 'Quick Consultation'}
+                {bookedProblemId ? 'Add Photos & Video' : 'Quick Consultation'}
               </Text>
               <Text style={styles.subtitle}>
                 {bookedProblemId
-                  ? 'Upload photos or video so the doctor can inspect and send your prescription'
-                  : 'Single visit & prescription without permanently assigning your crop'}
+                  ? 'Upload photos or video for your doctor'
+                  : 'One-time doctor check & prescription'}
               </Text>
             </View>
             <TouchableOpacity onPress={resetAndClose} style={styles.closeBtn}>
@@ -211,7 +211,7 @@ export function OneTimeAppointmentModal({ visible, crop, onClose }: OneTimeAppoi
                 <View style={styles.infoBanner}>
                   <Ionicons name="information-circle" size={16} color="#38bdf8" />
                   <Text style={styles.infoText}>
-                    No pre-existing crop photos needed. After booking, you can upload problem photos & video and the doctor will review your crop history. Reminder after 2h • Cancel & refund after 24h.
+                    Book first, then upload photos or video. Reminder after 2h • Refund after 24h.
                   </Text>
                 </View>
 
@@ -275,8 +275,8 @@ export function OneTimeAppointmentModal({ visible, crop, onClose }: OneTimeAppoi
                 {consultationFee > 0 && (
                   <View style={styles.walletRow}>
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.walletTitle}>Consultation Fee: ₹{consultationFee}</Text>
-                      <Text style={styles.walletSub}>Real-money payment only (wallet balance applies only to Shopping & Farmer Plan). Full refund if no reply within 24 hours.</Text>
+                      <Text style={styles.walletTitle}>Fee: ₹{consultationFee}</Text>
+                      <Text style={styles.walletSub}>Direct payment only. Full refund if no reply within 24h.</Text>
                     </View>
                   </View>
                 )}
@@ -309,7 +309,7 @@ export function OneTimeAppointmentModal({ visible, crop, onClose }: OneTimeAppoi
                 <View style={styles.successBanner}>
                   <Ionicons name="checkmark-circle" size={18} color="#00ff87" />
                   <Text style={styles.successText}>
-                    Booking confirmed! Now add photos or a short video of the affected crop so Dr. {selectedDoctor?.name} can review and send your prescription.
+                    Booked! Add crop photos or a short video for Dr. {selectedDoctor?.name}.
                   </Text>
                 </View>
 

@@ -50,10 +50,10 @@ export const DoctorChangeDisclaimerModal: React.FC<DoctorChangeDisclaimerModalPr
             <View style={styles.iconCircle}>
               <Ionicons name="warning" size={24} color="#d97706" />
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.title}>⚠️ Doctor Change Request</Text>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.title}>Change Doctor</Text>
               <Text style={styles.subtitle}>
-                Important terms & conditions before changing doctor
+                Review terms before switching
               </Text>
             </View>
             <TouchableOpacity onPress={onClose} disabled={isLoading}>
@@ -66,30 +66,30 @@ export const DoctorChangeDisclaimerModal: React.FC<DoctorChangeDisclaimerModalPr
             <View style={styles.infoBox}>
               <View style={styles.bulletRow}>
                 <Ionicons name="alert-circle" size={18} color="#dc2626" style={{ marginTop: 2 }} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.bulletTitle}>Previous Doctor Fees Non-Refundable</Text>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.bulletTitle}>Previous Fee Non-Refundable</Text>
                   <Text style={styles.bulletDesc}>
-                    The consultation fees paid to your current doctor{currentDoctorName ? ` (Dr. ${currentDoctorName})` : ''} are strictly non-refundable under platform policy.
+                    Fees paid to {currentDoctorName ? `Dr. ${currentDoctorName}` : 'your current doctor'} are non-refundable.
                   </Text>
                 </View>
               </View>
 
               <View style={styles.bulletRow}>
                 <Ionicons name="ticket" size={18} color="#0284c7" style={{ marginTop: 2 }} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.bulletTitle}>New Coupon / Fee Required</Text>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.bulletTitle}>New Plan or Coupon Needed</Text>
                   <Text style={styles.bulletDesc}>
-                    You will need to redeem a new Doctor Coupon or purchase a new Crop Care Plan for{newDoctorName ? ` Dr. ${newDoctorName}` : ' the new Doctor'}.
+                    Redeem a new coupon or plan for {newDoctorName ? `Dr. ${newDoctorName}` : 'the new doctor'}.
                   </Text>
                 </View>
               </View>
 
               <View style={styles.bulletRow}>
                 <Ionicons name="shield-checkmark" size={18} color="#059669" style={{ marginTop: 2 }} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.bulletTitle}>Super Admin Review & Notice</Text>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.bulletTitle}>Admin Review</Text>
                   <Text style={styles.bulletDesc}>
-                    Your request will be submitted to Super Admin first. Super Admin will inform your current doctor before approving and forwarding the request to your new doctor.
+                    Admin will notify your current doctor before approving the switch.
                   </Text>
                 </View>
               </View>
@@ -97,7 +97,7 @@ export const DoctorChangeDisclaimerModal: React.FC<DoctorChangeDisclaimerModalPr
 
             <View style={styles.disclaimerNote}>
               <Text style={styles.disclaimerText}>
-                📌 By proceeding, you agree that your current doctor will be informed and a new coupon/plan will be assigned after Admin review.
+                By proceeding, your current doctor is notified and a new plan is assigned after Admin review.
               </Text>
             </View>
           </ScrollView>

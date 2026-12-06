@@ -697,8 +697,8 @@ export function CropDoctorAdoptionModal({
                 </View>
                 <Text style={styles.headerSubtitle}>
                   {isSecondOpinion
-                    ? `Second opinion review for ${crop.cropName}`
-                    : `Direct doctor supervision for ${crop.cropName}`}
+                    ? `2nd opinion for ${crop.cropName}`
+                    : `Doctor care for ${crop.cropName}`}
                 </Text>
               </View>
               <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
@@ -1341,7 +1341,7 @@ export function CropDoctorAdoptionModal({
                         <View style={styles.planNoticeCard}>
                           <Ionicons name="information-circle" size={15} color="#38bdf8" />
                           <Text style={styles.planNoticeText}>
-                            Active Monthly Retainer with Dr. {selectedDoctor.name}. Lower tiers closed.
+                            Monthly plan active with Dr. {selectedDoctor.name}.
                           </Text>
                         </View>
 
@@ -1355,11 +1355,11 @@ export function CropDoctorAdoptionModal({
                           >
                             <View style={styles.planCardLeft}>
                               <View style={styles.planBadgeGreen}>
-                                <Text style={styles.planBadgeTextGreen}>ACTIVE MONTHLY BENEFIT</Text>
+                                <Text style={styles.planBadgeTextGreen}>ACTIVE BENEFIT</Text>
                               </View>
-                              <Text style={styles.planName}>Monthly Retainer Included Slot</Text>
+                              <Text style={styles.planName}>Included Monthly Slot</Text>
                               <Text style={styles.planDesc}>
-                                This crop will be added under your active Monthly Care Plan with Dr. {selectedDoctor.name} at zero additional cost.
+                                Added under your Monthly Plan with Dr. {selectedDoctor.name} at no extra cost.
                               </Text>
                             </View>
                             <View style={styles.planPriceBox}>
@@ -1374,11 +1374,11 @@ export function CropDoctorAdoptionModal({
                                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                                   <Ionicons name="alert-circle" size={15} color="#7c3aed" />
                                   <Text style={styles.quotaFullUpgradeTitle}>
-                                    All Included Crop Slots Active ({selectedDoctor.quota?.activeCropsUnderAdvisor}/{selectedDoctor.quota?.monthlyIncludedCrops})
+                                    All Slots Used ({selectedDoctor.quota?.activeCropsUnderAdvisor}/{selectedDoctor.quota?.monthlyIncludedCrops})
                                   </Text>
                                 </View>
                                 <Text style={styles.quotaFullUpgradeDesc}>
-                                  All included crop slots under Dr. {selectedDoctor.name} are active. Add this crop as a monthly add-on below.
+                                  Add this crop as a monthly add-on below.
                                 </Text>
                               </View>
                             </View>
@@ -1394,9 +1394,9 @@ export function CropDoctorAdoptionModal({
                                 <View style={styles.planBadgeIndigo}>
                                   <Text style={styles.planBadgeTextIndigo}>MONTHLY ADD-ON</Text>
                                 </View>
-                                <Text style={styles.planName}>Additional Crop Monthly Care</Text>
+                                <Text style={styles.planName}>Extra Crop Add-On</Text>
                                 <Text style={styles.planDesc}>
-                                  Extends your monthly care coverage to this extra crop with full weekly spray charts.
+                                  Monthly care &amp; weekly spray charts for this crop.
                                 </Text>
                               </View>
                               <View style={styles.planPriceBox}>

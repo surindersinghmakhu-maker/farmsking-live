@@ -1031,12 +1031,12 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                       </View>
                     </View>
                     <Text style={[styles.serviceTypeTitle, { color: isDark ? '#ffffff' : '#0f172a' }]}>
-                      Hire Dedicated Doctor
+                      Dedicated Doctor
                     </Text>
                     <Text style={styles.serviceTypeSub}>
-                      Seed-to-harvest 120-day crop supervision or monthly VIP retainer with direct call/chat.
+                      Full-season care or monthly plan with direct calls &amp; chat.
                     </Text>
-                    <Text style={styles.serviceTypeHighlight}>✓ Continuous Supervision</Text>
+                    <Text style={styles.serviceTypeHighlight}>✓ Full Supervision</Text>
                   </TouchableOpacity>
 
                   {/* Card 2: One-Time Consultation */}
@@ -1070,12 +1070,12 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                       </View>
                     </View>
                     <Text style={[styles.serviceTypeTitle, { color: isDark ? '#ffffff' : '#0f172a' }]}>
-                      Single Consultation
+                      Single Consult
                     </Text>
                     <Text style={styles.serviceTypeSub}>
-                      Quick 1-time crop photo diagnosis, disease detection & expert spray prescription.
+                      One-time photo check &amp; spray prescription.
                     </Text>
-                    <Text style={[styles.serviceTypeHighlight, { color: '#0284c7' }]}>✓ Instant Spray Prescription</Text>
+                    <Text style={[styles.serviceTypeHighlight, { color: '#0284c7' }]}>✓ Instant Prescription</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -1087,10 +1087,10 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                 <View style={[styles.emptyNoticeBox, { backgroundColor: isDark ? '#1e293b' : '#f8fafc', padding: 20, alignItems: 'center', gap: 10 }]}>
                   <Ionicons name="leaf-outline" size={36} color="#16a34a" />
                   <Text style={{ fontSize: 15, fontFamily: FONT.bold, color: isDark ? '#ffffff' : '#0f172a', textAlign: 'center' }}>
-                    🌾 Register a Crop First to Access Doctor Care
+                    Add a Crop First
                   </Text>
                   <Text style={[styles.emptyNoticeText, { color: isDark ? '#cbd5e1' : '#475569', textAlign: 'center' }]}>
-                    Please add your crop in the Farm tab before hiring a doctor or booking a consultation.
+                    Add a crop in the Farm tab before hiring a doctor.
                   </Text>
                   <TouchableOpacity
                     style={{
@@ -1110,7 +1110,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                   >
                     <Ionicons name="add-circle" size={16} color="#ffffff" />
                     <Text style={{ color: '#ffffff', fontFamily: FONT.bold, fontSize: 13 }}>
-                      Go to Farm &amp; Add Crop
+                      Go to Farm Tab
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -1119,7 +1119,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                 <View style={{ gap: 8 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Text style={[styles.sectionHeading, { color: isDark ? '#ffffff' : '#0f172a' }]}>
-                      2. Select Doctor for Your Crops:
+                      2. Select Doctor:
                     </Text>
                     <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#64748b' }}>
                       {doctorsForAddedCrops.length} Available
@@ -1130,10 +1130,10 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                     <View style={[styles.emptyNoticeBox, { backgroundColor: isDark ? 'rgba(245, 158, 11, 0.12)' : '#fffbeb', borderColor: '#fde68a' }]}>
                       <Ionicons name="alert-circle" size={24} color="#d97706" />
                       <Text style={[styles.emptyNoticeTitle, { color: isDark ? '#ffffff' : '#92400e' }]}>
-                        No doctor currently available for your crops
+                        No doctor available
                       </Text>
                       <Text style={[styles.emptyNoticeText, { color: isDark ? '#cbd5e1' : '#b45309', textAlign: 'center' }]}>
-                        No certified doctor currently covers your registered crops ({realCropsList.map((c) => c.cropName).join(', ')}).
+                        No certified doctor covers your crops ({realCropsList.map((c) => c.cropName).join(', ')}) right now.
                       </Text>
                     </View>
                   ) : (

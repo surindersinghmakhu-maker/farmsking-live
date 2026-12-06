@@ -614,7 +614,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
               >
                 <Ionicons name="person-add" size={16} color="#ffffff" />
                 <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#ffffff', letterSpacing: 0.2 }}>
-                  Hire Crop Doctor &amp; Start Care
+                  Hire Crop Doctor
                 </Text>
               </LinearGradient>
             </TouchableOpacity>
@@ -637,10 +637,10 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
               <Ionicons name="pause-circle" size={24} color="#0284c7" />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: isDark ? '#38bdf8' : '#0369a1' }}>
-                  ⏸️ Doctor Care Paused (Seasonal Sleep Mode)
+                  Care Paused (Sleep Mode)
                 </Text>
                 <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: isDark ? '#cbd5e1' : '#0c4a6e', marginTop: 2 }}>
-                  All crops completed! Your {sleepModeDaysPreserved} remaining doctor days are frozen. Add your next crop within 15 days to auto-resume your days.
+                  {sleepModeDaysPreserved} doctor days saved. Add a crop within 15 days to auto-resume.
                 </Text>
               </View>
             </View>
@@ -663,10 +663,10 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
               <Ionicons name="alert-circle" size={24} color="#dc2626" />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: isDark ? '#f87171' : '#991b1b' }}>
-                  ⚠️ Grace Period Active ({graceDaysRemaining} Days Left)
+                  Grace Period ({graceDaysRemaining}d left)
                 </Text>
                 <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: isDark ? '#cbd5e1' : '#7f1d1d', marginTop: 2 }}>
-                  Full doctor care is active. Continuous Billing: Renewing now extends validity from your previous expiry date.
+                  Care is active. Renew now to keep your plan uninterrupted.
                 </Text>
               </View>
               <TouchableOpacity
@@ -700,16 +700,17 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                 <Ionicons name="leaf" size={26} color="#10b981" />
               </View>
               <Text style={{ fontSize: 14, fontFamily: FONT.bold, color: colors.text }}>
-                Register a Crop First to Access Doctor Care
+                Add a Crop First
               </Text>
-              <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: colors.textMuted, textAlign: 'center', maxWidth: 400 }}>
-                Doctor Care plans require at least 1 registered crop plot in your farm. Register your crop in the Farm tab to unlock verified specialist consultation.
+              <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: colors.textMuted, textAlign: 'center', maxWidth: 340 }}>
+                Add at least 1 crop in the Farm tab to consult a Crop Doctor.
               </Text>
               <TouchableOpacity
                 style={{
                   backgroundColor: colors.primary,
                   paddingHorizontal: 18,
-                  paddingVertical: 9,
+                  paddingVertical: 10,
+                  minHeight: 42,
                   borderRadius: RADIUS.md,
                   flexDirection: 'row',
                   alignItems: 'center',
@@ -719,7 +720,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                 onPress={() => router.push('/farm' as any)}
               >
                 <Ionicons name="add-circle" size={16} color="#ffffff" />
-                <Text style={{ color: '#ffffff', fontSize: 13, fontFamily: FONT.bold }}>Register Crop in Farm Tab</Text>
+                <Text style={{ color: '#ffffff', fontSize: 13, fontFamily: FONT.bold }}>Go to Farm Tab</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -733,7 +734,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
                   <View style={{ width: 3, height: 18, borderRadius: 2, backgroundColor: colors.primary }} />
                   <Text style={{ fontSize: 14, fontFamily: FONT.bold, color: colors.text }}>
-                    Your Registered Crops
+                    Your Crops
                   </Text>
                   <View style={{ backgroundColor: isDark ? 'rgba(99,102,241,0.18)' : '#ede9fe', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10 }}>
                     <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#a5b4fc' : '#6d28d9' }}>
@@ -774,7 +775,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                         {/* Crop icon pill */}
                         <View style={{
-                          width: 38, height: 38, borderRadius: 10,
+                          width: 36, height: 36, borderRadius: 10,
                           backgroundColor: isAccepted
                             ? (isDark ? 'rgba(16,185,129,0.15)' : '#dcfce7')
                             : isPending
@@ -782,7 +783,11 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                             : (isDark ? 'rgba(99,102,241,0.15)' : '#ede9fe'),
                           alignItems: 'center', justifyContent: 'center',
                         }}>
-                          <Text style={{ fontSize: 20 }}>🌾</Text>
+                          <Ionicons
+                            name="leaf"
+                            size={18}
+                            color={isAccepted ? '#10b981' : isPending ? '#d97706' : '#6366f1'}
+                          />
                         </View>
 
                         <View style={{ flex: 1 }}>
@@ -890,7 +895,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                           >
                             <Ionicons name="star" size={14} color="#ffffff" />
                             <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#ffffff' }}>
-                              Requirement Done — Confirm & Rate Dr. {crop.assignedAdvisor?.name?.split(' ')[0] || 'Doctor'}
+                              Done · Rate Dr. {crop.assignedAdvisor?.name?.split(' ')[0] || 'Doctor'}
                             </Text>
                           </TouchableOpacity>
                         ) : (
@@ -900,10 +905,10 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                             backgroundColor: isDark ? 'rgba(16,185,129,0.08)' : '#f0fdf4',
                             borderRadius: RADIUS.md, paddingHorizontal: 12, paddingVertical: 8,
                           }}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-                              <Text style={{ fontSize: 14 }}>👨‍⚕️</Text>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
+                              <Ionicons name="medkit" size={14} color={isDark ? '#34d399' : '#15803d'} />
                               <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isDark ? '#34d399' : '#15803d', flex: 1 }} numberOfLines={1}>
-                                Dr. {crop.assignedAdvisor?.name || 'Doctor'} is on this crop
+                                Dr. {crop.assignedAdvisor?.name || 'Doctor'}
                               </Text>
                             </View>
                             <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -935,7 +940,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                                   ? <ActivityIndicator size="small" color="#dc2626" />
                                   : <>
                                       <Ionicons name="log-out-outline" size={12} color="#dc2626" />
-                                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#dc2626' }}>Remove Crop Doctor</Text>
+                                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#dc2626' }}>Remove</Text>
                                     </>
                                 }
                               </TouchableOpacity>
@@ -952,7 +957,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
                             <Ionicons name="hourglass-outline" size={14} color="#d97706" />
                             <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#d97706', flex: 1 }} numberOfLines={1}>
-                              Sent to Dr. {crop.assignedAdvisor?.name || 'Doctor'} · Waiting Acceptance &amp; 1st Dose
+                              Sent to Dr. {crop.assignedAdvisor?.name || 'Doctor'} · Pending
                             </Text>
                           </View>
                           <TouchableOpacity
@@ -983,7 +988,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                         >
                           <Ionicons name="sparkles" size={14} color="#ffffff" />
                           <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#ffffff' }}>
-                            Add Crop to Care — Free ({activeAdvisors[0].freeSlotsRemaining} slot{activeAdvisors[0].freeSlotsRemaining === 1 ? '' : 's'} left)
+                            Add Free ({activeAdvisors[0].freeSlotsRemaining} left)
                           </Text>
                         </TouchableOpacity>
                       ) : hasDoctor ? (
@@ -1027,7 +1032,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                         }}>
                           <Ionicons name="shield-half-outline" size={15} color="#d97706" />
                           <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#d97706', flex: 1 }}>
-                            Doctor requested decline. Admin is reviewing to assign a compatible doctor or refund.
+                            Declined by doctor · Admin reviewing
                           </Text>
                         </View>
                       ) : (
@@ -1046,7 +1051,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                         >
                           <Ionicons name="person-add-outline" size={14} color="#ffffff" />
                           <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#ffffff' }}>
-                            Hire Doctor for This Crop
+                            Hire Doctor
                           </Text>
                         </TouchableOpacity>
                       )}
@@ -1064,7 +1069,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <Ionicons name="time" size={16} color="#d97706" />
                   <Text style={[styles.sectionTitle, { fontSize: 14, color: isDark ? '#fbbf24' : '#b45309' }]}>
-                    Withdrawn Crops (7-Day Safety Net)
+                    Removed Crops (7d Recovery)
                   </Text>
                 </View>
                 <View style={{ backgroundColor: isDark ? 'rgba(217, 119, 6, 0.2)' : '#fef3c7', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 }}>
@@ -1074,7 +1079,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                 </View>
               </View>
               <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: colors.textMuted, marginBottom: 8 }}>
-                Withdrawn crops are removed from doctor view. You have 7 days to resume doctor care for free. After 7 days, this crop cannot be re-added to the same doctor.
+                Resume doctor care for free within 7 days.
               </Text>
 
               <View style={{ gap: 8 }}>
@@ -1097,7 +1102,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                         {wc.cropName} {wc.variety ? `(${wc.variety})` : ''}
                       </Text>
                       <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#d97706', marginTop: 2 }}>
-                        ⏳ Safety window: {wc.daysLeft} day{wc.daysLeft === 1 ? '' : 's'} remaining to undo
+                        {wc.daysLeft}d left to resume
                       </Text>
                     </View>
                     <TouchableOpacity
@@ -1115,7 +1120,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                     >
                       <Ionicons name="refresh" size={13} color="#ffffff" />
                       <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#ffffff' }}>
-                        Resume Care
+                        Resume
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -1134,7 +1139,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
               {t('chooseAdvisor', 'Choose Your Crop Doctor')}
             </Text>
             <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#475569', textAlign: 'center', marginTop: 4 }}>
-              {t('chooseAdvisorSub', 'Select a FarmsKing Certified crop doctor or agronomist below to consult.')}
+              {t('chooseAdvisorSub', 'Pick a verified crop doctor below.')}
             </Text>
           </View>
 
@@ -1142,7 +1147,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
             <ActivityIndicator size="small" color={colors.primary} style={{ alignSelf: 'center', marginTop: 20 }} />
           ) : !availableAdvisors || availableAdvisors.length === 0 ? (
             <Text style={[styles.description, { textAlign: 'center', marginTop: 12, color: isDark ? colors.textMuted : '#334155' }]}>
-              No Farm Advisor is currently available. Please try again later.
+              No doctors available right now.
             </Text>
           ) : (
             <View style={{ gap: 12, paddingHorizontal: SPACING.lg }}>
@@ -1227,12 +1232,12 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
               <Ionicons name="hourglass-outline" size={24} color={isDark ? '#fbbf24' : '#d97706'} />
             </View>
             <Text style={{ fontSize: 17, fontFamily: FONT.extraBold, color: isDark ? '#ffffff' : '#0f172a', textAlign: 'center' }}>Request Sent to Admin</Text>
-            <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#475569', textAlign: 'center', marginTop: 4, maxWidth: 440 }}>
-              Your subscription is awaiting admin approval. An advisor will be assigned once approved.
+            <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#475569', textAlign: 'center', marginTop: 4, maxWidth: 360 }}>
+              Awaiting admin approval. A doctor will be assigned soon.
             </Text>
             <View style={[styles.pendingChip, { backgroundColor: isDark ? 'rgba(217, 119, 6, 0.15)' : '#fffbeb', borderColor: isDark ? 'rgba(217, 119, 6, 0.3)' : '#fde68a', marginTop: 8 }]}>
               <Ionicons name="time-outline" size={14} color={isDark ? '#fbbf24' : '#b45309'} />
-              <Text style={[styles.pendingChipText, { color: isDark ? '#fbbf24' : '#b45309' }]}>Awaiting Admin Approval...</Text>
+              <Text style={[styles.pendingChipText, { color: isDark ? '#fbbf24' : '#b45309' }]}>Pending Admin Review</Text>
             </View>
           </View>
         </ScrollView>
@@ -1246,17 +1251,17 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
               <Ionicons name="hourglass-outline" size={24} color={isDark ? '#fbbf24' : '#d97706'} />
             </View>
             <Text style={{ fontSize: 17, fontFamily: FONT.extraBold, color: isDark ? '#ffffff' : '#0f172a', textAlign: 'center' }}>Waiting for {myPendingRequest?.advisor?.name ?? 'Advisor'}</Text>
-            <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#475569', textAlign: 'center', marginTop: 4, maxWidth: 440 }}>
-              Your hire request has been sent. Once accepted by the advisor, you will be able to chat and use the schedule.
+            <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#475569', textAlign: 'center', marginTop: 4, maxWidth: 360 }}>
+              Request sent. Chat and schedules unlock once accepted.
             </Text>
             <View style={[styles.pendingChip, { backgroundColor: isDark ? 'rgba(217, 119, 6, 0.15)' : '#fffbeb', borderColor: isDark ? 'rgba(217, 119, 6, 0.3)' : '#fde68a', marginTop: 8 }]}>
               <Ionicons name="time-outline" size={14} color={isDark ? '#fbbf24' : '#b45309'} />
-              <Text style={[styles.pendingChipText, { color: isDark ? '#fbbf24' : '#b45309' }]}>Awaiting Advisor's Response...</Text>
+              <Text style={[styles.pendingChipText, { color: isDark ? '#fbbf24' : '#b45309' }]}>Awaiting Response</Text>
             </View>
 
             <TouchableOpacity
               style={{
-                marginTop: 16,
+                marginTop: 14,
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -1276,7 +1281,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
               ) : (
                 <>
                   <Ionicons name="close-circle" size={18} color="#dc2626" />
-                  <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#dc2626' }}>❌ Cancel Request</Text>
+                  <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#dc2626' }}>Cancel Request</Text>
                 </>
               )}
             </TouchableOpacity>
@@ -1323,7 +1328,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                     fontFamily: FONT.medium,
                     color: colors.textMuted,
                   }}>
-                    Active FarmsKing Certified crop doctors supervising your farm & crops
+                    Verified crop doctors for your farm
                   </Text>
                 </View>
               </View>
@@ -1353,11 +1358,11 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
               }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: colors.text }}>
-                  1. Choose Consultation Feature:
+                <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: colors.text }}>
+                  Choose Care Mode
                 </Text>
                 <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: colors.textMuted }}>
-                  Tap any option
+                  Tap to start
                 </Text>
               </View>
 
@@ -1367,21 +1372,21 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                     {
                       key: 'MONTHLY_SUBSCRIPTION' as const,
                       title: 'Monthly',
-                      sub: 'Monthly follow-ups & calls',
+                      sub: 'Calls & follow-ups',
                       icon: 'calendar-outline' as const,
                       accent: '#a855f7',
                     },
                     {
                       key: 'PER_CROP' as const,
                       title: 'Crop Wise',
-                      sub: 'Full-cycle crop guidance',
+                      sub: 'Full crop cycle',
                       icon: 'leaf-outline' as const,
                       accent: '#10b981',
                     },
                     {
                       key: 'PAY_PER_CONSULTATION' as const,
-                      title: 'Single Consultation',
-                      sub: 'One-time expert check',
+                      title: 'Single Consult',
+                      sub: 'One-time check',
                       icon: 'flash-outline' as const,
                       accent: '#f59e0b',
                     },
@@ -1540,7 +1545,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: isDark ? 'rgba(234, 179, 8, 0.15)' : '#fef9c3', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(234, 179, 8, 0.3)' : '#fde047' }}>
                           <Ionicons name="star" size={11} color="#eab308" />
                           <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: isDark ? '#fef08a' : '#854d0e' }}>
-                            {adv.ratingLabel || (adv.rating ? `${adv.rating} ★` : 'No rating till now')}
+                            {adv.ratingLabel || (adv.rating ? `${adv.rating} ★` : 'New')}
                           </Text>
                         </View>
                       </View>
@@ -1550,23 +1555,23 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                   {/* Plan Quota Details */}
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8, paddingTop: 6, borderTopWidth: 1, borderTopColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#f1f5f9', flexWrap: 'wrap', gap: 6 }}>
                     <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: colors.textMuted }}>
-                      Plan Quota:{' '}
+                      Quota:{' '}
                       <Text style={{ fontFamily: FONT.bold, color: colors.text }}>
-                        {adv.supervisedCrops.length} of {adv.monthlyIncludedCrops || 3} Crops Supervised
+                        {adv.supervisedCrops.length}/{adv.monthlyIncludedCrops || 3} Crops
                       </Text>
                     </Text>
                     {(adv.freeSlotsRemaining ?? 0) > 0 ? (
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: isDark ? 'rgba(22, 163, 74, 0.15)' : '#dcfce7', paddingHorizontal: 7, paddingVertical: 2, borderRadius: RADIUS.pill, borderWidth: 1, borderColor: isDark ? 'rgba(74, 222, 128, 0.3)' : '#86efac' }}>
                         <Ionicons name="sparkles" size={10} color="#16a34a" />
                         <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#16a34a' }}>
-                          {adv.freeSlotsRemaining} Free Slot(s) Available
+                          {adv.freeSlotsRemaining} Free
                         </Text>
                       </View>
                     ) : (
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: isDark ? 'rgba(234, 179, 8, 0.15)' : '#fef3c7', paddingHorizontal: 7, paddingVertical: 2, borderRadius: RADIUS.pill, borderWidth: 1, borderColor: isDark ? 'rgba(234, 179, 8, 0.3)' : '#fde68a' }}>
                         <Ionicons name="alert-circle" size={10} color="#b45309" />
                         <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#b45309' }}>
-                          Quota Limit Reached ({adv.monthlyIncludedCrops}/{adv.monthlyIncludedCrops})
+                          Quota Full ({adv.monthlyIncludedCrops}/{adv.monthlyIncludedCrops})
                         </Text>
                       </View>
                     )}
@@ -1596,7 +1601,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                           </Text>
                         </View>
                         <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: colors.textMuted, marginTop: 2 }}>
-                          Crop quota is full ({adv.supervisedCrops.length}/{adv.monthlyIncludedCrops}). Upgrade to a higher plan to add more crops.
+                          Quota full ({adv.supervisedCrops.length}/{adv.monthlyIncludedCrops}). Upgrade to add more crops.
                         </Text>
                       </View>
                       <TouchableOpacity
@@ -1734,11 +1739,11 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                 </View>
               ))
             ) : (
-              <View style={[styles.advisorCard, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, padding: 20, alignItems: 'center', gap: 6 }]}>
+              <View style={[styles.advisorCard, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, padding: 18, alignItems: 'center', gap: 6 }]}>
                 <Ionicons name="alert-circle-outline" size={24} color={colors.textMuted} />
-                <Text style={{ fontSize: 13.5, fontFamily: FONT.bold, color: colors.text }}>No Active Advisor Plan</Text>
+                <Text style={{ fontSize: 13.5, fontFamily: FONT.bold, color: colors.text }}>No Active Plan</Text>
                 <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: colors.textMuted, textAlign: 'center' }}>
-                  You do not have any currently active advisor plan.
+                  Select a care mode above to hire a doctor.
                 </Text>
               </View>
             ))}
@@ -1767,8 +1772,8 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                 </View>
                 <Text style={[styles.renewalBannerSub, isExpired && { color: '#991b1b' }]}>
                   {isExpired
-                    ? `Expired on ${subMetrics.formattedExpiry}. Enter a renewal code below to restore your advisor service.`
-                    : `Plan expires on ${subMetrics.formattedExpiry} (${subMetrics.diffDays} days left). Renew now to continue.`}
+                    ? `Expired on ${subMetrics.formattedExpiry}. Renew to restore care.`
+                    : `Expires ${subMetrics.formattedExpiry} (${subMetrics.diffDays}d left).`}
                 </Text>
               </View>
 
@@ -1866,7 +1871,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                                       unratedSolvedProb && styles.problemReportChipTextSolved,
                                     ]}
                                   >
-                                    {activeProb ? 'Waiting Solution ⏳' : unratedSolvedProb ? '✅ Solved (Click to Rate)' : 'Free Emergency SOS ⚡'}
+                                    {activeProb ? 'Pending' : unratedSolvedProb ? 'Solved · Rate' : 'Free SOS'}
                                   </Text>
                                 </TouchableOpacity>
                               );
@@ -1886,7 +1891,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                             >
                               <Ionicons name="exit-outline" size={12} color="#ef4444" />
                               <Text style={[styles.problemReportChipText, { color: '#ef4444' }]}>
-                                {withdrawingCropId === crop.id ? 'Removing...' : 'Remove Crop Doctor'}
+                                {withdrawingCropId === crop.id ? 'Removing...' : 'Remove'}
                               </Text>
                             </TouchableOpacity>
                           </View>
@@ -1967,9 +1972,9 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                   })
                 ) : (
                   <View style={styles.noAcceptedBox}>
-                    <Ionicons name="alert-circle-outline" size={24} color="#cbd5e1" />
-                    <Text style={styles.noAcceptedText}>No plots currently accepted by advisor.</Text>
-                    <Text style={styles.noAcceptedSub}>Crops accepted by your advisor will appear here with active schedules.</Text>
+                    <Ionicons name="leaf-outline" size={24} color={colors.textMuted} />
+                    <Text style={[styles.noAcceptedText, { color: colors.text }]}>No active crops under care</Text>
+                    <Text style={[styles.noAcceptedSub, { color: colors.textMuted }]}>Accepted crops and spray schedules appear here.</Text>
                   </View>
                 )}
               </View>
@@ -1987,8 +1992,8 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                   style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
-                    <Text style={{ fontSize: 16, color: '#dc2626' }}>🔴</Text>
-                    <Text style={[styles.progressTitle, { color: colors.text, flex: 1, flexShrink: 1 }]}>Crops Needing Advisor Review ({shareableCrops.length})</Text>
+                    <Ionicons name="send" size={15} color={colors.primary} />
+                    <Text style={[styles.progressTitle, { color: colors.text, flex: 1, flexShrink: 1 }]}>Send Crops to Doctor ({shareableCrops.length})</Text>
                   </View>
                   <Ionicons
                     name={isReviewSectionExpanded ? 'chevron-up' : 'chevron-down'}
@@ -1999,15 +2004,15 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
 
                 {isReviewSectionExpanded && (
                   <View style={{ marginTop: 10 }}>
-                    <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: colors.textMuted, marginBottom: 12 }}>
-                      Send crops to Dr. {advisorName} so your doctor can accept them and prescribe the first dose.
+                    <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: colors.textMuted, marginBottom: 10 }}>
+                      Send a crop to Dr. {advisorName} for review &amp; 1st dose.
                     </Text>
 
                     {shareableCrops.length === 0 ? (
                       <View style={{ padding: 12, backgroundColor: colors.primaryLight, borderRadius: RADIUS.md, borderWidth: 1, borderColor: colors.cardBorder, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
                         <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: colors.primary, flex: 1 }}>
-                          All registered crop plots have been accepted by your advisor!
+                          All your crops are already under care.
                         </Text>
                       </View>
                     ) : (
@@ -2057,7 +2062,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                                       <>
                                         <Ionicons name="sparkles" size={13} color="#ffffff" />
                                         <Text style={styles.shareBtnText}>
-                                          Add to Dr. {activeAdvisors[0].name} Care (Free Quota)
+                                          Add Free (Quota)
                                         </Text>
                                       </>
                                     )}
@@ -2073,7 +2078,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                                   >
                                     <Ionicons name="trending-up" size={13} color="#ffffff" />
                                     <Text style={styles.shareBtnText}>
-                                      Upgrade Plan with Dr. {activeAdvisors[0].name.split(' ')[0]}
+                                      Upgrade Plan
                                     </Text>
                                   </TouchableOpacity>
                                 ) : null}
@@ -2116,8 +2121,8 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                                     ]}
                                   >
                                     {activeAdvisors.length > 0 && (activeAdvisors[0].freeSlotsRemaining ?? 0) > 0
-                                      ? 'Send to Another Doctor'
-                                      : 'Add Crop to Care'}
+                                      ? 'Other Doctor'
+                                      : 'Add to Care'}
                                   </Text>
                                 </TouchableOpacity>
 
@@ -2137,7 +2142,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                                   }}
                                 >
                                   <Ionicons name="medkit-outline" size={14} color={isDark ? '#38bdf8' : '#0284c7'} />
-                                  <Text style={[styles.shareBtnText, { color: isDark ? '#38bdf8' : '#0284c7' }]}>Quick Consultation</Text>
+                                  <Text style={[styles.shareBtnText, { color: isDark ? '#38bdf8' : '#0284c7' }]}>Quick Consult</Text>
                                 </TouchableOpacity>
                               </View>
                             )}
@@ -2259,7 +2264,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                     <View style={{ flex: 1 }}>
                       <Text style={styles.sectionTitle}>Quick Consultations</Text>
                       <Text style={styles.sectionSubtitle}>
-                        Single consultations without permanently assigning your crop
+                        One-time checks without assigning your crop
                       </Text>
                     </View>
                   </View>
@@ -2437,9 +2442,9 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
           <View style={[styles.modalCard, { maxHeight: '90%', backgroundColor: isDark ? '#061a0e' : '#ffffff', borderColor: isDark ? 'rgba(0, 255, 135, 0.25)' : '#cbd5e1', borderWidth: 1 }]}>
             <View style={styles.modalHeaderRow}>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.modalTitle, { color: isDark ? '#ffffff' : '#0f172a' }]}>⚡ Instant Crop SOS</Text>
+                <Text style={[styles.modalTitle, { color: isDark ? '#ffffff' : '#0f172a' }]}>Instant Crop SOS</Text>
                 <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: isDark ? '#94a3b8' : '#64748b' }}>
-                  Priority Emergency Diagnosis for Supervised Crop
+                  Free emergency check for your crop
                 </Text>
               </View>
               <TouchableOpacity style={[styles.closeBtn, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#f1f5f9' }]} onPress={() => setIsProblemTreatmentModalOpen(false)}>
@@ -2463,10 +2468,10 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
               <Ionicons name="shield-checkmark" size={20} color="#10b981" />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isDark ? '#34d399' : '#065f46' }}>
-                  100% Free Instant SOS Under Doctor Care
+                  Free Under Doctor Care
                 </Text>
                 <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: isDark ? '#94a3b8' : '#047857' }}>
-                  Emergency diagnosis for this crop in doctor care is routed directly to your assigned doctor at no extra charge.
+                  Sent directly to your assigned doctor at no extra fee.
                 </Text>
               </View>
             </View>
@@ -2537,30 +2542,30 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
               </View>
 
               <View style={{ gap: 6 }}>
-                <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: '#0f172a' }}>
-                  Describe the Problem *
+                <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: colors.text }}>
+                  Describe Problem *
                 </Text>
                 <TextInput
                   style={{
                     borderWidth: 1.5,
-                    borderColor: problemDescription.trim().length >= 30 ? '#cbd5e1' : '#fca5a5',
+                    borderColor: problemDescription.trim().length >= 30 ? colors.cardBorder : '#fca5a5',
                     borderRadius: RADIUS.md,
                     padding: 12,
                     fontSize: 13,
                     fontFamily: FONT.medium,
-                    color: '#0f172a',
-                    backgroundColor: '#ffffff',
-                    minHeight: 100,
+                    color: colors.text,
+                    backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : '#ffffff',
+                    minHeight: 90,
                     textAlignVertical: 'top',
                   }}
-                  placeholder="Describe your crop problem in detail - such as leaf color, spots, insects, or wilting. This will be sent directly to your advisor."
+                  placeholder="Describe leaf color, spots, pests, or wilting..."
                   placeholderTextColor="#94a3b8"
                   value={problemDescription}
                   onChangeText={setProblemDescription}
                   multiline
                 />
                 <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: problemDescription.trim().length >= 30 ? '#16a34a' : '#dc2626' }}>
-                  {problemDescription.trim().length}/30 characters minimum
+                  {problemDescription.trim().length}/30 min characters
                 </Text>
               </View>
 
@@ -2639,7 +2644,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                 <Ionicons name="send" size={16} color="#ffffff" />
               )}
               <Text style={styles.modalSubmitBtnText}>
-                {createCropProblem.isPending ? 'Sending Instant SOS...' : 'Send Instant SOS Alert ⚡'}
+                {createCropProblem.isPending ? 'Sending SOS...' : 'Send SOS Alert'}
               </Text>
             </TouchableOpacity>
           </View>
@@ -2658,7 +2663,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
             <View style={styles.modalHeaderRow}>
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                  <Text style={[styles.modalTitle, { color: isDark ? '#ffffff' : '#0f172a' }]}>⚠️ Crop Disease Details</Text>
+                  <Text style={[styles.modalTitle, { color: isDark ? '#ffffff' : '#0f172a' }]}>Crop Issue Details</Text>
                   {viewingProblem && (
                     <View
                       style={{
@@ -2954,10 +2959,10 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                 <Ionicons name="checkmark-done-circle" size={24} color="#10b981" />
                 <View>
                   <Text style={{ fontSize: 16, fontFamily: FONT.extraBold, color: colors.text }}>
-                    Requirement Confirmation
+                    Confirm Consultation
                   </Text>
                   <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: colors.textMuted }}>
-                    Review your completed consultation
+                    Rate your doctor
                   </Text>
                 </View>
               </View>
@@ -2977,7 +2982,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                   </Text>
                   {ratingCrop.assignedSchedule ? (
                     <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#10b981', marginTop: 4 }}>
-                      📅 Advisory Schedule has been prepared and published to your calendar.
+                      Spray schedule added to your calendar.
                     </Text>
                   ) : null}
                 </View>

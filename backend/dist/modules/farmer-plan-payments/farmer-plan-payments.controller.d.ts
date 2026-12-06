@@ -54,6 +54,14 @@ export declare class FarmerPlanPaymentsController {
         upiLink: null;
         payeeVpa: any;
         payeeName: any;
+        breakdown: {
+            advisorFee: number;
+            platformFee: number;
+            platformFeePercent: number;
+            gstTax: number;
+            gstPercent: number;
+            totalPayable: number;
+        } | null;
         farmer: {
             id: string;
             kingId: string | null;

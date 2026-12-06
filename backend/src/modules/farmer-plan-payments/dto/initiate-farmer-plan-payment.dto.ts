@@ -51,4 +51,9 @@ export class InitiateFarmerPlanPaymentDto {
   @IsOptional()
   @IsString()
   hiringModel?: 'PAY_PER_CONSULTATION' | 'PER_CROP' | 'MONTHLY_SUBSCRIPTION' | 'INCLUDED_FREE' | 'ADDITIONAL_CROP';
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  monthlyPlanTier?: number;
 }

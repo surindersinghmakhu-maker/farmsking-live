@@ -84,6 +84,7 @@ let FarmerPlanPaymentsService = FarmerPlanPaymentsService_1 = class FarmerPlanPa
         const appSettings = await this.appSettingsService.get();
         const daysGranted = dto.billingPeriodDays ?? pricing?.billingPeriodDays ?? 30;
         let baseAmount = 0;
+        let feeBreakdown = null;
         const explicitDoctorOrAdvisorId = dto.selectedDoctorId || dto.selectedAdvisorId || undefined;
         if (explicitDoctorOrAdvisorId) {
             const doctor = await this.prisma.user.findFirst({
@@ -107,11 +108,11 @@ let FarmerPlanPaymentsService = FarmerPlanPaymentsService_1 = class FarmerPlanPa
                     : daysGranted <= 31
                         ? 'MONTHLY_SUBSCRIPTION'
                         : 'PER_CROP');
-            const parseFee = (val, fallback) => {
-                if (val === 0 || val === '0')
+            const parseStrictFee = (val) => {
+                if (val === null || val === undefined || val === '')
                     return 0;
                 const n = Number(val);
-                return Number.isFinite(n) && n > 0 ? n : fallback;
+                return Number.isFinite(n) && n > 0 ? n : 0;
             };
             let advisorFee = 0;
             if (inferredModel === 'INCLUDED_FREE') {
@@ -129,21 +130,77 @@ let FarmerPlanPaymentsService = FarmerPlanPaymentsService_1 = class FarmerPlanPa
                         plot: { farm: { ownerId: targetFarmerId } },
                     },
                 });
-                advisorFee = activeAssign && activeUnderDoc < includedCap
-                    ? 0
-                    : parseFee(doctor.feeAdditionalCropMonthly, 300);
+                if (activeAssign && activeUnderDoc < includedCap) {
+                    advisorFee = 0;
+                }
+                else {
+                    advisorFee = parseStrictFee(doctor.feeAdditionalCropMonthly);
+                    if (advisorFee <= 0) {
+                        throw new common_1.BadRequestException('Selected doctor has not configured an additional crop monthly fee.');
+                    }
+                }
             }
             else if (inferredModel === 'ADDITIONAL_CROP') {
-                advisorFee = parseFee(doctor.feeAdditionalCropMonthly, 300);
+                advisorFee = parseStrictFee(doctor.feeAdditionalCropMonthly);
+                if (advisorFee <= 0) {
+                    throw new common_1.BadRequestException('Selected doctor has not configured an additional crop monthly fee.');
+                }
             }
             else if (inferredModel === 'MONTHLY_SUBSCRIPTION') {
-                advisorFee = parseFee(doctor.feeVipMonthly, 299);
+                const docSettings = appSettings?.featureFlags?.doctorSettings?.[doctor.id] || {};
+                let tierFee = 0;
+                if (dto.monthlyPlanTier === 1) {
+                    tierFee = parseStrictFee(docSettings.monthlyPlan1Fee ?? docSettings.monthlyFee ?? doctor.feeVipMonthly);
+                }
+                else if (dto.monthlyPlanTier === 2) {
+                    tierFee = parseStrictFee(docSettings.monthlyPlan2Fee);
+                }
+                else if (dto.monthlyPlanTier === 3) {
+                    tierFee = parseStrictFee(docSettings.monthlyPlan3Fee);
+                }
+                else {
+                    tierFee = parseStrictFee(doctor.feeVipMonthly ?? docSettings.monthlyPlan1Fee ?? docSettings.monthlyFee);
+                }
+                advisorFee = tierFee;
+                if (advisorFee <= 0) {
+                    throw new common_1.BadRequestException('Selected doctor does not offer Monthly Care Plan.');
+                }
             }
             else if (inferredModel === 'PAY_PER_CONSULTATION') {
-                advisorFee = parseFee(doctor.feePerConsultation ?? doctor.doctorConsultationFee, 150);
+                const hasMonthlyWithDoc = await this.prisma.advisorAssignment.findFirst({
+                    where: {
+                        farmerId: targetFarmerId,
+                        advisorId: doctor.id,
+                        status: 'ACTIVE',
+                        deletedAt: null,
+                    },
+                    select: { id: true },
+                });
+                const hasSeasonalCropWithDoc = dto.cropCycleId
+                    ? await this.prisma.cropCycle.findFirst({
+                        where: {
+                            id: dto.cropCycleId,
+                            assignedAdvisorId: doctor.id,
+                            deletedAt: null,
+                            hiringModel: { in: ['PER_CROP', 'MONTHLY_SUBSCRIPTION'] },
+                            advisorReviewStatus: { in: [client_1.CropAdvisorReviewStatus.PENDING, client_1.CropAdvisorReviewStatus.ACCEPTED] },
+                        },
+                        select: { id: true },
+                    })
+                    : null;
+                if (hasMonthlyWithDoc || hasSeasonalCropWithDoc) {
+                    throw new common_1.BadRequestException('You already have an active Monthly or Seasonal plan with this doctor. Free SOS consultation is already included!');
+                }
+                advisorFee = parseStrictFee(doctor.feePerConsultation ?? doctor.doctorConsultationFee);
+                if (advisorFee <= 0) {
+                    throw new common_1.BadRequestException('Selected doctor does not offer Single Consultation.');
+                }
             }
             else {
-                advisorFee = parseFee(doctor.feePerCropSeason, 499);
+                advisorFee = parseStrictFee(doctor.feePerCropSeason);
+                if (advisorFee <= 0) {
+                    throw new common_1.BadRequestException('Selected doctor does not offer Crop-Wise Care Plan.');
+                }
             }
             if (advisorFee > 0) {
                 const platformFeePct = Number(appSettings?.advisorPlatformFeePercent ?? 10);
@@ -151,6 +208,24 @@ let FarmerPlanPaymentsService = FarmerPlanPaymentsService_1 = class FarmerPlanPa
                 const taxableBase = advisorFee + platformFee;
                 const gstTax = Math.max(1, Math.round((taxableBase * 18) / 100));
                 baseAmount = taxableBase + gstTax;
+                feeBreakdown = {
+                    advisorFee,
+                    platformFee,
+                    platformFeePercent: platformFeePct,
+                    gstTax,
+                    gstPercent: 18,
+                    totalPayable: baseAmount,
+                };
+            }
+            else {
+                feeBreakdown = {
+                    advisorFee: 0,
+                    platformFee: 0,
+                    platformFeePercent: Number(appSettings?.advisorPlatformFeePercent ?? 10),
+                    gstTax: 0,
+                    gstPercent: 18,
+                    totalPayable: 0,
+                };
             }
         }
         else {
@@ -370,6 +445,7 @@ let FarmerPlanPaymentsService = FarmerPlanPaymentsService_1 = class FarmerPlanPa
             upiLink: null,
             payeeVpa: upiPayeeVpa,
             payeeName: upiPayeeName,
+            breakdown: feeBreakdown,
         };
     }
     listMine(user) {

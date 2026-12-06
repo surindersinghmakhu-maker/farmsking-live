@@ -170,6 +170,25 @@ export default function AdvisorProfileScreen() {
   const handleSave = async () => {
     setError(null);
     setSaved(false);
+    const consultNum = Number(feePerConsultation);
+    const seasonNum = Number(feePerCropSeason);
+    const monthlyNum = Number(feeVipMonthly);
+    if (feePerConsultation.trim() && (!Number.isFinite(consultNum) || consultNum <= 0)) {
+      setError('Please enter a valid Single Consultation fee (> ₹0).');
+      return;
+    }
+    if (feePerCropSeason.trim() && (!Number.isFinite(seasonNum) || seasonNum <= 0)) {
+      setError('Please enter a valid Crop Season Care fee (> ₹0).');
+      return;
+    }
+    if (feeVipMonthly.trim() && (!Number.isFinite(monthlyNum) || monthlyNum <= 0)) {
+      setError('Please enter a valid Monthly Care fee (> ₹0).');
+      return;
+    }
+    if (!feePerConsultation.trim() && !feePerCropSeason.trim() && !feeVipMonthly.trim()) {
+      setError('Please fill at least one Care Plan fee (> ₹0) before saving.');
+      return;
+    }
     try {
       await updateProfile.mutateAsync({
         photoUrl: photoUrl ?? undefined,

@@ -56,6 +56,7 @@ export async function initiateFarmerPlanPayment(
   customAmount?: number,
   cropCycleId?: string,
   hiringModel?: string,
+  monthlyPlanTier?: number,
 ): Promise<InitiateFarmerPlanPaymentResponse> {
   const { data } = await apiClient.post<InitiateFarmerPlanPaymentResponse>(
     '/farmer-plan-payments',
@@ -73,6 +74,7 @@ export async function initiateFarmerPlanPayment(
       customAmount,
       cropCycleId,
       hiringModel,
+      monthlyPlanTier,
     },
     { params: farmerId ? { farmerId } : {} },
   );

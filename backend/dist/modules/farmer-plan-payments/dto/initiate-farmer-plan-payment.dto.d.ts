@@ -13,4 +13,5 @@ export declare class InitiateFarmerPlanPaymentDto {
     useWalletPoints?: boolean;
     pointsToDeduct?: number;
     hiringModel?: 'PAY_PER_CONSULTATION' | 'PER_CROP' | 'MONTHLY_SUBSCRIPTION' | 'INCLUDED_FREE' | 'ADDITIONAL_CROP';
+    monthlyPlanTier?: number;
 }

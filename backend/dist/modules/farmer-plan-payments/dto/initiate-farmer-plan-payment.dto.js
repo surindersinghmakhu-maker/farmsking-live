@@ -78,4 +78,10 @@ __decorate([
     (0, class_validator_1.IsString)(),
     __metadata("design:type", String)
 ], InitiateFarmerPlanPaymentDto.prototype, "hiringModel", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(1),
+    __metadata("design:type", Number)
+], InitiateFarmerPlanPaymentDto.prototype, "monthlyPlanTier", void 0);
 //# sourceMappingURL=initiate-farmer-plan-payment.dto.js.map

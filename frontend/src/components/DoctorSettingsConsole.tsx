@@ -136,8 +136,42 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
   };
 
   const handleSave = async () => {
+    // Mandatory fee validation for every enabled care plan
+    if (form?.singleConsultationPlanEnabled && !(Number(form.singleConsultationFee ?? 0) > 0)) {
+      const msg = 'Please enter a valid fee (> ₹0) for Single Consultation Plan before saving.';
+      if (Platform.OS === 'web') showAppToast(msg, 'info');
+      else Alert.alert('Fee Required', msg);
+      return;
+    }
+    if (form?.cropSeasonPlanEnabled && !(Number(form.cropSeasonFee ?? 0) > 0)) {
+      const msg = 'Please enter a valid fee (> ₹0) for Crop-Wise Season Plan before saving.';
+      if (Platform.OS === 'web') showAppToast(msg, 'info');
+      else Alert.alert('Fee Required', msg);
+      return;
+    }
+    if (form?.monthlyPlanEnabled) {
+      if (!(Number(form.monthlyPlan1Fee ?? form.monthlyFee ?? 0) > 0)) {
+        const msg = 'Please enter a valid fee (> ₹0) for Monthly Plan 1 before saving.';
+        if (Platform.OS === 'web') showAppToast(msg, 'info');
+        else Alert.alert('Fee Required', msg);
+        return;
+      }
+      if (form.monthlyPlan2Enabled && !(Number(form.monthlyPlan2Fee ?? 0) > 0)) {
+        const msg = 'Please enter a valid fee (> ₹0) for Monthly Plan 2 before saving.';
+        if (Platform.OS === 'web') showAppToast(msg, 'info');
+        else Alert.alert('Fee Required', msg);
+        return;
+      }
+      if (form.monthlyPlan3Enabled && !(Number(form.monthlyPlan3Fee ?? 0) > 0)) {
+        const msg = 'Please enter a valid fee (> ₹0) for Monthly Plan 3 before saving.';
+        if (Platform.OS === 'web') showAppToast(msg, 'info');
+        else Alert.alert('Fee Required', msg);
+        return;
+      }
+    }
+
     try {
-      const p1 = Number(form.monthlyPlan1Fee ?? form.monthlyFee ?? 299);
+      const p1 = Number(form.monthlyPlan1Fee ?? form.monthlyFee ?? 0);
       const d3 = Number(form.discount3Months ?? 10);
       const d6 = Number(form.discount6Months ?? 15);
       const d12 = Number(form.discount12Months ?? 25);

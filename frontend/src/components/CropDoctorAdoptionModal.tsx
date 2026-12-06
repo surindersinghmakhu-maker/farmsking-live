@@ -42,6 +42,8 @@ interface CropDoctorAdoptionModalProps {
   onClose: () => void;
   isSecondOpinion?: boolean;
   onUpgradePlan?: (doctorId?: string) => void;
+  lockedCareType?: 'MONTHLY_SUBSCRIPTION' | 'PER_CROP' | 'PAY_PER_CONSULTATION' | null;
+  availableCrops?: CropCycle[];
 }
 
 function isExplicitlyFree(val: any): boolean {
@@ -78,12 +80,37 @@ function getPlanLabel(plan: SelectedPlanType): string {
 
 export function CropDoctorAdoptionModal({
   visible,
-  crop,
+  crop: initialCrop,
   onClose,
   isSecondOpinion = false,
   onUpgradePlan,
+  lockedCareType = null,
+  availableCrops,
 }: CropDoctorAdoptionModalProps) {
-  const { data: advisors, isLoading } = useAvailableAdvisorsForCrop(crop?.id, visible);
+  const [selectedCropId, setSelectedCropId] = useState<string | null>(initialCrop?.id ?? null);
+  const [selectedMonthlyCropIds, setSelectedMonthlyCropIds] = useState<string[]>([]);
+  const [selectedMonthlyTierNum, setSelectedMonthlyTierNum] = useState<1 | 2 | 3>(1);
+  useEffect(() => {
+    if (visible) {
+      const initId = initialCrop?.id ?? availableCrops?.[0]?.id ?? null;
+      setSelectedCropId(initId);
+      setSelectedMonthlyCropIds(initId ? [initId] : []);
+      setSelectedMonthlyTierNum(1);
+    }
+  }, [visible, initialCrop?.id, availableCrops]);
+
+  const crop = useMemo(() => {
+    if (availableCrops && availableCrops.length > 0) {
+      return availableCrops.find((c) => c.id === selectedCropId) || initialCrop || availableCrops[0];
+    }
+    return initialCrop;
+  }, [availableCrops, selectedCropId, initialCrop]);
+
+  const { data: advisors, isLoading } = useAvailableAdvisorsForCrop(
+    crop?.id,
+    visible,
+    lockedCareType ?? undefined,
+  );
   const { data: myAdvisor } = useMyAdvisor();
   const { data: myCrops = [] } = useMyCrops();
   const { data: appSettings } = useAppSettings();
@@ -166,36 +193,58 @@ export function CropDoctorAdoptionModal({
     });
   }, [advisors, myAdvisor, myCrops]);
 
-  // Registered doctors relevant / specialized for this specific crop
+  // Registered doctors relevant / specialized for this specific crop & care type
   const cropRelevantDoctors = useMemo(() => {
     const list = Array.isArray(advisors) ? advisors : [];
-    if (!crop) return list;
+    const byPlan = lockedCareType
+      ? list.filter((a) => {
+          if (lockedCareType === 'MONTHLY_SUBSCRIPTION') {
+            return Number(a.feeVipMonthly ?? 0) > 0 || a.quota?.quotaStatus === 'INCLUDED_FREE';
+          }
+          if (lockedCareType === 'PER_CROP') {
+            return Number(a.feePerCropSeason ?? 0) > 0;
+          }
+          if (lockedCareType === 'PAY_PER_CONSULTATION') {
+            const hasActiveCareWithDoc =
+              Boolean(a.quota?.hasActiveMonthlySubscription) ||
+              (Boolean((a as any).isAlreadyAssignedToThisCrop) &&
+                ((a as any).activeHiringModelForCrop === 'PER_CROP' ||
+                  (a as any).activeHiringModelForCrop === 'MONTHLY_SUBSCRIPTION'));
+            if (hasActiveCareWithDoc) return false;
+            return Number(a.feePerConsultation ?? a.doctorConsultationFee ?? 0) > 0;
+          }
+          return true;
+        })
+      : list;
+
+    if (!crop) return byPlan;
     const cropNameLower = (crop.cropName || crop.name || '').toLowerCase();
     const categoryLower = (crop.category || '').toLowerCase();
 
-    const matched = list.filter((a) => {
+    const matched = byPlan.filter((a) => {
       if (a.allCropsSelected) return true;
       const specialized = Array.isArray(a.specializedCrops) ? a.specializedCrops : [];
-      if (specialized.length === 0) return true;
+      const specializedCats = Array.isArray(a.specializedCategories) ? a.specializedCategories : [];
+      if (specialized.length === 0 && specializedCats.length === 0) return true;
       const matchesCrop = specialized.some((sc: string) => {
         const scLower = sc.toLowerCase();
         return cropNameLower.includes(scLower) || scLower.includes(cropNameLower);
       });
-      const matchesCategory = Array.isArray(a.specializedCategories) && a.specializedCategories.some((cat: string) => {
+      const matchesCategory = specializedCats.some((cat: string) => {
         return categoryLower.includes(cat.toLowerCase()) || cat.toLowerCase().includes(categoryLower);
       });
       return matchesCrop || matchesCategory;
     });
 
-    return matched.length > 0 ? matched : list;
-  }, [advisors, crop]);
+    return lockedCareType ? matched : matched.length > 0 ? matched : byPlan;
+  }, [advisors, crop, lockedCareType]);
 
   const displayedDoctors = useMemo(() => {
-    if (hiredDoctors.length > 0 && !chooseOtherDoctor) {
+    if (!lockedCareType && hiredDoctors.length > 0 && !chooseOtherDoctor) {
       return hiredDoctors;
     }
     return cropRelevantDoctors;
-  }, [hiredDoctors, chooseOtherDoctor, cropRelevantDoctors]);
+  }, [lockedCareType, hiredDoctors, chooseOtherDoctor, cropRelevantDoctors]);
 
   const selectedDoctor = useMemo(() => {
     const list = displayedDoctors || [];
@@ -234,10 +283,16 @@ export function CropDoctorAdoptionModal({
     return 0;
   }, [selectedDoctor, crop]);
 
-  // Set default plan model when doctor changes, taking active plan into account
+  // Set default plan model when doctor changes, taking active plan or lockedCareType into account
   useEffect(() => {
     if (selectedDoctor) {
-      if (isSecondOpinion) {
+      if (lockedCareType) {
+        if (lockedCareType === 'MONTHLY_SUBSCRIPTION' && selectedDoctor.quota?.quotaStatus === 'INCLUDED_FREE') {
+          setSelectedPlanModel('INCLUDED_FREE');
+        } else {
+          setSelectedPlanModel(lockedCareType);
+        }
+      } else if (isSecondOpinion) {
         setSelectedPlanModel('PAY_PER_CONSULTATION');
       } else if (runningPlanRank === 3) {
         if (selectedDoctor.quota?.quotaStatus === 'INCLUDED_FREE') {
@@ -255,7 +310,50 @@ export function CropDoctorAdoptionModal({
         setSelectedPlanModel('PER_CROP');
       }
     }
-  }, [selectedDoctor, isSecondOpinion, runningPlanRank]);
+  }, [selectedDoctor, isSecondOpinion, runningPlanRank, lockedCareType]);
+
+  const monthlySubPlans = useMemo(() => {
+    const raw = (selectedDoctor as any)?.monthlySubPlans;
+    if (Array.isArray(raw) && raw.length > 0) return raw;
+    const fallbackFee = parsePlanFee(selectedDoctor?.feeVipMonthly, 0);
+    if (fallbackFee > 0) {
+      return [
+        {
+          tier: 1 as const,
+          name: 'Monthly Care Plan',
+          fee: fallbackFee,
+          cropsLimit: selectedDoctor?.monthlyIncludedCrops || 3,
+        },
+      ];
+    }
+    return [];
+  }, [selectedDoctor]);
+
+  const checkedCropsCount = Math.max(1, selectedMonthlyCropIds.length || 1);
+
+  useEffect(() => {
+    if (monthlySubPlans.length > 0) {
+      const currentOk = monthlySubPlans.find(
+        (sp: any) => sp.tier === selectedMonthlyTierNum && sp.cropsLimit >= checkedCropsCount,
+      );
+      if (!currentOk) {
+        const smallestEligible =
+          monthlySubPlans.find((sp: any) => sp.cropsLimit >= checkedCropsCount) ||
+          monthlySubPlans[monthlySubPlans.length - 1];
+        if (smallestEligible) setSelectedMonthlyTierNum(smallestEligible.tier);
+      }
+    }
+  }, [monthlySubPlans, checkedCropsCount, selectedMonthlyTierNum]);
+
+  const activeMonthlySubPlan = useMemo(() => {
+    return (
+      monthlySubPlans.find((sp: any) => sp.tier === selectedMonthlyTierNum) ||
+      monthlySubPlans[0] ||
+      null
+    );
+  }, [monthlySubPlans, selectedMonthlyTierNum]);
+
+  const platformFeePercentVal = Number(appSettings?.advisorPlatformFeePercent ?? 10);
 
   const pricingBreakdown = useMemo(() => {
     if (!selectedDoctor) {
@@ -273,11 +371,13 @@ export function CropDoctorAdoptionModal({
     } else if (selectedPlanModel === 'ADDITIONAL_CROP') {
       baseAdvisorFee = parsePlanFee(selectedDoctor.quota?.additionalCropFee, 300);
     } else if (selectedPlanModel === 'PER_CROP') {
-      baseAdvisorFee = parsePlanFee(selectedDoctor.feePerCropSeason, 499);
+      baseAdvisorFee = parsePlanFee(selectedDoctor.feePerCropSeason, 0);
     } else if (selectedPlanModel === 'MONTHLY_SUBSCRIPTION') {
-      baseAdvisorFee = parsePlanFee(selectedDoctor.feeVipMonthly, 299);
+      baseAdvisorFee = activeMonthlySubPlan
+        ? Number(activeMonthlySubPlan.fee || 0)
+        : parsePlanFee(selectedDoctor.feeVipMonthly, 0);
     } else if (selectedPlanModel === 'PAY_PER_CONSULTATION') {
-      baseAdvisorFee = parsePlanFee(selectedDoctor.feePerConsultation, 150);
+      baseAdvisorFee = parsePlanFee(selectedDoctor.feePerConsultation ?? selectedDoctor.doctorConsultationFee, 0);
     }
 
     if (baseAdvisorFee === 0) {
@@ -290,8 +390,7 @@ export function CropDoctorAdoptionModal({
     }
 
     const advisorFee = baseAdvisorFee;
-    const PLATFORM_INFRA_FEE_PERCENT = 10.0;
-    const platformFee = Math.max(1, Math.round((advisorFee * PLATFORM_INFRA_FEE_PERCENT) / 100));
+    const platformFee = Math.max(1, Math.round((advisorFee * platformFeePercentVal) / 100));
 
     const GST_RATE_PERCENT = 18.0;
     const taxableBase = advisorFee + platformFee;
@@ -304,7 +403,7 @@ export function CropDoctorAdoptionModal({
       gstTax,
       totalPayable,
     };
-  }, [selectedDoctor, selectedPlanModel]);
+  }, [selectedDoctor, selectedPlanModel, platformFeePercentVal, activeMonthlySubPlan]);
 
   // Single SOS has no pre-booking gallery condition; photos/videos are uploaded after payment.
   const ensureGalleryComplete = (): boolean => true;
@@ -361,6 +460,7 @@ export function CropDoctorAdoptionModal({
           advisorKingId: !selectedDoctor.isSeniorDoctor ? (selectedDoctor.kingId ?? undefined) : undefined,
           cropCycleId: crop.id,
           hiringModel: selectedPlanModel,
+          monthlyPlanTier: selectedPlanModel === 'MONTHLY_SUBSCRIPTION' ? activeMonthlySubPlan?.tier : undefined,
         });
 
         const targetGatewayUrl = resolveGatewayCheckoutUrl(res);
@@ -380,9 +480,26 @@ export function CropDoctorAdoptionModal({
               } catch {}
             }
             if (isConfirmed) {
-              const message = `Dr. ${selectedDoctor.name} is hired and active! "${crop.cropName}" has been sent to the doctor for review and 1st dose.`;
+              if (lockedCareType === 'MONTHLY_SUBSCRIPTION' && selectedMonthlyCropIds.length > 1) {
+                const extraCropIds = selectedMonthlyCropIds.filter((cid) => cid !== crop.id);
+                for (const extraId of extraCropIds) {
+                  await submitCrop
+                    .mutateAsync({
+                      id: extraId,
+                      payload: {
+                        advisorId: selectedDoctor.id,
+                        hiringModel: 'MONTHLY_SUBSCRIPTION',
+                        notes: farmerComment.trim() || 'Monthly Plan multi-crop selection',
+                      },
+                    })
+                    .catch(() => {});
+                }
+              }
+              const linkedCount =
+                lockedCareType === 'MONTHLY_SUBSCRIPTION' ? Math.max(1, selectedMonthlyCropIds.length) : 1;
+              const message = `Payment confirmed! Link request sent to Dr. ${selectedDoctor.name} for ${linkedCount} crop(s). Once Dr. ${selectedDoctor.name} approves, your crops will be linked!`;
               if (Platform.OS === 'web') showAppToast(message, 'success');
-              else Alert.alert('Plan Activated', message);
+              else Alert.alert('Link Request Sent', message);
               onClose();
             }
           });
@@ -704,8 +821,123 @@ export function CropDoctorAdoptionModal({
                       </View>
                     </View>
 
+                    {/* Farmer's Active Crop Selector (Care-Type-First Flow) */}
+                    {availableCrops && availableCrops.length > 0 ? (() => {
+                      const matchesDocCategory = (c: CropCycle): boolean => {
+                        if (lockedCareType !== 'MONTHLY_SUBSCRIPTION' || !selectedDoctor) return true;
+                        if (selectedDoctor.allCropsSelected) return true;
+                        const specCrops = Array.isArray(selectedDoctor.specializedCrops) ? selectedDoctor.specializedCrops : [];
+                        const specCats = Array.isArray(selectedDoctor.specializedCategories) ? selectedDoctor.specializedCategories : [];
+                        if (specCrops.length === 0 && specCats.length === 0) return true;
+                        const cName = (c.cropName || c.name || '').toLowerCase();
+                        const cCat = (c.category || '').toLowerCase();
+                        return (
+                          specCrops.some((sc) => cName.includes(sc.toLowerCase()) || sc.toLowerCase().includes(cName)) ||
+                          specCats.some((cat) => cCat.includes(cat.toLowerCase()) || cat.toLowerCase().includes(cCat))
+                        );
+                      };
+                      const displayCrops = availableCrops.filter(matchesDocCategory);
+                      const isMonthlyMulti = lockedCareType === 'MONTHLY_SUBSCRIPTION';
+
+                      return (
+                        <View style={{ marginBottom: 12, gap: 6 }}>
+                          <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#94a3b8' }}>
+                            {isMonthlyMulti
+                              ? `SELECT CROPS IN DOCTOR'S CATEGORY (${selectedMonthlyCropIds.length} SELECTED)`
+                              : `SELECT YOUR CROP (${displayCrops.length})`}
+                          </Text>
+                          {isMonthlyMulti ? (
+                            <View style={{ gap: 6 }}>
+                              {displayCrops.map((c) => {
+                                const isChecked = selectedMonthlyCropIds.includes(c.id);
+                                return (
+                                  <TouchableOpacity
+                                    key={c.id}
+                                    activeOpacity={0.85}
+                                    onPress={() => {
+                                      tap();
+                                      setSelectedMonthlyCropIds((prev) => {
+                                        if (prev.includes(c.id)) {
+                                          if (prev.length === 1) return prev; // Keep at least 1 crop selected
+                                          const next = prev.filter((id) => id !== c.id);
+                                          if (selectedCropId === c.id) setSelectedCropId(next[0]);
+                                          return next;
+                                        }
+                                        if (!selectedCropId) setSelectedCropId(c.id);
+                                        return [...prev, c.id];
+                                      });
+                                    }}
+                                    style={{
+                                      flexDirection: 'row',
+                                      alignItems: 'center',
+                                      gap: 10,
+                                      paddingHorizontal: 12,
+                                      paddingVertical: 9,
+                                      borderRadius: 10,
+                                      borderWidth: 1.5,
+                                      borderColor: isChecked ? '#10b981' : 'rgba(255,255,255,0.12)',
+                                      backgroundColor: isChecked ? 'rgba(16, 185, 129, 0.14)' : '#0f172a',
+                                    }}
+                                  >
+                                    <Ionicons
+                                      name={isChecked ? 'checkbox' : 'square-outline'}
+                                      size={18}
+                                      color={isChecked ? '#10b981' : '#64748b'}
+                                    />
+                                    <View style={{ flex: 1, minWidth: 0 }}>
+                                      <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: '#ffffff' }} numberOfLines={1}>
+                                        {c.cropName}{c.plot?.name ? ` · ${c.plot.name}` : ''}
+                                      </Text>
+                                      {c.category ? (
+                                        <Text style={{ fontSize: 10, fontFamily: FONT.medium, color: '#94a3b8' }}>
+                                          Category: {c.category}
+                                        </Text>
+                                      ) : null}
+                                    </View>
+                                  </TouchableOpacity>
+                                );
+                              })}
+                            </View>
+                          ) : (
+                            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                              {displayCrops.map((c) => {
+                                const isCropSelected = c.id === crop?.id;
+                                return (
+                                  <TouchableOpacity
+                                    key={c.id}
+                                    activeOpacity={0.85}
+                                    onPress={() => {
+                                      tap();
+                                      setSelectedCropId(c.id);
+                                      setSelectedDoctorId(null);
+                                    }}
+                                    style={{
+                                      flexDirection: 'row',
+                                      alignItems: 'center',
+                                      gap: 6,
+                                      paddingHorizontal: 12,
+                                      paddingVertical: 8,
+                                      borderRadius: 10,
+                                      borderWidth: 1.5,
+                                      borderColor: isCropSelected ? '#10b981' : 'rgba(255,255,255,0.12)',
+                                      backgroundColor: isCropSelected ? 'rgba(16, 185, 129, 0.16)' : '#0f172a',
+                                    }}
+                                  >
+                                    <Ionicons name="leaf" size={13} color={isCropSelected ? '#34d399' : '#64748b'} />
+                                    <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isCropSelected ? '#ffffff' : '#cbd5e1' }}>
+                                      {c.cropName}{c.plot?.name ? ` · ${c.plot.name}` : ''}
+                                    </Text>
+                                  </TouchableOpacity>
+                                );
+                              })}
+                            </ScrollView>
+                          )}
+                        </View>
+                      );
+                    })() : null}
+
                     {/* ═══ OPTION A: FARMER ALREADY HAS HIRED DOCTOR & HAS NOT CHOSEN OTHER ═══ */}
-                    {hiredDoctors.length > 0 && !chooseOtherDoctor ? (
+                    {!lockedCareType && hiredDoctors.length > 0 && !chooseOtherDoctor ? (
                       <View style={styles.hiredDoctorCard}>
                         <View style={styles.hiredDoctorBadgeRow}>
                           <View style={styles.hiredDoctorTag}>
@@ -1098,7 +1330,62 @@ export function CropDoctorAdoptionModal({
                           </View>
                         ) : null}
 
-                        {!isSecondOpinion ? (
+                        {lockedCareType === 'MONTHLY_SUBSCRIPTION' && monthlySubPlans.length > 0 ? (
+                          <View style={{ gap: 10 }}>
+                            <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#94a3b8' }}>
+                              Selected Crops: {checkedCropsCount} • Plans supporting fewer than {checkedCropsCount} crop(s) are disabled
+                            </Text>
+                            {monthlySubPlans.map((sp: any) => {
+                              const isTooSmall = Number(sp.cropsLimit || 0) < checkedCropsCount;
+                              const isSelectedTier = activeMonthlySubPlan?.tier === sp.tier && !isTooSmall;
+                              return (
+                                <TouchableOpacity
+                                  key={sp.tier}
+                                  disabled={isTooSmall}
+                                  activeOpacity={0.85}
+                                  onPress={() => {
+                                    tap();
+                                    setSelectedPlanModel('MONTHLY_SUBSCRIPTION');
+                                    setSelectedMonthlyTierNum(sp.tier);
+                                  }}
+                                  style={[
+                                    styles.planCard,
+                                    { padding: 12, gap: 10 },
+                                    isSelectedTier && styles.planCardActive,
+                                    isTooSmall && { opacity: 0.45 },
+                                  ]}
+                                >
+                                  <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                      <View style={styles.planBadgePurple}>
+                                        <Text style={styles.planBadgeTextPurple}>
+                                          UP TO {sp.cropsLimit} {sp.cropsLimit === 1 ? 'CROP' : 'CROPS'}
+                                        </Text>
+                                      </View>
+                                      {isTooSmall ? (
+                                        <View style={{ backgroundColor: 'rgba(239, 68, 68, 0.16)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5 }}>
+                                          <Text style={{ fontSize: 9, fontFamily: FONT.bold, color: '#f87171' }}>
+                                            Disabled ({checkedCropsCount} selected)
+                                          </Text>
+                                        </View>
+                                      ) : null}
+                                    </View>
+                                    <Text style={styles.planName}>{sp.name}</Text>
+                                    {sp.features ? (
+                                      <Text style={styles.planDesc} numberOfLines={2}>
+                                        {sp.features}
+                                      </Text>
+                                    ) : null}
+                                  </View>
+                                  <View style={styles.planPriceBox}>
+                                    <Text style={styles.planPriceVal}>₹{sp.fee}</Text>
+                                    <Text style={styles.planPriceSub}>/ month</Text>
+                                  </View>
+                                </TouchableOpacity>
+                              );
+                            })}
+                          </View>
+                        ) : !isSecondOpinion ? (
                           <View style={styles.planGrid}>
                             {/* 1. Monthly Retainer (Rank 3) */}
                             <TouchableOpacity
@@ -1308,7 +1595,7 @@ export function CropDoctorAdoptionModal({
                         <View style={{ flex: 1, paddingRight: 10 }}>
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                             <Text style={styles.statutoryLabel}>
-                              Secure Cloud Server & Diagnostic Storage (10%)
+                              Platform &amp; Cloud Fee ({platformFeePercentVal}%)
                             </Text>
                             <View style={styles.mandatoryPill}>
                               <Text style={styles.mandatoryPillText}>Mandatory</Text>

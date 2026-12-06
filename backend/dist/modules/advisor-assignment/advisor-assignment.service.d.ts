@@ -1,4 +1,5 @@
 import { OnApplicationBootstrap } from '@nestjs/common';
+import { HiringModelType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { WalletService } from '../wallet/wallet.service';
@@ -242,7 +243,19 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         seniorDoctorId: string | null;
         doctorConsultationFee: import("@prisma/client/runtime/library").Decimal | null;
     }[]>;
-    listAvailableAdvisorsForCrop(user: AuthUser, cropCycleId: string): Promise<{
+    listAvailableAdvisorsForCrop(user: AuthUser, cropCycleId: string, hiringModel?: HiringModelType): Promise<{
+        availablePlans: {
+            monthly: boolean;
+            perCrop: boolean;
+            singleConsultation: boolean;
+        };
+        monthlySubPlans: {
+            tier: 1 | 2 | 3;
+            name: string;
+            fee: number;
+            cropsLimit: number;
+            features?: string;
+        }[];
         isAlreadyAssignedToThisCrop: boolean;
         isWithdrawnLocked: boolean;
         assignedCropReviewStatus: import(".prisma/client").$Enums.CropAdvisorReviewStatus | null;

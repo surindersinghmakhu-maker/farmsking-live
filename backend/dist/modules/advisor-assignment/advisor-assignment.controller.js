@@ -49,8 +49,8 @@ let AdvisorAssignmentController = class AdvisorAssignmentController {
     listAvailableAdvisors(user) {
         return this.advisorAssignmentService.listAvailableAdvisors(user);
     }
-    listAvailableAdvisorsForCrop(user, cropCycleId) {
-        return this.advisorAssignmentService.listAvailableAdvisorsForCrop(user, cropCycleId);
+    listAvailableAdvisorsForCrop(user, cropCycleId, hiringModel) {
+        return this.advisorAssignmentService.listAvailableAdvisorsForCrop(user, cropCycleId, hiringModel);
     }
     requestSpecificAdvisor(user, advisorId, body) {
         return this.advisorAssignmentService.requestSpecificAdvisor(user.id, advisorId, body?.cropId);
@@ -163,8 +163,9 @@ __decorate([
     (0, common_1.Get)('available-for-crop/:cropCycleId'),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Param)('cropCycleId')),
+    __param(2, (0, common_1.Query)('hiringModel')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [Object, String, String]),
     __metadata("design:returntype", void 0)
 ], AdvisorAssignmentController.prototype, "listAvailableAdvisorsForCrop", null);
 __decorate([

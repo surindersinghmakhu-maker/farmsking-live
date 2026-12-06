@@ -1,3 +1,4 @@
+import { HiringModelType } from '@prisma/client';
 import type { AuthUser } from '../../common/types/auth-user.type';
 import { AdvisorAssignmentService } from './advisor-assignment.service';
 import { CreateAdvisorAssignmentDto } from './dto/create-advisor-assignment.dto';
@@ -253,7 +254,19 @@ export declare class AdvisorAssignmentController {
         seniorDoctorId: string | null;
         doctorConsultationFee: import("@prisma/client/runtime/library").Decimal | null;
     }[]>;
-    listAvailableAdvisorsForCrop(user: AuthUser, cropCycleId: string): Promise<{
+    listAvailableAdvisorsForCrop(user: AuthUser, cropCycleId: string, hiringModel?: HiringModelType): Promise<{
+        availablePlans: {
+            monthly: boolean;
+            perCrop: boolean;
+            singleConsultation: boolean;
+        };
+        monthlySubPlans: {
+            tier: 1 | 2 | 3;
+            name: string;
+            fee: number;
+            cropsLimit: number;
+            features?: string;
+        }[];
         isAlreadyAssignedToThisCrop: boolean;
         isWithdrawnLocked: boolean;
         assignedCropReviewStatus: import(".prisma/client").$Enums.CropAdvisorReviewStatus | null;

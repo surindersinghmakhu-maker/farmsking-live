@@ -343,6 +343,18 @@ export interface AvailableAdvisor {
   singleConsultationPlanEnabled?: boolean;
   cropSeasonPlanEnabled?: boolean;
   monthlyPlanEnabled?: boolean;
+  availablePlans?: {
+    monthly: boolean;
+    perCrop: boolean;
+    singleConsultation: boolean;
+  };
+  monthlySubPlans?: Array<{
+    tier: 1 | 2 | 3;
+    name: string;
+    fee: number;
+    cropsLimit: number;
+    features?: string;
+  }>;
   qualification?: string | null;
   profileTitle?: string | null;
   rating?: number | null;

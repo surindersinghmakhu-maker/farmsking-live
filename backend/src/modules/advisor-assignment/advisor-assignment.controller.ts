@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { Role } from '@prisma/client';
+import { HiringModelType, Role } from '@prisma/client';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -63,8 +63,9 @@ export class AdvisorAssignmentController {
   listAvailableAdvisorsForCrop(
     @CurrentUser() user: AuthUser,
     @Param('cropCycleId') cropCycleId: string,
+    @Query('hiringModel') hiringModel?: HiringModelType,
   ) {
-    return this.advisorAssignmentService.listAvailableAdvisorsForCrop(user, cropCycleId);
+    return this.advisorAssignmentService.listAvailableAdvisorsForCrop(user, cropCycleId, hiringModel);
   }
 
   @Roles(Role.FARMER, Role.GARDENER, Role.CUSTOMER, Role.ADMIN, Role.SUPER_ADMIN)

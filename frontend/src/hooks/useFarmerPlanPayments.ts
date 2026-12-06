@@ -27,6 +27,7 @@ export function useInitiateFarmerPlanPayment() {
       customAmount,
       cropCycleId,
       hiringModel,
+      monthlyPlanTier,
     }: {
       targetPlan: FarmerPlanType;
       billingPeriodDays?: number;
@@ -42,6 +43,7 @@ export function useInitiateFarmerPlanPayment() {
       customAmount?: number;
       cropCycleId?: string;
       hiringModel?: string;
+      monthlyPlanTier?: number;
     }) =>
       api.initiateFarmerPlanPayment(
         targetPlan,
@@ -58,6 +60,7 @@ export function useInitiateFarmerPlanPayment() {
         customAmount,
         cropCycleId,
         hiringModel,
+        monthlyPlanTier,
       ),
   });
 }

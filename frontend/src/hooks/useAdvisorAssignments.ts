@@ -43,10 +43,14 @@ export function useAvailableAdvisors(enabled: boolean = true) {
   });
 }
 
-export function useAvailableAdvisorsForCrop(cropCycleId?: string, enabled: boolean = true) {
+export function useAvailableAdvisorsForCrop(
+  cropCycleId?: string,
+  enabled: boolean = true,
+  hiringModel?: 'MONTHLY_SUBSCRIPTION' | 'PER_CROP' | 'PAY_PER_CONSULTATION',
+) {
   return useQuery({
-    queryKey: ['advisor-assignments', 'available-for-crop', cropCycleId],
-    queryFn: () => advisorAssignmentsApi.listAvailableAdvisorsForCrop(cropCycleId!),
+    queryKey: ['advisor-assignments', 'available-for-crop', cropCycleId, hiringModel || 'ALL'],
+    queryFn: () => advisorAssignmentsApi.listAvailableAdvisorsForCrop(cropCycleId!, hiringModel),
     enabled: enabled && !!cropCycleId,
   });
 }

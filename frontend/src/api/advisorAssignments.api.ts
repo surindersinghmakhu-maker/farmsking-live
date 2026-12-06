@@ -52,8 +52,14 @@ export async function listAvailableAdvisors(): Promise<AvailableAdvisor[]> {
 }
 
 /** Farmer: browse matching specialist advisors for a specific crop with category filter and quota status. */
-export async function listAvailableAdvisorsForCrop(cropCycleId: string): Promise<AvailableAdvisor[]> {
-  const { data } = await apiClient.get<AvailableAdvisor[]>(`/advisor-assignments/available-for-crop/${cropCycleId}`);
+export async function listAvailableAdvisorsForCrop(
+  cropCycleId: string,
+  hiringModel?: 'MONTHLY_SUBSCRIPTION' | 'PER_CROP' | 'PAY_PER_CONSULTATION',
+): Promise<AvailableAdvisor[]> {
+  const qs = hiringModel ? `?hiringModel=${encodeURIComponent(hiringModel)}` : '';
+  const { data } = await apiClient.get<AvailableAdvisor[]>(
+    `/advisor-assignments/available-for-crop/${cropCycleId}${qs}`,
+  );
   return data;
 }
 

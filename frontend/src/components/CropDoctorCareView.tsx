@@ -86,6 +86,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
   const [isReviewSectionExpanded, setIsReviewSectionExpanded] = useState(true);
   const [careSubTab, setCareSubTab] = useState<'DOCTOR' | 'CROPS' | 'ADD'>('DOCTOR');
   const [adoptionTargetCrop, setAdoptionTargetCrop] = useState<any | null>(null);
+  const [lockedCareType, setLockedCareType] = useState<'MONTHLY_SUBSCRIPTION' | 'PER_CROP' | 'PAY_PER_CONSULTATION' | null>(null);
   const [isSecondOpinionMode, setIsSecondOpinionMode] = useState(false);
 
   const handleCancelHireRequest = async () => {
@@ -1337,6 +1338,106 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                 <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: colors.primary }}>
                   {activeAdvisors.length} Active
                 </Text>
+              </View>
+            </View>
+
+            {/* SELECT CROP CARE TYPE (GUIDED 3-OPTION CARE FLOW) */}
+            <View
+              style={{
+                backgroundColor: colors.cardBg,
+                borderRadius: 14,
+                padding: 12,
+                borderWidth: 1,
+                borderColor: colors.cardBorder,
+                gap: 8,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: colors.text }}>
+                  Select Crop Care Type
+                </Text>
+                <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: colors.textMuted }}>
+                  Pick plan → Crop → Doctor
+                </Text>
+              </View>
+
+              <View style={{ flexDirection: isCompact ? 'column' : 'row', gap: 8 }}>
+                {(
+                  [
+                    {
+                      key: 'MONTHLY_SUBSCRIPTION' as const,
+                      title: 'Monthly',
+                      sub: 'Monthly follow-ups & calls',
+                      icon: 'calendar-outline' as const,
+                      accent: '#a855f7',
+                    },
+                    {
+                      key: 'PER_CROP' as const,
+                      title: 'Crop Wise',
+                      sub: 'Full-cycle crop guidance',
+                      icon: 'leaf-outline' as const,
+                      accent: '#10b981',
+                    },
+                    {
+                      key: 'PAY_PER_CONSULTATION' as const,
+                      title: 'Single Consultation',
+                      sub: 'One-time expert check',
+                      icon: 'flash-outline' as const,
+                      accent: '#f59e0b',
+                    },
+                  ] as const
+                ).map((opt) => (
+                  <TouchableOpacity
+                    key={opt.key}
+                    activeOpacity={0.85}
+                    onPress={() => {
+                      tap();
+                      if (myCrops.length === 0) {
+                        const msg = 'Please add an active crop in My Farm first to choose a Crop Doctor.';
+                        if (Platform.OS === 'web') showAppToast(msg, 'info');
+                        else Alert.alert('Add Crop First', msg);
+                        return;
+                      }
+                      setLockedCareType(opt.key);
+                      setIsSecondOpinionMode(false);
+                      setAdoptionTargetCrop(myCrops[0]);
+                    }}
+                    style={{
+                      flex: isCompact ? undefined : 1,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 9,
+                      paddingHorizontal: 11,
+                      paddingVertical: 10,
+                      borderRadius: 11,
+                      borderWidth: 1,
+                      borderColor: isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0',
+                      backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : '#f8fafc',
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: 32,
+                        height: 32,
+                        borderRadius: 9,
+                        backgroundColor: `${opt.accent}1a`,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Ionicons name={opt.icon} size={16} color={opt.accent} />
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={{ fontSize: 12.5, fontFamily: FONT.extraBold, color: colors.text }} numberOfLines={1}>
+                        {opt.title}
+                      </Text>
+                      <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: colors.textMuted }} numberOfLines={1}>
+                        {opt.sub}
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={15} color={colors.textMuted} />
+                  </TouchableOpacity>
+                ))}
               </View>
             </View>
 
@@ -2818,13 +2919,17 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
       <CropDoctorAdoptionModal
         visible={!!adoptionTargetCrop}
         crop={adoptionTargetCrop}
+        lockedCareType={lockedCareType}
+        availableCrops={lockedCareType ? (myCrops as any) : undefined}
         isSecondOpinion={isSecondOpinionMode}
         onClose={() => {
           setAdoptionTargetCrop(null);
+          setLockedCareType(null);
           setIsSecondOpinionMode(false);
         }}
         onUpgradePlan={() => {
           setAdoptionTargetCrop(null);
+          setLockedCareType(null);
           setIsSecondOpinionMode(false);
           setIsCropCareModalOpen(true);
         }}

@@ -91,9 +91,10 @@ When the user types **`MYTEST`**, automatically execute the personal pre-release
   4. **Complete Production States**: Cleanly handle Loading (skeleton/spinner), Empty state (helpful icon + 1 action), Error/Offline state (clear Retry button), and Disabled/Submitted states.
   5. **Clean Architecture & Verification**: Reuse shared design tokens and UI primitives. Always verify TypeScript (`tsc --noEmit`) + Web export (`expo export -p web`) + Android export (`expo export -p android`) sequentially after edits. Never auto-deploy to live server.
 
-## 14. Ready-to-Use Copy-Paste Prompt With Every Advisory (ਹਰ ਸਲਾਹ ਦੇ ਨਾਲ Copy-Paste Prompt ਦੇਣ ਦਾ ਨਿਯਮ)
-- **Mandatory Copy-Paste Prompt Block**: Whenever the AI gives any technical advice, upgrade suggestion, missing-gap warning, architecture recommendation, or UI/UX improvement idea to the user, it MUST ALWAYS include a clean, self-contained **Copy-Paste Prompt** (in a fenced code block) right below the advice so the user can copy, save, and reuse that exact instruction later without re-explaining context.
-- **Prompt Quality**: Keep each copy-paste prompt standalone, clear, actionable, and aligned with FarmsKing rules (100% pure easy English UI, Mobile + Web + Desktop parity, `tsc --noEmit` + bundle verification, no auto live deploy).
+## 14. Conditional Per-Item Copy-Paste Prompts (ਸਲਾਹ ਜਾਂ `/plan` ਵੇਲੇ ਹੀ ਵੱਖ-ਵੱਖ Copy-Paste Prompt ਦੇਣ ਦਾ ਨਿਯਮ)
+- **Trigger Condition Only**: Show Copy-Paste Prompt blocks **ONLY** when the user explicitly asks for advice/suggestions (e.g. *"slah deo"*, *"advise"*) OR when `/plan` is invoked — do NOT append unsolicited prompts to normal coding or bug-fix replies.
+- **One Separate Copyable Prompt Per Advice Option**: Whenever multiple options or suggestions are given (e.g. 3 or 5 ideas), provide a **separate, individually copyable fenced code block prompt for EACH advice option** right under that specific point (matched 1-to-1) so the user can copy only the exact option(s) they like without getting unrelated ones bundled together.
+- **Prompt Quality**: Keep each copy-paste prompt standalone, clear, actionable, and aligned with FarmsKing rules (100% pure easy English UI, Mobile + Web + Desktop parity, `tsc --noEmit` verification, no auto live deploy).
 
 ## 15. No Repeated AAB / APK Builds or Deployments Without Explicit Command (ਵਾਰ-ਵਾਰ `.aab`/`.apk` ਬਿਲਡ ਜਾਂ deploy ਨਾ ਕਰਨ ਦਾ ਨਿਯਮ)
 - **Strict Explicit-Only Builds & Deployments**: NEVER automatically build `.aab` / `.apk` (`gradlew.bat bundleRelease` / `assembleRelease` / `eas build`) or run deployments (`npm run deploy` / `git push hostinger`) during normal feature, UI, or bug-fix tasks.

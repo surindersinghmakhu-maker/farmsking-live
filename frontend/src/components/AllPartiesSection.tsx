@@ -1142,12 +1142,9 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
                   <View>
                   {/* 1. TOP HEADING: Compact FarmsKing Logo & Title */}
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 2, borderBottomColor: '#16a34a', paddingBottom: 6, marginBottom: 8 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <BrandLogo size={28} round={true} useGoldRing={true} useHdQuality />
-                      <View>
-                        <Text style={{ fontSize: 16, fontFamily: FONT.extraBold, color: '#15803d', letterSpacing: -0.3 }}>FarmsKing</Text>
-                        <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#64748b' }}>PARTY ACCOUNT STATEMENT</Text>
-                      </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <BrandLogo height={28} useHdQuality useFastBundledOnly dark={false} />
+                      <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#64748b' }}>PARTY ACCOUNT STATEMENT</Text>
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
                       <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#334155' }}>Date: {new Date().toLocaleDateString('en-IN')}</Text>

@@ -246,11 +246,7 @@ export function CropPerformanceStatementModal({ visible, data, onClose }: CropPe
               {/* Slip Top Banner */}
               <LinearGradient colors={colors.headerGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.slipHeaderBanner}>
                 <View style={styles.brandRow}>
-                  <BrandLogo size={28} round={true} useGoldRing={true} useHdQuality />
-                  <View>
-                    <Text style={styles.appNameText}>{appName}</Text>
-                    <Text style={styles.appTaglineText}>Smart Farming Audit</Text>
-                  </View>
+                  <BrandLogo height={30} useHdQuality useFastBundledOnly dark={true} />
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
                   <Text style={styles.refNoBadge}>EXP Ref. No: {refNumber}</Text>

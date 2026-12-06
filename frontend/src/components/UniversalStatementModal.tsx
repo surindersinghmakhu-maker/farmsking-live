@@ -515,10 +515,7 @@ export function UniversalStatementModal({
                 </View>
 
                 <View style={{ flex: 1.6, alignItems: 'center' }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                    <BrandLogo size={24} round={true} useGoldRing={true} useHdQuality />
-                    <Text style={styles.brandTitleText}>{appName}</Text>
-                  </View>
+                  <BrandLogo height={28} useHdQuality useFastBundledOnly dark={false} />
                   <Text style={styles.brandTaglineText}>{tagline}</Text>
                 </View>
 

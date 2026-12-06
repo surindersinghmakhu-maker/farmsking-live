@@ -75,27 +75,20 @@ function useCaptureSafeImageUri(uri: string | undefined): string | undefined {
 }
 
 const BUNDLED_BILL_LOGO_HD = require('@/assets/images/farmsking_logo_hd.png');
-const BUNDLED_BILL_LOGO_ICON = require('@/assets/images/farmsking_logo_icon.png');
 
-/** Super Admin's uploaded logo, falling back to the bundled FarmsKing HD logo when none is set. */
-export function BillLogo({ size = 32 }: { size?: number }) {
-  return <BrandLogo size={size} round={true} useGoldRing={true} useHdQuality />;
+/** Super Admin's uploaded logo, falling back to the bundled FarmsKing HD brand logo. */
+export function BillLogo({ size = 28 }: { size?: number }) {
+  return <BrandLogo height={size} useHdQuality useFastBundledOnly dark={false} />;
 }
 
-/** Compact inline side-by-side Brand Logo (32x32) + App Name + Tagline */
+/** Compact Brand Logo + Tagline for bills & invoices */
 function BillBrand() {
-  const { data: settings } = useAppSettings();
   return (
     <View style={billStyles.billBrandInlineRow}>
       <BillLogo size={26} />
-      <View style={billStyles.billBrandTextGroup}>
-        <Text style={billStyles.billBrandTitle} numberOfLines={1}>
-          {settings?.appName || 'FarmsKing'}
-        </Text>
-        <Text style={billStyles.billBrandTagline} numberOfLines={1}>
-          Smart Farming
-        </Text>
-      </View>
+      <Text style={billStyles.billBrandTagline} numberOfLines={1}>
+        Smart Farming
+      </Text>
     </View>
   );
 }

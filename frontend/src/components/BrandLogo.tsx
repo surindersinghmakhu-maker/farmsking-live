@@ -74,8 +74,6 @@ export function BrandLogo({
   const isContextDark = themeContext ? !!(themeContext.isDark || (themeContext as any).themeMode === 'DARK' || !themeContext.isLight) : false;
   const isDarkMode = dark || isNight || isContextDark;
   const isEmblemMode =
-    round ||
-    useGoldRing ||
     useFavicon ||
     emblem ||
     (responsiveMobileFavicon && viewportWidth <= 768);

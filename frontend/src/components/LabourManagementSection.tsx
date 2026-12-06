@@ -1853,7 +1853,7 @@ export function WorkerStatementModal({
                       gap: 6,
                     }}
                   >
-                    <BrandLogo size={24} emblem />
+                    <BrandLogo height={26} useHdQuality useFastBundledOnly dark={false} />
 
                     <View
                       style={{

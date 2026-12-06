@@ -362,7 +362,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
         tierNum: 2,
         badge: 'PRO',
         name: selectedAdv.monthlyPlan2Name || 'Standard Pro Care',
-        fee: parsePlanFee(selectedAdv.monthlyPlan2Fee ?? selectedAdv.feeVipMonthly, 599),
+        fee: parsePlanFee(selectedAdv.monthlyPlan2Fee, 599),
         cropsLimit: Math.max(1, Number(selectedAdv.monthlyPlan2CropsLimit ?? 3)),
         callLimit: Number(selectedAdv.monthlyPlan2CallLimit ?? 8),
         videoAllowed: selectedAdv.monthlyPlan2VideoAllowed !== false,
@@ -375,7 +375,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
         tierNum: 3,
         badge: 'VIP',
         name: selectedAdv.monthlyPlan3Name || 'Complete Farm VIP',
-        fee: parsePlanFee(selectedAdv.monthlyPlan3Fee ?? selectedAdv.feeVipMonthly, 999),
+        fee: parsePlanFee(selectedAdv.monthlyPlan3Fee, 999),
         cropsLimit: Math.max(1, Number(selectedAdv.monthlyPlan3CropsLimit ?? 5)),
         callLimit: Number(selectedAdv.monthlyPlan3CallLimit ?? 15),
         videoAllowed: selectedAdv.monthlyPlan3VideoAllowed !== false,
@@ -2189,15 +2189,6 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                 <Ionicons name="arrow-back" size={16} color="#0284c7" />
                 <Text style={styles.backBtnText}>← Back to Doctor & Plans</Text>
               </TouchableOpacity>
-
-              {/* Verified Trust Strip */}
-              <View style={styles.trustStripBox}>
-                <Ionicons name="shield-checkmark" size={16} color="#16a34a" />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.trustStripTitle}>Official UPI Direct Payment Gateway</Text>
-                  <Text style={styles.trustStripSub}>FARMSKING TECHNOLOGIES PRIVATE LIMITED · 0% Additional Fee</Text>
-                </View>
-              </View>
 
               {/* Consultation Order Review Card */}
               <View style={[styles.orderReviewCard, { backgroundColor: isDark ? '#1e293b' : '#f8fafc', borderColor: isDark ? '#334155' : '#e2e8f0' }]}>

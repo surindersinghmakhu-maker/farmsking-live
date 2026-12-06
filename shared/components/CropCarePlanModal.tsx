@@ -686,8 +686,10 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
       }
     }
     tap();
+    setUpiCheckoutData(null);
+    setPendingGatewayPaymentId(null);
+    setStatusMessage(null);
     setCurrentStep('PAYMENT');
-    handleProceedToPayment();
   };
 
   // Handler: Paid Consultation (PhonePe / Cashfree / Online Payment Gateway / UPI Direct)
@@ -1630,7 +1632,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                             </Text>
                             <View style={[styles.badgePill, { backgroundColor: '#ede9fe' }]}>
                               <Text style={[styles.badgePillText, { color: '#6d28d9' }]}>
-                                UP TO {selectedAdv?.monthlyIncludedCrops || 3} CROPS
+                                UP TO {Math.max(...monthlySubPlans.map((t) => t.cropsLimit), Number(selectedAdv?.monthlyIncludedCrops || 3))} CROPS
                               </Text>
                             </View>
                           </View>
@@ -1640,9 +1642,13 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                         </View>
                         <View style={{ alignItems: 'flex-end', gap: 2 }}>
                           <Text style={[styles.packagePrice, { color: isDark ? '#ffffff' : '#0f172a' }]}>
-                            {isExplicitlyFree(selectedAdv?.feeVipMonthly)
-                              ? '₹0 Free'
-                              : `₹${parsePlanFee(selectedAdv?.feeVipMonthly, 999)}`}
+                            {(() => {
+                              const fees = monthlySubPlans.map((t) => t.fee);
+                              const minF = fees.length > 0 ? Math.min(...fees) : parsePlanFee(selectedAdv?.feeVipMonthly, 299);
+                              const maxF = fees.length > 0 ? Math.max(...fees) : minF;
+                              if (minF === 0 && maxF === 0) return '₹0 Free';
+                              return minF === maxF ? `₹${minF}` : `₹${minF} - ₹${maxF}`;
+                            })()}
                           </Text>
                         </View>
                       </View>
@@ -1996,11 +2002,16 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                             {tier.callLimit} Calls/mo · {tier.videoAllowed ? 'Video Calls Included' : 'Voice & Chat'} · {tier.features}
                           </Text>
                         </View>
-                        <Ionicons
-                          name={isSelected ? 'radio-button-on' : 'radio-button-off'}
-                          size={20}
-                          color={isSelected ? tier.color : '#94a3b8'}
-                        />
+                        <View style={{ alignItems: 'flex-end', gap: 3, flexShrink: 0 }}>
+                          <Text style={[styles.packagePrice, { color: isSelected ? tier.color : (isDark ? '#ffffff' : '#0f172a') }]}>
+                            {tier.fee === 0 ? '₹0 Free' : `₹${tier.fee}/mo`}
+                          </Text>
+                          <Ionicons
+                            name={isSelected ? 'radio-button-on' : 'radio-button-off'}
+                            size={18}
+                            color={isSelected ? tier.color : '#94a3b8'}
+                          />
+                        </View>
                       </View>
                     </TouchableOpacity>
                   );
@@ -2089,7 +2100,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                 <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#ef4444' }}>{statusMessage}</Text>
               ) : null}
 
-              {/* Selected Summary Bar (NO PRICE SHOWN) */}
+              {/* Selected Summary Bar (With Selected Sub-Plan Price) */}
               <View
                 style={[
                   styles.selectedPlanSummaryStrip,
@@ -2105,6 +2116,12 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                   </Text>
                   <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: isDark ? '#ffffff' : '#0f172a' }}>
                     {selectedSubPlan?.name || 'Monthly Plan'} · {selectedMonthlyCropIds.length} Crop(s)
+                  </Text>
+                </View>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Text style={{ fontSize: 10, fontFamily: FONT.medium, color: '#64748b' }}>Plan Fee</Text>
+                  <Text style={{ fontSize: 15, fontFamily: FONT.extraBold, color: '#16a34a' }}>
+                    {selectedSubPlan?.fee === 0 ? '₹0 Free' : `₹${selectedSubPlan?.fee ?? 299}`}
                   </Text>
                 </View>
               </View>
@@ -2435,7 +2452,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                         onPress={() => {
                           tap();
                           setUpiCheckoutData(null);
-                          setCurrentStep('DOCTOR_PLAN');
+                          setCurrentStep(consultationMode === 'MONTHLY_VIP' ? 'MONTHLY_SUBPLAN' : 'DOCTOR_PLAN');
                           setStatusMessage(null);
                         }}
                       >
@@ -2490,7 +2507,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                     style={styles.secondaryBackBtn}
                     onPress={() => {
                       tap();
-                      setCurrentStep('DOCTOR_PLAN');
+                      setCurrentStep(consultationMode === 'MONTHLY_VIP' ? 'MONTHLY_SUBPLAN' : 'DOCTOR_PLAN');
                       setStatusMessage(null);
                     }}
                   >
@@ -2501,9 +2518,9 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                     style={[styles.primarySubmitBtnFlex, { backgroundColor: '#16a34a' }]}
                     onPress={handleProceedToPayment}
                   >
-                    <Ionicons name="qr-code" size={18} color="#ffffff" />
+                    <Ionicons name="shield-checkmark" size={18} color="#ffffff" />
                     <Text style={styles.primarySubmitBtnText}>
-                      Generate UPI QR Code (₹{pricingData.totalPayable})
+                      Make Payment (₹{pricingData.totalPayable.toLocaleString('en-IN')})
                     </Text>
                   </TouchableOpacity>
                 </View>

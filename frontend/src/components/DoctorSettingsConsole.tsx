@@ -1714,138 +1714,162 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                 </TouchableOpacity>
               </View>
 
-              {/* Catalog Search & Category Filter Section */}
-              <View style={{ gap: 8, marginTop: 4 }}>
-                <View style={[styles.cropSearchRow, { flexWrap: 'wrap' }]}>
-                  <View style={[styles.cropSearchInputWrapper, { backgroundColor: isLight ? '#ffffff' : '#0f172a', borderColor: isLight ? '#cbd5e1' : '#334155' }]}>
-                    <Ionicons name="search" size={14} color={subTextColor} />
-                    <TextInput
-                      style={[styles.cropSearchInput, { color: textColor }]}
-                      placeholder="Search Indian crops catalog (e.g. Wheat, Basmati, Potato, Cotton)..."
-                      placeholderTextColor={subTextColor}
-                      value={cropSearchQuery}
-                      onChangeText={setCropSearchQuery}
-                    />
-                    {cropSearchQuery ? (
-                      <TouchableOpacity onPress={() => setCropSearchQuery('')}>
-                        <Ionicons name="close-circle" size={16} color={subTextColor} />
-                      </TouchableOpacity>
-                    ) : null}
-                  </View>
-                  <TouchableOpacity
-                    style={[
-                      styles.selectedOnlyToggleBtn,
-                      showSelectedOnly && styles.selectedOnlyToggleBtnActive,
-                      { borderColor: showSelectedOnly ? '#10b981' : isLight ? '#cbd5e1' : '#334155', backgroundColor: showSelectedOnly ? (isLight ? '#f0fdf4' : 'rgba(16, 185, 129, 0.15)') : 'transparent' }
-                    ]}
-                    onPress={() => setShowSelectedOnly(!showSelectedOnly)}
-                  >
-                    <Ionicons name={showSelectedOnly ? "checkbox" : "square-outline"} size={14} color={showSelectedOnly ? "#10b981" : subTextColor} />
-                    <Text style={[styles.selectedOnlyText, { color: showSelectedOnly ? '#10b981' : textColor }]}>
-                      Selected ({(form.specializedCrops || []).length})
-                    </Text>
-                  </TouchableOpacity>
-                </View>
+              {/* Selected Categories & Crops Summary Table */}
+              {(() => {
+                const selectedCrops = Array.isArray(form.specializedCrops) ? form.specializedCrops : [];
+                const selectedCats = Array.isArray(form.specializedCategories) ? form.specializedCategories : [];
 
-                {/* Category Horizontal Filter Strip */}
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryFilterScroll}>
-                  <TouchableOpacity
-                    style={[
-                      styles.categoryFilterChip,
-                      selectedCropCategory === 'all' && styles.categoryFilterChipActive,
-                      { backgroundColor: selectedCropCategory === 'all' ? '#10b981' : isLight ? '#f1f5f9' : '#1e293b' }
-                    ]}
-                    onPress={() => setSelectedCropCategory('all')}
+                const categoryNameByCrop = new Map<string, { catId: string; catName: string }>();
+                masterSystemCrops.forEach((mc) => {
+                  categoryNameByCrop.set(mc.name.toLowerCase(), {
+                    catId: mc.categoryId.toUpperCase(),
+                    catName: mc.categoryName,
+                  });
+                });
+
+                const grouped = new Map<string, { catName: string; crops: string[] }>();
+                selectedCats.forEach((catId) => {
+                  const foundCat = (CROP_CATEGORIES || []).find((c) => c.id.toUpperCase() === catId.toUpperCase());
+                  if (foundCat) {
+                    grouped.set(foundCat.id.toUpperCase(), { catName: foundCat.name, crops: [] });
+                  }
+                });
+
+                selectedCrops.forEach((cropName) => {
+                  const match = categoryNameByCrop.get(cropName.toLowerCase());
+                  const key = match ? match.catId : 'CUSTOM';
+                  const label = match ? match.catName : 'Custom Crops';
+                  if (!grouped.has(key)) {
+                    grouped.set(key, { catName: label, crops: [] });
+                  }
+                  grouped.get(key)!.crops.push(cropName);
+                });
+
+                const tableRows = Array.from(grouped.entries()).map(([key, val]) => ({
+                  key,
+                  catName: val.catName,
+                  crops: val.crops,
+                }));
+
+                return (
+                  <View
+                    style={{
+                      borderRadius: 10,
+                      borderWidth: 1,
+                      borderColor: isLight ? '#cbd5e1' : '#1e293b',
+                      overflow: 'hidden',
+                      backgroundColor: isLight ? '#ffffff' : '#070f1a',
+                      marginTop: 4,
+                    }}
                   >
-                    <Text style={[styles.categoryFilterChipText, selectedCropCategory === 'all' && { color: '#ffffff' }]}>
-                      All Categories ({masterSystemCrops.length})
-                    </Text>
-                  </TouchableOpacity>
-                  {(CROP_CATEGORIES || []).map((cat) => {
-                    const count = masterSystemCrops.filter((c) => c.categoryId === cat.id).length;
-                    if (count === 0) return null;
-                    const isActive = selectedCropCategory === cat.id;
-                    return (
-                      <TouchableOpacity
-                        key={cat.id}
-                        style={[
-                          styles.categoryFilterChip,
-                          isActive && styles.categoryFilterChipActive,
-                          { backgroundColor: isActive ? '#10b981' : isLight ? '#f1f5f9' : '#1e293b' }
-                        ]}
-                        onPress={() => setSelectedCropCategory(cat.id)}
-                      >
-                        <Text style={[styles.categoryFilterChipText, isActive && { color: '#ffffff' }]}>
-                          {cat.name} ({count})
+                    {/* Table Header */}
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        backgroundColor: isLight ? '#1e293b' : '#0f172a',
+                        paddingHorizontal: 10,
+                        paddingVertical: 8,
+                        gap: 8,
+                      }}
+                    >
+                      <Text style={{ width: isCompact ? 96 : 160, fontSize: 10, fontFamily: FONT.extraBold, color: '#94a3b8' }}>
+                        CATEGORY
+                      </Text>
+                      <Text style={{ flex: 1, fontSize: 10, fontFamily: FONT.extraBold, color: '#ffffff' }}>
+                        SELECTED CROPS
+                      </Text>
+                      <Text style={{ width: 46, textAlign: 'right', fontSize: 10, fontFamily: FONT.extraBold, color: '#38bdf8' }}>
+                        TOTAL
+                      </Text>
+                    </View>
+
+                    {tableRows.length === 0 ? (
+                      <View style={{ padding: 14, alignItems: 'center' }}>
+                        <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: subTextColor, textAlign: 'center' }}>
+                          No categories or crops selected yet. Tick a category above or add a crop.
                         </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
-
-                {/* Quick Select / Clear Filtered Action Bar */}
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 }}>
-                  <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>
-                    Showing {filteredSystemCrops.length} of {masterSystemCrops.length} Catalog Crops:
-                  </Text>
-                  <View style={{ flexDirection: 'row', gap: 6 }}>
-                    <TouchableOpacity
-                      style={[styles.cropActionBtn, { backgroundColor: isLight ? '#f1f5f9' : '#1e293b' }]}
-                      onPress={handleSelectAllFiltered}
-                    >
-                      <Ionicons name="checkmark-done" size={12} color="#10b981" />
-                      <Text style={[styles.cropActionBtnText, { color: '#10b981' }]}>Select Filtered</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[styles.cropActionBtn, { backgroundColor: isLight ? '#f1f5f9' : '#1e293b' }]}
-                      onPress={handleClearFiltered}
-                    >
-                      <Ionicons name="close" size={12} color="#ef4444" />
-                      <Text style={[styles.cropActionBtnText, { color: '#ef4444' }]}>Clear Filtered</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-
-                {/* Crops Grid */}
-                <View style={[styles.cropChipsRow, { maxHeight: 260 }]}>
-                  <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={true} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: 6 }}>
-                    {filteredSystemCrops.map((crop) => {
-                      const isSelected = (form.specializedCrops || []).includes(crop.name);
-                      return (
-                        <TouchableOpacity
-                          key={crop.name}
-                          style={[
-                            styles.cropChip,
-                            {
-                              backgroundColor: isSelected
-                                ? 'rgba(16, 185, 129, 0.18)'
-                                : isLight
-                                  ? '#f1f5f9'
-                                  : 'rgba(255, 255, 255, 0.05)',
-                              borderColor: isSelected ? '#10b981' : isLight ? '#cbd5e1' : '#334155',
-                            },
-                          ]}
-                          onPress={() => handleCropToggle(crop.name)}
+                      </View>
+                    ) : (
+                      tableRows.map((row, idx) => (
+                        <View
+                          key={row.key}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'flex-start',
+                            paddingHorizontal: 10,
+                            paddingVertical: 9,
+                            gap: 8,
+                            borderTopWidth: idx === 0 ? 0 : 1,
+                            borderTopColor: isLight ? '#e2e8f0' : 'rgba(148, 163, 184, 0.14)',
+                            backgroundColor: isLight
+                              ? idx % 2 === 0 ? '#ffffff' : '#f8fafc'
+                              : idx % 2 === 0 ? '#0b1322' : '#070f1a',
+                          }}
                         >
-                          <Ionicons
-                            name={isSelected ? 'checkmark-circle' : 'add-circle-outline'}
-                            size={13}
-                            color={isSelected ? '#10b981' : subTextColor}
-                          />
                           <Text
-                            style={[
-                              styles.cropChipText,
-                              { color: isSelected ? '#10b981' : textColor },
-                            ]}
+                            style={{
+                              width: isCompact ? 96 : 160,
+                              fontSize: 11.5,
+                              fontFamily: FONT.bold,
+                              color: isLight ? '#0f172a' : '#e2e8f0',
+                            }}
                           >
-                            {crop.name}
+                            {row.catName}
                           </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </ScrollView>
-                </View>
-              </View>
+
+                          <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
+                            {row.crops.length === 0 ? (
+                              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor, fontStyle: 'italic' }}>
+                                No crops kept
+                              </Text>
+                            ) : (
+                              row.crops.map((cName) => (
+                                <View
+                                  key={cName}
+                                  style={{
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    gap: 4,
+                                    paddingHorizontal: 7,
+                                    paddingVertical: 3,
+                                    borderRadius: 6,
+                                    borderWidth: 1,
+                                    borderColor: isLight ? '#a7f3d0' : 'rgba(16, 185, 129, 0.35)',
+                                    backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.14)',
+                                  }}
+                                >
+                                  <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: isLight ? '#065f46' : '#34d399' }}>
+                                    {cName}
+                                  </Text>
+                                  <TouchableOpacity
+                                    onPress={() => handleCropToggle(cName)}
+                                    hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                                  >
+                                    <Ionicons name="close-circle" size={13} color="#ef4444" />
+                                  </TouchableOpacity>
+                                </View>
+                              ))
+                            )}
+                          </View>
+
+                          <Text
+                            style={{
+                              width: 46,
+                              textAlign: 'right',
+                              fontSize: 11.5,
+                              fontFamily: FONT.extraBold,
+                              color: '#10b981',
+                            }}
+                          >
+                            {row.crops.length}
+                          </Text>
+                        </View>
+                      ))
+                    )}
+                  </View>
+                );
+              })()}
             </>
           )}
         </View>

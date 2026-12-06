@@ -76,7 +76,7 @@ const PARTNER_ROLE_CARDS: PartnerRoleCardConfig[] = [
   {
     id: 'AGENT',
     role: 'AGENT',
-    title: 'Sales Manager',
+    title: 'Brand Promoter',
     badge: '2% Comm + TDS 194-H',
     subtitle: 'Farmer outreach, coupons & referral network',
     icon: 'briefcase-outline',
@@ -116,7 +116,7 @@ const PARTNER_ROLE_CARDS: PartnerRoleCardConfig[] = [
 function formatPartnerRoleLabel(role: 'AGENT' | 'ADVISOR' | 'SELLER' | 'NURSERY_OWNER', advType?: 'FARM' | 'GARDEN' | null) {
   if (role === 'NURSERY_OWNER') return 'Nursery Owner';
   if (role === 'SELLER') return 'Seller';
-  if (role === 'AGENT') return 'Sales Manager';
+  if (role === 'AGENT') return 'Brand Promoter';
   return advType === 'GARDEN' ? 'Garden Advisor' : 'Crop Doctor / Advisor';
 }
 

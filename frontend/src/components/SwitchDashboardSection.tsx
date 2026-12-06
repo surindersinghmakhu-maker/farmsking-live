@@ -184,8 +184,8 @@ export function SwitchDashboardSection({
               )}
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.rowLabel}>Apply as Business Partner</Text>
-              <Text style={styles.rowSub}>Join as Nursery Owner, Doctor, Seller or Agent</Text>
+              <Text style={styles.rowLabel}>Apply as Brand Promoter</Text>
+              <Text style={styles.rowSub}>Join as Nursery Owner, Doctor, Seller or Brand Promoter</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
           </TouchableOpacity>
@@ -371,7 +371,7 @@ export function SwitchDashboardSection({
               + Add Another Partner Role
             </Text>
             <Text style={[styles.rowSub, { color: isLight ? '#64748b' : '#94a3b8' }]}>
-              Expand your profile: Seller, Crop Doctor, Nursery, or Agent with 1-click KYC reuse
+              Expand your profile: Seller, Crop Doctor, Nursery, or Brand Promoter with 1-click KYC reuse
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={isLight ? '#94a3b8' : '#64748b'} />

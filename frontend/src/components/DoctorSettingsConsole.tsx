@@ -33,7 +33,7 @@ export const computeDiscountPrice = (monthlyFee: number, months: number, discoun
   return { base, discounted, savings, discountPercent: pct };
 };
 
-export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 'PROFILE' | 'PLANS' }> = ({ advisorId, initialTab = 'PLANS' }) => {
+export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 'PROFILE' | 'PLANS' | 'SETTINGS' }> = ({ advisorId, initialTab = 'PLANS' }) => {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isCompact = width < 640;
@@ -41,7 +41,8 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
   const { data: settings, isLoading } = useDoctorSettings(advisorId);
   const updateMutation = useUpdateDoctorSettings(advisorId);
 
-  const [activeCPanelTab, setActiveCPanelTab] = useState<'PROFILE' | 'PLANS'>(initialTab);
+  const [activeCPanelTab, setActiveCPanelTab] = useState<'PROFILE' | 'PLANS' | 'SETTINGS'>(initialTab);
+  const [activePlanTab, setActivePlanTab] = useState<'MONTHLY' | 'SEASON' | 'SINGLE'>('MONTHLY');
   const [form, setForm] = useState<Partial<DoctorSettingsResponse>>({});
   const [savedNotice, setSavedNotice] = useState(false);
   const [customCropInput, setCustomCropInput] = useState('');
@@ -343,6 +344,33 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
             Plans
           </Text>
         </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[
+            styles.cpanelTabBtn,
+            activeCPanelTab === 'SETTINGS' && [
+              styles.cpanelTabBtnActive,
+              { backgroundColor: isLight ? '#ffffff' : '#1e293b' },
+            ],
+          ]}
+          onPress={() => setActiveCPanelTab('SETTINGS')}
+          activeOpacity={0.8}
+        >
+          <Ionicons
+            name="settings-outline"
+            size={18}
+            color={activeCPanelTab === 'SETTINGS' ? '#10b981' : (isLight ? '#64748b' : '#94a3b8')}
+          />
+          <Text
+            style={[
+              styles.cpanelTabBtnText,
+              { color: activeCPanelTab === 'SETTINGS' ? (isLight ? '#0f172a' : '#ffffff') : (isLight ? '#64748b' : '#94a3b8') },
+              activeCPanelTab === 'SETTINGS' && { fontFamily: FONT.bold },
+            ]}
+          >
+            Settings
+          </Text>
+        </TouchableOpacity>
       </View>
 
       {activeCPanelTab === 'PROFILE' ? (
@@ -428,220 +456,315 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
         </TouchableOpacity>
 </View>
 
-          {/* SECTION 3: Availability & Practice Timings */}
+      {/* Crops Selection & Specialization Feature (Bottom of Doctor Profile Tab) */}
       <View style={[styles.sectionCard, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder }]}>
         <View style={styles.sectionHeaderRow}>
-          <View style={styles.iconBadgeAmber}>
-            <Ionicons name="time" size={18} color="#f59e0b" />
+          <View style={[styles.iconBadgeGreen, { backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.15)' }]}>
+            <Ionicons name="leaf" size={18} color="#10b981" />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[styles.sectionTitle, { color: textColor }]}>
-              Availability Status & Working Hours
+              Doctor Crop Specialization & Advisory Scope
             </Text>
             <Text style={[styles.sectionSub, { color: subTextColor }]}>
-              Let farmers know when you are active for instant consultations.
+              Choose whether you advise on all crops across India or specialize in specific crop categories and crops.
             </Text>
           </View>
         </View>
 
-        {/* Status Selector */}
-        <View style={styles.statusRow}>
-          {(['AVAILABLE', 'BUSY', 'OFFLINE'] as const).map((st) => {
-            const isCur = form.availabilityStatus === st;
-            const color = st === 'AVAILABLE' ? '#10b981' : st === 'BUSY' ? '#f59e0b' : '#ef4444';
-            const label = st === 'AVAILABLE' ? '🟢 Available' : st === 'BUSY' ? '🟡 In Field / Busy' : '🔴 Offline';
-            return (
-              <TouchableOpacity
-                key={st}
-                style={[
-                  styles.statusBtn,
-                  {
-                    backgroundColor: isCur ? `${color}25` : isLight ? '#f8fafc' : 'rgba(255,255,255,0.03)',
-                    borderColor: isCur ? color : isLight ? '#e2e8f0' : '#1e293b',
-                  },
-                ]}
-                onPress={() => setForm((prev) => ({ ...prev, availabilityStatus: st }))}
-              >
-                <Text style={[styles.statusBtnText, { color: isCur ? color : subTextColor }]}>
-                  {label}
+        {/* Mode Selector Segmented Pill */}
+        <View
+          style={[
+            styles.specializationModeContainer,
+            isCompact && { flexDirection: 'column' },
+            { backgroundColor: isLight ? '#f1f5f9' : '#070f1a', borderColor: isLight ? '#cbd5e1' : '#1e293b' },
+          ]}
+        >
+          <TouchableOpacity
+            style={[
+              styles.specializationModeBtn,
+              !form.allCropsSelected && [styles.specializationModeBtnActive, { backgroundColor: isLight ? '#ffffff' : '#10b981' }]
+            ]}
+            onPress={() => setForm((prev) => ({ ...prev, allCropsSelected: false }))}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="ribbon" size={15} color={!form.allCropsSelected ? (isLight ? '#10b981' : '#04160c') : subTextColor} />
+            <Text style={[
+              styles.specializationModeBtnText,
+              { color: !form.allCropsSelected ? (isLight ? '#0f172a' : '#04160c') : subTextColor }
+            ]}>
+              Specific Crop Specialist ({form.specializedCrops?.length ?? 0} Selected)
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.specializationModeBtn,
+              form.allCropsSelected && [styles.specializationModeBtnActive, { backgroundColor: isLight ? '#ffffff' : '#3b82f6' }]
+            ]}
+            onPress={() => setForm((prev) => ({ ...prev, allCropsSelected: true }))}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="globe" size={15} color={form.allCropsSelected ? (isLight ? '#3b82f6' : '#ffffff') : subTextColor} />
+            <Text style={[
+              styles.specializationModeBtnText,
+              { color: form.allCropsSelected ? (isLight ? '#0f172a' : '#ffffff') : subTextColor }
+            ]}>
+              Universal Doctor (All Indian Crops)
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {form.allCropsSelected ? (
+          <View style={{ backgroundColor: isLight ? '#eff6ff' : 'rgba(59, 130, 246, 0.1)', padding: 14, borderRadius: RADIUS.lg, borderWidth: 1, borderColor: isLight ? '#bfdbfe' : 'rgba(59, 130, 246, 0.25)', gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Ionicons name="checkmark-circle" size={18} color="#3b82f6" />
+              <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: isLight ? '#1e40af' : '#60a5fa' }}>
+                Universal Advisory Active
+              </Text>
+            </View>
+            <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: isLight ? '#3b82f6' : '#93c5fd', lineHeight: 18 }}>
+              Your profile is visible to farmers growing any crop across India.
+            </Text>
+          </View>
+        ) : (
+          <>
+            {/* Crop Category Checkboxes Grid */}
+            <View style={[styles.selectedCropsBox, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: isLight ? '#e2e8f0' : '#1e293b' }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+                <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: textColor }}>
+                  Select Crop Categories ({(form.specializedCategories || []).length} Ticked)
                 </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-
-        {/* Timings */}
-        <View style={styles.timingRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.inputLabel, { color: subTextColor }]}>Consultation Start Time</Text>
-            <TextInput
-              style={[styles.smallInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
-              value={form.workingHoursStart || '09:00 AM'}
-              onChangeText={(v) => setForm((prev) => ({ ...prev, workingHoursStart: v }))}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.inputLabel, { color: subTextColor }]}>Consultation End Time</Text>
-            <TextInput
-              style={[styles.smallInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
-              value={form.workingHoursEnd || '07:00 PM'}
-              onChangeText={(v) => setForm((prev) => ({ ...prev, workingHoursEnd: v }))}
-            />
-          </View>
-        </View>
-
-        {/* Emergency Calls */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
-          <View style={{ flex: 1, paddingRight: 10 }}>
-            <Text style={[styles.toggleTitle, { color: textColor }]}>Accept Emergency Night / Holiday Alerts</Text>
-            <Text style={[styles.toggleDesc, { color: subTextColor }]}>
-              Allow urgent alerts for sudden locust attacks, storm damage, or rapid pest outbreaks outside regular hours.
-            </Text>
-          </View>
-          <Switch
-            value={Boolean(form.emergencyConsultation)}
-            onValueChange={() => handleToggle('emergencyConsultation')}
-            trackColor={{ false: '#64748b', true: '#10b981' }}
-            thumbColor="#ffffff"
-          />
-        </View>
-
-        {/* Welcome Greeting Note */}
-        <View style={{ marginTop: 10, gap: 4 }}>
-          <Text style={[styles.inputLabel, { color: subTextColor }]}>Automated Greeting Note for New Farmers</Text>
-          <TextInput
-            style={[styles.multilineInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
-            multiline
-            numberOfLines={2}
-            value={form.welcomeGreeting || ''}
-            onChangeText={(v) => setForm((prev) => ({ ...prev, welcomeGreeting: v }))}
-            placeholder="Write a welcome greeting for farmers attached to your clinic..."
-            placeholderTextColor={subTextColor}
-          />
-        </View>
-      </View>
-
-          {/* SECTION 1: Contact Privacy & Communication Channels */}
-      <View style={[styles.sectionCard, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder }]}>
-        <View style={styles.sectionHeaderRow}>
-          <View style={styles.iconBadgeGreen}>
-            <Ionicons name="shield-checkmark" size={18} color="#10b981" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.sectionTitle, { color: textColor }]}>
-              Contact Privacy & Communication Channels
-            </Text>
-            <Text style={[styles.sectionSub, { color: subTextColor }]}>
-              Control how assigned farmers reach you for agronomy advice.
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.toggleList}>
-          {/* 1. Hide/Show Mobile Number */}
-          <View style={[styles.toggleRow, { borderBottomColor: isLight ? '#f1f5f9' : '#1e293b' }]}>
-            <View style={{ flex: 1, paddingRight: 12 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text style={[styles.toggleTitle, { color: textColor }]}>Show Mobile Number to Farmers</Text>
-                <View
-                  style={[
-                    styles.privacyTag,
-                    {
-                      backgroundColor: form.showMobileNumber
-                        ? 'rgba(59, 130, 246, 0.15)'
-                        : 'rgba(16, 185, 129, 0.15)',
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.privacyTagText,
-                      { color: form.showMobileNumber ? '#3b82f6' : '#10b981' },
-                    ]}
-                  >
-                    {form.showMobileNumber ? '📞 Number Visible' : '🔒 100% Private (VOIP Only)'}
-                  </Text>
-                </View>
+                <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: subTextColor }}>
+                  Tick a category, then remove any unwanted crop below
+                </Text>
               </View>
-              <Text style={[styles.toggleDesc, { color: subTextColor }]}>
-                When disabled, your phone number is protected. Farmers can only contact you via encrypted In-App calling and messenger.
-              </Text>
-            </View>
-            <Switch
-              value={Boolean(form.showMobileNumber)}
-              onValueChange={() => handleToggle('showMobileNumber')}
-              trackColor={{ false: '#64748b', true: '#10b981' }}
-              thumbColor="#ffffff"
-            />
-          </View>
 
-          {/* 2. WhatsApp Messaging */}
-          <View style={[styles.toggleRow, { borderBottomColor: isLight ? '#f1f5f9' : '#1e293b' }]}>
-            <View style={{ flex: 1, paddingRight: 12 }}>
-              <Text style={[styles.toggleTitle, { color: textColor }]}>Direct WhatsApp Consultations</Text>
-              <Text style={[styles.toggleDesc, { color: subTextColor }]}>
-                Display a WhatsApp button on your consultation cards so farmers can send crop photos.
-              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+                {(CROP_CATEGORIES || []).map((cat) => {
+                  const catKey = cat.id.toUpperCase();
+                  const isChecked = (form.specializedCategories || []).some((c) => c.toUpperCase() === catKey);
+                  const catCount = masterSystemCrops.filter((c) => c.categoryId === cat.id).length;
+                  if (catCount === 0) return null;
+                  return (
+                    <TouchableOpacity
+                      key={cat.id}
+                      activeOpacity={0.8}
+                      onPress={() => handleToggleCategoryCheckbox(cat.id)}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 7,
+                        minWidth: isCompact ? '47%' : '31%',
+                        flexGrow: 1,
+                        paddingHorizontal: 10,
+                        paddingVertical: 8,
+                        borderRadius: 9,
+                        borderWidth: 1.2,
+                        borderColor: isChecked ? '#10b981' : isLight ? '#cbd5e1' : '#334155',
+                        backgroundColor: isChecked
+                          ? isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.14)'
+                          : isLight ? '#ffffff' : '#0f172a',
+                      }}
+                    >
+                      <Ionicons
+                        name={isChecked ? 'checkbox' : 'square-outline'}
+                        size={16}
+                        color={isChecked ? '#10b981' : subTextColor}
+                      />
+                      <Text
+                        style={{
+                          flex: 1,
+                          fontSize: 11.5,
+                          fontFamily: isChecked ? FONT.bold : FONT.medium,
+                          color: isChecked ? (isLight ? '#065f46' : '#34d399') : textColor,
+                        }}
+                        numberOfLines={1}
+                      >
+                        {cat.name} ({catCount})
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
             </View>
-            <Switch
-              value={Boolean(form.enableWhatsApp)}
-              onValueChange={() => handleToggle('enableWhatsApp')}
-              trackColor={{ false: '#64748b', true: '#10b981' }}
-              thumbColor="#ffffff"
-            />
-          </View>
 
-          {/* 3. Direct GSM Calling */}
-          <View style={[styles.toggleRow, { borderBottomColor: isLight ? '#f1f5f9' : '#1e293b' }]}>
-            <View style={{ flex: 1, paddingRight: 12 }}>
-              <Text style={[styles.toggleTitle, { color: textColor }]}>Direct Cellular GSM Phone Calling</Text>
-              <Text style={[styles.toggleDesc, { color: subTextColor }]}>
-                Permit farmers to place standard telephone SIM calls to your registered number.
-              </Text>
-            </View>
-            <Switch
-              value={Boolean(form.enableGsmCalling)}
-              onValueChange={() => handleToggle('enableGsmCalling')}
-              trackColor={{ false: '#64748b', true: '#10b981' }}
-              thumbColor="#ffffff"
-            />
-          </View>
+            {/* Active Selected Crops Heading + Table */}
+            <View style={[styles.selectedCropsBox, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: isLight ? '#e2e8f0' : '#1e293b' }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+                <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: textColor }}>
+                  🌾 Currently Specialized Crops ({(form.specializedCrops || []).length} Crops):
+                </Text>
+                {((form.specializedCrops || []).length > 0 || (form.specializedCategories || []).length > 0) && (
+                  <TouchableOpacity
+                    style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, backgroundColor: isLight ? '#fee2e2' : 'rgba(239, 68, 68, 0.15)' }}
+                    onPress={() => setForm((prev) => ({ ...prev, specializedCrops: [], specializedCategories: [] }))}
+                  >
+                    <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#ef4444' }}>Clear All</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
 
-          {/* 4. In-App Audio Voice Calling */}
-          <View style={[styles.toggleRow, { borderBottomColor: isLight ? '#f1f5f9' : '#1e293b' }]}>
-            <View style={{ flex: 1, paddingRight: 12 }}>
-              <Text style={[styles.toggleTitle, { color: textColor }]}>In-App VoIP Encrypted Voice Calls</Text>
-              <Text style={[styles.toggleDesc, { color: subTextColor }]}>
-                High-definition secure voice calls directly through the FarmsKing mobile app and web platform.
-              </Text>
-            </View>
-            <Switch
-              value={Boolean(form.enableInAppAudioCall)}
-              onValueChange={() => handleToggle('enableInAppAudioCall')}
-              trackColor={{ false: '#64748b', true: '#10b981' }}
-              thumbColor="#ffffff"
-            />
-          </View>
+              {(() => {
+                const selectedCrops = Array.isArray(form.specializedCrops) ? form.specializedCrops : [];
+                const selectedCats = Array.isArray(form.specializedCategories) ? form.specializedCategories : [];
 
-          {/* 5. In-App Video Inspection Calling */}
-          <View style={[styles.toggleRow, { borderBottomWidth: 0 }]}>
-            <View style={{ flex: 1, paddingRight: 12 }}>
-              <Text style={[styles.toggleTitle, { color: textColor }]}>In-App HD Video Crop Inspection</Text>
-              <Text style={[styles.toggleDesc, { color: subTextColor }]}>
-                Live video consultation to inspect leaf discoloration, fungal spots, and crop canopy live with farmers.
-              </Text>
+                const categoryNameByCrop = new Map<string, { catId: string; catName: string }>();
+                masterSystemCrops.forEach((mc) => {
+                  categoryNameByCrop.set(mc.name.toLowerCase(), {
+                    catId: mc.categoryId.toUpperCase(),
+                    catName: mc.categoryName,
+                  });
+                });
+
+                const grouped = new Map<string, { catName: string; crops: string[] }>();
+                selectedCats.forEach((catId) => {
+                  const foundCat = (CROP_CATEGORIES || []).find((c) => c.id.toUpperCase() === catId.toUpperCase());
+                  if (foundCat) {
+                    grouped.set(foundCat.id.toUpperCase(), { catName: foundCat.name, crops: [] });
+                  }
+                });
+
+                selectedCrops.forEach((cropName) => {
+                  const match = categoryNameByCrop.get(cropName.toLowerCase());
+                  const key = match ? match.catId : 'CUSTOM';
+                  const label = match ? match.catName : 'Custom Crops';
+                  if (!grouped.has(key)) {
+                    grouped.set(key, { catName: label, crops: [] });
+                  }
+                  grouped.get(key)!.crops.push(cropName);
+                });
+
+                const tableRows = Array.from(grouped.entries()).map(([key, val]) => ({
+                  key,
+                  catName: val.catName,
+                  crops: val.crops,
+                }));
+
+                return (
+                  <View
+                    style={{
+                      borderRadius: 10,
+                      borderWidth: 1,
+                      borderColor: isLight ? '#cbd5e1' : '#1e293b',
+                      overflow: 'hidden',
+                      backgroundColor: isLight ? '#ffffff' : '#070f1a',
+                      marginTop: 4,
+                    }}
+                  >
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        backgroundColor: isLight ? '#1e293b' : '#0f172a',
+                        paddingHorizontal: 10,
+                        paddingVertical: 8,
+                        gap: 8,
+                      }}
+                    >
+                      <Text style={{ width: isCompact ? 96 : 160, fontSize: 10, fontFamily: FONT.extraBold, color: '#94a3b8' }}>
+                        CATEGORY
+                      </Text>
+                      <Text style={{ flex: 1, fontSize: 10, fontFamily: FONT.extraBold, color: '#ffffff' }}>
+                        SELECTED CROPS
+                      </Text>
+                      <Text style={{ width: 46, textAlign: 'right', fontSize: 10, fontFamily: FONT.extraBold, color: '#38bdf8' }}>
+                        TOTAL
+                      </Text>
+                    </View>
+
+                    {tableRows.length === 0 ? (
+                      <View style={{ padding: 14, alignItems: 'center' }}>
+                        <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: subTextColor, textAlign: 'center' }}>
+                          No categories or crops selected yet. Tick a category above.
+                        </Text>
+                      </View>
+                    ) : (
+                      tableRows.map((row, idx) => (
+                        <View
+                          key={row.key}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'flex-start',
+                            paddingHorizontal: 10,
+                            paddingVertical: 9,
+                            gap: 8,
+                            borderTopWidth: idx === 0 ? 0 : 1,
+                            borderTopColor: isLight ? '#e2e8f0' : 'rgba(148, 163, 184, 0.14)',
+                            backgroundColor: isLight
+                              ? idx % 2 === 0 ? '#ffffff' : '#f8fafc'
+                              : idx % 2 === 0 ? '#0b1322' : '#070f1a',
+                          }}
+                        >
+                          <Text
+                            style={{
+                              width: isCompact ? 96 : 160,
+                              fontSize: 11.5,
+                              fontFamily: FONT.bold,
+                              color: isLight ? '#0f172a' : '#e2e8f0',
+                            }}
+                          >
+                            {row.catName}
+                          </Text>
+
+                          <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
+                            {row.crops.length === 0 ? (
+                              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor, fontStyle: 'italic' }}>
+                                No crops kept
+                              </Text>
+                            ) : (
+                              row.crops.map((cName) => (
+                                <View
+                                  key={cName}
+                                  style={{
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    gap: 4,
+                                    paddingHorizontal: 7,
+                                    paddingVertical: 3,
+                                    borderRadius: 6,
+                                    borderWidth: 1,
+                                    borderColor: isLight ? '#a7f3d0' : 'rgba(16, 185, 129, 0.35)',
+                                    backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.14)',
+                                  }}
+                                >
+                                  <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: isLight ? '#065f46' : '#34d399' }}>
+                                    {cName}
+                                  </Text>
+                                  <TouchableOpacity
+                                    onPress={() => handleCropToggle(cName)}
+                                    hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                                  >
+                                    <Ionicons name="close-circle" size={13} color="#ef4444" />
+                                  </TouchableOpacity>
+                                </View>
+                              ))
+                            )}
+                          </View>
+
+                          <Text
+                            style={{
+                              width: 46,
+                              textAlign: 'right',
+                              fontSize: 11.5,
+                              fontFamily: FONT.extraBold,
+                              color: '#10b981',
+                            }}
+                          >
+                            {row.crops.length}
+                          </Text>
+                        </View>
+                      ))
+                    )}
+                  </View>
+                );
+              })()}
             </View>
-            <Switch
-              value={Boolean(form.enableVideoCall)}
-              onValueChange={() => handleToggle('enableVideoCall')}
-              trackColor={{ false: '#64748b', true: '#10b981' }}
-              thumbColor="#ffffff"
-            />
-          </View>
-        </View>
+          </>
+        )}
       </View>
         </>
-      ) : (
+      ) : activeCPanelTab === 'PLANS' ? (
         <>
           {/* SECTION 2: Consultation Plans & Pricing Model */}
           <View style={[styles.sectionCard, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder }]}>
@@ -659,50 +782,64 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
               </View>
             </View>
 
-            {/* Compact 3-Plan Master ON/OFF Selector */}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4, marginBottom: 6 }}>
+            {/* 3-Plan Tabs (Click a tab to configure & toggle Active/Inactive inside) */}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4, marginBottom: 8 }}>
               {[
-                { key: 'monthlyPlanEnabled' as const, title: '1. Monthly Care', sub: '30-Day + Bulk Packs', color: '#3b82f6' },
-                { key: 'cropSeasonPlanEnabled' as const, title: '2. Crop Season Care', sub: 'Full Season Supervision', color: '#ea580c' },
-                { key: 'singleConsultationPlanEnabled' as const, title: '3. Quick Consultation', sub: 'Single Visit & Remedy', color: '#7c3aed' },
+                { tabKey: 'MONTHLY' as const, enabledKey: 'monthlyPlanEnabled' as const, title: '1. Monthly Care', sub: '30-Day + Bulk Packs', color: '#3b82f6' },
+                { tabKey: 'SEASON' as const, enabledKey: 'cropSeasonPlanEnabled' as const, title: '2. Crop Season Care', sub: 'Full Season Supervision', color: '#ea580c' },
+                { tabKey: 'SINGLE' as const, enabledKey: 'singleConsultationPlanEnabled' as const, title: '3. Quick Consultation', sub: 'Single Visit & Remedy', color: '#7c3aed' },
               ].map((opt) => {
-                const isOn = form[opt.key] !== false;
+                const isSelectedTab = activePlanTab === opt.tabKey;
+                const isOn = form[opt.enabledKey] !== false;
                 return (
-                  <View
-                    key={opt.key}
+                  <TouchableOpacity
+                    key={opt.tabKey}
+                    activeOpacity={0.85}
+                    onPress={() => setActivePlanTab(opt.tabKey)}
                     style={{
                       flex: 1,
-                      minWidth: 160,
+                      minWidth: isCompact ? '100%' : 160,
                       flexDirection: 'row',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      padding: 10,
+                      padding: 11,
                       borderRadius: RADIUS.md,
                       borderWidth: 1.5,
-                      borderColor: isOn ? opt.color : (isLight ? '#e2e8f0' : '#334155'),
-                      backgroundColor: isOn ? `${opt.color}12` : (isLight ? '#f8fafc' : '#0f172a'),
+                      borderColor: isSelectedTab ? opt.color : (isLight ? '#e2e8f0' : '#334155'),
+                      backgroundColor: isSelectedTab ? `${opt.color}18` : (isLight ? '#f8fafc' : '#0f172a'),
                     }}
                   >
-                    <View style={{ flex: 1, paddingRight: 6 }}>
-                      <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isOn ? opt.color : subTextColor }} numberOfLines={1}>
+                    <View style={{ flex: 1, paddingRight: 8 }}>
+                      <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: isSelectedTab ? opt.color : textColor }} numberOfLines={1}>
                         {opt.title}
                       </Text>
-                      <Text style={{ fontSize: 10, fontFamily: FONT.medium, color: subTextColor }} numberOfLines={1}>
+                      <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: subTextColor }} numberOfLines={1}>
                         {opt.sub}
                       </Text>
                     </View>
-                    <Switch
-                      value={isOn}
-                      onValueChange={() => handleToggle(opt.key)}
-                      trackColor={{ false: '#64748b', true: opt.color }}
-                      thumbColor="#ffffff"
-                    />
-                  </View>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 4,
+                        paddingHorizontal: 7,
+                        paddingVertical: 3,
+                        borderRadius: 999,
+                        backgroundColor: isOn ? 'rgba(16, 185, 129, 0.14)' : 'rgba(100, 116, 139, 0.16)',
+                      }}
+                    >
+                      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: isOn ? '#10b981' : '#64748b' }} />
+                      <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: isOn ? '#10b981' : subTextColor }}>
+                        {isOn ? 'Active' : 'Off'}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
                 );
               })}
             </View>
 
-            {/* 1. Monthly Retainer Consultation (3 Distinct Tier Plans) */}
+            {/* TAB 1: Monthly Retainer Consultation (3 Distinct Tier Plans + Long-Term Discounts) */}
+            {activePlanTab === 'MONTHLY' && (
             <View style={{ gap: 10, marginTop: 4 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
                 <View>
@@ -981,11 +1118,8 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                       />
                     </View>
                   </View>
-                </View>
-              )}
-            </View>
 
-            {/* 2. Long-Term Pack Discounts (3, 6 & 12 Months Settings) */}
+            {/* Long-Term Pack Discounts (3, 6 & 12 Months) — Inside Monthly Care */}
             {(() => {
               const p1 = Number(form.monthlyPlan1Fee ?? form.monthlyFee ?? 299);
               const p2 = Number(form.monthlyPlan2Fee ?? 599);
@@ -1011,18 +1145,18 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
               const c12_3 = computeDiscountPrice(p3, 12, d12);
 
               return (
-                <View style={{ gap: 10, marginTop: 14 }}>
+                <View style={{ gap: 10, marginTop: 6 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
                     <View>
-                      <Text style={[styles.planBoxTitle, { color: textColor, fontSize: 14 }]}>
-                        2. Long-Term Package Discounts (3, 6 & 12 Months)
+                      <Text style={[styles.planBoxTitle, { color: textColor, fontSize: 13.5 }]}>
+                        Long-Term Package Discounts (3, 6 & 12 Months)
                       </Text>
                       <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>
-                        Set only the discount percentage (%) for each package duration. Farmer fees are auto-calculated from your 1-month prices.
+                        Set discount (%) for 3, 6, and 12-month Monthly Care packs.
                       </Text>
                     </View>
                     <View style={[styles.planDurationBadge, { backgroundColor: 'rgba(16, 185, 129, 0.12)' }]}>
-                      <Text style={[styles.planDurationText, { color: '#10b981' }]}>Automated Price Formula</Text>
+                      <Text style={[styles.planDurationText, { color: '#10b981' }]}>Monthly Sub-Packs</Text>
                     </View>
                   </View>
 
@@ -1390,23 +1524,16 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                 </View>
               );
             })()}
-
-            {/* 3. Crop Season & Single Consultation Header */}
-            <View style={{ marginTop: 14 }}>
-              <Text style={[styles.planBoxTitle, { color: textColor, fontSize: 14 }]}>
-                3. Crop Season & Single SOS Consultations
-              </Text>
-              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>
-                Full-cycle single crop care and one-time emergency prescriptions.
-              </Text>
+                </View>
+              )}
             </View>
+            )}
 
-            <View style={styles.pricingGrid}>
-
-              {/* 5. Full Season Crop Care */}
+            {/* TAB 2: Full Season Crop Care */}
+            {activePlanTab === 'SEASON' && (
               <View style={[styles.planBox, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: form.cropSeasonPlanEnabled !== false ? (isLight ? '#fed7aa' : '#7c2d12') : (isLight ? '#e2e8f0' : '#1e293b') }]}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={[styles.planBoxTitle, { color: textColor }]}>5. Full Season Crop Care</Text>
+                  <Text style={[styles.planBoxTitle, { color: textColor }]}>2. Full Season Crop Care</Text>
                   <View style={styles.planDurationBadge}>
                     <Text style={styles.planDurationText}>120 Days / Sowing to Harvest</Text>
                   </View>
@@ -1462,11 +1589,13 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                   </>
                 )}
               </View>
+            )}
 
-              {/* 6. Single Prescription Consultation */}
+            {/* TAB 3: Single / SOS Consultation */}
+            {activePlanTab === 'SINGLE' && (
               <View style={[styles.planBox, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: form.singleConsultationPlanEnabled !== false ? (isLight ? '#ddd6fe' : '#4c1d95') : (isLight ? '#e2e8f0' : '#1e293b') }]}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={[styles.planBoxTitle, { color: textColor }]}>6. Single / SOS Consultation</Text>
+                  <Text style={[styles.planBoxTitle, { color: textColor }]}>3. Quick / Single Consultation</Text>
                   <View style={styles.planDurationBadge}>
                     <Text style={styles.planDurationText}>1 Visit / SOS</Text>
                   </View>
@@ -1512,368 +1641,223 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                   </>
                 )}
               </View>
-            </View>
-
-        {/* Crops Selection & Specialization Feature */}
-        <View style={{ marginTop: 20, paddingTop: 16, borderTopWidth: 1, borderTopColor: isLight ? '#e2e8f0' : '#1e293b', gap: 12 }}>
-          <View style={styles.sectionHeaderRow}>
-            <View style={[styles.iconBadgeGreen, { backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.15)' }]}>
-              <Ionicons name="leaf" size={18} color="#10b981" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.sectionTitle, { color: textColor }]}>
-                Doctor Crop Specialization & Advisory Scope
-              </Text>
-              <Text style={[styles.sectionSub, { color: subTextColor }]}>
-                Choose whether you advise on all crops across India or specialize in specific grains, cash crops, and horticulture.
-              </Text>
-            </View>
-          </View>
-
-          {/* Mode Selector Segmented Pill */}
-          <View
-            style={[
-              styles.specializationModeContainer,
-              isCompact && { flexDirection: 'column' },
-              { backgroundColor: isLight ? '#f1f5f9' : '#070f1a', borderColor: isLight ? '#cbd5e1' : '#1e293b' },
-            ]}
-          >
-            <TouchableOpacity
-              style={[
-                styles.specializationModeBtn,
-                !form.allCropsSelected && [styles.specializationModeBtnActive, { backgroundColor: isLight ? '#ffffff' : '#10b981' }]
-              ]}
-              onPress={() => setForm((prev) => ({ ...prev, allCropsSelected: false }))}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="ribbon" size={15} color={!form.allCropsSelected ? (isLight ? '#10b981' : '#04160c') : subTextColor} />
-              <Text style={[
-                styles.specializationModeBtnText,
-                { color: !form.allCropsSelected ? (isLight ? '#0f172a' : '#04160c') : subTextColor }
-              ]}>
-                Specific Crop Specialist ({form.specializedCrops?.length ?? 0} Selected)
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.specializationModeBtn,
-                form.allCropsSelected && [styles.specializationModeBtnActive, { backgroundColor: isLight ? '#ffffff' : '#3b82f6' }]
-              ]}
-              onPress={() => setForm((prev) => ({ ...prev, allCropsSelected: true }))}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="globe" size={15} color={form.allCropsSelected ? (isLight ? '#3b82f6' : '#ffffff') : subTextColor} />
-              <Text style={[
-                styles.specializationModeBtnText,
-                { color: form.allCropsSelected ? (isLight ? '#0f172a' : '#ffffff') : subTextColor }
-              ]}>
-                Universal Doctor (All Indian Crops)
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* If Universal Doctor is Selected */}
-          {form.allCropsSelected ? (
-            <View style={{ backgroundColor: isLight ? '#eff6ff' : 'rgba(59, 130, 246, 0.1)', padding: 14, borderRadius: RADIUS.lg, borderWidth: 1, borderColor: isLight ? '#bfdbfe' : 'rgba(59, 130, 246, 0.25)', gap: 6 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Ionicons name="checkmark-circle" size={18} color="#3b82f6" />
-                <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: isLight ? '#1e40af' : '#60a5fa' }}>
-                  Universal Advisory Active
+            )}
+      </View>
+        </>
+      ) : (
+        <>
+          {/* SECTION 3: Availability & Practice Timings */}
+          <View style={[styles.sectionCard, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder }]}>
+            <View style={styles.sectionHeaderRow}>
+              <View style={styles.iconBadgeAmber}>
+                <Ionicons name="time" size={18} color="#f59e0b" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.sectionTitle, { color: textColor }]}>
+                  Availability Status & Working Hours
+                </Text>
+                <Text style={[styles.sectionSub, { color: subTextColor }]}>
+                  Let farmers know when you are active for instant consultations.
                 </Text>
               </View>
-              <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: isLight ? '#3b82f6' : '#93c5fd', lineHeight: 18 }}>
-                Your profile is visible to farmers growing any crop across India. Farmers can consult you for any cereal, vegetable, fruit, cash, or fodder crop.
-              </Text>
             </View>
-          ) : (
-            <>
-              {/* Crop Category Checkboxes Grid (Tick Category -> Auto-Add Crops, Remove Unwanted Crops Below) */}
-              <View style={[styles.selectedCropsBox, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: isLight ? '#e2e8f0' : '#1e293b' }]}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
-                  <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: textColor }}>
-                    Select Crop Categories ({(form.specializedCategories || []).length} Ticked)
-                  </Text>
-                  <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: subTextColor }}>
-                    Tick a category, then remove any unwanted crop below
-                  </Text>
-                </View>
 
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
-                  {(CROP_CATEGORIES || []).map((cat) => {
-                    const catKey = cat.id.toUpperCase();
-                    const isChecked = (form.specializedCategories || []).some((c) => c.toUpperCase() === catKey);
-                    const catCount = masterSystemCrops.filter((c) => c.categoryId === cat.id).length;
-                    if (catCount === 0) return null;
-                    return (
-                      <TouchableOpacity
-                        key={cat.id}
-                        activeOpacity={0.8}
-                        onPress={() => handleToggleCategoryCheckbox(cat.id)}
-                        style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          gap: 7,
-                          minWidth: isCompact ? '47%' : '31%',
-                          flexGrow: 1,
-                          paddingHorizontal: 10,
-                          paddingVertical: 8,
-                          borderRadius: 9,
-                          borderWidth: 1.2,
-                          borderColor: isChecked ? '#10b981' : isLight ? '#cbd5e1' : '#334155',
-                          backgroundColor: isChecked
-                            ? isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.14)'
-                            : isLight ? '#ffffff' : '#0f172a',
-                        }}
-                      >
-                        <Ionicons
-                          name={isChecked ? 'checkbox' : 'square-outline'}
-                          size={16}
-                          color={isChecked ? '#10b981' : subTextColor}
-                        />
-                        <Text
-                          style={{
-                            flex: 1,
-                            fontSize: 11.5,
-                            fontFamily: isChecked ? FONT.bold : FONT.medium,
-                            color: isChecked ? (isLight ? '#065f46' : '#34d399') : textColor,
-                          }}
-                          numberOfLines={1}
-                        >
-                          {cat.name} ({catCount})
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
+            {/* Status Selector */}
+            <View style={styles.statusRow}>
+              {(['AVAILABLE', 'BUSY', 'OFFLINE'] as const).map((st) => {
+                const isCur = form.availabilityStatus === st;
+                const color = st === 'AVAILABLE' ? '#10b981' : st === 'BUSY' ? '#f59e0b' : '#ef4444';
+                const label = st === 'AVAILABLE' ? '🟢 Available' : st === 'BUSY' ? '🟡 In Field / Busy' : '🔴 Offline';
+                return (
+                  <TouchableOpacity
+                    key={st}
+                    style={[
+                      styles.statusBtn,
+                      {
+                        backgroundColor: isCur ? `${color}25` : isLight ? '#f8fafc' : 'rgba(255,255,255,0.03)',
+                        borderColor: isCur ? color : isLight ? '#e2e8f0' : '#1e293b',
+                      },
+                    ]}
+                    onPress={() => setForm((prev) => ({ ...prev, availabilityStatus: st }))}
+                  >
+                    <Text style={[styles.statusBtnText, { color: isCur ? color : subTextColor }]}>
+                      {label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {/* Timings */}
+            <View style={styles.timingRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.inputLabel, { color: subTextColor }]}>Consultation Start Time</Text>
+                <TextInput
+                  style={[styles.smallInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
+                  value={form.workingHoursStart || '09:00 AM'}
+                  onChangeText={(v) => setForm((prev) => ({ ...prev, workingHoursStart: v }))}
+                />
               </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.inputLabel, { color: subTextColor }]}>Consultation End Time</Text>
+                <TextInput
+                  style={[styles.smallInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
+                  value={form.workingHoursEnd || '07:00 PM'}
+                  onChangeText={(v) => setForm((prev) => ({ ...prev, workingHoursEnd: v }))}
+                />
+              </View>
+            </View>
 
-              {/* Active Selected Crops Tag Box with ✕ Remove Buttons */}
-              <View style={[styles.selectedCropsBox, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: isLight ? '#e2e8f0' : '#1e293b' }]}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
-                  <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: textColor }}>
-                    🌾 Currently Specialized Crops ({(form.specializedCrops || []).length} Crops):
-                  </Text>
-                  {(form.specializedCrops || []).length > 0 && (
-                    <TouchableOpacity
-                      style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, backgroundColor: isLight ? '#fee2e2' : 'rgba(239, 68, 68, 0.15)' }}
-                      onPress={() => setForm((prev) => ({ ...prev, specializedCrops: [] }))}
+            {/* Emergency Calls */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
+              <View style={{ flex: 1, paddingRight: 10 }}>
+                <Text style={[styles.toggleTitle, { color: textColor }]}>Accept Emergency Night / Holiday Alerts</Text>
+                <Text style={[styles.toggleDesc, { color: subTextColor }]}>
+                  Allow urgent alerts for sudden locust attacks, storm damage, or rapid pest outbreaks outside regular hours.
+                </Text>
+              </View>
+              <Switch
+                value={Boolean(form.emergencyConsultation)}
+                onValueChange={() => handleToggle('emergencyConsultation')}
+                trackColor={{ false: '#64748b', true: '#10b981' }}
+                thumbColor="#ffffff"
+              />
+            </View>
+
+            {/* Welcome Greeting Note */}
+            <View style={{ marginTop: 10, gap: 4 }}>
+              <Text style={[styles.inputLabel, { color: subTextColor }]}>Automated Greeting Note for New Farmers</Text>
+              <TextInput
+                style={[styles.multilineInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
+                multiline
+                numberOfLines={2}
+                value={form.welcomeGreeting || ''}
+                onChangeText={(v) => setForm((prev) => ({ ...prev, welcomeGreeting: v }))}
+                placeholder="Write a welcome greeting for farmers attached to your clinic..."
+                placeholderTextColor={subTextColor}
+              />
+            </View>
+          </View>
+
+          {/* SECTION 1: Contact Privacy & Communication Channels */}
+          <View style={[styles.sectionCard, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder }]}>
+            <View style={styles.sectionHeaderRow}>
+              <View style={styles.iconBadgeGreen}>
+                <Ionicons name="shield-checkmark" size={18} color="#10b981" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.sectionTitle, { color: textColor }]}>
+                  Contact Privacy & Communication Channels
+                </Text>
+                <Text style={[styles.sectionSub, { color: subTextColor }]}>
+                  Control how assigned farmers reach you for agronomy advice.
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.toggleList}>
+              {/* 1. Hide/Show Mobile Number */}
+              <View style={[styles.toggleRow, { borderBottomColor: isLight ? '#f1f5f9' : '#1e293b' }]}>
+                <View style={{ flex: 1, paddingRight: 12 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Text style={[styles.toggleTitle, { color: textColor }]}>Show Mobile Number to Farmers</Text>
+                    <View
+                      style={[
+                        styles.privacyTag,
+                        {
+                          backgroundColor: form.showMobileNumber
+                            ? 'rgba(59, 130, 246, 0.15)'
+                            : 'rgba(16, 185, 129, 0.15)',
+                        },
+                      ]}
                     >
-                      <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#ef4444' }}>Clear All</Text>
-                    </TouchableOpacity>
-                  )}
-                </View>
-
-                {(form.specializedCrops || []).length === 0 ? (
-                  <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: subTextColor, fontStyle: 'italic', paddingVertical: 4 }}>
-                    No specialized crops selected yet. Use the catalog below or add custom crops to highlight your agronomic expertise.
-                  </Text>
-                ) : (
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 4 }}>
-                    {(form.specializedCrops || []).map((cropName) => (
-                      <View
-                        key={cropName}
+                      <Text
                         style={[
-                          styles.activeSelectedCropChip,
-                          {
-                            backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.15)',
-                            borderColor: isLight ? '#a7f3d0' : '#059669',
-                          }
+                          styles.privacyTagText,
+                          { color: form.showMobileNumber ? '#3b82f6' : '#10b981' },
                         ]}
                       >
-                        <Ionicons name="leaf" size={11} color="#10b981" />
-                        <Text style={[styles.activeSelectedCropText, { color: isLight ? '#065f46' : '#34d399' }]}>
-                          {cropName}
-                        </Text>
-                        <TouchableOpacity
-                          style={styles.removeCropTouch}
-                          onPress={() => handleCropToggle(cropName)}
-                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                        >
-                          <Ionicons name="close-circle" size={14} color="#ef4444" />
-                        </TouchableOpacity>
-                      </View>
-                    ))}
-                  </View>
-                )}
-              </View>
-
-              {/* Add Custom Crop Input Field */}
-              <View style={[styles.customCropRow, { flexWrap: 'wrap' }]}>
-                <TextInput
-                  style={[styles.customCropInput, { minWidth: 180, color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
-                  placeholder="Type any crop name (e.g. Kinnow, Guava)..."
-                  placeholderTextColor={subTextColor}
-                  value={customCropInput}
-                  onChangeText={setCustomCropInput}
-                  onSubmitEditing={handleAddCustomCrop}
-                />
-                <TouchableOpacity style={[styles.addCropBtn, { flexDirection: 'row', alignItems: 'center', gap: 5 }]} onPress={handleAddCustomCrop}>
-                  <Ionicons name="add-circle" size={16} color="#ffffff" />
-                  <Text style={styles.addCropBtnText}>Add Crop</Text>
-                </TouchableOpacity>
-              </View>
-
-              {/* Selected Categories & Crops Summary Table */}
-              {(() => {
-                const selectedCrops = Array.isArray(form.specializedCrops) ? form.specializedCrops : [];
-                const selectedCats = Array.isArray(form.specializedCategories) ? form.specializedCategories : [];
-
-                const categoryNameByCrop = new Map<string, { catId: string; catName: string }>();
-                masterSystemCrops.forEach((mc) => {
-                  categoryNameByCrop.set(mc.name.toLowerCase(), {
-                    catId: mc.categoryId.toUpperCase(),
-                    catName: mc.categoryName,
-                  });
-                });
-
-                const grouped = new Map<string, { catName: string; crops: string[] }>();
-                selectedCats.forEach((catId) => {
-                  const foundCat = (CROP_CATEGORIES || []).find((c) => c.id.toUpperCase() === catId.toUpperCase());
-                  if (foundCat) {
-                    grouped.set(foundCat.id.toUpperCase(), { catName: foundCat.name, crops: [] });
-                  }
-                });
-
-                selectedCrops.forEach((cropName) => {
-                  const match = categoryNameByCrop.get(cropName.toLowerCase());
-                  const key = match ? match.catId : 'CUSTOM';
-                  const label = match ? match.catName : 'Custom Crops';
-                  if (!grouped.has(key)) {
-                    grouped.set(key, { catName: label, crops: [] });
-                  }
-                  grouped.get(key)!.crops.push(cropName);
-                });
-
-                const tableRows = Array.from(grouped.entries()).map(([key, val]) => ({
-                  key,
-                  catName: val.catName,
-                  crops: val.crops,
-                }));
-
-                return (
-                  <View
-                    style={{
-                      borderRadius: 10,
-                      borderWidth: 1,
-                      borderColor: isLight ? '#cbd5e1' : '#1e293b',
-                      overflow: 'hidden',
-                      backgroundColor: isLight ? '#ffffff' : '#070f1a',
-                      marginTop: 4,
-                    }}
-                  >
-                    {/* Table Header */}
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        backgroundColor: isLight ? '#1e293b' : '#0f172a',
-                        paddingHorizontal: 10,
-                        paddingVertical: 8,
-                        gap: 8,
-                      }}
-                    >
-                      <Text style={{ width: isCompact ? 96 : 160, fontSize: 10, fontFamily: FONT.extraBold, color: '#94a3b8' }}>
-                        CATEGORY
-                      </Text>
-                      <Text style={{ flex: 1, fontSize: 10, fontFamily: FONT.extraBold, color: '#ffffff' }}>
-                        SELECTED CROPS
-                      </Text>
-                      <Text style={{ width: 46, textAlign: 'right', fontSize: 10, fontFamily: FONT.extraBold, color: '#38bdf8' }}>
-                        TOTAL
+                        {form.showMobileNumber ? '📞 Number Visible' : '🔒 100% Private (VOIP Only)'}
                       </Text>
                     </View>
-
-                    {tableRows.length === 0 ? (
-                      <View style={{ padding: 14, alignItems: 'center' }}>
-                        <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: subTextColor, textAlign: 'center' }}>
-                          No categories or crops selected yet. Tick a category above or add a crop.
-                        </Text>
-                      </View>
-                    ) : (
-                      tableRows.map((row, idx) => (
-                        <View
-                          key={row.key}
-                          style={{
-                            flexDirection: 'row',
-                            alignItems: 'flex-start',
-                            paddingHorizontal: 10,
-                            paddingVertical: 9,
-                            gap: 8,
-                            borderTopWidth: idx === 0 ? 0 : 1,
-                            borderTopColor: isLight ? '#e2e8f0' : 'rgba(148, 163, 184, 0.14)',
-                            backgroundColor: isLight
-                              ? idx % 2 === 0 ? '#ffffff' : '#f8fafc'
-                              : idx % 2 === 0 ? '#0b1322' : '#070f1a',
-                          }}
-                        >
-                          <Text
-                            style={{
-                              width: isCompact ? 96 : 160,
-                              fontSize: 11.5,
-                              fontFamily: FONT.bold,
-                              color: isLight ? '#0f172a' : '#e2e8f0',
-                            }}
-                          >
-                            {row.catName}
-                          </Text>
-
-                          <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
-                            {row.crops.length === 0 ? (
-                              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor, fontStyle: 'italic' }}>
-                                No crops kept
-                              </Text>
-                            ) : (
-                              row.crops.map((cName) => (
-                                <View
-                                  key={cName}
-                                  style={{
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                    gap: 4,
-                                    paddingHorizontal: 7,
-                                    paddingVertical: 3,
-                                    borderRadius: 6,
-                                    borderWidth: 1,
-                                    borderColor: isLight ? '#a7f3d0' : 'rgba(16, 185, 129, 0.35)',
-                                    backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.14)',
-                                  }}
-                                >
-                                  <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: isLight ? '#065f46' : '#34d399' }}>
-                                    {cName}
-                                  </Text>
-                                  <TouchableOpacity
-                                    onPress={() => handleCropToggle(cName)}
-                                    hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                                  >
-                                    <Ionicons name="close-circle" size={13} color="#ef4444" />
-                                  </TouchableOpacity>
-                                </View>
-                              ))
-                            )}
-                          </View>
-
-                          <Text
-                            style={{
-                              width: 46,
-                              textAlign: 'right',
-                              fontSize: 11.5,
-                              fontFamily: FONT.extraBold,
-                              color: '#10b981',
-                            }}
-                          >
-                            {row.crops.length}
-                          </Text>
-                        </View>
-                      ))
-                    )}
                   </View>
-                );
-              })()}
-            </>
-          )}
-        </View>
-      </View>
+                  <Text style={[styles.toggleDesc, { color: subTextColor }]}>
+                    When disabled, your phone number is protected. Farmers can only contact you via encrypted In-App calling and messenger.
+                  </Text>
+                </View>
+                <Switch
+                  value={Boolean(form.showMobileNumber)}
+                  onValueChange={() => handleToggle('showMobileNumber')}
+                  trackColor={{ false: '#64748b', true: '#10b981' }}
+                  thumbColor="#ffffff"
+                />
+              </View>
+
+              {/* 2. WhatsApp Messaging */}
+              <View style={[styles.toggleRow, { borderBottomColor: isLight ? '#f1f5f9' : '#1e293b' }]}>
+                <View style={{ flex: 1, paddingRight: 12 }}>
+                  <Text style={[styles.toggleTitle, { color: textColor }]}>Direct WhatsApp Consultations</Text>
+                  <Text style={[styles.toggleDesc, { color: subTextColor }]}>
+                    Display a WhatsApp button on your consultation cards so farmers can send crop photos.
+                  </Text>
+                </View>
+                <Switch
+                  value={Boolean(form.enableWhatsApp)}
+                  onValueChange={() => handleToggle('enableWhatsApp')}
+                  trackColor={{ false: '#64748b', true: '#10b981' }}
+                  thumbColor="#ffffff"
+                />
+              </View>
+
+              {/* 3. Direct GSM Calling */}
+              <View style={[styles.toggleRow, { borderBottomColor: isLight ? '#f1f5f9' : '#1e293b' }]}>
+                <View style={{ flex: 1, paddingRight: 12 }}>
+                  <Text style={[styles.toggleTitle, { color: textColor }]}>Direct Cellular GSM Phone Calling</Text>
+                  <Text style={[styles.toggleDesc, { color: subTextColor }]}>
+                    Permit farmers to place standard telephone SIM calls to your registered number.
+                  </Text>
+                </View>
+                <Switch
+                  value={Boolean(form.enableGsmCalling)}
+                  onValueChange={() => handleToggle('enableGsmCalling')}
+                  trackColor={{ false: '#64748b', true: '#10b981' }}
+                  thumbColor="#ffffff"
+                />
+              </View>
+
+              {/* 4. In-App Audio Voice Calling */}
+              <View style={[styles.toggleRow, { borderBottomColor: isLight ? '#f1f5f9' : '#1e293b' }]}>
+                <View style={{ flex: 1, paddingRight: 12 }}>
+                  <Text style={[styles.toggleTitle, { color: textColor }]}>In-App VoIP Encrypted Voice Calls</Text>
+                  <Text style={[styles.toggleDesc, { color: subTextColor }]}>
+                    High-definition secure voice calls directly through the FarmsKing mobile app and web platform.
+                  </Text>
+                </View>
+                <Switch
+                  value={Boolean(form.enableInAppAudioCall)}
+                  onValueChange={() => handleToggle('enableInAppAudioCall')}
+                  trackColor={{ false: '#64748b', true: '#10b981' }}
+                  thumbColor="#ffffff"
+                />
+              </View>
+
+              {/* 5. In-App Video Inspection Calling */}
+              <View style={[styles.toggleRow, { borderBottomWidth: 0 }]}>
+                <View style={{ flex: 1, paddingRight: 12 }}>
+                  <Text style={[styles.toggleTitle, { color: textColor }]}>In-App HD Video Crop Inspection</Text>
+                  <Text style={[styles.toggleDesc, { color: subTextColor }]}>
+                    Live video consultation to inspect leaf discoloration, fungal spots, and crop canopy live with farmers.
+                  </Text>
+                </View>
+                <Switch
+                  value={Boolean(form.enableVideoCall)}
+                  onValueChange={() => handleToggle('enableVideoCall')}
+                  trackColor={{ false: '#64748b', true: '#10b981' }}
+                  thumbColor="#ffffff"
+                />
+              </View>
+            </View>
+          </View>
         </>
       )}
 

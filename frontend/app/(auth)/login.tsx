@@ -1924,7 +1924,7 @@ export default function LoginScreen() {
                     Need a Partner role or Rejected Profile update?
                   </Text>
                   <Text style={styles.partnerApplySub}>
-                    Apply as Nursery Owner, Seller, Crop Doctor / Advisor, Garden Advisor, or Sales Manager. Existing accounts keep their exact same King ID after Admin approval.
+                    Apply as Nursery Owner, Seller, Crop Doctor / Advisor, Garden Advisor, or Brand Promoter. Existing accounts keep their exact same King ID after Admin approval.
                   </Text>
                 </View>
                 <TouchableOpacity

@@ -904,12 +904,14 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                 <View style={{ gap: 12 }}>
                   {/* Tier 1 Card */}
                   <View style={[styles.planBox, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: form.monthlyPlan1Enabled !== false ? (isLight ? '#93c5fd' : '#1e3a8a') : (isLight ? '#e2e8f0' : '#1e293b') }]}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
                         <View style={[styles.planDurationBadge, { backgroundColor: 'rgba(59, 130, 246, 0.15)' }]}>
                           <Text style={[styles.planDurationText, { color: '#2563eb' }]}>TIER 1 · BASIC</Text>
                         </View>
-                        <Text style={[styles.planBoxTitle, { color: textColor }]}>Starter / Basic Care</Text>
+                        <Text style={[styles.planBoxTitle, { color: form.monthlyPlan1Enabled !== false ? textColor : subTextColor, flex: 1 }]} numberOfLines={1}>
+                          {form.monthlyPlan1Name || 'Starter / Basic Care'}
+                        </Text>
                       </View>
                       <Switch
                         value={form.monthlyPlan1Enabled !== false}
@@ -918,6 +920,9 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                         thumbColor="#ffffff"
                       />
                     </View>
+
+                    {form.monthlyPlan1Enabled !== false && (
+                      <>
 
                     <View style={{ flexDirection: 'row', gap: 10, marginTop: 4, flexWrap: 'wrap' }}>
                       <View style={{ flex: 2, minWidth: 160 }}>
@@ -983,16 +988,20 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                         onChangeText={(v) => setForm((prev) => ({ ...prev, monthlyPlan1Features: v }))}
                       />
                     </View>
+                      </>
+                    )}
                   </View>
 
                   {/* Tier 2 Card */}
                   <View style={[styles.planBox, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: form.monthlyPlan2Enabled !== false ? (isLight ? '#a7f3d0' : '#065f46') : (isLight ? '#e2e8f0' : '#1e293b') }]}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
                         <View style={[styles.planDurationBadge, { backgroundColor: 'rgba(16, 185, 129, 0.15)' }]}>
                           <Text style={[styles.planDurationText, { color: '#059669' }]}>TIER 2 · PRO</Text>
                         </View>
-                        <Text style={[styles.planBoxTitle, { color: textColor }]}>Standard Pro Care</Text>
+                        <Text style={[styles.planBoxTitle, { color: form.monthlyPlan2Enabled !== false ? textColor : subTextColor, flex: 1 }]} numberOfLines={1}>
+                          {form.monthlyPlan2Name || 'Standard Pro Care'}
+                        </Text>
                       </View>
                       <Switch
                         value={form.monthlyPlan2Enabled !== false}
@@ -1001,6 +1010,9 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                         thumbColor="#ffffff"
                       />
                     </View>
+
+                    {form.monthlyPlan2Enabled !== false && (
+                      <>
 
                     <View style={{ flexDirection: 'row', gap: 10, marginTop: 4, flexWrap: 'wrap' }}>
                       <View style={{ flex: 2, minWidth: 160 }}>
@@ -1066,16 +1078,20 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                         onChangeText={(v) => setForm((prev) => ({ ...prev, monthlyPlan2Features: v }))}
                       />
                     </View>
+                      </>
+                    )}
                   </View>
 
                   {/* Tier 3 Card */}
                   <View style={[styles.planBox, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: form.monthlyPlan3Enabled !== false ? (isLight ? '#fed7aa' : '#7c2d12') : (isLight ? '#e2e8f0' : '#1e293b') }]}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
                         <View style={[styles.planDurationBadge, { backgroundColor: 'rgba(249, 115, 22, 0.15)' }]}>
                           <Text style={[styles.planDurationText, { color: '#ea580c' }]}>TIER 3 · VIP</Text>
                         </View>
-                        <Text style={[styles.planBoxTitle, { color: textColor }]}>Complete Farm VIP Care</Text>
+                        <Text style={[styles.planBoxTitle, { color: form.monthlyPlan3Enabled !== false ? textColor : subTextColor, flex: 1 }]} numberOfLines={1}>
+                          {form.monthlyPlan3Name || 'Complete Farm VIP Care'}
+                        </Text>
                       </View>
                       <Switch
                         value={form.monthlyPlan3Enabled !== false}
@@ -1084,6 +1100,9 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                         thumbColor="#ffffff"
                       />
                     </View>
+
+                    {form.monthlyPlan3Enabled !== false && (
+                      <>
 
                     <View style={{ flexDirection: 'row', gap: 10, marginTop: 4, flexWrap: 'wrap' }}>
                       <View style={{ flex: 2, minWidth: 160 }}>
@@ -1149,6 +1168,8 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                         onChangeText={(v) => setForm((prev) => ({ ...prev, monthlyPlan3Features: v }))}
                       />
                     </View>
+                      </>
+                    )}
                   </View>
 
             {/* Long-Term Pack Discounts (3, 6 & 12 Months) — Inside Monthly Care */}

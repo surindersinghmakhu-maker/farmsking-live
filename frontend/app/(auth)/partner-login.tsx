@@ -1228,25 +1228,6 @@ export default function PartnerLoginScreen() {
                 </>
               )}
 
-              {/* Apply / Check Application Status Box */}
-              <View style={styles.partnerApplyBox}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Ionicons name="sparkles" size={15} color="#fbbf24" />
-                  <Text style={styles.partnerApplyTitle}>New Partner or Need Help?</Text>
-                </View>
-                <Text style={styles.partnerApplySub}>
-                  Want to supply nursery seedlings, advise farmers, or sell agricultural inputs?
-                </Text>
-                <TouchableOpacity
-                  style={styles.partnerApplyBtn}
-                  onPress={() => openPartnerSignupModal()}
-                  activeOpacity={0.88}
-                >
-                  <Ionicons name="person-add-outline" size={14} color="#0f172a" />
-                  <Text style={styles.partnerApplyBtnText}>Sign Up / Check Status</Text>
-                </TouchableOpacity>
-              </View>
-
               {/* Alternative Divider */}
               <View style={styles.dividerBox}>
                 <View style={styles.dividerLine} />
@@ -1800,41 +1781,6 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     fontFamily: FONT.bold,
     color: '#fbbf24',
-  },
-  partnerApplyBox: {
-    marginTop: 14,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: 'rgba(245, 158, 11, 0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(245, 158, 11, 0.30)',
-    gap: 8,
-  },
-  partnerApplyTitle: {
-    fontSize: 12.5,
-    fontFamily: FONT.bold,
-    color: '#fbbf24',
-  },
-  partnerApplySub: {
-    fontSize: 11,
-    fontFamily: FONT.regular,
-    color: '#cbd5e1',
-    lineHeight: 15,
-  },
-  partnerApplyBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: '#fbbf24',
-    paddingVertical: 9,
-    paddingHorizontal: 14,
-    borderRadius: 9,
-  },
-  partnerApplyBtnText: {
-    fontSize: 12,
-    fontFamily: FONT.extraBold,
-    color: '#0f172a',
   },
   dividerBox: {
     flexDirection: 'row',

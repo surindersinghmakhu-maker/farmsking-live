@@ -304,6 +304,9 @@ export class UpdateDoctorSettingsDto {
   specializedCrops?: string[];
 
   @IsOptional()
+  specializedCategories?: string[];
+
+  @IsOptional()
   @IsBoolean()
   freeConsultationEnabled?: boolean;
 

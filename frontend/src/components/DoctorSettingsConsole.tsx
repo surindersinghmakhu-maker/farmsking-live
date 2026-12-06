@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   Platform,
   Alert,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -34,6 +35,8 @@ export const computeDiscountPrice = (monthlyFee: number, months: number, discoun
 
 export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 'PROFILE' | 'PLANS' }> = ({ advisorId, initialTab = 'PLANS' }) => {
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const isCompact = width < 640;
   const { isLight, cardBg, cardBorder, textColor, subTextColor } = useExecutiveTheme();
   const { data: settings, isLoading } = useDoctorSettings(advisorId);
   const updateMutation = useUpdateDoctorSettings(advisorId);
@@ -122,6 +125,34 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
       list.push(crop);
     }
     setForm((prev) => ({ ...prev, specializedCrops: list }));
+  };
+
+  const handleToggleCategoryCheckbox = (catId: string) => {
+    const catKey = catId.toUpperCase();
+    const currentCats = Array.isArray(form.specializedCategories) ? [...form.specializedCategories] : [];
+    const isSelected = currentCats.some((c) => c.toUpperCase() === catKey);
+    const catCropNames = masterSystemCrops
+      .filter((c) => c.categoryId.toUpperCase() === catKey)
+      .map((c) => c.name);
+    const currentCrops = Array.isArray(form.specializedCrops) ? [...form.specializedCrops] : [];
+
+    if (isSelected) {
+      const nextCats = currentCats.filter((c) => c.toUpperCase() !== catKey);
+      const catCropSet = new Set(catCropNames.map((n) => n.toLowerCase()));
+      const nextCrops = currentCrops.filter((c) => !catCropSet.has(c.toLowerCase()));
+      setForm((prev) => ({ ...prev, specializedCategories: nextCats, specializedCrops: nextCrops }));
+    } else {
+      const nextCats = [...currentCats, catKey];
+      const existingLower = new Set(currentCrops.map((c) => c.toLowerCase()));
+      const mergedCrops = [...currentCrops];
+      catCropNames.forEach((name) => {
+        if (!existingLower.has(name.toLowerCase())) {
+          mergedCrops.push(name);
+          existingLower.add(name.toLowerCase());
+        }
+      });
+      setForm((prev) => ({ ...prev, specializedCategories: nextCats, specializedCrops: mergedCrops }));
+    }
   };
 
   const handleAddCustomCrop = () => {
@@ -1500,7 +1531,13 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
           </View>
 
           {/* Mode Selector Segmented Pill */}
-          <View style={[styles.specializationModeContainer, { backgroundColor: isLight ? '#f1f5f9' : '#070f1a', borderColor: isLight ? '#cbd5e1' : '#1e293b' }]}>
+          <View
+            style={[
+              styles.specializationModeContainer,
+              isCompact && { flexDirection: 'column' },
+              { backgroundColor: isLight ? '#f1f5f9' : '#070f1a', borderColor: isLight ? '#cbd5e1' : '#1e293b' },
+            ]}
+          >
             <TouchableOpacity
               style={[
                 styles.specializationModeBtn,
@@ -1551,6 +1588,66 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
             </View>
           ) : (
             <>
+              {/* Crop Category Checkboxes Grid (Tick Category -> Auto-Add Crops, Remove Unwanted Crops Below) */}
+              <View style={[styles.selectedCropsBox, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: isLight ? '#e2e8f0' : '#1e293b' }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+                  <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: textColor }}>
+                    Select Crop Categories ({(form.specializedCategories || []).length} Ticked)
+                  </Text>
+                  <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: subTextColor }}>
+                    Tick a category, then remove any unwanted crop below
+                  </Text>
+                </View>
+
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+                  {(CROP_CATEGORIES || []).map((cat) => {
+                    const catKey = cat.id.toUpperCase();
+                    const isChecked = (form.specializedCategories || []).some((c) => c.toUpperCase() === catKey);
+                    const catCount = masterSystemCrops.filter((c) => c.categoryId === cat.id).length;
+                    if (catCount === 0) return null;
+                    return (
+                      <TouchableOpacity
+                        key={cat.id}
+                        activeOpacity={0.8}
+                        onPress={() => handleToggleCategoryCheckbox(cat.id)}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 7,
+                          minWidth: isCompact ? '47%' : '31%',
+                          flexGrow: 1,
+                          paddingHorizontal: 10,
+                          paddingVertical: 8,
+                          borderRadius: 9,
+                          borderWidth: 1.2,
+                          borderColor: isChecked ? '#10b981' : isLight ? '#cbd5e1' : '#334155',
+                          backgroundColor: isChecked
+                            ? isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.14)'
+                            : isLight ? '#ffffff' : '#0f172a',
+                        }}
+                      >
+                        <Ionicons
+                          name={isChecked ? 'checkbox' : 'square-outline'}
+                          size={16}
+                          color={isChecked ? '#10b981' : subTextColor}
+                        />
+                        <Text
+                          style={{
+                            flex: 1,
+                            fontSize: 11.5,
+                            fontFamily: isChecked ? FONT.bold : FONT.medium,
+                            color: isChecked ? (isLight ? '#065f46' : '#34d399') : textColor,
+                          }}
+                          numberOfLines={1}
+                        >
+                          {cat.name} ({catCount})
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+
               {/* Active Selected Crops Tag Box with ✕ Remove Buttons */}
               <View style={[styles.selectedCropsBox, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: isLight ? '#e2e8f0' : '#1e293b' }]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
@@ -1602,16 +1699,16 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
               </View>
 
               {/* Add Custom Crop Input Field */}
-              <View style={styles.customCropRow}>
+              <View style={[styles.customCropRow, { flexWrap: 'wrap' }]}>
                 <TextInput
-                  style={[styles.customCropInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
-                  placeholder="Type any crop name (e.g. Kinnow, Dragon Fruit, Guava)..."
+                  style={[styles.customCropInput, { minWidth: 180, color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
+                  placeholder="Type any crop name (e.g. Kinnow, Guava)..."
                   placeholderTextColor={subTextColor}
                   value={customCropInput}
                   onChangeText={setCustomCropInput}
                   onSubmitEditing={handleAddCustomCrop}
                 />
-                <TouchableOpacity style={styles.addCropBtn} onPress={handleAddCustomCrop}>
+                <TouchableOpacity style={[styles.addCropBtn, { flexDirection: 'row', alignItems: 'center', gap: 5 }]} onPress={handleAddCustomCrop}>
                   <Ionicons name="add-circle" size={16} color="#ffffff" />
                   <Text style={styles.addCropBtnText}>Add Crop</Text>
                 </TouchableOpacity>
@@ -1619,7 +1716,7 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
 
               {/* Catalog Search & Category Filter Section */}
               <View style={{ gap: 8, marginTop: 4 }}>
-                <View style={styles.cropSearchRow}>
+                <View style={[styles.cropSearchRow, { flexWrap: 'wrap' }]}>
                   <View style={[styles.cropSearchInputWrapper, { backgroundColor: isLight ? '#ffffff' : '#0f172a', borderColor: isLight ? '#cbd5e1' : '#334155' }]}>
                     <Ionicons name="search" size={14} color={subTextColor} />
                     <TextInput

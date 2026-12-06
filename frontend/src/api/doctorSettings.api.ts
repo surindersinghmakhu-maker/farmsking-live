@@ -87,6 +87,7 @@ export interface DoctorSettingsResponse {
   singleConsultationPlanEnabled: boolean;
   singleConsultationFee: number;
   allCropsSelected: boolean;
+  specializedCategories?: string[];
   specializedCrops: string[];
   freeConsultationEnabled: boolean;
 

@@ -374,6 +374,10 @@ __decorate([
 ], UpdateDoctorSettingsDto.prototype, "specializedCrops", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Array)
+], UpdateDoctorSettingsDto.prototype, "specializedCategories", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsBoolean)(),
     __metadata("design:type", Boolean)
 ], UpdateDoctorSettingsDto.prototype, "freeConsultationEnabled", void 0);

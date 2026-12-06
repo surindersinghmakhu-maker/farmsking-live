@@ -775,6 +775,7 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         singleConsultationPlanEnabled: any;
         singleConsultationFee: any;
         allCropsSelected: any;
+        specializedCategories: any;
         specializedCrops: any;
         freeConsultationEnabled: any;
         availabilityStatus: any;
@@ -857,6 +858,7 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         singleConsultationPlanEnabled: any;
         singleConsultationFee: any;
         allCropsSelected: any;
+        specializedCategories: any;
         specializedCrops: any;
         freeConsultationEnabled: any;
         availabilityStatus: any;

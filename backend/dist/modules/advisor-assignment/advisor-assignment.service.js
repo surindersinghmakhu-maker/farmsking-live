@@ -1146,6 +1146,7 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
                 feePerCropSeason: true,
                 feeVipMonthly: true,
                 specializedCrops: true,
+                specializedCategories: true,
                 canTakeCalls: true,
                 whatsappGroupEnabled: true,
                 createdAt: true,
@@ -1225,6 +1226,7 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
             singleConsultationPlanEnabled: storedDoctorSettings.singleConsultationPlanEnabled ?? true,
             singleConsultationFee: storedDoctorSettings.singleConsultationFee ?? Number(advisor.feePerConsultation ?? 150),
             allCropsSelected: storedDoctorSettings.allCropsSelected ?? false,
+            specializedCategories: storedDoctorSettings.specializedCategories ?? advisor.specializedCategories ?? [],
             specializedCrops: storedDoctorSettings.specializedCrops ?? advisor.specializedCrops ?? ['Wheat', 'Paddy / Rice', 'Basmati', 'Cotton', 'Mustard', 'Potato', 'Tomato'],
             freeConsultationEnabled: storedDoctorSettings.freeConsultationEnabled ?? false,
             availabilityStatus: storedDoctorSettings.availabilityStatus ?? 'AVAILABLE',
@@ -1315,6 +1317,8 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
         }
         if (dto.specializedCrops !== undefined)
             userUpdate.specializedCrops = dto.specializedCrops;
+        if (dto.specializedCategories !== undefined)
+            userUpdate.specializedCategories = dto.specializedCategories;
         if (dto.qualificationTitle !== undefined)
             userUpdate.qualification = dto.qualificationTitle;
         if (dto.enableWhatsApp !== undefined)

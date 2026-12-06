@@ -850,7 +850,7 @@ export function CropDoctorAdoptionModal({
                   Select Your Crop ({availableCrops?.length || 0})
                 </Text>
                 <Text style={{ fontSize: 12, color: '#94a3b8', marginTop: -4 }}>
-                  Choose the crop for {lockedCareType === 'PAY_PER_CONSULTATION' ? 'Single Consultation' : 'Crop-Wise Care'}. Matching doctors will appear on the next page.
+                  Pick 1 crop to see matching doctors.
                 </Text>
                 {(availableCrops || []).map((c) => {
                   const isCropSelected = c.id === crop?.id;
@@ -926,7 +926,7 @@ export function CropDoctorAdoptionModal({
                           ) : null}
                         </View>
                         <Text style={styles.cropTargetSub}>
-                          {crop.plot?.name ? `Plot: ${crop.plot.name} · ` : ''}Select a FarmsKing Certified Crop Doctor to guide spray charts and diagnosis
+                          {crop.plot?.name ? `${crop.plot.name} · ` : ''}Certified doctor care &amp; spray plan
                         </Text>
                       </View>
                     </View>
@@ -1642,67 +1642,53 @@ export function CropDoctorAdoptionModal({
                     </View>
 
                     {/* MANDATORY FARMER COMMENT BOX */}
-                    <View style={styles.commentBox}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                        <Ionicons name="chatbubble-ellipses" size={15} color="#00ff87" />
+                    <View style={[styles.commentBox, { padding: 11, gap: 4 }]}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Ionicons name="chatbubble-ellipses" size={14} color="#00ff87" />
                         <Text style={styles.commentBoxTitle}>
-                          Farmer Message / Symptoms for Dr. {selectedDoctor.name} *
+                          Note for Dr. {selectedDoctor.name} *
                         </Text>
                       </View>
-                      <Text style={styles.commentBoxSub}>
-                        Describe current crop health, leaf symptoms, recent sprays, or questions for the doctor:
-                      </Text>
                       <TextInput
-                        style={styles.commentTextInput}
-                        placeholder="e.g. Yellow leaf spots appeared 3 days ago. Sprayed neem bio-spray yesterday. Need guidance on next spray..."
+                        style={[styles.commentTextInput, { minHeight: 54 }]}
+                        placeholder="Write crop issue or spray question..."
                         placeholderTextColor="#64748b"
                         multiline
-                        numberOfLines={3}
+                        numberOfLines={2}
                         value={farmerComment}
                         onChangeText={setFarmerComment}
                       />
                     </View>
 
-                    {/* ITEMIZED STATUTORY BILLING & LEGAL INVOICE BREAKDOWN */}
-                    <View style={styles.statutoryCard}>
+                    {/* COMPACT FEE BREAKDOWN */}
+                    <View style={[styles.statutoryCard, { padding: 12, gap: 8 }]}>
                       <View style={styles.statutoryHeaderRow}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                           <Ionicons name="receipt" size={14} color="#4ade80" />
-                          <Text style={styles.statutoryTitle}>Itemized Statutory Fee Breakdown</Text>
+                          <Text style={styles.statutoryTitle}>Fee Summary</Text>
                         </View>
                         <View style={styles.statutoryIcarPill}>
                           <Ionicons name="shield-checkmark" size={10} color="#38bdf8" />
-                          <Text style={styles.statutoryIcarText}>ISO 9001 & 27001 COMPLIANT</Text>
+                          <Text style={styles.statutoryIcarText}>GST INVOICE</Text>
                         </View>
                       </View>
 
-                      {/* LINE 1: DOCTOR ADVISORY FEE */}
+                      {/* LINE 1: DOCTOR FEE */}
                       <View style={styles.statutoryRow}>
                         <View style={{ flex: 1, paddingRight: 10 }}>
-                          <Text style={styles.statutoryLabel}>
-                            {isSecondOpinion ? 'Quick Consultation Fee' : 'FarmsKing Certified Doctor Agronomy Fee'}
-                          </Text>
-                          <Text style={styles.statutorySub}>
-                            Professional advisory fee decided by Dr. {selectedDoctor.name}
-                          </Text>
+                          <Text style={styles.statutoryLabel}>Doctor Fee</Text>
+                          <Text style={styles.statutorySub}>Dr. {selectedDoctor.name}</Text>
                         </View>
                         <Text style={styles.statutoryVal}>₹{pricingBreakdown.advisorFee}</Text>
                       </View>
 
-                      {/* LINE 2: SECURE CLOUD STORAGE & PLATFORM INFRASTRUCTURE FEE (10%) */}
+                      {/* LINE 2: PLATFORM FEE */}
                       <View style={styles.statutoryRow}>
                         <View style={{ flex: 1, paddingRight: 10 }}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                            <Text style={styles.statutoryLabel}>
-                              Platform &amp; Cloud Fee ({platformFeePercentVal}%)
-                            </Text>
-                            <View style={styles.mandatoryPill}>
-                              <Text style={styles.mandatoryPillText}>Mandatory</Text>
-                            </View>
-                          </View>
-                          <Text style={styles.statutorySub}>
-                            Encrypted leaf photo/video storage, high-speed telemetry & 24/7 server infrastructure
+                          <Text style={styles.statutoryLabel}>
+                            Platform Fee ({platformFeePercentVal}%)
                           </Text>
+                          <Text style={styles.statutorySub}>Cloud storage &amp; 24/7 app support</Text>
                         </View>
                         <Text style={styles.statutoryVal}>₹{pricingBreakdown.platformFee}</Text>
                       </View>
@@ -1711,16 +1697,11 @@ export function CropDoctorAdoptionModal({
                       <View style={styles.statutoryRow}>
                         <View style={{ flex: 1, paddingRight: 10 }}>
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                            <Text style={styles.statutoryLabel}>
-                              Statutory GST (18% Govt. Tax)
-                            </Text>
+                            <Text style={styles.statutoryLabel}>GST (18%)</Text>
                             <View style={styles.govtTaxPill}>
                               <Text style={styles.govtTaxPillText}>CGST 9% + SGST 9%</Text>
                             </View>
                           </View>
-                          <Text style={styles.statutorySub}>
-                            Government recognized digital tax invoice generated under statutory corporate law
-                          </Text>
                         </View>
                         <Text style={styles.statutoryVal}>₹{pricingBreakdown.gstTax}</Text>
                       </View>
@@ -1730,8 +1711,8 @@ export function CropDoctorAdoptionModal({
                       {/* TOTAL AMOUNT PAYABLE */}
                       <View style={styles.statutoryTotalRow}>
                         <View>
-                          <Text style={styles.statutoryTotalLabel}>Total Amount Payable</Text>
-                          <Text style={styles.statutoryTotalSub}>All statutory taxes & secure cloud hosting included</Text>
+                          <Text style={styles.statutoryTotalLabel}>Total Payable</Text>
+                          <Text style={styles.statutoryTotalSub}>Doctor fee + Platform fee + GST</Text>
                         </View>
                         <Text style={styles.statutoryTotalVal}>₹{pricingBreakdown.totalPayable}</Text>
                       </View>

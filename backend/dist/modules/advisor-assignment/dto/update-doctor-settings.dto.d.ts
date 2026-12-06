@@ -64,6 +64,7 @@ export declare class UpdateDoctorSettingsDto {
     singleConsultationFee?: number;
     allCropsSelected?: boolean;
     specializedCrops?: string[];
+    specializedCategories?: string[];
     freeConsultationEnabled?: boolean;
     availabilityStatus?: 'AVAILABLE' | 'BUSY' | 'OFFLINE';
     workingHoursStart?: string;

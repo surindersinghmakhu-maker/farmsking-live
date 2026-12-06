@@ -700,6 +700,7 @@ export declare class AdvisorAssignmentController {
         singleConsultationPlanEnabled: any;
         singleConsultationFee: any;
         allCropsSelected: any;
+        specializedCategories: any;
         specializedCrops: any;
         freeConsultationEnabled: any;
         availabilityStatus: any;
@@ -782,6 +783,7 @@ export declare class AdvisorAssignmentController {
         singleConsultationPlanEnabled: any;
         singleConsultationFee: any;
         allCropsSelected: any;
+        specializedCategories: any;
         specializedCrops: any;
         freeConsultationEnabled: any;
         availabilityStatus: any;

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as api from '../api/chat.api';
 import { getChatSocket } from '../lib/socket';
 import { ChatConversation, ChatMessage } from '../types/api';
+import { useAuth } from '../store/auth-context';
 
 export function useConversations() {
   return useQuery({ queryKey: ['chat', 'conversations'], queryFn: api.listConversations, refetchInterval: 20_000 });
@@ -79,6 +80,7 @@ export function useChatUnreadCount(enabled: boolean = true) {
  */
 export function useGlobalChatUnreadSync(enabled: boolean) {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   useEffect(() => {
     if (!enabled) return;
@@ -87,13 +89,16 @@ export function useGlobalChatUnreadSync(enabled: boolean) {
 
     getChatSocket().then((socket) => {
       if (cancelled) return;
-      const handler = () => {
+      const handler = (payload?: any) => {
         queryClient.invalidateQueries({ queryKey: ['chat', 'unread-count'] });
         queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] });
         queryClient.invalidateQueries({ queryKey: ['adminChatMessages'] });
         queryClient.invalidateQueries({ queryKey: ['adminConversations'] });
         queryClient.invalidateQueries({ queryKey: ['crop-problems'] });
-        queryClient.invalidateQueries({ queryKey: ['notifications'] });
+        // Only refresh unread notifications for incoming messages (never for messages sent by the current user)
+        if (!payload?.senderId || payload.senderId !== user?.id) {
+          queryClient.invalidateQueries({ queryKey: ['notifications'] });
+        }
       };
       socket.on('new_message', handler);
       socket.on('admin_chat_message', handler);
@@ -109,7 +114,7 @@ export function useGlobalChatUnreadSync(enabled: boolean) {
       cancelled = true;
       detach?.();
     };
-  }, [enabled, queryClient]);
+  }, [enabled, queryClient, user?.id]);
 }
 
 

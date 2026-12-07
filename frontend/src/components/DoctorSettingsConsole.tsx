@@ -21,6 +21,7 @@ import { useExecutiveTheme } from '@/src/store/theme-context';
 import type { DoctorSettingsResponse } from '@/src/api/doctorSettings.api';
 import { INITIAL_CROPS_LIST, CROP_CATEGORIES } from '@/constants/cropCategoriesData';
 import { showAppToast } from '@/src/components/GlobalToastHost';
+import { showAlert } from '@/src/utils/crossPlatformAlert';
 
 // All Indian crops available across FarmsKing
 const ALL_SYSTEM_CROPS_DEFAULT = INITIAL_CROPS_LIST.map((c) => c.name);
@@ -178,32 +179,32 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
     if (form?.singleConsultationPlanEnabled && !(Number(form.singleConsultationFee ?? 0) > 0)) {
       const msg = 'Please enter a valid fee (> ₹0) for Single Consultation Plan before saving.';
       if (Platform.OS === 'web') showAppToast(msg, 'info');
-      else Alert.alert('Fee Required', msg);
+      else showAlert('Fee Required', msg);
       return;
     }
     if (form?.cropSeasonPlanEnabled && !(Number(form.cropSeasonFee ?? 0) > 0)) {
       const msg = 'Please enter a valid fee (> ₹0) for Crop-Wise Season Plan before saving.';
       if (Platform.OS === 'web') showAppToast(msg, 'info');
-      else Alert.alert('Fee Required', msg);
+      else showAlert('Fee Required', msg);
       return;
     }
     if (form?.monthlyPlanEnabled) {
       if (!(Number(form.monthlyPlan1Fee ?? form.monthlyFee ?? 0) > 0)) {
         const msg = 'Please enter a valid fee (> ₹0) for Monthly Plan 1 before saving.';
         if (Platform.OS === 'web') showAppToast(msg, 'info');
-        else Alert.alert('Fee Required', msg);
+        else showAlert('Fee Required', msg);
         return;
       }
       if (form.monthlyPlan2Enabled && !(Number(form.monthlyPlan2Fee ?? 0) > 0)) {
         const msg = 'Please enter a valid fee (> ₹0) for Monthly Plan 2 before saving.';
         if (Platform.OS === 'web') showAppToast(msg, 'info');
-        else Alert.alert('Fee Required', msg);
+        else showAlert('Fee Required', msg);
         return;
       }
       if (form.monthlyPlan3Enabled && !(Number(form.monthlyPlan3Fee ?? 0) > 0)) {
         const msg = 'Please enter a valid fee (> ₹0) for Monthly Plan 3 before saving.';
         if (Platform.OS === 'web') showAppToast(msg, 'info');
-        else Alert.alert('Fee Required', msg);
+        else showAlert('Fee Required', msg);
         return;
       }
     }
@@ -228,12 +229,12 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
       if (Platform.OS === 'web') {
         // saved
       } else {
-        Alert.alert('Settings Saved', 'Your doctor settings and plans have been updated successfully.');
+        showAlert('Settings Saved', 'Your doctor settings and plans have been updated successfully.');
       }
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Could not save doctor settings.';
       if (Platform.OS === 'web') showAppToast(msg, 'info');
-      else Alert.alert('Error', msg);
+      else showAlert('Error', msg);
     }
   };
 
@@ -695,7 +696,7 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                       <Text style={{ width: isCompact ? 96 : 160, fontSize: 10, fontFamily: FONT.extraBold, color: '#94a3b8' }}>
                         CATEGORY
                       </Text>
-                      <Text style={{ flex: 1, fontSize: 10, fontFamily: FONT.extraBold, color: '#ffffff' }}>
+                      <Text style={{ flex: 1, minWidth: 0, fontSize: 10, fontFamily: FONT.extraBold, color: '#ffffff' }}>
                         SELECTED CROPS
                       </Text>
                       <Text style={{ width: 46, textAlign: 'right', fontSize: 10, fontFamily: FONT.extraBold, color: '#38bdf8' }}>
@@ -1548,21 +1549,47 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
 
             {/* Timings */}
             <View style={styles.timingRow}>
-              <View style={{ flex: 1, minWidth: 0 }}>
+              <View style={{ flex: 1, minWidth: 135, gap: 6 }}>
                 <Text style={[styles.inputLabel, { color: subTextColor }]}>Start Time</Text>
-                <TextInput
-                  style={[styles.smallInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
-                  value={form.workingHoursStart || '09:00 AM'}
-                  onChangeText={(v) => setForm((prev) => ({ ...prev, workingHoursStart: v }))}
-                />
+                <View
+                  style={[
+                    styles.timeInputWrap,
+                    {
+                      backgroundColor: isLight ? '#f8fafc' : 'rgba(255,255,255,0.04)',
+                      borderColor: isLight ? '#cbd5e1' : '#334155',
+                    },
+                  ]}
+                >
+                  <Ionicons name="time-outline" size={16} color={subTextColor} />
+                  <TextInput
+                    style={[styles.timeInputField, { color: textColor }]}
+                    value={form.workingHoursStart ?? '09:00 AM'}
+                    placeholder="09:00 AM"
+                    placeholderTextColor={subTextColor}
+                    onChangeText={(v) => setForm((prev) => ({ ...prev, workingHoursStart: v }))}
+                  />
+                </View>
               </View>
-              <View style={{ flex: 1, minWidth: 0 }}>
+              <View style={{ flex: 1, minWidth: 135, gap: 6 }}>
                 <Text style={[styles.inputLabel, { color: subTextColor }]}>End Time</Text>
-                <TextInput
-                  style={[styles.smallInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
-                  value={form.workingHoursEnd || '07:00 PM'}
-                  onChangeText={(v) => setForm((prev) => ({ ...prev, workingHoursEnd: v }))}
-                />
+                <View
+                  style={[
+                    styles.timeInputWrap,
+                    {
+                      backgroundColor: isLight ? '#f8fafc' : 'rgba(255,255,255,0.04)',
+                      borderColor: isLight ? '#cbd5e1' : '#334155',
+                    },
+                  ]}
+                >
+                  <Ionicons name="time-outline" size={16} color={subTextColor} />
+                  <TextInput
+                    style={[styles.timeInputField, { color: textColor }]}
+                    value={form.workingHoursEnd ?? '07:00 PM'}
+                    placeholder="07:00 PM"
+                    placeholderTextColor={subTextColor}
+                    onChangeText={(v) => setForm((prev) => ({ ...prev, workingHoursEnd: v }))}
+                  />
+                </View>
               </View>
             </View>
 
@@ -2163,8 +2190,25 @@ const styles = StyleSheet.create({
   },
   timingRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 12,
-    marginTop: 6,
+    marginTop: 8,
+  },
+  timeInputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1.2,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: 12,
+    minHeight: 44,
+  },
+  timeInputField: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 13.5,
+    fontFamily: FONT.bold,
+    paddingVertical: 10,
   },
   multilineInput: {
     borderWidth: 1,

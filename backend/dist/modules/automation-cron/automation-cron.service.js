@@ -198,7 +198,7 @@ let AutomationCronService = AutomationCronService_1 = class AutomationCronServic
                     take: 50,
                 });
                 for (const crop of heldAcceptedCrops) {
-                    const match = crop.notes?.match(/\[ESCROW_PAYOUT:([^\|\]]+)/);
+                    const match = crop.notes?.match(/\[ESCROW_PAYOUT:([^\|\]]+)(?:\|([0-9.]+))?\]/);
                     const requestId = match?.[1]?.trim();
                     const cleanedNotes = (crop.notes || '').replace(/\[ESCROW_PAYOUT:[^\]]+\]/g, '').trim() || null;
                     if (!requestId)
@@ -209,21 +209,26 @@ let AutomationCronService = AutomationCronService_1 = class AutomationCronServic
                     });
                     if (!alreadyCredited) {
                         const req = await this.prisma.farmerPlanPaymentRequest.findUnique({ where: { id: requestId } });
-                        const totalAmount = Number(req?.amount || 0);
-                        if (req && totalAmount > 0) {
-                            const platformFeePct = Number(settings?.advisorPlatformFeePercent ?? 10);
+                        const docFeeFromReq = req?.utr?.match(/\[DOC_FEE:([0-9.]+)\]/)?.[1];
+                        const doctorFee = match?.[2]
+                            ? Number(match[2])
+                            : docFeeFromReq
+                                ? Number(docFeeFromReq)
+                                : Number(req?.amount || 0);
+                        if (req && doctorFee > 0) {
                             const adminFeePct = Number(settings?.advisorAdminFeePercent ?? 10);
-                            const netPayout = Math.max(0, totalAmount - Math.round(totalAmount * (platformFeePct / 100)) - Math.round(totalAmount * (adminFeePct / 100)));
+                            const adminFee = Math.round(doctorFee * (adminFeePct / 100));
+                            const netPayout = Math.max(0, doctorFee - adminFee);
                             const farmerName = crop.plot?.farm?.owner?.name || 'Farmer';
                             const recipientId = req.selectedDoctorId || req.selectedAdvisorId;
                             if (req.selectedDoctorId && req.selectedAdvisorId && netPayout > 0) {
                                 const advCut = Math.round(netPayout * 0.5);
                                 const docCut = netPayout - advCut;
-                                await this.walletService.credit(req.selectedAdvisorId, advCut, `Advisor share after ${holdDays}d hold for "${crop.cropName}" for ${farmerName} (PaymentRef: ${requestId})`);
-                                await this.walletService.credit(req.selectedDoctorId, docCut, `Doctor share after ${holdDays}d hold for "${crop.cropName}" for ${farmerName} (PaymentRef: ${requestId})`);
+                                await this.walletService.credit(req.selectedAdvisorId, advCut, `Advisor share after ${holdDays}d hold for "${crop.cropName}" (Net: ₹${advCut}, Doctor Fee: ₹${doctorFee}, Admin Fee: ${adminFeePct}%) for ${req.targetPlan} plan by ${farmerName} (PaymentRef: ${requestId})`, { relatedUserId: req.farmerId });
+                                await this.walletService.credit(req.selectedDoctorId, docCut, `Doctor share after ${holdDays}d hold for "${crop.cropName}" (Net: ₹${docCut}, Doctor Fee: ₹${doctorFee}, Admin Fee: ${adminFeePct}%) for ${req.targetPlan} plan by ${farmerName} (PaymentRef: ${requestId})`, { relatedUserId: req.farmerId });
                             }
                             else if (recipientId && netPayout > 0) {
-                                await this.walletService.credit(recipientId, netPayout, `Crop Doctor payout released after ${holdDays}d hold for "${crop.cropName}" for ${farmerName} (PaymentRef: ${requestId})`);
+                                await this.walletService.credit(recipientId, netPayout, `Crop Doctor payout released after ${holdDays}d hold for "${crop.cropName}" (Net: ₹${netPayout}, Doctor Fee: ₹${doctorFee}, Admin Fee: ${adminFeePct}%) for ${req.targetPlan} plan by ${farmerName} (PaymentRef: ${requestId})`, { relatedUserId: req.farmerId });
                             }
                         }
                     }

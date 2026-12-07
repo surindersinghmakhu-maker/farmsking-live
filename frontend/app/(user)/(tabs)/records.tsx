@@ -23,6 +23,7 @@ import * as Haptics from '@/src/utils/haptics';
 import ViewShot from 'react-native-view-shot';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '@/src/store/auth-context';
+import { showAlert } from '@/src/utils/crossPlatformAlert';
 import { UniversalVoucherSlipModal, UniversalVoucherData } from '@/src/components/UniversalVoucherSlip';
 import { UniversalStatementModal, RawStatementEntry } from '@/src/components/UniversalStatementModal';
 import { useFarms } from '@/src/hooks/useFarms';
@@ -926,7 +927,7 @@ export default function RecordsScreen() {
         if (Platform.OS === 'web') {
           showAppToast('Bill and statement entry deleted successfully.', 'success');
         } else {
-          Alert.alert('Deleted', 'Bill and statement entry deleted successfully.');
+          showAlert('Deleted', 'Bill and statement entry deleted successfully.');
         }
       } catch (err) {
         console.error('Failed to delete bill:', err);
@@ -943,7 +944,7 @@ export default function RecordsScreen() {
         performDelete();
       }
     } else {
-      Alert.alert(
+      showAlert(
         'Delete Sale Bill?',
         confirmMsg,
         [
@@ -1137,7 +1138,7 @@ export default function RecordsScreen() {
     if (Platform.OS === 'web') {
       showAppToast(`🔒 Upgrade Your Kisan Card\n\n${message}`, 'error');
     } else {
-      Alert.alert('🔒 Upgrade Your Kisan Card', message);
+      showAlert('🔒 Upgrade Your Kisan Card', message);
     }
   };
 
@@ -1274,7 +1275,7 @@ export default function RecordsScreen() {
       } catch {
         // If fresh fetch failed but we already showed cached data, that's fine
         if (!cachedBill) {
-          Alert.alert('Bill Not Found', 'Could not load the saved bill. Please check your connection.');
+          showAlert('Bill Not Found', 'Could not load the saved bill. Please check your connection.');
         }
       } finally {
         setIsLoadingBillPreview(false);
@@ -1473,7 +1474,7 @@ export default function RecordsScreen() {
         });
         setPaymentReceiptVisible(true);
       } catch {
-        Alert.alert('Receipt Not Found', 'Could not load the saved receipt for this payment.');
+        showAlert('Receipt Not Found', 'Could not load the saved receipt for this payment.');
       } finally {
         setIsLoadingBillPreview(false);
       }

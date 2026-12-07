@@ -95,7 +95,7 @@ let CropsService = CropsService_1 = class CropsService {
         this.logger = new common_1.Logger(CropsService_1.name);
     }
     async releasePaymentEscrowIfPending(cropCycle, farmerId, farmerName) {
-        const escrowMatch = cropCycle.notes?.match(/\[ESCROW_PAYOUT:([^\|\]]+)(?:\|[^\]]*)?\]/);
+        const escrowMatch = cropCycle.notes?.match(/\[ESCROW_PAYOUT:([^\|\]]+)(?:\|([0-9.]+))?\]/);
         if (!escrowMatch)
             return cropCycle.notes ?? null;
         const requestId = escrowMatch[1].trim();
@@ -109,23 +109,26 @@ let CropsService = CropsService_1 = class CropsService {
         });
         if (alreadyPaid)
             return cleanedNotes;
-        const totalAmount = Number(req.amount || 0);
-        if (totalAmount > 0) {
+        const docFeeFromReq = req.utr?.match(/\[DOC_FEE:([0-9.]+)\]/)?.[1];
+        const doctorFee = escrowMatch[2]
+            ? Number(escrowMatch[2])
+            : docFeeFromReq
+                ? Number(docFeeFromReq)
+                : Number(req.amount || 0);
+        if (doctorFee > 0) {
             const appSettings = await this.prisma.appSetting.findUnique({ where: { id: 'default' } });
-            const platformFeePercent = appSettings?.advisorPlatformFeePercent ?? 10.0;
-            const adminFeePercent = appSettings?.advisorAdminFeePercent ?? 10.0;
-            const platformFee = Math.round(totalAmount * (platformFeePercent / 100));
-            const adminFee = Math.round(totalAmount * (adminFeePercent / 100));
-            const doctorAdvisorPayout = Math.max(0, totalAmount - (platformFee + adminFee));
+            const adminFeePercent = Number(appSettings?.advisorAdminFeePercent ?? 10.0);
+            const adminFee = Math.round(doctorFee * (adminFeePercent / 100));
+            const doctorAdvisorPayout = Math.max(0, doctorFee - adminFee);
             const recipientDoctorId = req.selectedDoctorId || req.selectedAdvisorId;
-            if (req.selectedDoctorId && req.selectedAdvisorId) {
+            if (req.selectedDoctorId && req.selectedAdvisorId && doctorAdvisorPayout > 0) {
                 const advisorCut = Math.round(doctorAdvisorPayout * 0.5);
                 const doctorCut = doctorAdvisorPayout - advisorCut;
-                await this.walletService.credit(req.selectedAdvisorId, advisorCut, `Advisor share on accepting "${cropCycle.cropName}" (Net: ₹${advisorCut}) for ${farmerName} (PaymentRef: ${requestId})`);
-                await this.walletService.credit(req.selectedDoctorId, doctorCut, `Doctor share on accepting "${cropCycle.cropName}" (Net: ₹${doctorCut}) for ${farmerName} (PaymentRef: ${requestId})`);
+                await this.walletService.credit(req.selectedAdvisorId, advisorCut, `Advisor share on accepting "${cropCycle.cropName}" (Net: ₹${advisorCut}, Doctor Fee: ₹${doctorFee}, Admin Fee: ${adminFeePercent}%) for ${req.targetPlan} plan by ${farmerName} (PaymentRef: ${requestId})`, { relatedUserId: req.farmerId });
+                await this.walletService.credit(req.selectedDoctorId, doctorCut, `Doctor share on accepting "${cropCycle.cropName}" (Net: ₹${doctorCut}, Doctor Fee: ₹${doctorFee}, Admin Fee: ${adminFeePercent}%) for ${req.targetPlan} plan by ${farmerName} (PaymentRef: ${requestId})`, { relatedUserId: req.farmerId });
             }
             else if (recipientDoctorId && doctorAdvisorPayout > 0) {
-                await this.walletService.credit(recipientDoctorId, doctorAdvisorPayout, `Crop Doctor consultation payout on accepting "${cropCycle.cropName}" (Net: ₹${doctorAdvisorPayout}) for ${farmerName} (PaymentRef: ${requestId})`);
+                await this.walletService.credit(recipientDoctorId, doctorAdvisorPayout, `Crop Doctor consultation payout on accepting "${cropCycle.cropName}" (Net: ₹${doctorAdvisorPayout}, Doctor Fee: ₹${doctorFee}, Admin Fee: ${adminFeePercent}%) for ${req.targetPlan} plan by ${farmerName} (PaymentRef: ${requestId})`, { relatedUserId: req.farmerId });
             }
         }
         return cleanedNotes;

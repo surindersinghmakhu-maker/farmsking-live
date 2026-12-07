@@ -45,13 +45,15 @@ export class ChatService {
       data: { senderId: sender.id, receiverId, content },
     });
 
-    await this.notificationsService.create(
-      receiverId,
-      NotificationType.ADVISOR_MESSAGE,
-      `New message from ${sender.name}`,
-      content.length > 80 ? `${content.slice(0, 80)}...` : content,
-      { senderId: sender.id, messageId: message.id },
-    );
+    if (sender.id !== receiverId) {
+      await this.notificationsService.create(
+        receiverId,
+        NotificationType.ADVISOR_MESSAGE,
+        `New message from ${sender.name}`,
+        content.length > 80 ? `${content.slice(0, 80)}...` : content,
+        { senderId: sender.id, messageId: message.id },
+      );
+    }
 
     return message;
   }

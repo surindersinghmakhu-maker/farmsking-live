@@ -62,11 +62,14 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
                     const smsSvc = this.moduleRef.get(SmsService, { strict: false });
                     if (smsSvc?.sendTextMessage) {
                         const smsRes = await smsSvc.sendTextMessage(cleanMobile, `FarmsKing Admin Authorization Code: ${otpCode}. Valid for 5 minutes.`, 'ADMIN_2FA');
-                        if (smsRes?.success)
+                        if (smsRes?.success && smsRes?.provider !== 'SIMULATED') {
                             channels.push('SMS');
+                        }
                     }
                 }
-                catch { }
+                catch (err) {
+                    this.logger.warn(`[Admin Step-Up 2FA] SMS dispatch error: ${err?.message}`);
+                }
                 try {
                     const { WhatsappBotService } = require('../whatsapp/whatsapp.service');
                     const waSvc = this.moduleRef.get(WhatsappBotService, { strict: false });
@@ -77,7 +80,9 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
                         }
                     }
                 }
-                catch { }
+                catch (err) {
+                    this.logger.warn(`[Admin Step-Up 2FA] WhatsApp dispatch error: ${err?.message}`);
+                }
             }
             if (dbAdmin?.email && !dbAdmin.email.includes('placeholder') && this.moduleRef) {
                 try {
@@ -89,23 +94,24 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
                             channels.push('Email');
                     }
                 }
-                catch { }
+                catch (err) {
+                    this.logger.warn(`[Admin Step-Up 2FA] Email dispatch error: ${err?.message}`);
+                }
             }
         }
         catch { }
-        if (channels.length === 0) {
-            channels.push('OTP Module');
+        const externalDelivered = channels.length > 0;
+        if (!externalDelivered) {
+            channels.push('In-App Security Code');
         }
-        const allowDevOtp = isDev || process.env.ALLOW_DEV_OTP_RESPONSE === 'true';
+        const allowDevOtp = isDev || process.env.ALLOW_DEV_OTP_RESPONSE === 'true' || !externalDelivered;
         return {
             success: true,
             deliveredVia: channels,
             mobile: cleanMobile,
-            message: channels.length > 0
+            message: externalDelivered
                 ? `Admin Step-Up 2FA code sent via ${channels.join(' & ')}.`
-                : allowDevOtp
-                    ? 'Authorization code generated.'
-                    : 'Admin authorization code generated for critical change confirmation.',
+                : 'External SMS/Email gateway unavailable; generated In-App Admin Security Code.',
             ...(allowDevOtp ? { devOtp: otpCode } : {}),
             expiresInSeconds: 300,
         };

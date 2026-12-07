@@ -8,6 +8,7 @@ import { useRouter } from 'expo-router';
 import { RoleHeader } from './RoleHeader';
 import { useAuth } from '@/src/store/auth-context';
 import { RoleThemes } from '@/constants/Colors';
+import { showAlert } from '@/src/utils/crossPlatformAlert';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import {
   useFarmerStats,
@@ -24,6 +25,7 @@ import {
   useAdvisorDelayedSchedule,
   useAdvisorTodaySchedule,
   useRemindSchedule,
+  useUpdateSchedule,
 } from '@/src/hooks/useCropActivitySchedules';
 import { useAcceptCropByAdvisor, useRejectCropByAdvisor, usePendingCropsForAdvisor, useAcceptedCropsForAdvisor, useCompleteCropRequirement } from '@/src/hooks/useCrops';
 import { useMyCallRequests, useResolveCallRequest } from '@/src/hooks/useCallRequests';
@@ -298,7 +300,7 @@ export const AdvisorDashboardView: React.FC = () => {
         onSuccess: () => {
           if (selectedReviewCrop?.id === crop.id) setSelectedReviewCrop(null);
           const msg = `✅ Request Accepted!\nThe farmer has been notified that you are actively working on "${crop.cropName}".`;
-          Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Request Accepted', msg);
+          Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Request Accepted', msg);
         },
       });
       return;
@@ -329,7 +331,7 @@ export const AdvisorDashboardView: React.FC = () => {
           setCropToAcceptConfirm(null);
           if (selectedReviewCrop?.id === id) setSelectedReviewCrop(null);
           const msg = `✅ Crop Added to Doctor Care!\nNumber of plants (${parsedPlants ?? 'Standard'}) and Stage (${acceptStage}) have been calibrated and locked. The farmer has been notified.`;
-          Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Doctor Care Accepted', msg);
+          Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Doctor Care Accepted', msg);
         },
       }
     );
@@ -592,7 +594,7 @@ export const AdvisorDashboardView: React.FC = () => {
       if (confirm(`Reject "${cropName}"? The farmer will be notified to review and resubmit.`)) doReject();
       return;
     }
-    Alert.alert('Reject crop?', `"${cropName}" will be sent back to the farmer to review and resubmit.`, [
+    showAlert('Reject crop?', `"${cropName}" will be sent back to the farmer to review and resubmit.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Reject', style: 'destructive', onPress: doReject },
     ]);
@@ -1176,7 +1178,7 @@ export const AdvisorDashboardView: React.FC = () => {
                                           if (row.type === 'CROPS') setSelectedReviewCrop(row.raw);
                                           else if (row.type === 'PROBLEMS') setSelectedProblemToRespond(row.raw);
                                           else if (row.type === 'CALLS' && row.raw.resolvedComment) {
-                                            Platform.OS === 'web' ? showAppToast(`Call Summary: ${row.raw.resolvedComment}`, 'info') : Alert.alert('Call Summary', row.raw.resolvedComment);
+                                            Platform.OS === 'web' ? showAppToast(`Call Summary: ${row.raw.resolvedComment}`, 'info') : showAlert('Call Summary', row.raw.resolvedComment);
                                           }
                                         }}
                                         activeOpacity={0.8}
@@ -1257,7 +1259,7 @@ export const AdvisorDashboardView: React.FC = () => {
                                   {
                                     onSuccess: () => {
                                       const msg = `✅ Requirement Completed!\nConfirmation message and review request have been sent to the farmer for "${crop.cropName}".`;
-                                      Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Requirement Completed', msg);
+                                      Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Requirement Completed', msg);
                                     },
                                   }
                                 );
@@ -1390,6 +1392,7 @@ export const AdvisorDashboardView: React.FC = () => {
                   items={activeTab === 'DELAYED' ? delayedSchedule : todaySchedule}
                   meta={activeMeta}
                   emptyText={activeTab === 'DELAYED' ? "No delayed tasks — everything's on track." : 'No tasks scheduled for today.'}
+                  isDelayed={activeTab === 'DELAYED'}
                 />
               )}
             </View>
@@ -1479,7 +1482,7 @@ export const AdvisorDashboardView: React.FC = () => {
                       setResolvingCallComment('');
                     } catch (err: any) {
                       const msg = err?.response?.data?.message || err?.message || 'Failed to resolve call';
-                      Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Error', msg);
+                      Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Error', msg);
                     }
                   }}
                 >
@@ -1508,7 +1511,7 @@ export const AdvisorDashboardView: React.FC = () => {
         <View style={styles.modalOverlay}>
           <View style={[styles.proModalCard, { maxWidth: 460, backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#cbd5e1' : cardBorder }]}>
             <LinearGradient colors={['#1e3a8a', '#1d4ed8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.proModalHeaderBanner}>
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                 <Text style={styles.proModalHeaderTag}>CROP CARE VIP PASS PLAN</Text>
                 <Text style={styles.proModalHeaderTitle} numberOfLines={1}>
                   🩺 Confirm & Attach Farmer
@@ -1523,7 +1526,7 @@ export const AdvisorDashboardView: React.FC = () => {
               <View style={{ padding: 16, gap: 14 }}>
                 {/* Farmer Highlight */}
                 <View style={[styles.proFarmerStrip, { backgroundColor: isLight ? '#f8fafc' : '#072414', borderLeftWidth: 3, borderLeftColor: '#2563eb' }]}>
-                  <View style={{ flex: 1, gap: 2 }}>
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                     <Text style={styles.proFarmerName}>
                       👨‍🌾 <Text style={{ fontFamily: FONT.extraBold, color: textColor }}>{pendingFarmerToConfirm.farmer?.name || 'Farmer'}</Text>
                     </Text>
@@ -1569,13 +1572,13 @@ export const AdvisorDashboardView: React.FC = () => {
                           size={20}
                           color={selectedCropCareTier === 'CROP_DOCTOR_5' ? '#2563eb' : '#94a3b8'}
                         />
-                        <View style={{ flex: 1, gap: 2 }}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                             <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#1e3a8a' }}>
                               🩺 Crop Doctor (5 Crops)
                             </Text>
                             <View style={{ backgroundColor: '#fef08a', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6 }}>
-                              <Text style={{ fontSize: 9, fontFamily: FONT.extraBold, color: '#854d0e' }}>PRO 5 CROPS</Text>
+                              <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#854d0e' }}>PRO 5 CROPS</Text>
                             </View>
                           </View>
                           <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#475569' }}>
@@ -1604,13 +1607,13 @@ export const AdvisorDashboardView: React.FC = () => {
                           size={20}
                           color={selectedCropCareTier === 'CROP_DOCTOR_10' ? '#2563eb' : '#94a3b8'}
                         />
-                        <View style={{ flex: 1, gap: 2 }}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                             <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#1e3a8a' }}>
                               👑 Crop Doctor (10 Crops)
                             </Text>
                             <View style={{ backgroundColor: '#fbcfe8', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6 }}>
-                              <Text style={{ fontSize: 9, fontFamily: FONT.extraBold, color: '#9d174d' }}>VIP 10 CROPS</Text>
+                              <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#9d174d' }}>VIP 10 CROPS</Text>
                             </View>
                           </View>
                           <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#475569' }}>
@@ -1635,13 +1638,13 @@ export const AdvisorDashboardView: React.FC = () => {
                       activeOpacity={1}
                     >
                       <Ionicons name="checkmark-circle" size={20} color="#16a34a" />
-                      <View style={{ flex: 1, gap: 2 }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                           <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#14532d' }}>
                             🌱 Crop Advisor (5 Crops)
                           </Text>
                           <View style={{ backgroundColor: '#bbf7d0', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6 }}>
-                            <Text style={{ fontSize: 9, fontFamily: FONT.extraBold, color: '#15803d' }}>5 CROPS</Text>
+                            <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#15803d' }}>5 CROPS</Text>
                           </View>
                         </View>
                         <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#166534' }}>
@@ -1673,7 +1676,7 @@ export const AdvisorDashboardView: React.FC = () => {
                       onSuccess: () => {
                         setPendingFarmerToConfirm(null);
                         const msg = `✅ ${farmerName} has been attached and assigned the Crop Care plan!`;
-                        Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Farmer Attached ✅', msg);
+                        Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Farmer Attached ✅', msg);
                       },
                     });
                   }}
@@ -1721,7 +1724,7 @@ export const AdvisorDashboardView: React.FC = () => {
           <View style={[styles.proModalCard, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#cbd5e1' : cardBorder }]}>
             {/* Header Banner (Compact) */}
             <LinearGradient colors={['#1e3a8a', '#1d4ed8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.proModalHeaderBanner}>
-              <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 <Text style={styles.proModalHeaderTag}>NEW CROP AUDIT</Text>
                 <Text style={styles.proModalHeaderTitle} numberOfLines={1}>
                   🌾 {selectedReviewCrop?.cropName} {selectedReviewCrop?.variety ? `(${selectedReviewCrop.variety})` : ''}
@@ -1737,7 +1740,7 @@ export const AdvisorDashboardView: React.FC = () => {
               <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10, padding: 14 }}>
                 {/* Farmer Identity Strip */}
                 <View style={[styles.proFarmerStrip, { backgroundColor: isLight ? '#f8fafc' : '#072414', borderColor: isLight ? '#e2e8f0' : 'rgba(0, 255, 135, 0.15)' }]}>
-                  <View style={{ flex: 1, gap: 2 }}>
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                     <Text style={styles.proFarmerName}>
                       👨‍🌾 <Text style={{ fontFamily: FONT.extraBold, color: textColor }}>{selectedReviewCrop.plot?.farm?.owner?.name || 'Farmer'}</Text>
                     </Text>
@@ -2003,7 +2006,7 @@ export const AdvisorDashboardView: React.FC = () => {
                                   onSuccess: () => {
                                     setSelectedReviewCrop(null);
                                     const msg = `✅ Requirement Completed!\nConfirmation message and review request have been sent to the farmer for "${name}".`;
-                                    Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Requirement Completed', msg);
+                                    Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Requirement Completed', msg);
                                   },
                                 }
                               );
@@ -2301,7 +2304,7 @@ export const AdvisorDashboardView: React.FC = () => {
                   onPress={() => {
                     if (!solutionTitle.trim()) {
                       const msg = 'Please enter a prescription / treatment title.';
-                      Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Required', msg);
+                      Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Required', msg);
                       return;
                     }
                     if (!solutionModalCrop) return;
@@ -2318,11 +2321,11 @@ export const AdvisorDashboardView: React.FC = () => {
                           setSolutionModalCrop(null);
                           setSelectedReviewCrop(null);
                           const msg = '✅ Solution Dispatched & Consultation Locked!\nThe prescription has been scheduled as a Pending activity for the farmer. Your consultation session is now locked.';
-                          Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Solution Dispatched', msg);
+                          Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Solution Dispatched', msg);
                         },
                         onError: (err: any) => {
                           const msg = err?.response?.data?.message || err?.message || 'Could not dispatch solution.';
-                          Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Error', msg);
+                          Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Error', msg);
                         },
                       }
                     );
@@ -2574,7 +2577,7 @@ function CallRequestsPanel({
       setComment('');
     } catch (err: any) {
       const message = err?.response?.data?.message ?? 'Could not resolve this request.';
-      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('Error', message);
+      Platform.OS === 'web' ? showAppToast(message, 'info') : showAlert('Error', message);
     }
   };
 
@@ -2598,7 +2601,7 @@ function CallRequestsPanel({
               Pending
             </Text>
             <View style={[{ minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)' }, subTab === 'PENDING' && { backgroundColor: 'rgba(255,255,255,0.25)' }]}>
-              <Text style={[{ fontSize: 9.5, fontFamily: FONT.extraBold, color: isLight ? '#475569' : '#cbd5e1' }, subTab === 'PENDING' && { color: '#ffffff' }]}>
+              <Text style={[{ fontSize: 11, fontFamily: FONT.extraBold, color: isLight ? '#475569' : '#cbd5e1' }, subTab === 'PENDING' && { color: '#ffffff' }]}>
                 {pending.length}
               </Text>
             </View>
@@ -2615,7 +2618,7 @@ function CallRequestsPanel({
               History
             </Text>
             <View style={[{ minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)' }, subTab === 'HISTORY' && { backgroundColor: 'rgba(255,255,255,0.25)' }]}>
-              <Text style={[{ fontSize: 9.5, fontFamily: FONT.extraBold, color: isLight ? '#475569' : '#cbd5e1' }, subTab === 'HISTORY' && { color: '#ffffff' }]}>
+              <Text style={[{ fontSize: 11, fontFamily: FONT.extraBold, color: isLight ? '#475569' : '#cbd5e1' }, subTab === 'HISTORY' && { color: '#ffffff' }]}>
                 {history.length}
               </Text>
             </View>
@@ -2785,13 +2788,15 @@ function ScheduleList({
   items,
   meta,
   emptyText,
+  isDelayed = false,
 }: {
   items: CropActivitySchedule[] | undefined;
   meta: { label: string; icon: keyof typeof Ionicons.glyphMap; color: string; bg: string; border: string };
   emptyText: string;
+  isDelayed?: boolean;
 }) {
-  const [remindedIds, setRemindedIds] = useState<Set<string>>(new Set());
-  const visibleItems = (items ?? []).filter((item) => !remindedIds.has(item.id));
+  const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
+  const visibleItems = (items ?? []).filter((item) => !hiddenIds.has(item.id));
 
   if (visibleItems.length === 0) {
     return <Text style={styles.emptyText}>{emptyText}</Text>;
@@ -2803,7 +2808,8 @@ function ScheduleList({
           key={item.id}
           item={item}
           meta={meta}
-          onReminded={() => setRemindedIds((prev) => new Set(prev).add(item.id))}
+          isDelayed={isDelayed}
+          onHide={() => setHiddenIds((prev) => new Set(prev).add(item.id))}
         />
       ))}
     </View>
@@ -2813,14 +2819,17 @@ function ScheduleList({
 function ScheduleTaskRow({
   item,
   meta,
-  onReminded,
+  isDelayed,
+  onHide,
 }: {
   item: CropActivitySchedule;
   meta: { label: string; icon: keyof typeof Ionicons.glyphMap; color: string; bg: string; border: string };
-  onReminded: () => void;
+  isDelayed: boolean;
+  onHide: () => void;
 }) {
   const { isLight, textColor, subTextColor } = useExecutiveTheme();
   const remind = useRemindSchedule();
+  const updateSchedule = useUpdateSchedule();
   const [sent, setSent] = useState(false);
 
   const handleRemind = async () => {
@@ -2828,10 +2837,24 @@ function ScheduleTaskRow({
     try {
       await remind.mutateAsync(item.id);
       setSent(true);
-      setTimeout(onReminded, 900);
+      setTimeout(onHide, 900);
     } catch (err: any) {
       const message = err?.response?.data?.message ?? 'Could not send reminder.';
-      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('Error', message);
+      Platform.OS === 'web' ? showAppToast(message, 'info') : showAlert('Error', message);
+    }
+  };
+
+  const handleIgnore = async () => {
+    if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    onHide();
+    try {
+      await updateSchedule.mutateAsync({
+        id: item.id,
+        payload: { status: 'SKIPPED' },
+      });
+    } catch (err: any) {
+      const message = err?.response?.data?.message ?? 'Could not ignore delayed entry.';
+      Platform.OS === 'web' ? showAppToast(message, 'error') : showAlert('Error', message);
     }
   };
 
@@ -2844,7 +2867,7 @@ function ScheduleTaskRow({
 
   return (
     <View style={[styles.taskRow, { backgroundColor: isLight ? '#f8fafc' : meta.bg, borderColor: isLight ? '#e2e8f0' : meta.border }]}>
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
         <View style={styles.taskRowTop}>
           <Text style={[styles.taskFarmer, { color: textColor }]} numberOfLines={1}>
             👨‍🌾 {item.cropCycle?.plot?.farm?.owner?.name ?? 'Farmer'}
@@ -2859,28 +2882,42 @@ function ScheduleTaskRow({
         </Text>
       </View>
 
-      {showRemindBtn ? (
-        <TouchableOpacity
-          style={[styles.remindBtn, { borderColor: meta.color }, sent && styles.remindBtnSent]}
-          activeOpacity={0.8}
-          disabled={remind.isPending || sent}
-          onPress={handleRemind}
-        >
-          {remind.isPending ? (
-            <ActivityIndicator size="small" color={meta.color} />
-          ) : sent ? (
-            <>
-              <Ionicons name="checkmark" size={12} color="#16a34a" />
-              <Text style={[styles.remindBtnText, { color: '#16a34a' }]}>Sent</Text>
-            </>
-          ) : (
-            <>
-              <Ionicons name="notifications-outline" size={12} color={meta.color} />
-              <Text style={[styles.remindBtnText, { color: meta.color }]}>Remind</Text>
-            </>
-          )}
-        </TouchableOpacity>
-      ) : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+        {showRemindBtn ? (
+          <TouchableOpacity
+            style={[styles.remindBtn, { borderColor: meta.color }, sent && styles.remindBtnSent]}
+            activeOpacity={0.8}
+            disabled={remind.isPending || updateSchedule.isPending || sent}
+            onPress={handleRemind}
+          >
+            {remind.isPending ? (
+              <ActivityIndicator size="small" color={meta.color} />
+            ) : sent ? (
+              <>
+                <Ionicons name="checkmark" size={12} color="#16a34a" />
+                <Text style={[styles.remindBtnText, { color: '#16a34a' }]}>Sent</Text>
+              </>
+            ) : (
+              <>
+                <Ionicons name="notifications-outline" size={12} color={meta.color} />
+                <Text style={[styles.remindBtnText, { color: meta.color }]}>Remind</Text>
+              </>
+            )}
+          </TouchableOpacity>
+        ) : null}
+
+        {isDelayed ? (
+          <TouchableOpacity
+            style={[styles.remindBtn, { borderColor: '#64748b', backgroundColor: isLight ? '#f1f5f9' : 'rgba(100, 116, 139, 0.16)' }]}
+            activeOpacity={0.8}
+            disabled={updateSchedule.isPending}
+            onPress={handleIgnore}
+          >
+            <Ionicons name="eye-off-outline" size={12} color="#64748b" />
+            <Text style={[styles.remindBtnText, { color: '#64748b' }]}>Ignore</Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -3004,7 +3041,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.pill,
   },
   kpiTrendText: {
-    fontSize: 8.5,
+    fontSize: 11,
     fontFamily: FONT.bold,
   },
   kpiVal: {
@@ -3022,7 +3059,7 @@ const styles = StyleSheet.create({
     lineHeight: 12,
   },
   kpiMeta: {
-    fontSize: 8.5,
+    fontSize: 11,
     fontFamily: FONT.medium,
     color: '#94a3b8',
     marginTop: 1,
@@ -3093,7 +3130,7 @@ const styles = StyleSheet.create({
     color: '#ffffff',
   },
   quickToolBtnMeta: {
-    fontSize: 9.5,
+    fontSize: 11,
     fontFamily: FONT.medium,
     color: '#94a3b8',
   },
@@ -3121,7 +3158,7 @@ const styles = StyleSheet.create({
   tabChipText: { fontSize: 11.5, fontFamily: FONT.bold },
   tabChipCount: { minWidth: 16, height: 16, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
   tabChipCountActive: { backgroundColor: 'rgba(255,255,255,0.25)' },
-  tabChipCountText: { fontSize: 9.5, fontFamily: FONT.extraBold },
+  tabChipCountText: { fontSize: 11, fontFamily: FONT.extraBold },
   tabBody: { borderTopWidth: 1, borderTopColor: 'rgba(255, 255, 255, 0.08)', paddingTop: 10 },
 
   emptyText: { fontSize: 12, fontFamily: FONT.medium, color: '#94a3b8', paddingVertical: 20, textAlign: 'center' },
@@ -3260,7 +3297,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   pendingBadgeText: {
-    fontSize: 8.5,
+    fontSize: 11,
     fontFamily: FONT.extraBold,
     color: '#b45309',
     letterSpacing: 0.3,
@@ -3510,7 +3547,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   proModalHeaderTag: {
-    fontSize: 8.5,
+    fontSize: 11,
     fontFamily: FONT.extraBold,
     color: '#93c5fd',
     letterSpacing: 0.4,
@@ -3520,7 +3557,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.xs,
   },
   proModalHeaderCategory: {
-    fontSize: 9.5,
+    fontSize: 11,
     fontFamily: FONT.bold,
     color: '#ffffff',
     backgroundColor: 'rgba(255,255,255,0.2)',
@@ -3621,7 +3658,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(0, 255, 135, 0.15)',
   },
   proGridLabel: {
-    fontSize: 9,
+    fontSize: 11,
     fontFamily: FONT.bold,
     color: '#94a3b8',
     textTransform: 'uppercase',
@@ -3763,7 +3800,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#e2e8f0',
   },
   subFilterBadgeText: {
-    fontSize: 9.5,
+    fontSize: 11,
     fontFamily: FONT.extraBold,
   },
   subFilterBadgeTextActive: {
@@ -3964,7 +4001,7 @@ const styles = StyleSheet.create({
     color: '#94a3b8',
   },
   tableFarmerLocation: {
-    fontSize: 9.5,
+    fontSize: 11,
     fontFamily: FONT.regular,
     color: '#64748b',
   },
@@ -3991,7 +4028,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   statusBadgeText: {
-    fontSize: 9,
+    fontSize: 11,
     fontFamily: FONT.extraBold,
     letterSpacing: 0.2,
   },
@@ -4057,7 +4094,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(234, 179, 8, 0.4)',
   },
   lockedBadgeTextMini: {
-    fontSize: 9.5,
+    fontSize: 11,
     fontFamily: FONT.bold,
     color: '#eab308',
   },

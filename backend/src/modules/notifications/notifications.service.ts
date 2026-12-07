@@ -77,6 +77,8 @@ export class NotificationsService {
           const messages = chunk.map((to) => ({
             to,
             sound: 'default',
+            priority: 'high',
+            channelId: 'default',
             title,
             body,
             data: data && typeof data === 'object' ? data : {},

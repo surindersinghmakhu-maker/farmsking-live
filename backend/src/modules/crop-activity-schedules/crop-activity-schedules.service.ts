@@ -230,11 +230,14 @@ export class CropActivitySchedulesService {
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
 
+    const threeDaysAgo = new Date(startOfToday);
+    threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
+
     return this.prisma.cropActivitySchedule.findMany({
       where: {
         ...this.advisorScopedWhere(user.id),
         status: ActivityStatus.PENDING,
-        scheduledDate: { lt: startOfToday },
+        scheduledDate: { gte: threeDaysAgo, lt: startOfToday },
       },
       include: this.ADVISOR_SCHEDULE_INCLUDE,
       orderBy: { scheduledDate: 'asc' },

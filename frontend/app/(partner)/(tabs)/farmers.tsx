@@ -264,45 +264,49 @@ function CropCardItem({
   return (
     <View style={[styles.cropCard, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder }]}>
       <View style={styles.cropCardHeaderRow}>
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ width: '100%', minWidth: 0, gap: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <Text style={[styles.cropCardTitle, { color: textColor }]} numberOfLines={1}>
-              📍 {row.plotName} · 🌾 {row.cropName} <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: isLight ? '#1d4ed8' : '#60a5fa' }}>(ID: {(row.cropCode || (row.cropCycleId.startsWith('C-') ? row.cropCycleId : `C-${row.cropCycleId.slice(0, 6).toUpperCase()}`))})</Text>
+            <Text style={[styles.cropCardTitle, { color: textColor, flexShrink: 1 }]}>
+              📍 {row.plotName} · 🌾 {row.cropName}{' '}
+              <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: isLight ? '#1d4ed8' : '#60a5fa' }}>
+                (ID: {row.cropCode || (row.cropCycleId.startsWith('C-') ? row.cropCycleId : `C-${row.cropCycleId.slice(0, 6).toUpperCase()}`)})
+              </Text>
             </Text>
-            <View style={{ backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.15)', borderColor: isLight ? '#a7f3d0' : 'rgba(16, 185, 129, 0.35)', borderWidth: 1, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6 }}>
-              <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: isLight ? '#047857' : '#34d399' }}>{stageDisplay}</Text>
+            <View style={{ backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.15)', borderColor: isLight ? '#a7f3d0' : 'rgba(16, 185, 129, 0.35)', borderWidth: 1, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
+              <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isLight ? '#047857' : '#34d399' }}>{stageDisplay}</Text>
             </View>
           </View>
           {showFarmerInfo ? (
-            <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isLight ? '#1e40af' : '#93c5fd' }} numberOfLines={1}>
+            <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: isLight ? '#1e40af' : '#93c5fd' }}>
               👨‍🌾 {row.farmerName}{row.farmerMobile ? ` (📞 ${row.farmerMobile})` : ''}{row.farmerState ? ` · 📍 ${row.farmerState}` : ''}
             </Text>
           ) : null}
-          <Text style={[styles.plotCardMeta, { color: subTextColor }]} numberOfLines={1}>
+          <Text style={[styles.plotCardMeta, { color: subTextColor }]}>
             {row.cropCategory}{row.variety && row.variety !== '—' ? ` · ${row.variety}` : ''}
             {row.area ? ` · 📏 ${row.area}` : ''}
             {row.sowingDate ? ` · 📅 Sown: ${new Date(row.sowingDate).toLocaleDateString('en-IN')}` : ''}
           </Text>
           {row.farmerNotes ? (
-            <View style={{ backgroundColor: isLight ? '#f8fafc' : 'rgba(255,255,255,0.03)', borderWidth: 1, borderColor: isLight ? '#cbd5e1' : 'rgba(255,255,255,0.08)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, marginTop: 4 }}>
-              <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: isLight ? '#334155' : '#cbd5e1' }} numberOfLines={2}>
+            <View style={{ backgroundColor: isLight ? '#f8fafc' : 'rgba(255,255,255,0.03)', borderWidth: 1, borderColor: isLight ? '#cbd5e1' : 'rgba(255,255,255,0.08)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 5, marginTop: 2 }}>
+              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: isLight ? '#334155' : '#cbd5e1' }} numberOfLines={3}>
                 💬 <Text style={{ fontFamily: FONT.bold }}>Farmer Note:</Text> "{row.farmerNotes}"
               </Text>
             </View>
           ) : null}
         </View>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', width: '100%' }}>
           <TouchableOpacity
             style={{
               flexDirection: 'row',
               alignItems: 'center',
-              gap: 4,
+              gap: 5,
               backgroundColor: '#f0fdf4',
               borderWidth: 1.5,
               borderColor: '#86efac',
-              paddingHorizontal: 9,
-              paddingVertical: 6,
+              paddingHorizontal: 11,
+              paddingVertical: 7,
+              minHeight: 36,
               borderRadius: RADIUS.pill,
             }}
             activeOpacity={0.85}
@@ -314,7 +318,7 @@ function CropCardItem({
             }}
           >
             <Ionicons name="leaf" size={13} color="#16a34a" />
-            <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#15803d' }}>🌱 Crop Activities</Text>
+            <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#15803d' }}>🌱 Crop Activities</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -325,8 +329,9 @@ function CropCardItem({
               backgroundColor: '#eff6ff',
               borderWidth: 1.5,
               borderColor: '#bfdbfe',
-              paddingHorizontal: 9,
-              paddingVertical: 6,
+              paddingHorizontal: 11,
+              paddingVertical: 7,
+              minHeight: 36,
               borderRadius: RADIUS.pill,
             }}
             activeOpacity={0.85}
@@ -346,7 +351,7 @@ function CropCardItem({
             }}
           >
             <Ionicons name="planet" size={13} color="#2563eb" />
-            <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#1d4ed8' }}>🛰️ Satellite View</Text>
+            <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#1d4ed8' }}>🛰️ Satellite View</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -555,15 +560,6 @@ export default function AdvisorFarmsScreen() {
     return Array.from(map.entries()).sort((a, b) => b[1].length - a[1].length);
   }, [plotRows]);
 
-  const cropsGroupedByState = useMemo(() => {
-    const map = new Map<string, PlotRow[]>();
-    plotRows.forEach((row) => {
-      const state = row.farmerState || 'State Not Specified';
-      if (!map.has(state)) map.set(state, []);
-      map.get(state)!.push(row);
-    });
-    return Array.from(map.entries()).sort((a, b) => b[1].length - a[1].length);
-  }, [plotRows]);
 
   const cropsGroupedByDate = useMemo(() => {
     const groups: Record<string, PlotRow[]> = {
@@ -656,6 +652,16 @@ export default function AdvisorFarmsScreen() {
     });
     return Array.from(map.values());
   }, [activeCarePlanAssignments, plotRows, farmerProfileById]);
+
+  const farmersGroupedByState = useMemo(() => {
+    const map = new Map<string, FarmerGroup[]>();
+    farmerGroups.forEach((group) => {
+      const state = group.state?.trim() || 'State Not Specified';
+      if (!map.has(state)) map.set(state, []);
+      map.get(state)!.push(group);
+    });
+    return Array.from(map.entries()).sort((a, b) => b[1].length - a[1].length);
+  }, [farmerGroups]);
 
   const toggleExpand = (cropCycleId: string) => {
     tap();
@@ -807,8 +813,8 @@ export default function AdvisorFarmsScreen() {
                         onPress={() => toggleFarmerCollapse(group.farmerId)}
                       >
                         <InitialsAvatar name={group.farmerName} size={36} />
-                        <View style={{ flex: 1 }}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                             <Text style={[styles.farmerCardName, { color: textColor }]}>{group.farmerName}</Text>
                             <TouchableOpacity
                               style={styles.viewProfileChip}
@@ -919,10 +925,10 @@ export default function AdvisorFarmsScreen() {
               </View>
             ) : null}
 
-            {/* STATE WISE VIEW */}
+            {/* STATE WISE VIEW (Only Farmer Details) */}
             {groupByMode === 'STATE_WISE' ? (
               <View style={{ gap: 12 }}>
-                {cropsGroupedByState.map(([stateName, rows]) => {
+                {farmersGroupedByState.map(([stateName, farmers]) => {
                   const groupKey = `state-${stateName}`;
                   const isExpanded = expandedGroupKeys[groupKey] !== false;
                   return (
@@ -932,23 +938,53 @@ export default function AdvisorFarmsScreen() {
                         activeOpacity={0.75}
                         onPress={() => toggleGroupCollapse(groupKey)}
                       >
-                        <Text style={[styles.groupHeaderTitle, { color: textColor }]}>📍 {stateName} ({rows.length} Farm{rows.length !== 1 ? 's' : ''})</Text>
+                        <Text style={[styles.groupHeaderTitle, { color: textColor }]}>
+                          📍 {stateName} ({farmers.length} Farmer{farmers.length !== 1 ? 's' : ''})
+                        </Text>
                         <Ionicons name={isExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={subTextColor} />
                       </TouchableOpacity>
 
                       {isExpanded ? (
                         <View style={{ gap: 10, marginTop: 8 }}>
-                          {rows.map((row) => (
-                            <CropCardItem
-                              key={row.key}
-                              row={row}
-                              expandedCropCycleId={expandedCropCycleId}
-                              toggleExpand={toggleExpand}
-                              openSprayDetail={openSprayDetail}
-                              router={router}
-                              showFarmerInfo={true}
-                              onOpenActivities={handleOpenActivities}
-                            />
+                          {farmers.map((farmer) => (
+                            <View
+                              key={farmer.farmerId}
+                              style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 10,
+                                padding: 10,
+                                borderRadius: RADIUS.md,
+                                borderWidth: 1,
+                                borderColor: isLight ? '#e2e8f0' : cardBorder,
+                                backgroundColor: isLight ? '#f8fafc' : innerBg,
+                              }}
+                            >
+                              <InitialsAvatar name={farmer.farmerName} size={38} />
+                              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                  <Text style={[styles.farmerCardName, { color: textColor }]}>{farmer.farmerName}</Text>
+                                  <TouchableOpacity
+                                    style={styles.viewProfileChip}
+                                    onPress={() => {
+                                      tap();
+                                      setProfileModalFarmerId(farmer.farmerId);
+                                    }}
+                                  >
+                                    <Ionicons name="eye-outline" size={10} color="#15803d" />
+                                    <Text style={styles.viewProfileChipText}>Profile</Text>
+                                  </TouchableOpacity>
+                                </View>
+                                <Text style={[styles.farmerCardMeta, { color: subTextColor }]}>
+                                  {farmer.kingId ? `🔑 ${farmer.kingId}` : '🔑 King ID: N/A'}
+                                  {farmer.mobile ? ` · 📱 ${farmer.mobile}` : ''}
+                                </Text>
+                                <Text style={[styles.farmerCardMeta, { color: subTextColor }]}>
+                                  📍 {farmer.state || stateName}
+                                </Text>
+                              </View>
+                              <FarmerWeatherChip farmerId={farmer.farmerId} />
+                            </View>
                           ))}
                         </View>
                       ) : null}
@@ -1503,9 +1539,9 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   cropCardHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: 10,
   },
   cropCardTitle: {
     fontSize: 13.5,

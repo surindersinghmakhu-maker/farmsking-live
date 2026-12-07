@@ -1157,6 +1157,28 @@ function ReferralStatementTable({ theme }: { theme: RoleTheme }) {
   );
 }
 
+function extractPlanNameFromReason(reason: string, isCredit: boolean): string {
+  const planMatch = reason.match(/for\s+([A-Z0-9_]+)\s+plan/i);
+  if (planMatch?.[1]) {
+    return planMatch[1]
+      .split('_')
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+      .join(' ');
+  }
+  if (reason.includes('Quick Consult') || reason.includes('Quick Consultation')) return 'Quick Consultation';
+  if (reason.includes('Welcome')) return 'Welcome Bonus';
+  if (reason.includes('Plan Bonus') || reason.includes('Plan')) return 'Referral Plan Bonus';
+  if (reason.includes('Referral')) return 'Referral Bonus';
+  if (reason.includes('Withdrawal')) return 'Withdrawal';
+  if (reason.includes('Manual')) return 'Admin Credit';
+  return isCredit ? 'Credit' : 'Debit';
+}
+
+function extractFarmerNameFromReason(reason: string): string | null {
+  const byMatch = reason.match(/\bby\s+([^(\n]+?)(?:\s*\(PaymentRef:|$)/i);
+  return byMatch?.[1]?.trim() || null;
+}
+
 function WalletHistoryTable({
   transactions,
   referees,
@@ -1170,15 +1192,15 @@ function WalletHistoryTable({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [isTxHistoryExpanded, setIsTxHistoryExpanded] = useState(false);
+  const [isTxHistoryExpanded, setIsTxHistoryExpanded] = useState(true);
 
   const unifiedLedger = useMemo(() => {
     const items: Array<{
       id: string;
       date: Date;
-      type: string;
-      referenceName: string;
-      referenceKingId: string;
+      planName: string;
+      farmerName: string;
+      farmerKingId: string;
       amount: number;
       pendingAmount: number;
       status: 'SUCCESS' | 'PENDING';
@@ -1191,19 +1213,15 @@ function WalletHistoryTable({
     for (const tx of transactions) {
       if ((tx as any).status && (tx as any).status !== 'SUCCESS') continue;
       const isCredit = tx.type === 'CREDIT';
-      let displayType = isCredit ? 'Credit' : 'Debit';
-      if (tx.reason.includes('Welcome')) displayType = 'Welcome Bonus';
-      else if (tx.reason.includes('Plan Bonus') || tx.reason.includes('Plan')) displayType = 'Referral Plan Bonus';
-      else if (tx.reason.includes('Referral')) displayType = 'Referral Bonus';
-      else if (tx.reason.includes('Withdrawal')) displayType = 'Withdrawal';
-      else if (tx.reason.includes('Manual')) displayType = 'Admin Credit';
+      const planName = extractPlanNameFromReason(tx.reason, isCredit);
+      const fallbackName = extractFarmerNameFromReason(tx.reason);
 
       items.push({
         id: tx.id,
         date: new Date(tx.createdAt),
-        type: displayType,
-        referenceName: tx.relatedUser?.name || 'FarmsKing System',
-        referenceKingId: tx.relatedUser?.kingId || 'N/A',
+        planName,
+        farmerName: tx.relatedUser?.name || fallbackName || 'FarmsKing System',
+        farmerKingId: tx.relatedUser?.kingId || (tx.relatedUser?.mobile ? maskMobileNumber(tx.relatedUser.mobile) : 'N/A'),
         amount: Number(tx.amount),
         pendingAmount: 0,
         status: 'SUCCESS',
@@ -1248,10 +1266,10 @@ function WalletHistoryTable({
         <View style={{ marginTop: 6 }}>
           <View style={[styles.txCard, premiumShadow('#0f172a', 'sm'), { padding: 0, overflow: 'hidden', borderWidth: 1.5, borderColor: isLight ? '#cbd5e1' : cardBorder, backgroundColor: isLight ? '#ffffff' : cardBg }]}>
             <View style={[styles.historyTableHeader, { backgroundColor: isLight ? '#f8fafc' : innerBg, borderBottomColor: isLight ? '#e2e8f0' : cardBorder }]}>
-              <Text style={[styles.historyHeadCell, { flex: 1.4, color: subTextColor }]}>Name & Mobile</Text>
-              <Text style={[styles.tableHeadCell, { flex: 1, color: subTextColor }]}>Reg Date</Text>
-              <Text style={[styles.tableHeadCell, { flex: 1.2, color: subTextColor }]}>Type</Text>
-              <Text style={[styles.tableHeadCell, { flex: 1.1, textAlign: 'center', color: subTextColor }]}>Credit Amount</Text>
+              <Text style={[styles.historyHeadCell, { flex: 1.3, color: subTextColor }]}>Farmer Name</Text>
+              <Text style={[styles.tableHeadCell, { flex: 1.1, color: subTextColor }]}>Farmer King ID</Text>
+              <Text style={[styles.tableHeadCell, { flex: 1.2, color: subTextColor }]}>Plan Name</Text>
+              <Text style={[styles.tableHeadCell, { flex: 1.1, textAlign: 'center', color: subTextColor }]}>Fees Received</Text>
             </View>
 
             {unifiedLedger.length === 0 ? (
@@ -1262,36 +1280,34 @@ function WalletHistoryTable({
               paginatedItems.map((item, idx) => {
                 const isLast = idx === paginatedItems.length - 1;
                 const isExpanded = expandedId === item.id;
-                const dateStr = item.date.toLocaleDateString('en-IN', {
-                  day: '2-digit',
-                  month: 'short',
-                  year: '2-digit',
-                });
 
                 return (
                   <React.Fragment key={item.id}>
                     <TouchableOpacity
-                      style={[styles.historyTableRow, !isLast && styles.tableRowBorder, isExpanded && { backgroundColor: '#f8fafc' }]}
+                      style={[
+                        styles.historyTableRow,
+                        !isLast && styles.tableRowBorder,
+                        isExpanded && { backgroundColor: isLight ? '#f8fafc' : innerBg },
+                      ]}
                       activeOpacity={0.7}
                       onPress={() => setExpandedId(isExpanded ? null : item.id)}
                     >
-                      {/* Referee & Mobile */}
-                      <View style={{ flex: 1.4 }}>
-                        <Text style={styles.tableNameText} numberOfLines={1}>{item.referenceName}</Text>
-                        <Text style={styles.tableSubText}>{maskMobileNumber(item.referenceKingId !== 'N/A' ? item.referenceKingId : item.relatedUserMobile)}</Text>
+                      {/* Farmer Name */}
+                      <View style={{ flex: 1.3, minWidth: 0, paddingRight: 4, justifyContent: 'center' }}>
+                        <Text style={[styles.tableNameText, { color: textColor }]} numberOfLines={2}>{item.farmerName}</Text>
                       </View>
 
-                      {/* Reg Date */}
-                      <View style={{ flex: 1, justifyContent: 'center' }}>
-                        <Text style={styles.tableDateText}>{dateStr}</Text>
+                      {/* Farmer King ID */}
+                      <View style={{ flex: 1.1, minWidth: 0, paddingRight: 4, justifyContent: 'center' }}>
+                        <Text style={[styles.tableSubText, { color: subTextColor }]} numberOfLines={1}>{item.farmerKingId}</Text>
                       </View>
 
-                      {/* Type */}
-                      <View style={{ flex: 1.2, justifyContent: 'center' }}>
-                        <Text style={styles.tableNameText} numberOfLines={1}>{item.type}</Text>
+                      {/* Plan Name */}
+                      <View style={{ flex: 1.2, minWidth: 0, paddingRight: 4, justifyContent: 'center' }}>
+                        <Text style={[styles.tableNameText, { color: textColor }]} numberOfLines={2}>{item.planName}</Text>
                       </View>
 
-                      {/* Credit Amount */}
+                      {/* Plan Fees Received (After Admin Fee Deduction) */}
                       <View style={{ flex: 1.1, justifyContent: 'center', alignItems: 'center' }}>
                         <View style={item.status === 'SUCCESS' ? styles.bonusStatusPillSuccess : styles.bonusStatusPillWaiting}>
                           <Text style={item.status === 'SUCCESS' ? styles.bonusStatusTextSuccess : styles.bonusStatusTextWaiting}>
@@ -1302,13 +1318,14 @@ function WalletHistoryTable({
                     </TouchableOpacity>
 
                     {isExpanded ? (
-                      <View style={styles.historyDetailBox}>
-                        <Text style={styles.historyDetailReason}>{item.rawReason}</Text>
+                      <View style={[styles.historyDetailBox, { backgroundColor: isLight ? '#f8fafc' : innerBg }]}>
+                        <Text style={[styles.historyDetailReason, { color: textColor }]}>{item.rawReason}</Text>
+                        <Text style={[styles.historyDetailSub, { color: subTextColor }]}>Net Amount (After Admin Fee Deduction): ₹{item.amount}</Text>
                         {item.relatedUserMobile ? (
-                          <Text style={styles.historyDetailSub}>Contact: {item.relatedUserMobile}</Text>
+                          <Text style={[styles.historyDetailSub, { color: subTextColor }]}>Contact: {item.relatedUserMobile}</Text>
                         ) : null}
-                        <Text style={styles.historyDetailSub}>
-                          Timestamp: {item.date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} at {item.date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                        <Text style={[styles.historyDetailSub, { color: subTextColor }]}>
+                          Date: {item.date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} at {item.date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
                         </Text>
                       </View>
                     ) : null}

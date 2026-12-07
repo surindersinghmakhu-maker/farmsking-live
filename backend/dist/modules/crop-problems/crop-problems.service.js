@@ -236,7 +236,13 @@ let CropProblemsService = class CropProblemsService {
         });
         const fee = Number(problem.appointmentFee ?? 0);
         if (isOneTime && wasUnanswered && Boolean(problem.paidViaWallet) && fee > 0 && this.walletService) {
-            await this.walletService.credit(user.id, fee, `Quick Consultation fee for "${problem.title}"`, { relatedUserId: problem.reportedById });
+            const appSettings = await this.prisma.appSetting.findUnique({ where: { id: 'default' } });
+            const adminFeePercent = Number(appSettings?.advisorAdminFeePercent ?? 10.0);
+            const adminFee = Math.round(fee * (adminFeePercent / 100));
+            const netFee = Math.max(0, fee - adminFee);
+            if (netFee > 0) {
+                await this.walletService.credit(user.id, netFee, `Quick Consultation fee (Net: ₹${netFee}, Doctor Fee: ₹${fee}, Admin Fee: ${adminFeePercent}%) for Quick Consult plan "${problem.title}"`, { relatedUserId: problem.reportedById });
+            }
         }
         let insertedScheduleDate = null;
         if (dto.recommendedProduct?.trim()) {

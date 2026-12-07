@@ -285,15 +285,21 @@ export class CropProblemsService {
       include: DETAIL_INCLUDE,
     });
 
-    // Credit doctor's wallet for paid Quick Consultation once prescription is delivered
+    // Credit doctor's wallet for paid Quick Consultation once prescription is delivered (deducting Admin Fee %, default 10%)
     const fee = Number((problem as any).appointmentFee ?? 0);
     if (isOneTime && wasUnanswered && Boolean((problem as any).paidViaWallet) && fee > 0 && this.walletService) {
-      await this.walletService.credit(
-        user.id,
-        fee,
-        `Quick Consultation fee for "${problem.title}"`,
-        { relatedUserId: problem.reportedById },
-      );
+      const appSettings = await this.prisma.appSetting.findUnique({ where: { id: 'default' } });
+      const adminFeePercent = Number(appSettings?.advisorAdminFeePercent ?? 10.0);
+      const adminFee = Math.round(fee * (adminFeePercent / 100));
+      const netFee = Math.max(0, fee - adminFee);
+      if (netFee > 0) {
+        await this.walletService.credit(
+          user.id,
+          netFee,
+          `Quick Consultation fee (Net: ₹${netFee}, Doctor Fee: ₹${fee}, Admin Fee: ${adminFeePercent}%) for Quick Consult plan "${problem.title}"`,
+          { relatedUserId: problem.reportedById },
+        );
+      }
     }
 
     // Auto-insert the recommended product into the farmer's spray schedule, so responding to a problem

@@ -1,8 +1,8 @@
-FarmsKing v2.0.42 (Build 12) — Play Store Release Notes
+FarmsKing v2.0.43 (Build 13) - Release Notes
 
-What's New:
-- Real-time system push notifications (even when the app is closed) for crop spray reminders, doctor prescriptions, order updates, and mandi alerts.
-- Redesigned Crop Doctor Care hub with cleaner, shorter English labels and compact native layouts.
-- Added Monthly Sub-Plan selection with min-max price range, crop checkboxes, and transparent itemized billing before payment.
-- Updated Terms of Service & Privacy Policy for Indian IT Act, DPDP Act 2023, E-Commerce Rules, and Google Play compliance.
-- Updated Partner Login branding and performance/theme improvements across all screens.
+- Doctor Wallet & Payouts: Credited consultation and plan payouts automatically deduct configured Admin & Platform charges before wallet credit.
+- Wallet Transaction History Table: Added structured table showing Farmer Name, Farmer King ID, Plan Name, and Plan Fees Received (after Admin fee deduction).
+- Partner Farmers State-Wise View: State-wise list now displays clean farmer details only.
+- Crop Card Layouts: Improved responsive crop card layouts across mobile and web with zero clipping or text overlap.
+- Crop Activities & Delayed Spray: Added SOS requests to Crop Activities and enforced the 3-day remind window on delayed sprays.
+- Read-Only History & Photo Support: Enforced read-only history logs and added photo viewing for crop problem requests.

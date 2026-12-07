@@ -38,6 +38,7 @@ import { Avatar } from '@/src/components/Avatar';
 import { LabourFamilySwitcher } from '@/src/components/LabourFamilySwitcher';
 import { useLabourDashboard } from '@/src/hooks/useLabour';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { showAlert } from '@/src/utils/crossPlatformAlert';
 import { showAppToast } from '@/src/components/GlobalToastHost';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -104,7 +105,7 @@ export default function ProfileScreen() {
       const res = await forgotPasswordStart({ mobile: num });
       setPassOtpSent(true);
       if (res.devOtp) setPassDevOtp(res.devOtp);
-      Alert.alert('📱 OTP Sent', 'A verification OTP has been sent to your registered mobile number via SMS.');
+      showAlert('📱 OTP Sent', 'A verification OTP has been sent to your registered mobile number via SMS.');
     } catch (err: any) {
       setPasswordError(err?.response?.data?.message || err?.message || 'Could not send verification OTP.');
     } finally {
@@ -147,7 +148,7 @@ export default function ProfileScreen() {
       setConfirmNewPassword('');
       setPasswordOtpCode('');
       setPassOtpSent(false);
-      Alert.alert('✅ Success', 'Password updated successfully! You can now log in using your new password.');
+      showAlert('✅ Success', 'Password updated successfully! You can now log in using your new password.');
     } catch (err: any) {
       setPasswordError(err?.response?.data?.message || err?.message || 'Failed to update password.');
     } finally {
@@ -161,11 +162,11 @@ export default function ProfileScreen() {
   const handleSendOtp = async () => {
     const num = userMobile.replace(/\D/g, '').slice(-10);
     if (num.length !== 10) {
-      Alert.alert('Invalid Mobile', 'Please enter a valid 10-digit mobile number.');
+      showAlert('Invalid Mobile', 'Please enter a valid 10-digit mobile number.');
       return;
     }
     if (num === getCleanMobile(user?.mobile)) {
-      Alert.alert('Notice', 'This is already your current registered mobile number.');
+      showAlert('Notice', 'This is already your current registered mobile number.');
       setIsEditingMobile(false);
       return;
     }
@@ -186,9 +187,9 @@ export default function ProfileScreen() {
         setOtpCode('');
       }
       setIsOtpModalOpen(true);
-      Alert.alert('📲 OTP Sent', res.message || 'Verification OTP code has been sent to your new mobile number!');
+      showAlert('📲 OTP Sent', res.message || 'Verification OTP code has been sent to your new mobile number!');
     } catch (err: any) {
-      Alert.alert('Error', err?.response?.data?.message || err?.message || 'Could not send verification OTP.');
+      showAlert('Error', err?.response?.data?.message || err?.message || 'Could not send verification OTP.');
     } finally {
       setIsSendingOtp(false);
     }
@@ -197,7 +198,7 @@ export default function ProfileScreen() {
   const handleSendEmailVerification = async (targetEmail?: string) => {
     const toSend = (targetEmail || email).trim().toLowerCase();
     if (!toSend || !toSend.includes('@') || !toSend.includes('.')) {
-      Alert.alert('Invalid Email', 'Please enter a valid email address.');
+      showAlert('Invalid Email', 'Please enter a valid email address.');
       return;
     }
     setIsSendingEmailVerification(true);
@@ -206,16 +207,16 @@ export default function ProfileScreen() {
       const res = await sendEmailVerificationApi(toSend, origin);
       if (res.success) {
         setIsEditingEmail(false);
-        Alert.alert(
+        showAlert(
           '✉️ Verification Link Sent',
           `We sent an email verification link to:\n${toSend}\n\nPlease click the link in your inbox to verify and activate this email.`,
         );
         await refreshUser();
       } else {
-        Alert.alert('Verification Failed', res.message || 'Could not send verification email.');
+        showAlert('Verification Failed', res.message || 'Could not send verification email.');
       }
     } catch (err: any) {
-      Alert.alert('Error', err?.response?.data?.message || err?.message || 'Failed to send verification email.');
+      showAlert('Error', err?.response?.data?.message || err?.message || 'Failed to send verification email.');
     } finally {
       setIsSendingEmailVerification(false);
     }
@@ -238,7 +239,7 @@ export default function ProfileScreen() {
       setOtpCode('');
       setProfileDevOtp(null);
       await refreshUser();
-      Alert.alert(
+      showAlert(
         '✅ Mobile Verified & Updated',
         res.message || 'Your new mobile number has been verified and updated successfully!'
       );
@@ -256,14 +257,14 @@ export default function ProfileScreen() {
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       const msg = 'Please enter a valid email address.';
       setEmailError(msg);
-      if (Platform.OS !== 'web') Alert.alert('Invalid Email', msg);
+      if (Platform.OS !== 'web') showAlert('Invalid Email', msg);
       return;
     }
     const alreadyVerified = Boolean(user?.isEmailVerified || (user?.googleId && user?.email));
     if (alreadyVerified && cleanEmail === (user?.email || '').trim().toLowerCase()) {
       const msg = 'This is already your current verified email address.';
       setEmailError(msg);
-      if (Platform.OS !== 'web') Alert.alert('Notice', msg);
+      if (Platform.OS !== 'web') showAlert('Notice', msg);
       setIsEditingEmail(false);
       return;
     }
@@ -272,7 +273,7 @@ export default function ProfileScreen() {
     if (!/^[6-9]\d{9}$/.test(cleanRegisteredMobile)) {
       const msg = 'No registered 10-digit mobile number found. Please link and verify your mobile number above first.';
       setEmailError(msg);
-      if (Platform.OS !== 'web') Alert.alert('Mobile Required', msg);
+      if (Platform.OS !== 'web') showAlert('Mobile Required', msg);
       return;
     }
 
@@ -285,20 +286,20 @@ export default function ProfileScreen() {
         const msg = formatFirebasePhoneAuthError(sendRes?.error);
         setEmailError(msg);
         setEmailOtpError(msg);
-        if (Platform.OS !== 'web') Alert.alert('Error', msg);
+        if (Platform.OS !== 'web') showAlert('Error', msg);
         return;
       }
 
       setEmailMaskedMobile(`+91 ${cleanRegisteredMobile.slice(0, 2)}******${cleanRegisteredMobile.slice(-2)}`);
       setIsEmailOtpModalOpen(true);
       if (Platform.OS !== 'web') {
-        Alert.alert('📲 OTP Sent', `Verification code sent to +91 ${cleanRegisteredMobile.slice(0, 2)}******${cleanRegisteredMobile.slice(-2)}.`);
+        showAlert('📲 OTP Sent', `Verification code sent to +91 ${cleanRegisteredMobile.slice(0, 2)}******${cleanRegisteredMobile.slice(-2)}.`);
       }
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.message || 'Failed to send OTP to registered mobile.';
       setEmailError(msg);
       setEmailOtpError(msg);
-      if (Platform.OS !== 'web') Alert.alert('Error', msg);
+      if (Platform.OS !== 'web') showAlert('Error', msg);
     } finally {
       setIsSendingEmailOtp(false);
     }
@@ -310,7 +311,7 @@ export default function ProfileScreen() {
     if (!code || code.length !== 6) {
       const msg = 'Please enter the 6-digit OTP code received on your registered mobile.';
       setEmailOtpError(msg);
-      if (Platform.OS !== 'web') Alert.alert('Invalid Code', msg);
+      if (Platform.OS !== 'web') showAlert('Invalid Code', msg);
       return;
     }
     setIsVerifyingEmailOtp(true);
@@ -321,7 +322,7 @@ export default function ProfileScreen() {
         if (!fbVerified?.idToken) {
           const msg = emailPhoneAuth.error || 'Incorrect OTP code. Please try again.';
           setEmailOtpError(msg);
-          if (Platform.OS !== 'web') Alert.alert('Verification Failed', msg);
+          if (Platform.OS !== 'web') showAlert('Verification Failed', msg);
           return;
         }
         res = await verifyEmailUpdateOtpApi({
@@ -343,18 +344,18 @@ export default function ProfileScreen() {
         setEmailError(null);
         setEmailOtpError(null);
         if (Platform.OS !== 'web') {
-          Alert.alert('✅ Email Updated', 'Your email address has been verified and updated successfully.');
+          showAlert('✅ Email Updated', 'Your email address has been verified and updated successfully.');
         }
         await refreshUser();
       } else {
         const msg = res.message || 'Incorrect OTP code.';
         setEmailOtpError(msg);
-        if (Platform.OS !== 'web') Alert.alert('Verification Failed', msg);
+        if (Platform.OS !== 'web') showAlert('Verification Failed', msg);
       }
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.message || 'Failed to verify OTP.';
       setEmailOtpError(msg);
-      if (Platform.OS !== 'web') Alert.alert('Verification Error', msg);
+      if (Platform.OS !== 'web') showAlert('Verification Error', msg);
     } finally {
       setIsVerifyingEmailOtp(false);
     }
@@ -367,13 +368,13 @@ export default function ProfileScreen() {
     if (cleanUpi && (!cleanUpi.includes('@') || cleanUpi.length < 5)) {
       const msg = 'Please enter a valid UPI ID (e.g. yourname@oksbi or 9876543210@paytm).';
       setUpiError(msg);
-      if (Platform.OS !== 'web') Alert.alert('Invalid UPI ID', msg);
+      if (Platform.OS !== 'web') showAlert('Invalid UPI ID', msg);
       return;
     }
     if (cleanUpi === (user?.upiId || '').trim()) {
       const msg = 'This is already your current registered UPI ID.';
       setUpiError(msg);
-      if (Platform.OS !== 'web') Alert.alert('Notice', msg);
+      if (Platform.OS !== 'web') showAlert('Notice', msg);
       setIsEditingUpi(false);
       return;
     }
@@ -382,7 +383,7 @@ export default function ProfileScreen() {
     if (!/^[6-9]\d{9}$/.test(cleanRegisteredMobile)) {
       const msg = 'No registered 10-digit mobile number found. Please link and verify your mobile number above first.';
       setUpiError(msg);
-      if (Platform.OS !== 'web') Alert.alert('Mobile Required', msg);
+      if (Platform.OS !== 'web') showAlert('Mobile Required', msg);
       return;
     }
 
@@ -394,20 +395,20 @@ export default function ProfileScreen() {
         const msg = formatFirebasePhoneAuthError(sendRes?.error);
         setUpiError(msg);
         setUpiOtpError(msg);
-        if (Platform.OS !== 'web') Alert.alert('Error', msg);
+        if (Platform.OS !== 'web') showAlert('Error', msg);
         return;
       }
 
       setUpiMaskedMobile(`+91 ${cleanRegisteredMobile.slice(0, 2)}******${cleanRegisteredMobile.slice(-2)}`);
       setIsUpiOtpModalOpen(true);
       if (Platform.OS !== 'web') {
-        Alert.alert('📲 OTP Sent', `Verification code sent to +91 ${cleanRegisteredMobile.slice(0, 2)}******${cleanRegisteredMobile.slice(-2)}.`);
+        showAlert('📲 OTP Sent', `Verification code sent to +91 ${cleanRegisteredMobile.slice(0, 2)}******${cleanRegisteredMobile.slice(-2)}.`);
       }
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.message || 'Failed to send OTP to registered mobile.';
       setUpiError(msg);
       setUpiOtpError(msg);
-      if (Platform.OS !== 'web') Alert.alert('Error', msg);
+      if (Platform.OS !== 'web') showAlert('Error', msg);
     } finally {
       setIsSendingUpiOtp(false);
     }
@@ -419,7 +420,7 @@ export default function ProfileScreen() {
     if (!code || code.length !== 6) {
       const msg = 'Please enter the 6-digit OTP code received on your registered mobile.';
       setUpiOtpError(msg);
-      if (Platform.OS !== 'web') Alert.alert('Invalid Code', msg);
+      if (Platform.OS !== 'web') showAlert('Invalid Code', msg);
       return;
     }
     setIsVerifyingUpiOtp(true);
@@ -430,7 +431,7 @@ export default function ProfileScreen() {
         if (!fbVerified?.idToken) {
           const msg = upiPhoneAuth.error || 'Incorrect OTP code. Please try again.';
           setUpiOtpError(msg);
-          if (Platform.OS !== 'web') Alert.alert('Verification Failed', msg);
+          if (Platform.OS !== 'web') showAlert('Verification Failed', msg);
           return;
         }
         res = await verifyUpiUpdateOtpApi({
@@ -452,18 +453,18 @@ export default function ProfileScreen() {
         setUpiError(null);
         setUpiOtpError(null);
         if (Platform.OS !== 'web') {
-          Alert.alert('✅ UPI ID Updated', 'Your UPI ID has been verified and updated successfully. Future sale bills will now use this UPI QR code.');
+          showAlert('✅ UPI ID Updated', 'Your UPI ID has been verified and updated successfully. Future sale bills will now use this UPI QR code.');
         }
         await refreshUser();
       } else {
         const msg = res.message || 'Incorrect OTP code.';
         setUpiOtpError(msg);
-        if (Platform.OS !== 'web') Alert.alert('Verification Failed', msg);
+        if (Platform.OS !== 'web') showAlert('Verification Failed', msg);
       }
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.message || 'Failed to verify OTP.';
       setUpiOtpError(msg);
-      if (Platform.OS !== 'web') Alert.alert('Verification Error', msg);
+      if (Platform.OS !== 'web') showAlert('Verification Error', msg);
     } finally {
       setIsVerifyingUpiOtp(false);
     }
@@ -487,7 +488,7 @@ export default function ProfileScreen() {
           });
           const userInfo = await userInfoRes.json();
           if (!userInfo?.email) {
-            Alert.alert('Error', 'Google account email missing. Please try again.');
+            showAlert('Error', 'Google account email missing. Please try again.');
             return;
           }
 
@@ -501,17 +502,17 @@ export default function ProfileScreen() {
           if (res.success) {
             setEmail(userInfo.email);
             if (userInfo.picture && !photoUrl) setPhotoUrl(userInfo.picture);
-            Alert.alert('✅ Account Linked', res.message || 'Google account linked successfully!');
+            showAlert('✅ Account Linked', res.message || 'Google account linked successfully!');
           } else {
-            Alert.alert('Linking Failed', res.message || 'Could not link Google account.');
+            showAlert('Linking Failed', res.message || 'Could not link Google account.');
           }
         } catch (err: any) {
-          Alert.alert('Error', err?.response?.data?.message || err?.message || 'Failed to link Google account.');
+          showAlert('Error', err?.response?.data?.message || err?.message || 'Failed to link Google account.');
         } finally {
           setGoogleLoading(false);
         }
       } else if (response.type === 'error') {
-        Alert.alert('Error', 'Google auth failed: ' + (response.error?.message || 'Unknown error'));
+        showAlert('Error', 'Google auth failed: ' + (response.error?.message || 'Unknown error'));
         setGoogleLoading(false);
       } else if (response.type === 'cancel' || response.type === 'dismiss') {
         setGoogleLoading(false);
@@ -523,7 +524,7 @@ export default function ProfileScreen() {
 
   const handleLinkGoogle = async () => {
     if (!GOOGLE_CLIENT_ID) {
-      Alert.alert('Notice', 'Google Sign-In is not configured.');
+      showAlert('Notice', 'Google Sign-In is not configured.');
       return;
     }
     setGoogleLoading(true);
@@ -533,7 +534,7 @@ export default function ProfileScreen() {
         setGoogleLoading(false);
       }
     } catch (err: any) {
-      Alert.alert('Error', 'Google sign-in error: ' + (err?.message || 'Please retry.'));
+      showAlert('Error', 'Google sign-in error: ' + (err?.message || 'Please retry.'));
       setGoogleLoading(false);
     }
   };
@@ -548,7 +549,7 @@ export default function ProfileScreen() {
   };
 
   const handleUnlinkGoogle = async () => {
-    Alert.alert(
+    showAlert(
       'Disconnect Google Account',
       `Are you sure you want to disconnect ${user?.email || 'your Google account'} from mobile ${formatMaskedMobile(user?.mobile)}?\n\nA security disconnect notice will be sent to your email, and you will continue logging in via Mobile OTP.`,
       [
@@ -561,10 +562,10 @@ export default function ProfileScreen() {
             try {
               const res = await unlinkGoogle();
               if (res.success) {
-                Alert.alert('✅ Account Disconnected', res.message || 'Google account disconnected successfully.');
+                showAlert('✅ Account Disconnected', res.message || 'Google account disconnected successfully.');
               }
             } catch (err: any) {
-              Alert.alert('Error', err?.response?.data?.message || err?.message || 'Failed to disconnect Google account.');
+              showAlert('Error', err?.response?.data?.message || err?.message || 'Failed to disconnect Google account.');
             } finally {
               setGoogleLoading(false);
             }
@@ -575,7 +576,7 @@ export default function ProfileScreen() {
   };
 
   const handleSwitchGoogle = async () => {
-    Alert.alert(
+    showAlert(
       'Switch Google Account',
       `Your mobile (${formatMaskedMobile(user?.mobile)}) is currently linked to: \n📧 ${user?.email || 'Current Google Account'}\n\nDisconnecting will send a security alert to your old email, and your new Google account will be attached. Do you want to continue?`,
       [
@@ -741,7 +742,7 @@ export default function ProfileScreen() {
       if (Platform.OS === 'web') {
         showAppToast('Please allow photo access to choose a picture.', 'error');
       } else {
-        Alert.alert('Permission needed', 'Please allow photo access to choose a picture.');
+        showAlert('Permission needed', 'Please allow photo access to choose a picture.');
       }
       return;
     }
@@ -782,7 +783,7 @@ export default function ProfileScreen() {
       if (Platform.OS === 'web') {
         showAppToast('Profile photo updated successfully!', 'success');
       } else {
-        Alert.alert('Success ✨', 'Profile photo updated successfully!');
+        showAlert('Success ✨', 'Profile photo updated successfully!');
       }
     } catch (err: any) {
       console.error('[pickPhoto] Auto-upload error:', err);
@@ -790,7 +791,7 @@ export default function ProfileScreen() {
       if (Platform.OS === 'web') {
         showAppToast(`Photo upload failed: ${errMsg}`, 'error');
       } else {
-        Alert.alert('Upload Failed', errMsg);
+        showAlert('Upload Failed', errMsg);
       }
       // Revert to existing user photo if upload fails
       setPhotoUrl(user?.photoUrl ?? null);

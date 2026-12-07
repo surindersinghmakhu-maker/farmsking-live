@@ -28,6 +28,7 @@ import { useMySprayItemTemplates } from '@/src/hooks/useSprayItemTemplates';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { showAppToast } from '@/src/components/GlobalToastHost';
+import { showAlert } from '@/src/utils/crossPlatformAlert';
 
 const CATEGORY_DISPLAY: Record<string, { name: string; color: string; bg: string }> = {
   FLOWERS: { name: 'Flowers & Floriculture', color: '#e11d48', bg: '#ffe4e6' },
@@ -687,7 +688,7 @@ export function ScheduleScreen() {
       .sort((a, b) => (parseInt(a.dayNumber, 10) || 1) - (parseInt(b.dayNumber, 10) || 1));
 
     if (activeRows.length === 0) {
-      Alert.alert('Entries Required', 'Please add at least 1 schedule entry.');
+      showAlert('Entries Required', 'Please add at least 1 schedule entry.');
       return;
     }
 
@@ -710,7 +711,7 @@ export function ScheduleScreen() {
       await updateCropSchedule.mutateAsync({ id: selectedFarm.id, assignedSchedule: finalScheduleString });
     } catch (err: any) {
       const message = err?.response?.data?.message ?? 'Could not save the schedule. Please try again.';
-      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('Error', message);
+      Platform.OS === 'web' ? showAppToast(message, 'info') : showAlert('Error', message);
       return;
     }
     setIsScheduleModalOpen(false);
@@ -718,7 +719,7 @@ export function ScheduleScreen() {
     if (Platform.OS === 'web') {
       showAppToast(`✅ Crop schedule updated for ${selectedFarm.fieldName} (${selectedFarm.cropName})!\nDay 1 counted as ${selectedFarm.sowingDate}.`, 'success');
     } else {
-      Alert.alert('Schedule Updated ✅', `Day 1 counted as ${selectedFarm.sowingDate}. Schedule saved.`);
+      showAlert('Schedule Updated ✅', `Day 1 counted as ${selectedFarm.sowingDate}. Schedule saved.`);
     }
   };
 
@@ -745,7 +746,7 @@ export function ScheduleScreen() {
         doDelete();
       }
     } else {
-      Alert.alert(
+      showAlert(
         'Delete Template?',
         `Delete template "${tpl?.templateName}"? This action cannot be undone.`,
         [
@@ -772,7 +773,7 @@ export function ScheduleScreen() {
 
   const handleSaveNewTemplate = () => {
     if (!newTemplateName.trim()) {
-      Alert.alert('Name Required', 'Please enter a template name.');
+      showAlert('Name Required', 'Please enter a template name.');
       return;
     }
 
@@ -787,7 +788,7 @@ export function ScheduleScreen() {
       .sort((a, b) => a.dayNumber - b.dayNumber);
 
     if (parsedTasks.length === 0) {
-      Alert.alert('Tasks Required', 'Please add at least 1 daywise task.');
+      showAlert('Tasks Required', 'Please add at least 1 daywise task.');
       return;
     }
 
@@ -815,7 +816,7 @@ export function ScheduleScreen() {
       if (Platform.OS === 'web') {
         showAppToast(`✅ Template "${newTemplateName.trim()}" updated successfully!`, 'success');
       } else {
-        Alert.alert('Template Updated ✅', `Template "${newTemplateName.trim()}" has been updated.`);
+        showAlert('Template Updated ✅', `Template "${newTemplateName.trim()}" has been updated.`);
       }
     } else {
       // Create new template
@@ -836,7 +837,7 @@ export function ScheduleScreen() {
       if (Platform.OS === 'web') {
         showAppToast(`🎉 New Schedule Template "${created.templateName}" Created Successfully!`, 'success');
       } else {
-        Alert.alert('Template Created 🎉', `Template "${created.templateName}" is now ready to assign.`);
+        showAlert('Template Created 🎉', `Template "${created.templateName}" is now ready to assign.`);
       }
     }
   };

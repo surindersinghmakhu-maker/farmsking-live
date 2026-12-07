@@ -201,52 +201,59 @@ export default function PlotDetailScreen() {
           }
           renderItem={({ item }) => (
             <View style={styles.card}>
-              <View style={styles.cardIconWrap}>
-                <Ionicons name="flower" size={18} color={theme.primary} />
-              </View>
-              <View style={styles.cardBody}>
-                <Text style={styles.cardTitle}>{item.cropName}</Text>
-                <Text style={styles.cardSubtitle}>
-                  {[item.variety, item.plantCount ? `${item.plantCount} plants` : null].filter(Boolean).join(' · ') || '—'}
-                </Text>
-              </View>
-              {item.advisorReviewStatus === 'ACCEPTED' ? (
-                <View style={[styles.advisorReviewBadge, { backgroundColor: '#dcfce7', borderColor: '#86efac' }]}>
-                  <Ionicons name="checkmark-circle" size={12} color="#15803d" />
-                  <Text style={[styles.advisorReviewBadgeText, { color: '#15803d' }]}>Accepted</Text>
+              <View style={styles.cardTopRow}>
+                <View style={styles.cardIconWrap}>
+                  <Ionicons name="flower" size={18} color={theme.primary} />
                 </View>
-              ) : item.advisorReviewStatus === 'PENDING' ? (
-                <View style={[styles.advisorReviewBadge, { backgroundColor: '#fef3c7', borderColor: '#fcd34d' }]}>
-                  <Ionicons name="time-outline" size={12} color="#92400e" />
-                  <Text style={[styles.advisorReviewBadgeText, { color: '#92400e' }]}>With Advisor</Text>
+                <View style={styles.cardBody}>
+                  <Text style={styles.cardTitle}>{item.cropName}</Text>
+                  <Text style={styles.cardSubtitle}>
+                    {[item.variety, item.plantCount ? `${item.plantCount} plants` : null].filter(Boolean).join(' · ') || '—'}
+                  </Text>
                 </View>
-              ) : (
+                <View style={[styles.badge, { backgroundColor: STATUS_COLORS[item.status] ?? '#64748b' }]}>
+                  <Text style={styles.badgeText}>{item.status}</Text>
+                </View>
+              </View>
+
+              <View style={styles.cardActionRow}>
+                {item.advisorReviewStatus === 'ACCEPTED' ? (
+                  <View style={[styles.advisorReviewBadge, { backgroundColor: '#dcfce7', borderColor: '#86efac' }]}>
+                    <Ionicons name="checkmark-circle" size={13} color="#15803d" />
+                    <Text style={[styles.advisorReviewBadgeText, { color: '#15803d' }]}>Accepted</Text>
+                  </View>
+                ) : item.advisorReviewStatus === 'PENDING' ? (
+                  <View style={[styles.advisorReviewBadge, { backgroundColor: '#fef3c7', borderColor: '#fcd34d' }]}>
+                    <Ionicons name="time-outline" size={13} color="#92400e" />
+                    <Text style={[styles.advisorReviewBadgeText, { color: '#92400e' }]}>With Advisor</Text>
+                  </View>
+                ) : (
+                  <TouchableOpacity
+                    style={styles.submitAdvisorBtn}
+                    activeOpacity={0.8}
+                    disabled={submitToAdvisor.isPending}
+                    onPress={async () => {
+                      try {
+                        await submitToAdvisor.mutateAsync(item.id);
+                      } catch (err: any) {
+                        const message = err?.response?.data?.message ?? 'Could not submit crop to advisor.';
+                        Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('Error', message);
+                      }
+                    }}
+                  >
+                    <Ionicons name="paper-plane-outline" size={13} color={theme.primary} />
+                    <Text style={styles.submitAdvisorBtnText}>Send to Advisor</Text>
+                  </TouchableOpacity>
+                )}
+
                 <TouchableOpacity
-                  style={styles.submitAdvisorBtn}
+                  style={styles.reportProblemBtn}
                   activeOpacity={0.8}
-                  disabled={submitToAdvisor.isPending}
-                  onPress={async () => {
-                    try {
-                      await submitToAdvisor.mutateAsync(item.id);
-                    } catch (err: any) {
-                      const message = err?.response?.data?.message ?? 'Could not submit crop to advisor.';
-                      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('Error', message);
-                    }
-                  }}
+                  onPress={() => setProblemCrop(item)}
                 >
-                  <Ionicons name="paper-plane-outline" size={13} color={theme.primary} />
-                  <Text style={styles.submitAdvisorBtnText}>Send to Advisor</Text>
+                  <Ionicons name="medkit-outline" size={14} color="#dc2626" />
+                  <Text style={styles.reportProblemBtnText}>Report Problem</Text>
                 </TouchableOpacity>
-              )}
-              <TouchableOpacity
-                style={styles.reportProblemBtn}
-                activeOpacity={0.8}
-                onPress={() => setProblemCrop(item)}
-              >
-                <Ionicons name="medkit-outline" size={15} color="#dc2626" />
-              </TouchableOpacity>
-              <View style={[styles.badge, { backgroundColor: STATUS_COLORS[item.status] ?? '#64748b' }]}>
-                <Text style={styles.badgeText}>{item.status}</Text>
               </View>
             </View>
           )}
@@ -619,36 +626,56 @@ const styles = StyleSheet.create({
   emptyText: { color: theme.textMuted, fontSize: 14.5, fontFamily: FONT.medium, textAlign: 'center' },
   errorText: { color: '#dc2626', fontFamily: FONT.semiBold, textAlign: 'center', marginBottom: 8 },
   card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
+    flexDirection: 'column',
     backgroundColor: theme.cardBg,
     borderRadius: RADIUS.lg,
     padding: SPACING.lg,
     marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
     ...premiumShadow('#000000', 'sm'),
+  },
+  cardTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  cardActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#f1f5f9',
   },
   cardIconWrap: {
     width: 40, height: 40, borderRadius: RADIUS.sm,
     backgroundColor: theme.primaryLight, alignItems: 'center', justifyContent: 'center',
   },
-  cardBody: { flex: 1 },
+  cardBody: { flex: 1, minWidth: 0 },
   cardTitle: { fontSize: 16, fontFamily: FONT.bold, color: theme.text },
   cardSubtitle: { fontSize: 13, color: theme.textMuted, fontFamily: FONT.medium, marginTop: 2 },
   badge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: RADIUS.pill },
   badgeText: { color: '#fff', fontSize: 10.5, fontFamily: FONT.bold },
-  submitAdvisorBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: theme.primary, paddingHorizontal: 8, paddingVertical: 5, borderRadius: RADIUS.pill },
-  submitAdvisorBtnText: { fontSize: 10, fontFamily: FONT.bold, color: theme.primary },
-  advisorReviewBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 5, borderRadius: RADIUS.pill },
-  advisorReviewBadgeText: { fontSize: 10, fontFamily: FONT.bold },
+  submitAdvisorBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderColor: theme.primary, paddingHorizontal: 10, paddingVertical: 6, minHeight: 34, borderRadius: RADIUS.pill },
+  submitAdvisorBtnText: { fontSize: 11, fontFamily: FONT.bold, color: theme.primary },
+  advisorReviewBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 6, minHeight: 34, borderRadius: RADIUS.pill },
+  advisorReviewBadgeText: { fontSize: 11, fontFamily: FONT.bold },
   reportProblemBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: '#fff1f2',
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    minHeight: 34,
+    borderRadius: RADIUS.pill,
+    backgroundColor: '#fff1f2',
+    borderWidth: 1,
+    borderColor: '#fecdd3',
   },
+  reportProblemBtnText: { fontSize: 11, fontFamily: FONT.bold, color: '#dc2626' },
   fabWrap: { margin: SPACING.xxl, borderRadius: RADIUS.md, ...premiumShadow(theme.primary, 'md') },
   fab: {
     flexDirection: 'row', gap: 8, borderRadius: RADIUS.md,

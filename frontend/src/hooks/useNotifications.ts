@@ -137,6 +137,9 @@ export function usePushNotifications(enabled: boolean) {
               vibrationPattern: [0, 250, 250, 250],
               lightColor: '#16a34a',
               sound: 'default',
+              enableVibrate: true,
+              showBadge: true,
+              lockscreenVisibility: Notifications.AndroidNotificationVisibility?.PUBLIC ?? 1,
             });
           }
 
@@ -153,11 +156,19 @@ export function usePushNotifications(enabled: boolean) {
             (Constants as any).easConfig?.projectId ??
             'ad9bd2ac-409b-4f76-b6cb-37bf1bec59dd';
 
-          const tokenData = await Notifications.getExpoPushTokenAsync?.(
-            projectId ? { projectId } : undefined,
-          );
-          if (tokenData?.data) {
-            await notificationsApi.registerPushToken(tokenData.data, Platform.OS);
+          let registeredToken: string | undefined;
+          try {
+            const tokenData = await Notifications.getExpoPushTokenAsync?.(
+              projectId ? { projectId } : undefined,
+            );
+            registeredToken = tokenData?.data;
+          } catch {
+            // Fallback to native FCM/APNs device token if Expo Push token is unavailable
+            const deviceToken = await Notifications.getDevicePushTokenAsync?.();
+            registeredToken = typeof deviceToken?.data === 'string' ? deviceToken.data : undefined;
+          }
+          if (registeredToken) {
+            await notificationsApi.registerPushToken(registeredToken, Platform.OS);
           }
         } catch {
           // Push registration skipped if unavailable in current runtime

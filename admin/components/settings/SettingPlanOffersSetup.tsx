@@ -1089,7 +1089,7 @@ export default function SettingPlanOffersSetup() {
                   value={String(appForm.advisorAdminFeePercent ?? 10.0)}
                   onChangeText={(t) => updateAppField('advisorAdminFeePercent', parseFloat(t) || 0)}
                 />
-                <Text style={styles.fieldHint}>Agronomist quality control, supervision & dispute handling fee</Text>
+                <Text style={styles.fieldHint}>Deducted from Doctor Fee before crediting Doctor Wallet (default 10%, e.g. ₹200 → ₹180 credited)</Text>
               </View>
             </View>
           </View>

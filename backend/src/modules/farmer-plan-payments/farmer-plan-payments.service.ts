@@ -285,13 +285,21 @@ export class FarmerPlanPaymentsService {
       }
     }
 
+    const docBaseFee = Number(feeBreakdown?.advisorFee || 0);
+    const utrMetaTags = [
+      walletPointsUsed > 0 ? `[WALLET_HOLD:${walletPointsUsed}]` : '',
+      docBaseFee > 0 ? `[DOC_FEE:${docBaseFee}]` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
     const request = await this.prisma.farmerPlanPaymentRequest.create({
       data: {
         farmerId: targetFarmerId,
         targetPlan: dto.targetPlan,
         amount,
         daysGranted,
-        utr: walletPointsUsed > 0 ? `[WALLET_HOLD:${walletPointsUsed}]` : null,
+        utr: utrMetaTags || null,
         selectedDoctorId: dto.selectedDoctorId ?? null,
         selectedAdvisorId: dto.selectedAdvisorId ?? null,
         doctorKingId: dto.doctorKingId ?? null,
@@ -579,11 +587,18 @@ export class FarmerPlanPaymentsService {
    * Idempotent wallet credit helper for Doctor/Advisor payouts (never double-credits).
    */
   private async creditDoctorOrAdvisorShare(
-    request: { id: string; amount: any; targetPlan: FarmerSubscriptionPlan; selectedDoctorId: string | null; selectedAdvisorId: string | null },
+    request: { id: string; farmerId: string; amount: any; targetPlan: FarmerSubscriptionPlan; selectedDoctorId: string | null; selectedAdvisorId: string | null; utr?: string | null },
     farmerName: string,
+    overrideDoctorFee?: number,
   ) {
-    const totalAmount = Number(request.amount || 0);
-    if (totalAmount <= 0) return;
+    const docFeeMatch = request.utr?.match(/\[DOC_FEE:([0-9.]+)\]/);
+    const doctorFee =
+      overrideDoctorFee && overrideDoctorFee > 0
+        ? overrideDoctorFee
+        : docFeeMatch
+          ? Number(docFeeMatch[1])
+          : Number(request.amount || 0);
+    if (doctorFee <= 0) return;
 
     const alreadyPaid = await this.prisma.walletTransaction.findFirst({
       where: { reason: { contains: `(PaymentRef: ${request.id})` } },
@@ -592,11 +607,9 @@ export class FarmerPlanPaymentsService {
     if (alreadyPaid) return;
 
     const appSettings = await this.prisma.appSetting.findUnique({ where: { id: 'default' } });
-    const platformFeePercent = appSettings?.advisorPlatformFeePercent ?? 10.0;
-    const adminFeePercent = appSettings?.advisorAdminFeePercent ?? 10.0;
-    const platformFee = Math.round(totalAmount * (platformFeePercent / 100));
-    const adminFee = Math.round(totalAmount * (adminFeePercent / 100));
-    const doctorAdvisorPayout = Math.max(0, totalAmount - (platformFee + adminFee));
+    const adminFeePercent = Number(appSettings?.advisorAdminFeePercent ?? 10.0);
+    const adminFee = Math.round(doctorFee * (adminFeePercent / 100));
+    const doctorAdvisorPayout = Math.max(0, doctorFee - adminFee);
     if (doctorAdvisorPayout <= 0) return;
 
     if (request.selectedDoctorId && request.selectedAdvisorId) {
@@ -605,24 +618,28 @@ export class FarmerPlanPaymentsService {
       await this.walletService.credit(
         request.selectedAdvisorId,
         advisorCut,
-        `Advisor consultation share (Net: ₹${advisorCut}, Platform Fee: ${platformFeePercent}%, Admin Fee: ${adminFeePercent}%) for ${request.targetPlan} plan by ${farmerName} (PaymentRef: ${request.id})`,
+        `Advisor consultation share (Net: ₹${advisorCut}, Doctor Fee: ₹${doctorFee}, Admin Fee: ${adminFeePercent}%) for ${request.targetPlan} plan by ${farmerName} (PaymentRef: ${request.id})`,
+        { relatedUserId: request.farmerId },
       );
       await this.walletService.credit(
         request.selectedDoctorId,
         doctorCut,
-        `Doctor consultation share (Net: ₹${doctorCut}, Platform Fee: ${platformFeePercent}%, Admin Fee: ${adminFeePercent}%) for ${request.targetPlan} plan by ${farmerName} (PaymentRef: ${request.id})`,
+        `Doctor consultation share (Net: ₹${doctorCut}, Doctor Fee: ₹${doctorFee}, Admin Fee: ${adminFeePercent}%) for ${request.targetPlan} plan by ${farmerName} (PaymentRef: ${request.id})`,
+        { relatedUserId: request.farmerId },
       );
     } else if (request.selectedDoctorId) {
       await this.walletService.credit(
         request.selectedDoctorId,
         doctorAdvisorPayout,
-        `Crop Doctor consultation payout (Net: ₹${doctorAdvisorPayout}, Platform Fee: ${platformFeePercent}%, Admin Fee: ${adminFeePercent}%) for ${request.targetPlan} plan by ${farmerName} (PaymentRef: ${request.id})`,
+        `Crop Doctor consultation payout (Net: ₹${doctorAdvisorPayout}, Doctor Fee: ₹${doctorFee}, Admin Fee: ${adminFeePercent}%) for ${request.targetPlan} plan by ${farmerName} (PaymentRef: ${request.id})`,
+        { relatedUserId: request.farmerId },
       );
     } else if (request.selectedAdvisorId) {
       await this.walletService.credit(
         request.selectedAdvisorId,
         doctorAdvisorPayout,
-        `Farm Advisor consultation payout (Net: ₹${doctorAdvisorPayout}, Platform Fee: ${platformFeePercent}%, Admin Fee: ${adminFeePercent}%) for ${request.targetPlan} plan by ${farmerName} (PaymentRef: ${request.id})`,
+        `Farm Advisor consultation payout (Net: ₹${doctorAdvisorPayout}, Doctor Fee: ₹${doctorFee}, Admin Fee: ${adminFeePercent}%) for ${request.targetPlan} plan by ${farmerName} (PaymentRef: ${request.id})`,
+        { relatedUserId: request.farmerId },
       );
     }
   }
@@ -649,8 +666,13 @@ export class FarmerPlanPaymentsService {
     const targetAdvisorOrDoctorId = request.selectedAdvisorId || request.selectedDoctorId || undefined;
     const walletHoldMatch = request.utr?.match(/\[WALLET_HOLD:([0-9.]+)\]/);
     const heldPoints = walletHoldMatch ? Number(walletHoldMatch[1]) : 0;
+    const docFeeMatch = request.utr?.match(/\[DOC_FEE:([0-9.]+)\]/);
+    const doctorBaseFee = docFeeMatch ? Number(docFeeMatch[1]) : Number(request.amount || 0);
     const cleanUtr =
-      (utrRef || request.utr || 'GATEWAY-PAID').replace(/\[WALLET_HOLD:[^\]]+\]/g, '').trim() || 'GATEWAY-PAID';
+      (utrRef || request.utr || 'GATEWAY-PAID')
+        .replace(/\[WALLET_HOLD:[^\]]+\]/g, '')
+        .replace(/\[DOC_FEE:[^\]]+\]/g, '')
+        .trim() || 'GATEWAY-PAID';
 
     const claimed = await this.prisma.$transaction(async (tx) => {
       const claimRes = await tx.farmerPlanPaymentRequest.updateMany({
@@ -756,6 +778,7 @@ export class FarmerPlanPaymentsService {
     });
 
     const totalAmount = Number(request.amount || 0);
+    const escrowFee = doctorBaseFee > 0 ? doctorBaseFee : totalAmount;
     for (const crop of pendingTaggedCrops) {
       const match = crop.notes?.match(/\[PENDING_PLAN_PAYMENT:[^|\]]+\|([^|\]]*)\|([^\]]*)\]/);
       const taggedDocId = match?.[1]?.trim() || targetAdvisorOrDoctorId || null;
@@ -765,7 +788,7 @@ export class FarmerPlanPaymentsService {
         .replace(/\[ADMIN_DECLINE_REVIEW:[^\]]+\]/g, '')
         .replace(/\[ESCROW_PAYOUT:[^\]]+\]/g, '')
         .trim();
-      const escrowTag = totalAmount > 0 && taggedDocId ? `[ESCROW_PAYOUT:${requestId}|${totalAmount}]` : '';
+      const escrowTag = escrowFee > 0 && taggedDocId ? `[ESCROW_PAYOUT:${requestId}|${escrowFee}]` : '';
       const nextNotes = [baseNotes, escrowTag].filter(Boolean).join('\n') || null;
 
       await this.prisma.cropCycle.update({
@@ -793,7 +816,7 @@ export class FarmerPlanPaymentsService {
 
     // Escrow rule: if a pending crop is waiting doctor acceptance, hold payout until acceptByAdvisor(); otherwise credit immediately
     if (pendingTaggedCrops.length === 0) {
-      await this.creditDoctorOrAdvisorShare(request, request.farmer.name);
+      await this.creditDoctorOrAdvisorShare(request, request.farmer.name, doctorBaseFee);
     }
 
     if (!isAlreadyConfirmed && totalAmount > 0 && this.referralsService) {

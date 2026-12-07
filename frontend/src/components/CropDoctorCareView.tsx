@@ -20,6 +20,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from '@/src/utils/haptics';
 import * as ImagePicker from 'expo-image-picker';
 import { RoleThemes } from '@/constants/Colors';
+import { showAlert } from '@/src/utils/crossPlatformAlert';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useCrops, RegisteredCropField } from '@/src/store/crops-context';
 import { SOIL_TYPE_OPTIONS, WATER_TYPE_OPTIONS, SPRAY_TANK_SIZE_OPTIONS } from '@/src/constants/farmerProfileOptions';
@@ -106,11 +107,11 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
     try {
       await cancelPendingRequest.mutateAsync();
       if (Platform.OS === 'web') showAppToast('✅ Hire request cancelled successfully.', 'success');
-      else Alert.alert('Cancelled', 'Your hire request has been cancelled.');
+      else showAlert('Cancelled', 'Your hire request has been cancelled.');
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Could not cancel request.';
       if (Platform.OS === 'web') showAppToast(msg, 'info');
-      else Alert.alert('Error', msg);
+      else showAlert('Error', msg);
     }
   };
 
@@ -180,7 +181,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
     const docId = id || advisorKingId;
     const notice = `🔒 100% In-App VOIP Protected: Connecting securely to Doctor ${docName} (King ID: ${docId}). No direct mobile numbers are shared to safeguard privacy.`;
     if (Platform.OS === 'web') showAppToast(notice, 'info');
-    else Alert.alert('FarmsKing In-App VOIP', notice);
+    else showAlert('FarmsKing In-App VOIP', notice);
   };
 
   // Mandatory Profile Setup State
@@ -380,10 +381,10 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
       try {
         await withdrawCropMutation.mutateAsync(cropId);
         const msg = `"${cropName}" has been withdrawn from Doctor Care.\nYou have 7 days to resume care if withdrawn by mistake.`;
-        Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Withdrawn', msg);
+        Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Withdrawn', msg);
       } catch (err: any) {
         const msg = err?.response?.data?.message || 'Could not withdraw crop.';
-        Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Error', msg);
+        Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Error', msg);
       } finally {
         setWithdrawingCropId(null);
       }
@@ -392,7 +393,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
     if (Platform.OS === 'web') {
       if (confirm(promptMsg)) proceed();
     } else {
-      Alert.alert('Remove Crop Doctor?', promptMsg, [
+      showAlert('Remove Crop Doctor?', promptMsg, [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Remove Crop Doctor', style: 'destructive', onPress: proceed },
       ]);
@@ -405,10 +406,10 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
     try {
       await resumeCareMutation.mutateAsync(cropId);
       const msg = `✅ Doctor Care resumed successfully for "${cropName}"!`;
-      Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Care Resumed', msg);
+      Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Care Resumed', msg);
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Could not resume care.';
-      Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Error', msg);
+      Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Error', msg);
     } finally {
       setResumingCropId(null);
     }
@@ -437,10 +438,10 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
       const message = isAccepted
         ? `Your crop ${label} has been accepted by the doctor!`
         : `Request sent to the doctor for ${label}. You will be notified once the doctor accepts your crop.`;
-      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert(isAccepted ? 'Crop Accepted' : 'Request Sent', message);
+      Platform.OS === 'web' ? showAppToast(message, 'info') : showAlert(isAccepted ? 'Crop Accepted' : 'Request Sent', message);
     } catch (err: any) {
       const message = err?.response?.data?.message ?? 'Could not send this request. Please try again.';
-      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('Error', message);
+      Platform.OS === 'web' ? showAppToast(message, 'info') : showAlert('Error', message);
     } finally {
       setSubmittingCropId(null);
     }
@@ -453,7 +454,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
       await cancelCropSubmission.mutateAsync(cropId);
     } catch (err: any) {
       const message = err?.response?.data?.message ?? 'Could not cancel this request. Please try again.';
-      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('Error', message);
+      Platform.OS === 'web' ? showAppToast(message, 'info') : showAlert('Error', message);
     } finally {
       setCancellingCropId(null);
     }
@@ -486,19 +487,19 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
       await chooseAdvisor.mutateAsync(advisorId);
     } catch (err: any) {
       const message = err?.response?.data?.message ?? 'Could not assign this advisor. Please try again.';
-      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('Error', message);
+      Platform.OS === 'web' ? showAppToast(message, 'info') : showAlert('Error', message);
     }
   };
 
   const pickProblemPhoto = async () => {
     if (problemPhotoUrls.length >= 3) {
       const msg = 'Maximum 3 photos allowed.';
-      Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Limit Reached', msg);
+      Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Limit Reached', msg);
       return;
     }
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert('Permission needed', 'Please allow photo access to attach a picture.');
+      showAlert('Permission needed', 'Please allow photo access to attach a picture.');
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -516,7 +517,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
       setProblemPhotoUrls((prev) => [...prev, uploaded.fileUrl]);
     } catch {
       const message = 'Could not upload the photo. Please try again.';
-      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('Upload failed', message);
+      Platform.OS === 'web' ? showAppToast(message, 'info') : showAlert('Upload failed', message);
     } finally {
       setIsUploadingProblemPhoto(false);
     }
@@ -533,20 +534,20 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
       if (Platform.OS === 'web') {
         showAppToast('📸 Photo Upload Mandatory!\nPlease upload at least 1 photo of the affected crop.', 'error');
       } else {
-        Alert.alert('Photo Mandatory 📸', 'Please upload at least 1 photo of the affected crop.');
+        showAlert('Photo Mandatory 📸', 'Please upload at least 1 photo of the affected crop.');
       }
       return;
     }
 
     if (!selectedRealCropId) {
       const message = 'Please register a crop in your farm/plot first — only then can an alert be sent to your advisor.';
-      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('No Crop Found', message);
+      Platform.OS === 'web' ? showAppToast(message, 'info') : showAlert('No Crop Found', message);
       return;
     }
 
     if (problemDescription.trim().length < 30) {
       const message = 'Please write a description of your problem with at least 30 characters.';
-      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('Description Too Short', message);
+      Platform.OS === 'web' ? showAppToast(message, 'info') : showAlert('Description Too Short', message);
       return;
     }
 
@@ -564,7 +565,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
       setProblemPhotoUrls([]);
     } catch (err: any) {
       const message = err?.response?.data?.message ?? 'Could not send the problem request. Please try again.';
-      Platform.OS === 'web' ? showAppToast(message, 'info') : Alert.alert('Error', message);
+      Platform.OS === 'web' ? showAppToast(message, 'info') : showAlert('Error', message);
       return;
     }
 
@@ -573,7 +574,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
     if (Platform.OS === 'web') {
       showAppToast(`⚡ Instant SOS Alert Sent!\n\n${message}`, 'success');
     } else {
-      Alert.alert('Instant SOS Sent ⚡', message);
+      showAlert('Instant SOS Sent ⚡', message);
     }
   };
 
@@ -1118,7 +1119,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                       padding: 10,
                     }}
                   >
-                    <View style={{ flex: 1, marginRight: 8 }}>
+                    <View style={{ flex: 1, minWidth: 0, marginRight: 8 }}>
                       <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: colors.text }}>
                         {wc.cropName} {wc.variety ? `(${wc.variety})` : ''}
                       </Text>
@@ -1200,7 +1201,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                       </View>
                     </View>
 
-                    <View style={{ flex: 1, gap: 3 }}>
+                    <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                         <Text style={[styles.advisorName, { color: isDark ? '#ffffff' : '#0f172a' }]}>{advisor.name}</Text>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: isSenior ? (isDark ? 'rgba(37, 99, 235, 0.2)' : '#eff6ff') : (isDark ? 'rgba(22, 163, 74, 0.2)' : '#f0fdf4'), paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, borderWidth: 1, borderColor: isSenior ? (isDark ? 'rgba(59, 130, 246, 0.4)' : '#bfdbfe') : (isDark ? 'rgba(74, 222, 128, 0.4)' : '#bbf7d0') }}>
@@ -2315,10 +2316,10 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                                 try {
                                   await remindCropProblem.mutateAsync(appt.id);
                                   const msg = 'Urgent reminder sent to the doctor.';
-                                  Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Reminder Sent', msg);
+                                  Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Reminder Sent', msg);
                                 } catch (err: any) {
                                   const msg = err?.response?.data?.message || err?.message || 'Reminder available after 2 hours.';
-                                  Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Reminder', msg);
+                                  Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Reminder', msg);
                                 }
                               }}
                             >
@@ -2344,10 +2345,10 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                                 try {
                                   await cancelRefundCropProblem.mutateAsync(appt.id);
                                   const msg = 'Appointment cancelled and refund processed to your wallet.';
-                                  Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Cancelled & Refunded', msg);
+                                  Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Cancelled & Refunded', msg);
                                 } catch (err: any) {
                                   const msg = err?.response?.data?.message || err?.message || 'Cancel & Refund available after 24 hours.';
-                                  Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Cancel & Refund', msg);
+                                  Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Cancel & Refund', msg);
                                 }
                               }}
                             >
@@ -2803,10 +2804,10 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                                 setFarmerFeedbackVal('');
                                 setFarmerRatingVal(5);
                                 const msg = '⭐ Rating & Feedback submitted successfully!';
-                                Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Submitted ⭐', msg);
+                                Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Submitted ⭐', msg);
                               } catch (err: any) {
                                 const msg = err?.response?.data?.message ?? 'Could not submit rating.';
-                                Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Error', msg);
+                                Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Error', msg);
                               }
                             }}
                           >
@@ -3025,11 +3026,11 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                         onSuccess: (res: any) => {
                           setRatingCrop(null);
                           const msg = res?.message || '✅ Thank you! Your review and requirement confirmation have been recorded.';
-                          Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Requirement Confirmed', msg);
+                          Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Requirement Confirmed', msg);
                         },
                         onError: (err: any) => {
                           const msg = err?.response?.data?.message || err?.message || 'Could not submit review.';
-                          Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Error', msg);
+                          Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Error', msg);
                         },
                       }
                     );

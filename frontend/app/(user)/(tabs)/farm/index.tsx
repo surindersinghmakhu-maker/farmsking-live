@@ -38,6 +38,7 @@ import { CropActivitiesModal } from '@/components/CropActivitiesModal';
 import { CropLocationGuideModal } from '@/components/CropLocationGuideModal';
 import { FarmLocationProfileModal } from '@/src/components/FarmLocationProfileModal';
 import { PaymentVoucherModal, VoucherType } from '@/src/components/PaymentVoucherModal';
+import { showAlert } from '@/src/utils/crossPlatformAlert';
 import { useLabourWorkers, useLabourWorkEntries, useLabourPayments } from '@/src/hooks/useLabour';
 import { useFarms } from '@/src/hooks/useFarms';
 import { useExpensesForFarm } from '@/src/hooks/useExpenses';
@@ -172,7 +173,7 @@ export default function FarmListScreen() {
       if (Platform.OS === 'web') {
         showAppToast('🩺 Please choose and assign a Crop Doctor first before adding crops to Doctor Care.', 'info');
       } else {
-        Alert.alert('Assign Doctor First', 'Please choose and assign a Crop Doctor first before adding crops to Doctor Care.');
+        showAlert('Assign Doctor First', 'Please choose and assign a Crop Doctor first before adding crops to Doctor Care.');
       }
       setIsChoosingAdvisor(true);
       return;
@@ -181,11 +182,11 @@ export default function FarmListScreen() {
     try {
       await submitCropToAdvisor.mutateAsync(cropId);
       if (Platform.OS === 'web') showAppToast(`✅ Request sent to ${activeAdvisor.name} to add "${cropName}" to Doctor Care!`, 'success');
-      else Alert.alert('Request Sent', `Request sent to ${activeAdvisor.name} to add "${cropName}" to Doctor Care!`);
+      else showAlert('Request Sent', `Request sent to ${activeAdvisor.name} to add "${cropName}" to Doctor Care!`);
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Could not submit crop to Doctor Care.';
       if (Platform.OS === 'web') showAppToast(msg, 'info');
-      else Alert.alert('Error', msg);
+      else showAlert('Error', msg);
     } finally {
       setSubmittingCropId(null);
     }
@@ -197,11 +198,11 @@ export default function FarmListScreen() {
     try {
       await cancelCropSubmission.mutateAsync(cropId);
       if (Platform.OS === 'web') showAppToast(`✅ Doctor Care request for "${cropName}" cancelled.`, 'success');
-      else Alert.alert('Cancelled', `Doctor Care request for "${cropName}" cancelled.`);
+      else showAlert('Cancelled', `Doctor Care request for "${cropName}" cancelled.`);
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Could not cancel request.';
       if (Platform.OS === 'web') showAppToast(msg, 'info');
-      else Alert.alert('Error', msg);
+      else showAlert('Error', msg);
     } finally {
       setSubmittingCropId(null);
     }
@@ -212,11 +213,11 @@ export default function FarmListScreen() {
     try {
       await cancelPendingRequest.mutateAsync();
       if (Platform.OS === 'web') showAppToast('✅ Hire request cancelled successfully.', 'success');
-      else Alert.alert('Cancelled', 'Your hire request has been cancelled.');
+      else showAlert('Cancelled', 'Your hire request has been cancelled.');
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Could not cancel request.';
       if (Platform.OS === 'web') showAppToast(msg, 'info');
-      else Alert.alert('Error', msg);
+      else showAlert('Error', msg);
     }
   };
 
@@ -227,11 +228,11 @@ export default function FarmListScreen() {
       await chooseAdvisor.mutateAsync(advisorId);
       setIsChoosingAdvisor(false);
       if (Platform.OS === 'web') showAppToast('✅ Hire request sent! Doctor will accept your hire request shortly.', 'success');
-      else Alert.alert('Success', 'Hire request sent! Doctor will accept your hire request shortly.');
+      else showAlert('Success', 'Hire request sent! Doctor will accept your hire request shortly.');
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Could not choose advisor.';
       if (Platform.OS === 'web') showAppToast(msg, 'info');
-      else Alert.alert('Error', msg);
+      else showAlert('Error', msg);
     }
   };
 
@@ -322,7 +323,7 @@ export default function FarmListScreen() {
           setIsUpgradeModalOpen(true);
         }
       } else {
-        Alert.alert('🔒 Upgrade Your Plan', message, [
+        showAlert('🔒 Upgrade Your Plan', message, [
           { text: 'Cancel', style: 'cancel' },
           { text: 'Upgrade Plan 👑', onPress: () => setIsUpgradeModalOpen(true) },
         ]);
@@ -368,7 +369,7 @@ export default function FarmListScreen() {
         if (Platform.OS === 'web') {
           showAppToast('Could not load the saved bill for this sale.', 'error');
         } else {
-          Alert.alert('Bill Not Found', 'Could not load the saved bill for this sale.');
+          showAlert('Bill Not Found', 'Could not load the saved bill for this sale.');
         }
       } finally {
         setIsLoadingBillPreview(false);
@@ -438,7 +439,7 @@ export default function FarmListScreen() {
           setIsUpgradeModalOpen(true);
         }
       } else {
-        Alert.alert(
+        showAlert(
           '🔒 Paid User Exclusive Feature',
           'Full crop audit breakdown & itemized sale transaction records are available exclusively for Subscribed / Paid Farmers.',
           [
@@ -464,7 +465,7 @@ export default function FarmListScreen() {
         if (Platform.OS === 'web') {
           showAppToast(`✅ Crop ID (${activeCropId}) updated successfully!`, 'success');
         } else {
-          Alert.alert('Crop Updated', `Crop ID (${activeCropId}) updated successfully!`);
+          showAlert('Crop Updated', `Crop ID (${activeCropId}) updated successfully!`);
         }
       } else {
         await addCrop(values);
@@ -479,7 +480,7 @@ export default function FarmListScreen() {
             setIsUpgradeModalOpen(true);
           }
         } else {
-          Alert.alert('🔒 Upgrade Your Plan', message, [
+          showAlert('🔒 Upgrade Your Plan', message, [
             { text: 'Cancel', style: 'cancel' },
             { text: 'Upgrade Plan 👑', onPress: () => setIsUpgradeModalOpen(true) },
           ]);
@@ -488,7 +489,7 @@ export default function FarmListScreen() {
         if (Platform.OS === 'web') {
           showAppToast(message, 'info');
         } else {
-          Alert.alert('Could Not Save Crop', message);
+          showAlert('Could Not Save Crop', message);
         }
       }
     }
@@ -514,7 +515,7 @@ export default function FarmListScreen() {
       if (Platform.OS === 'web') {
         showAppToast(msg, 'info');
       } else {
-        Alert.alert('Deletion Window Closed', msg);
+        showAlert('Deletion Window Closed', msg);
       }
       return;
     }
@@ -529,16 +530,16 @@ export default function FarmListScreen() {
         });
       }
     } else {
-      Alert.alert('Delete Crop', confirmMsg, [
+      showAlert('Delete Crop', confirmMsg, [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Delete',
           style: 'destructive',
           onPress: () => {
             removeCrop(crop.id).then(() => {
-              Alert.alert('Success', 'Crop deleted successfully!');
+              showAlert('Success', 'Crop deleted successfully!');
             }).catch((err: any) => {
-              Alert.alert('Error', err?.response?.data?.message || err?.message || 'Could not delete crop.');
+              showAlert('Error', err?.response?.data?.message || err?.message || 'Could not delete crop.');
             });
           },
         },
@@ -561,7 +562,7 @@ export default function FarmListScreen() {
       if (Platform.OS === 'web') {
         showAppToast('🔒 Stage Locked! Once moved to the next stage, a crop cannot return to previous stages.', 'error');
       } else {
-        Alert.alert(
+        showAlert(
           'Stage Locked 🔒',
           'Once moved to the next stage, a crop cannot return to previous stages!'
         );
@@ -605,7 +606,7 @@ export default function FarmListScreen() {
       if (Platform.OS === 'web') {
         showAppToast(message, 'info');
       } else {
-        Alert.alert('Could Not Update Stage', message);
+        showAlert('Could Not Update Stage', message);
       }
     }
   };
@@ -617,7 +618,7 @@ export default function FarmListScreen() {
     } catch (err: any) {
       const message = err?.response?.data?.message ?? 'Could not submit completion review.';
       if (Platform.OS === 'web') showAppToast(message, 'info');
-      else Alert.alert('Review Error', message);
+      else showAlert('Review Error', message);
     }
   };
 
@@ -626,7 +627,7 @@ export default function FarmListScreen() {
       if (Platform.OS === 'web') {
         showAppToast(`🔒 ${crop.cropName} is not in Harvesting Stage! Change crop stage to "Harvesting Ready 🌾" to enable sale.`, 'error');
       } else {
-        Alert.alert(
+        showAlert(
           'Sale Locked 🔒',
           `${crop.cropName} is not in Harvesting Stage! Change crop stage to "Harvesting Ready 🌾" first.`
         );
@@ -782,7 +783,7 @@ export default function FarmListScreen() {
           setIsUpgradeModalOpen(true);
         }
       } else {
-        Alert.alert('🔒 Crop Limit Reached!', message, [
+        showAlert('🔒 Crop Limit Reached!', message, [
           { text: 'Cancel', style: 'cancel' },
           { text: 'Upgrade Plan 👑', onPress: () => setIsUpgradeModalOpen(true) },
         ]);
@@ -799,7 +800,7 @@ export default function FarmListScreen() {
             setIsUpgradeModalOpen(true);
           }
         } else {
-          Alert.alert('🔒 Active Crop Limit Reached!', message, [
+          showAlert('🔒 Active Crop Limit Reached!', message, [
             { text: 'Cancel', style: 'cancel' },
             { text: 'Upgrade Plan 👑', onPress: () => setIsUpgradeModalOpen(true) },
           ]);
@@ -1585,7 +1586,7 @@ export default function FarmListScreen() {
             {pendingStageUpdate?.targetStage === 'COMPLETED' ? (
               <View style={[styles.warningHighlightBox, { backgroundColor: '#fef2f2', borderColor: '#fca5a5' }]}>
                 <Ionicons name="videocam-off" size={18} color="#dc2626" />
-                <View style={{ flex: 1, gap: 2 }}>
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <Text style={[styles.warningHighlightText, { color: '#b91c1c', fontFamily: FONT.bold }]}>
                     ⚠️ Field Videos Will Be Deleted Permanently
                   </Text>
@@ -1597,7 +1598,7 @@ export default function FarmListScreen() {
             ) : (
               <View style={styles.warningHighlightBox}>
                 <Ionicons name="lock-closed" size={16} color="#b45309" />
-                <View style={{ flex: 1, gap: 3 }}>
+                <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
                   <Text style={styles.warningHighlightText}>
                     ⚠️ Note: Once advanced to the next stage, you CANNOT revert to previous stages!
                   </Text>
@@ -1957,7 +1958,7 @@ export default function FarmListScreen() {
                 ) : (
                   <View style={[styles.warningHighlightBox, { backgroundColor: '#fef2f2', borderColor: '#fca5a5' }]}>
                     <Ionicons name="videocam-off" size={16} color="#dc2626" />
-                    <View style={{ flex: 1, gap: 2 }}>
+                    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                       <Text style={[styles.warningHighlightText, { color: '#b91c1c', fontFamily: FONT.bold }]}>
                         ⚠️ Seasonal One-Time Sale: Completes Crop & Moves to History
                       </Text>
@@ -2704,7 +2705,7 @@ export default function FarmListScreen() {
                 activeOpacity={0.85}
                 onPress={() => {
                   if (!unlockReasonText.trim() || unlockReasonText.trim().length < 5) {
-                    Alert.alert('Reason Required', 'Please provide a clear reason (minimum 5 characters) so the Operator can review your unlock request.');
+                    showAlert('Reason Required', 'Please provide a clear reason (minimum 5 characters) so the Operator can review your unlock request.');
                     return;
                   }
                   if (!unlockRequestCrop) return;
@@ -2721,7 +2722,7 @@ export default function FarmListScreen() {
                   );
                   setShowUnlockReasonModal(false);
                   setUnlockReasonText('');
-                  Alert.alert(
+                  showAlert(
                     'Unlock Request Sent 📩',
                     `Your unlock request has been submitted to the Operator.\n\nReason: "${unlockReasonText.trim()}"\n\nYou will be notified as soon as the Operator reviews it.`
                   );
@@ -2938,7 +2939,7 @@ export default function FarmListScreen() {
                   if (!unlockedCropActionTarget) return;
                   lockCropGps(unlockedCropActionTarget.id);
                   setShowUnlockedActionModal(false);
-                  Alert.alert('Field Locked 🔒', 'Your satellite field coordinates have been locked.');
+                  showAlert('Field Locked 🔒', 'Your satellite field coordinates have been locked.');
                 }}
               >
                 <Ionicons name="lock-closed" size={16} color="#ffffff" />

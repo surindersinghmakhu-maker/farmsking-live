@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
-  Alert, Dimensions, Platform, Share, RefreshControl } from 'react-native';
+  Platform, Share, RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { RoleThemes } from '@/constants/Colors';
@@ -14,9 +14,9 @@ import { useAuth } from '@/src/store/auth-context';
 import ViewShot from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { showAlert } from '@/src/utils/crossPlatformAlert';
 
 const theme = RoleThemes.GARDENER;
-const { width } = Dimensions.get('window');
 
 // ─── Certificate Component ───────────────────────────────────────────────────
 function CertificateView({
@@ -155,7 +155,7 @@ export default function AdvisorMCQTestScreen() {
 
   const handleSubmitTest = async () => {
     if (Object.keys(selectedAnswers).length < questions.length) {
-      Alert.alert('Incomplete Test', `Please answer all ${questions.length} questions before submitting.`);
+      showAlert('Incomplete Test', `Please answer all ${questions.length} questions before submitting.`);
       return;
     }
 
@@ -223,10 +223,10 @@ export default function AdvisorMCQTestScreen() {
           UTI: 'public.jpeg',
         });
       } else {
-        Alert.alert('Saved', 'Certificate captured. Use the Share option to save it.');
+        showAlert('Saved', 'Certificate captured. Use the Share option to save it.');
       }
     } catch (e) {
-      Alert.alert('Error', 'Could not capture certificate. Please try again.');
+      showAlert('Error', 'Could not capture certificate. Please try again.');
     } finally {
       setDownloading(false);
     }
@@ -432,7 +432,7 @@ export default function AdvisorMCQTestScreen() {
               }
               return;
             }
-            Alert.alert('Quit Test?', 'Your progress will be lost.', [
+            showAlert('Quit Test?', 'Your progress will be lost.', [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Quit', onPress: () => router.back(), style: 'destructive' }
             ]);

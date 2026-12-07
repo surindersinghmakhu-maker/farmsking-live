@@ -83,7 +83,7 @@ export function AdminActionOtpModal({
   }, [visible]);
 
   const sendFirebaseTextSms = async (targetPhone: string) => {
-    if (Platform.OS !== 'web' || typeof window !== 'undefined' === false) return;
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     const clean = targetPhone.replace(/\D/g, '').slice(-10);
     if (!clean || clean.length < 10) return;
 

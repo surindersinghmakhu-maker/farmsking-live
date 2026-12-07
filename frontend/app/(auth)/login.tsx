@@ -1571,9 +1571,9 @@ export default function LoginScreen() {
                       activeOpacity={0.85}
                     >
                       <Ionicons
-                        name="shield-checkmark"
-                        size={13}
-                        color={clientAuthMethod === 'PASSWORD' ? '#04160c' : '#10b981'}
+                        name="key"
+                        size={12}
+                        color={clientAuthMethod === 'PASSWORD' ? '#04160c' : '#94a3b8'}
                       />
                       <Text
                         style={[
@@ -1581,7 +1581,7 @@ export default function LoginScreen() {
                           clientAuthMethod === 'PASSWORD' && styles.authMethodSegmentTextActive,
                         ]}
                       >
-                        Secure Login
+                        Login with Password
                       </Text>
                     </TouchableOpacity>
                   </View>

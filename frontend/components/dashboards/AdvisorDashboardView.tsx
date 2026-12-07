@@ -275,6 +275,7 @@ export const AdvisorDashboardView: React.FC = () => {
   const [resolvedHistoryPage, setResolvedHistoryPage] = useState<number>(1);
   const [problemResponseText, setProblemResponseText] = useState('');
   const [problemProductText, setProblemProductText] = useState('');
+  const [viewingProblemPhoto, setViewingProblemPhoto] = useState<string | null>(null);
 
   const [pendingFarmerToConfirm, setPendingFarmerToConfirm] = useState<any | null>(null);
   const [selectedCropCareTier, setSelectedCropCareTier] = useState<'CROP_ADVISOR_5' | 'CROP_DOCTOR_5' | 'CROP_DOCTOR_10'>('CROP_ADVISOR_5');
@@ -1328,7 +1329,42 @@ export const AdvisorDashboardView: React.FC = () => {
                                 <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: isLight ? '#334155' : '#cbd5e1', marginVertical: 4 }}>
                                   {prob.description}
                                 </Text>
-                                <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 6 }}>
+                                {prob.photos && prob.photos.length > 0 ? (
+                                  <View style={{ marginTop: 4, gap: 6 }}>
+                                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                                      {prob.photos.map((p: { id?: string; photoUrl: string }, idx: number) => {
+                                        const fullUrl = resolveMediaUrl(p.photoUrl);
+                                        if (!fullUrl) return null;
+                                        return (
+                                          <TouchableOpacity
+                                            key={p.id || idx}
+                                            activeOpacity={0.85}
+                                            onPress={() => setViewingProblemPhoto(fullUrl)}
+                                            style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', borderWidth: 1, borderColor: isLight ? '#cbd5e1' : '#334155' }}
+                                          >
+                                            <Image source={{ uri: fullUrl }} style={{ width: 64, height: 64 }} />
+                                            <View style={{ position: 'absolute', bottom: 2, right: 2, backgroundColor: 'rgba(0,0,0,0.65)', borderRadius: 6, padding: 2 }}>
+                                              <Ionicons name="expand" size={10} color="#ffffff" />
+                                            </View>
+                                          </TouchableOpacity>
+                                        );
+                                      })}
+                                    </ScrollView>
+                                  </View>
+                                ) : null}
+                                <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
+                                  {prob.photos && prob.photos.length > 0 ? (
+                                    <TouchableOpacity
+                                      style={[styles.acceptCropBtn, { backgroundColor: '#0284c7', paddingHorizontal: 12, height: 34 }]}
+                                      onPress={() => {
+                                        const firstUrl = resolveMediaUrl(prob.photos?.[0]?.photoUrl);
+                                        if (firstUrl) setViewingProblemPhoto(firstUrl);
+                                      }}
+                                    >
+                                      <Ionicons name="image-outline" size={15} color="#ffffff" />
+                                      <Text style={styles.acceptCropBtnText}>Show Photo ({prob.photos.length})</Text>
+                                    </TouchableOpacity>
+                                  ) : null}
                                   <TouchableOpacity
                                     style={[styles.acceptCropBtn, { backgroundColor: '#e11d48', paddingHorizontal: 14, height: 34 }]}
                                     onPress={() => {
@@ -2317,7 +2353,11 @@ export const AdvisorDashboardView: React.FC = () => {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, { maxWidth: 420, padding: 14, backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#cbd5e1' : cardBorder }]}>
             <View style={styles.modalHeaderRow}>
-              <Text style={[styles.modalTitle, { color: textColor }]}>💊 Respond to Problem</Text>
+              <Text style={[styles.modalTitle, { color: textColor }]}>
+                {selectedProblemToRespond && selectedProblemToRespond.status !== 'REPORTED' && selectedProblemToRespond.status !== 'UNDER_REVIEW'
+                  ? '📋 Problem Record (Read-Only)'
+                  : '💊 Respond to Problem'}
+              </Text>
               <TouchableOpacity style={styles.closeBtn} onPress={() => setSelectedProblemToRespond(null)}>
                 <Ionicons name="close" size={18} color={subTextColor} />
               </TouchableOpacity>
@@ -2325,90 +2365,183 @@ export const AdvisorDashboardView: React.FC = () => {
             <View style={[styles.modalHeaderDivider, { backgroundColor: isLight ? '#f1f5f9' : 'rgba(255,255,255,0.08)' }]} />
 
             {selectedProblemToRespond ? (
-              <View style={{ gap: 10 }}>
+              <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 480 }} contentContainerStyle={{ gap: 10 }}>
                 <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: textColor }}>
                   Issue: {selectedProblemToRespond.title}
                 </Text>
                 <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>
                   Farmer: {selectedProblemToRespond.reportedBy?.name} (📞 {selectedProblemToRespond.reportedBy?.mobile})
                 </Text>
+                {selectedProblemToRespond.description ? (
+                  <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: isLight ? '#334155' : '#cbd5e1', lineHeight: 16 }}>
+                    {selectedProblemToRespond.description}
+                  </Text>
+                ) : null}
 
-                <View style={{ gap: 4 }}>
-                  <Text style={[styles.proGridLabel, { color: subTextColor }]}>Advisor Solution / Advice:</Text>
-                  <TextInput
-                    style={{
-                      borderWidth: 1,
-                      borderColor: isLight ? '#cbd5e1' : 'rgba(0, 255, 135, 0.25)',
-                      borderRadius: RADIUS.sm,
-                      padding: 8,
-                      fontSize: 12,
-                      minHeight: 60,
-                      backgroundColor: isLight ? '#f8fafc' : '#0a1a12',
-                      color: textColor,
-                    }}
-                    multiline
-                    placeholder="Enter your expert advice..."
-                    placeholderTextColor={subTextColor}
-                    value={problemResponseText}
-                    onChangeText={setProblemResponseText}
-                  />
-                </View>
+                {selectedProblemToRespond.photos && selectedProblemToRespond.photos.length > 0 ? (
+                  <View style={{ gap: 6 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Text style={[styles.proGridLabel, { color: subTextColor }]}>
+                        Farmer Crop Photos ({selectedProblemToRespond.photos.length}):
+                      </Text>
+                      <TouchableOpacity
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#0284c7', paddingHorizontal: 9, paddingVertical: 4, borderRadius: RADIUS.sm }}
+                        onPress={() => {
+                          const firstUrl = resolveMediaUrl(selectedProblemToRespond.photos?.[0]?.photoUrl);
+                          if (firstUrl) setViewingProblemPhoto(firstUrl);
+                        }}
+                      >
+                        <Ionicons name="expand" size={12} color="#ffffff" />
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#ffffff' }}>Show Photo</Text>
+                      </TouchableOpacity>
+                    </View>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                      {selectedProblemToRespond.photos.map((p: { id?: string; photoUrl: string }, idx: number) => {
+                        const fullUrl = resolveMediaUrl(p.photoUrl);
+                        if (!fullUrl) return null;
+                        return (
+                          <TouchableOpacity
+                            key={p.id || idx}
+                            activeOpacity={0.85}
+                            onPress={() => setViewingProblemPhoto(fullUrl)}
+                            style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', borderWidth: 1, borderColor: isLight ? '#cbd5e1' : '#334155' }}
+                          >
+                            <Image source={{ uri: fullUrl }} style={{ width: 72, height: 72 }} />
+                            <View style={{ position: 'absolute', bottom: 3, right: 3, backgroundColor: 'rgba(0,0,0,0.65)', borderRadius: 6, padding: 2 }}>
+                              <Ionicons name="expand" size={11} color="#ffffff" />
+                            </View>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </ScrollView>
+                  </View>
+                ) : null}
 
-                <View style={{ gap: 4 }}>
-                  <Text style={[styles.proGridLabel, { color: subTextColor }]}>Recommended Product / Spray (Optional):</Text>
-                  <TextInput
-                    style={{
-                      borderWidth: 1,
-                      borderColor: isLight ? '#cbd5e1' : 'rgba(0, 255, 135, 0.25)',
-                      borderRadius: RADIUS.sm,
-                      padding: 8,
-                      fontSize: 12,
-                      backgroundColor: isLight ? '#f8fafc' : '#0a1a12',
-                      color: textColor,
-                    }}
-                    placeholder="e.g. Neem Oil 5ml/L or Chlorpyrifos"
-                    placeholderTextColor={subTextColor}
-                    value={problemProductText}
-                    onChangeText={setProblemProductText}
-                  />
-                </View>
+                {selectedProblemToRespond.status !== 'REPORTED' && selectedProblemToRespond.status !== 'UNDER_REVIEW' ? (
+                  <>
+                    <View style={{ gap: 4, backgroundColor: isLight ? '#f0fdf4' : 'rgba(16,185,129,0.1)', padding: 10, borderRadius: RADIUS.sm, borderWidth: 1, borderColor: isLight ? '#bbf7d0' : 'rgba(16,185,129,0.3)' }}>
+                      <Text style={[styles.proGridLabel, { color: isLight ? '#15803d' : '#34d399' }]}>
+                        Advisor Solution / Advice:
+                      </Text>
+                      <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: textColor, lineHeight: 17 }}>
+                        {selectedProblemToRespond.advisorResponse || 'No advice recorded.'}
+                      </Text>
+                    </View>
+                    {selectedProblemToRespond.recommendedProduct ? (
+                      <View style={{ gap: 4, backgroundColor: isLight ? '#f8fafc' : '#0a1a12', padding: 10, borderRadius: RADIUS.sm, borderWidth: 1, borderColor: isLight ? '#e2e8f0' : 'rgba(0,255,135,0.2)' }}>
+                        <Text style={[styles.proGridLabel, { color: subTextColor }]}>Recommended Product / Spray:</Text>
+                        <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: textColor }}>
+                          {selectedProblemToRespond.recommendedProduct}
+                        </Text>
+                      </View>
+                    ) : null}
+                    <TouchableOpacity
+                      style={[styles.acceptCropBtn, { height: 38, justifyContent: 'center', marginTop: 4 }]}
+                      onPress={() => setSelectedProblemToRespond(null)}
+                    >
+                      <Text style={styles.acceptCropBtnText}>Close</Text>
+                    </TouchableOpacity>
+                  </>
+                ) : (
+                  <>
+                    <View style={{ gap: 4 }}>
+                      <Text style={[styles.proGridLabel, { color: subTextColor }]}>Advisor Solution / Advice:</Text>
+                      <TextInput
+                        style={{
+                          borderWidth: 1,
+                          borderColor: isLight ? '#cbd5e1' : 'rgba(0, 255, 135, 0.25)',
+                          borderRadius: RADIUS.sm,
+                          padding: 8,
+                          fontSize: 12,
+                          minHeight: 60,
+                          backgroundColor: isLight ? '#f8fafc' : '#0a1a12',
+                          color: textColor,
+                        }}
+                        multiline
+                        placeholder="Enter your expert advice..."
+                        placeholderTextColor={subTextColor}
+                        value={problemResponseText}
+                        onChangeText={setProblemResponseText}
+                      />
+                    </View>
 
-                <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
-                  <TouchableOpacity
-                    style={[styles.rejectCropBtn, { flex: 1, height: 38 }]}
-                    onPress={() => setSelectedProblemToRespond(null)}
-                  >
-                    <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#dc2626' }}>Cancel</Text>
-                  </TouchableOpacity>
+                    <View style={{ gap: 4 }}>
+                      <Text style={[styles.proGridLabel, { color: subTextColor }]}>Recommended Product / Spray (Optional):</Text>
+                      <TextInput
+                        style={{
+                          borderWidth: 1,
+                          borderColor: isLight ? '#cbd5e1' : 'rgba(0, 255, 135, 0.25)',
+                          borderRadius: RADIUS.sm,
+                          padding: 8,
+                          fontSize: 12,
+                          backgroundColor: isLight ? '#f8fafc' : '#0a1a12',
+                          color: textColor,
+                        }}
+                        placeholder="e.g. Neem Oil 5ml/L or Chlorpyrifos"
+                        placeholderTextColor={subTextColor}
+                        value={problemProductText}
+                        onChangeText={setProblemProductText}
+                      />
+                    </View>
 
-                  <TouchableOpacity
-                    style={[styles.acceptCropBtn, { flex: 2, height: 38, justifyContent: 'center' }]}
-                    disabled={respondProblem.isPending}
-                    onPress={() => {
-                      if (!problemResponseText.trim()) return;
-                      respondProblem.mutate({
-                        id: selectedProblemToRespond.id,
-                        payload: {
-                          advisorResponse: problemResponseText.trim(),
-                          recommendedProduct: problemProductText.trim() || undefined,
-                          status: 'ADVISOR_RESPONDED',
-                        },
-                      });
-                      setSelectedProblemToRespond(null);
-                      setProblemResponseText('');
-                      setProblemProductText('');
-                    }}
-                  >
-                    {respondProblem.isPending ? (
-                      <ActivityIndicator color="#ffffff" size="small" />
-                    ) : (
-                      <Text style={styles.acceptCropBtnText}>Submit Solution</Text>
-                    )}
-                  </TouchableOpacity>
-                </View>
-              </View>
+                    <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+                      <TouchableOpacity
+                        style={[styles.rejectCropBtn, { flex: 1, height: 38 }]}
+                        onPress={() => setSelectedProblemToRespond(null)}
+                      >
+                        <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#dc2626' }}>Cancel</Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        style={[styles.acceptCropBtn, { flex: 2, height: 38, justifyContent: 'center' }]}
+                        disabled={respondProblem.isPending}
+                        onPress={() => {
+                          if (!problemResponseText.trim()) return;
+                          respondProblem.mutate({
+                            id: selectedProblemToRespond.id,
+                            payload: {
+                              advisorResponse: problemResponseText.trim(),
+                              recommendedProduct: problemProductText.trim() || undefined,
+                              status: 'ADVISOR_RESPONDED',
+                            },
+                          });
+                          setSelectedProblemToRespond(null);
+                          setProblemResponseText('');
+                          setProblemProductText('');
+                        }}
+                      >
+                        {respondProblem.isPending ? (
+                          <ActivityIndicator color="#ffffff" size="small" />
+                        ) : (
+                          <Text style={styles.acceptCropBtnText}>Submit Solution</Text>
+                        )}
+                      </TouchableOpacity>
+                    </View>
+                  </>
+                )}
+              </ScrollView>
             ) : null}
           </View>
+        </View>
+      </Modal>
+
+      {/* FULLSCREEN CROP PROBLEM PHOTO ZOOM MODAL */}
+      <Modal
+        visible={!!viewingProblemPhoto}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setViewingProblemPhoto(null)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center', alignItems: 'center', padding: 16 }}>
+          <TouchableOpacity
+            style={{ position: 'absolute', top: 40, right: 20, zIndex: 10, backgroundColor: 'rgba(255,255,255,0.22)', padding: 10, borderRadius: 24 }}
+            onPress={() => setViewingProblemPhoto(null)}
+          >
+            <Ionicons name="close" size={24} color="#ffffff" />
+          </TouchableOpacity>
+          {viewingProblemPhoto ? (
+            <Image source={{ uri: viewingProblemPhoto }} style={{ width: '100%', height: '82%' }} resizeMode="contain" />
+          ) : null}
         </View>
       </Modal>
     </View>
@@ -2702,6 +2835,13 @@ function ScheduleTaskRow({
     }
   };
 
+  const schedDay = new Date(item.scheduledDate);
+  schedDay.setHours(0, 0, 0, 0);
+  const todayDay = new Date();
+  todayDay.setHours(0, 0, 0, 0);
+  const daysDelayed = Math.floor((todayDay.getTime() - schedDay.getTime()) / (1000 * 60 * 60 * 24));
+  const showRemindBtn = daysDelayed <= 3;
+
   return (
     <View style={[styles.taskRow, { backgroundColor: isLight ? '#f8fafc' : meta.bg, borderColor: isLight ? '#e2e8f0' : meta.border }]}>
       <View style={{ flex: 1 }}>
@@ -2719,26 +2859,28 @@ function ScheduleTaskRow({
         </Text>
       </View>
 
-      <TouchableOpacity
-        style={[styles.remindBtn, { borderColor: meta.color }, sent && styles.remindBtnSent]}
-        activeOpacity={0.8}
-        disabled={remind.isPending || sent}
-        onPress={handleRemind}
-      >
-        {remind.isPending ? (
-          <ActivityIndicator size="small" color={meta.color} />
-        ) : sent ? (
-          <>
-            <Ionicons name="checkmark" size={12} color="#16a34a" />
-            <Text style={[styles.remindBtnText, { color: '#16a34a' }]}>Sent</Text>
-          </>
-        ) : (
-          <>
-            <Ionicons name="notifications-outline" size={12} color={meta.color} />
-            <Text style={[styles.remindBtnText, { color: meta.color }]}>Remind</Text>
-          </>
-        )}
-      </TouchableOpacity>
+      {showRemindBtn ? (
+        <TouchableOpacity
+          style={[styles.remindBtn, { borderColor: meta.color }, sent && styles.remindBtnSent]}
+          activeOpacity={0.8}
+          disabled={remind.isPending || sent}
+          onPress={handleRemind}
+        >
+          {remind.isPending ? (
+            <ActivityIndicator size="small" color={meta.color} />
+          ) : sent ? (
+            <>
+              <Ionicons name="checkmark" size={12} color="#16a34a" />
+              <Text style={[styles.remindBtnText, { color: '#16a34a' }]}>Sent</Text>
+            </>
+          ) : (
+            <>
+              <Ionicons name="notifications-outline" size={12} color={meta.color} />
+              <Text style={[styles.remindBtnText, { color: meta.color }]}>Remind</Text>
+            </>
+          )}
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 }

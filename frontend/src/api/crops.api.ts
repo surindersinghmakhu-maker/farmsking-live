@@ -181,7 +181,8 @@ export interface CropFullActivityItem {
     | 'SPRAY'
     | 'FERTILIZER'
     | 'IRRIGATION'
-    | 'HARVEST';
+    | 'HARVEST'
+    | 'SOS';
   sourceLabel: string;
   title: string;
   details?: string;

@@ -1144,7 +1144,7 @@ let CropsService = CropsService_1 = class CropsService {
                 await this.findOneOrThrow(user, id);
             }
         }
-        const [expenses, sales, saleBills, labourWork, sprays, fertilizerUsages, irrigations, harvests, activitySchedules, spraySchedules,] = await Promise.all([
+        const [expenses, sales, saleBills, labourWork, sprays, fertilizerUsages, irrigations, harvests, activitySchedules, spraySchedules, cropProblems,] = await Promise.all([
             this.prisma.expense.findMany({
                 where: { cropCycleId: id, deletedAt: null },
                 include: { category: { select: { labelEn: true } } },
@@ -1190,6 +1190,11 @@ let CropsService = CropsService_1 = class CropsService {
                 where: { cropCycleId: id, deletedAt: null },
                 include: { createdByAdvisor: { select: { id: true, name: true, role: true } } },
                 orderBy: { scheduledDate: 'desc' },
+            }),
+            this.prisma.cropProblem.findMany({
+                where: { cropCycleId: id },
+                include: { assignedAdvisor: { select: { id: true, name: true } } },
+                orderBy: { createdAt: 'desc' },
             }),
         ]);
         const items = [];
@@ -1337,6 +1342,27 @@ let CropsService = CropsService_1 = class CropsService {
                 details: hv.notes || undefined,
                 date: hv.harvestDate.toISOString(),
                 status: 'COMPLETED',
+            });
+        }
+        for (const prob of cropProblems) {
+            if (prob.title === 'Doctor Consultation Review')
+                continue;
+            const isPending = prob.status === client_1.CropProblemStatus.REPORTED || prob.status === client_1.CropProblemStatus.UNDER_REVIEW;
+            items.push({
+                id: `sos_${prob.id}`,
+                kind: 'SOS',
+                sourceLabel: prob.isOneTimeAppointment ? 'Quick Consult' : 'Crop SOS',
+                title: `SOS: ${prob.title}`,
+                details: [
+                    prob.description,
+                    prob.assignedAdvisor?.name ? `Dr. ${prob.assignedAdvisor.name}` : '',
+                    prob.advisorResponse ? `Rx: ${prob.advisorResponse}` : '',
+                    prob.recommendedProduct ? `Product: ${prob.recommendedProduct}` : '',
+                ]
+                    .filter(Boolean)
+                    .join(' · ') || undefined,
+                date: prob.createdAt.toISOString(),
+                status: isPending ? 'PENDING' : 'COMPLETED',
             });
         }
         for (const sched of activitySchedules) {

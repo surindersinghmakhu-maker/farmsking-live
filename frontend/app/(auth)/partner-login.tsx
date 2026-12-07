@@ -1023,9 +1023,9 @@ export default function PartnerLoginScreen() {
                         <ActivityIndicator color="#0f172a" size="small" />
                       ) : (
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                          <Ionicons name="log-in" size={17} color="#0f172a" />
+                          <Ionicons name="shield-checkmark" size={17} color="#0f172a" />
                           <Text style={[styles.buttonText, { color: '#0f172a' }]}>
-                            Sign In to Partner Portal
+                            Secure Login to Partner
                           </Text>
                         </View>
                       )}

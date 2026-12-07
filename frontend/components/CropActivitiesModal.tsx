@@ -136,6 +136,8 @@ function getKindVisual(kind: CropFullActivityItem['kind'], isDark: boolean) {
       return { color: '#8b5cf6', bg: isDark ? 'rgba(139, 92, 246, 0.18)' : '#ede9fe', prefix: '' };
     case 'LIFECYCLE':
       return { color: '#64748b', bg: isDark ? 'rgba(100, 116, 139, 0.2)' : '#e2e8f0', prefix: '' };
+    case 'SOS':
+      return { color: '#ef4444', bg: isDark ? 'rgba(239, 68, 68, 0.18)' : '#fee2e2', prefix: '' };
     default:
       return { color: '#38bdf8', bg: isDark ? 'rgba(56, 189, 248, 0.14)' : '#e0f2fe', prefix: 'Est. ₹' };
   }

@@ -219,6 +219,9 @@ let CropProblemsService = class CropProblemsService {
         const { followUpDate, status, ...rest } = dto;
         const isOneTime = Boolean(problem.isOneTimeAppointment);
         const wasUnanswered = problem.status === client_1.CropProblemStatus.REPORTED || problem.status === client_1.CropProblemStatus.UNDER_REVIEW;
+        if (!wasUnanswered) {
+            throw new common_1.BadRequestException('This problem record is already resolved and cannot be edited.');
+        }
         const nextStatus = isOneTime ? client_1.CropProblemStatus.CLOSED : (status ?? client_1.CropProblemStatus.ADVISOR_RESPONDED);
         const updated = await this.prisma.cropProblem.update({
             where: { id },

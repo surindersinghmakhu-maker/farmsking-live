@@ -282,11 +282,15 @@ export default function LoginScreen() {
     }
   };
 
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const isDesktop = width > 768;
+  const isShortScreen = height < 720;
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView
+      style={[styles.container, Platform.OS === 'web' && ({ minHeight: '100vh' } as any)]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       {/* 5-Star Dark Premium Background */}
       <Image
         source={require('@/assets/images/farmsking_hero_bg_new.png')}
@@ -295,7 +299,14 @@ export default function LoginScreen() {
       />
       <LinearGradient colors={['rgba(4,15,28,0.7)', 'rgba(4,15,28,0.92)']} style={StyleSheet.absoluteFill} />
 
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          isShortScreen && { paddingVertical: 4 },
+        ]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         
         {/* Floating Back Button */}
         <TouchableOpacity style={styles.backBtn} onPress={() => router.push('/')}>
@@ -305,36 +316,28 @@ export default function LoginScreen() {
 
         <View style={isDesktop ? styles.cardWebWrapper : { paddingHorizontal: 16 }}>
           
-          {/* Logo & Brand Header */}
+          {/* Logo & Brand Header (Ultra-Compact Single Row) */}
           <View style={styles.brandBox}>
+            <BrandLogo width={116} height={32} dark useHdQuality />
             <View
               style={{
-                width: 60,
-                height: 60,
-                borderRadius: 16,
-                borderWidth: 1.5,
-                borderColor: 'rgba(250, 204, 21, 0.7)',
-                overflow: 'hidden',
-                marginBottom: 10,
-                backgroundColor: '#022c22',
+                paddingHorizontal: 8,
+                paddingVertical: 2,
+                borderRadius: 6,
+                backgroundColor: 'rgba(16, 185, 129, 0.16)',
+                borderWidth: 1,
+                borderColor: 'rgba(16, 185, 129, 0.45)',
               }}
             >
-              <Image
-                source={require('@/assets/images/admin-app-icon.png')}
-                style={{ width: '100%', height: '100%' }}
-                resizeMode="cover"
-              />
+              <Text style={styles.brandName}>ADMIN</Text>
             </View>
-            <Text style={styles.brandName}>FarmsKing Admin</Text>
-            <Text style={styles.brandTagline}>Admin Control &amp; Operations Portal</Text>
           </View>
 
           {/* Glassmorphism Card */}
           <View style={[styles.card, isDesktop && styles.cardDesktop, premiumShadow('rgba(0,0,0,0.6)', 'lg')]}>
             <BlurView intensity={20} tint="dark" style={StyleSheet.absoluteFill} />
 
-            <Text style={styles.title}>Welcome Back! 👋</Text>
-            <Text style={styles.subtitle}>Sign in to your premium account</Text>
+            <Text style={styles.title}>Admin Sign In</Text>
 
             {/* Tabs */}
             <View
@@ -404,9 +407,14 @@ export default function LoginScreen() {
 
             {activeTab === 'password' && (
               <>
-                <Text style={styles.label}>Password</Text>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, marginBottom: 4 }}>
+                  <Text style={[styles.label, { marginTop: 0, marginBottom: 0 }]}>Password</Text>
+                  <TouchableOpacity onPress={() => router.push('/(auth)/forgot-password')}>
+                    <Text style={styles.forgotText}>Forgot Password?</Text>
+                  </TouchableOpacity>
+                </View>
                 <View style={[styles.inputWrap, focusedField === 'password' && styles.inputWrapFocused]}>
-                  <Ionicons name="lock-closed-outline" size={18} color={focusedField === 'password' ? '#10b981' : '#64748b'} style={styles.inputIcon} />
+                  <Ionicons name="lock-closed-outline" size={16} color={focusedField === 'password' ? '#10b981' : '#64748b'} style={styles.inputIcon} />
                   <TextInput
                     style={styles.input}
                     secureTextEntry={!showPassword}
@@ -420,13 +428,9 @@ export default function LoginScreen() {
                     onSubmitEditing={onSubmit}
                   />
                   <TouchableOpacity onPress={() => setShowPassword(v => !v)} style={{ padding: 4 }}>
-                    <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color="#94a3b8" />
+                    <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={18} color="#94a3b8" />
                   </TouchableOpacity>
                 </View>
-
-                <TouchableOpacity style={styles.forgotLink} onPress={() => router.push('/(auth)/forgot-password')}>
-                  <Text style={styles.forgotText}>Forgot Password?</Text>
-                </TouchableOpacity>
               </>
             )}
 
@@ -530,12 +534,9 @@ export default function LoginScreen() {
               )}
             </TouchableOpacity>
 
-            <View style={{ marginTop: 18, alignItems: 'center' }}>
-              <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: '#94a3b8', textAlign: 'center' }}>
-                Authorized Admin &amp; Operations Staff Only
-              </Text>
-              <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: '#64748b', textAlign: 'center', marginTop: 2 }}>
-                FARMSKING TECHNOLOGIES PRIVATE LIMITED
+            <View style={{ marginTop: 8, alignItems: 'center' }}>
+              <Text style={{ fontSize: 10, fontFamily: FONT.medium, color: '#64748b', textAlign: 'center' }}>
+                Authorized Staff Only · FARMSKING TECHNOLOGIES PRIVATE LIMITED
               </Text>
             </View>
 
@@ -548,52 +549,52 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#040f1c' },
-  scroll: { flexGrow: 1, paddingBottom: 40, paddingTop: 40 },
+  scroll: { flexGrow: 1, justifyContent: 'center', paddingVertical: 8 },
   backBtn: {
-    position: 'absolute', top: 20, left: 20, zIndex: 10,
-    flexDirection: 'row', alignItems: 'center', gap: 6,
+    position: 'absolute', top: 10, left: 12, zIndex: 10,
+    flexDirection: 'row', alignItems: 'center', gap: 5,
     backgroundColor: 'rgba(255,255,255,0.1)',
-    paddingHorizontal: 14, paddingVertical: 8,
-    borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)'
+    paddingHorizontal: 10, paddingVertical: 5,
+    borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)'
   },
-  backBtnText: { color: '#fff', fontSize: 13, fontFamily: FONT.bold },
+  backBtnText: { color: '#fff', fontSize: 11.5, fontFamily: FONT.bold },
   
-  brandBox: { alignItems: 'center', marginBottom: 24, marginTop: 30 },
-  brandName: { fontSize: 32, fontFamily: FONT.extraBold, color: '#ffffff', letterSpacing: 0.5 },
-  brandTagline: { fontSize: 14, fontFamily: FONT.medium, color: '#94a3b8', marginTop: 4 },
+  brandBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 8, marginTop: 8 },
+  brandName: { fontSize: 13, fontFamily: FONT.extraBold, color: '#34d399', letterSpacing: 1.8 },
+  brandTagline: { fontSize: 11, fontFamily: FONT.medium, color: '#94a3b8', marginTop: 2 },
   
-  cardWebWrapper: { width: '100%', alignItems: 'center', paddingHorizontal: 16 },
+  cardWebWrapper: { width: '100%', alignItems: 'center', paddingHorizontal: 14 },
   card: {
     width: '100%',
     backgroundColor: 'rgba(16, 25, 40, 0.45)',
-    borderRadius: 24,
-    padding: 24,
+    borderRadius: 18,
+    padding: 14,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.12)',
     overflow: 'hidden',
   },
-  cardDesktop: { maxWidth: 480, alignSelf: 'center', padding: 32 },
+  cardDesktop: { maxWidth: 410, alignSelf: 'center', padding: 16 },
   
-  title: { fontSize: 24, fontFamily: FONT.extraBold, color: '#ffffff', letterSpacing: -0.3, marginBottom: 4 },
-  subtitle: { fontSize: 13, color: '#94a3b8', fontFamily: FONT.medium, marginBottom: 24 },
+  title: { fontSize: 17, fontFamily: FONT.extraBold, color: '#ffffff', letterSpacing: -0.2, marginBottom: 8, textAlign: 'center' },
+  subtitle: { fontSize: 11.5, color: '#94a3b8', fontFamily: FONT.medium, marginBottom: 8 },
 
   tabRow: {
     position: 'relative',
     flexDirection: 'row',
     backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 14,
-    padding: 4,
-    marginBottom: 16,
+    borderRadius: 10,
+    padding: 3,
+    marginBottom: 6,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
   },
   slidingActivePill: {
     position: 'absolute',
-    left: 4,
-    top: 4,
-    bottom: 4,
+    left: 3,
+    top: 3,
+    bottom: 3,
     backgroundColor: 'rgba(16, 185, 129, 0.22)',
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: '#10b981',
     ...premiumShadow('#10b981', 'xs'),
@@ -603,28 +604,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: 10,
+    gap: 5,
+    paddingVertical: 6,
+    borderRadius: 8,
     zIndex: 1,
   },
   tabActive: {},
-  tabText: { fontSize: 13, fontFamily: FONT.bold, color: '#94a3b8' },
+  tabText: { fontSize: 12, fontFamily: FONT.bold, color: '#94a3b8' },
   tabTextActive: { color: '#00ff87' },
 
-  label: { fontSize: 12, color: '#cbd5e1', fontFamily: FONT.bold, marginBottom: 6, marginTop: 12 },
+  label: { fontSize: 11, color: '#cbd5e1', fontFamily: FONT.bold, marginBottom: 4, marginTop: 6 },
   inputWrap: {
-    width: '100%', height: 48, flexDirection: 'row', alignItems: 'center',
+    width: '100%', height: 38, flexDirection: 'row', alignItems: 'center',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)',
-    borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.3)',
-    paddingHorizontal: 14,
+    borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.3)',
+    paddingHorizontal: 10,
   },
   inputWrapFocused: { borderColor: '#10b981', backgroundColor: 'rgba(0,0,0,0.5)' },
-  inputIcon: { marginRight: 10 },
-  input: { flex: 1, paddingVertical: 8, fontSize: 14, fontFamily: FONT.medium, color: '#ffffff' },
+  inputIcon: { marginRight: 8 },
+  input: { flex: 1, paddingVertical: 4, fontSize: 13, fontFamily: FONT.medium, color: '#ffffff' },
 
-  forgotLink: { alignSelf: 'flex-end', marginTop: 10 },
-  forgotText: { color: '#10b981', fontSize: 12, fontFamily: FONT.bold },
+  forgotLink: { alignSelf: 'flex-end', marginTop: 4 },
+  forgotText: { color: '#10b981', fontSize: 11, fontFamily: FONT.bold },
 
   sendOtpBtn: { width: '100%', marginTop: 16, borderRadius: 14, overflow: 'hidden' },
   otpSentMsg: {
@@ -651,18 +652,18 @@ const styles = StyleSheet.create({
   },
   error: { color: '#fca5a5', fontFamily: FONT.medium, fontSize: 12, lineHeight: 16, flex: 1 },
 
-  button: { width: '100%', marginTop: 20, borderRadius: 14, overflow: 'hidden', ...premiumShadow('#10b981', 'lg') },
-  gradientBtn: { paddingVertical: 14, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { color: '#ffffff', fontSize: 15, fontFamily: FONT.bold },
+  button: { width: '100%', marginTop: 10, borderRadius: 10, overflow: 'hidden', ...premiumShadow('#10b981', 'lg') },
+  gradientBtn: { paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
+  buttonText: { color: '#ffffff', fontSize: 14, fontFamily: FONT.bold },
 
-  dividerRow: { flexDirection: 'row', alignItems: 'center', width: '100%', marginVertical: 24, gap: 12 },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', width: '100%', marginVertical: 9, gap: 10 },
   dividerLine: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
-  dividerText: { color: '#64748b', fontSize: 11, fontFamily: FONT.bold, letterSpacing: 1 },
+  dividerText: { color: '#64748b', fontSize: 10, fontFamily: FONT.bold, letterSpacing: 1 },
 
   googleIconBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12,
-    width: '100%', paddingVertical: 12,
-    borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.05)',
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    width: '100%', paddingVertical: 8,
+    borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.05)',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)',
   },
   googleBtnDisabled: { opacity: 0.7 },

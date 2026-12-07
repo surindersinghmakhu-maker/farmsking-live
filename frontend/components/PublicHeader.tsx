@@ -574,6 +574,7 @@ export default function PublicHeader({
                         styles.navLink,
                         isDay ? styles.navLinkDay : styles.navLinkNight,
                         styles.navLinkInner,
+                        width < 1260 && { paddingHorizontal: 7, paddingVertical: 5 },
                         active && (isDay ? styles.navLinkActiveDay : styles.navLinkActiveNight),
                       ]}
                     >
@@ -617,6 +618,7 @@ export default function PublicHeader({
                         style={[
                           styles.navLinkText,
                           isDay ? styles.navLinkTextDay : styles.navLinkTextNight,
+                          width < 1260 && { fontSize: 12 },
                           active && { color: link.color, fontFamily: FONT.extraBold },
                           Platform.OS === 'web'
                             ? ({
@@ -667,14 +669,18 @@ export default function PublicHeader({
 
                 {/* Phone & Kicker */}
                 {!isMobile ? (
-                  <View style={styles.helplineTextBox}>
-                    <Text style={styles.helplineKicker}>QUICK HELPLINE</Text>
-                    <Text style={styles.helplineNumber}>95776-22000</Text>
-                  </View>
+                  width >= 1180 ? (
+                    <View style={styles.helplineTextBox}>
+                      <Text style={styles.helplineKicker}>QUICK HELPLINE</Text>
+                      <Text style={styles.helplineNumber}>95776-22000</Text>
+                    </View>
+                  ) : (
+                    <Text style={styles.helplineMobileNumber}>95776-22000</Text>
+                  )
                 ) : (
-                  width >= 360 ? (
+                  width >= 410 ? (
                     <Text style={styles.helplineMobileNumber}>
-                      {width < 380 ? 'Help' : width < 430 ? 'Helpline' : '95776-22000'}
+                      {width < 460 ? 'Helpline' : '95776-22000'}
                     </Text>
                   ) : null
                 )}
@@ -903,14 +909,15 @@ export default function PublicHeader({
                   }
                   style={[
                     styles.loginBtnInner,
-                    isMobile && { paddingHorizontal: 9, paddingVertical: 5 },
+                    isMobile && { paddingHorizontal: 8, paddingVertical: 5 },
+                    !isMobile && width < 1260 && { paddingHorizontal: 10, paddingVertical: 6 },
                   ]}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
                 >
                   <Ionicons
                     name="person-circle-outline"
-                    size={isMobile ? 15 : 18}
+                    size={isMobile ? 15 : 17}
                     color={isDay ? '#059669' : '#34d399'}
                   />
                   <View style={styles.loginBtnTextBox}>
@@ -920,17 +927,18 @@ export default function PublicHeader({
                         isDay ? styles.loginBtnTextDay : styles.loginBtnTextNight,
                         isMobile && { fontSize: 11 },
                       ]}
+                      numberOfLines={1}
                     >
-                      {isMobile ? 'Login' : 'Login / Register'}
+                      {isMobile || width < 1120 ? 'Login' : 'Login / Register'}
                     </Text>
-                    {!isMobile && (
+                    {!isMobile && width >= 1260 && (
                       <Text
                         style={[
                           styles.loginBtnSubText,
                           isDay ? styles.loginBtnSubTextDay : styles.loginBtnSubTextNight,
                         ]}
                       >
-                        Farmer & Partner Portal
+                        Farmer &amp; Partner Portal
                       </Text>
                     )}
                   </View>
@@ -1273,6 +1281,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     width: '100%',
+    gap: 6,
   },
   mobileNavRow: {
     width: '100%',

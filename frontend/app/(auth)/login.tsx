@@ -1571,9 +1571,9 @@ export default function LoginScreen() {
                       activeOpacity={0.85}
                     >
                       <Ionicons
-                        name="key"
-                        size={12}
-                        color={clientAuthMethod === 'PASSWORD' ? '#04160c' : '#94a3b8'}
+                        name="shield-checkmark"
+                        size={13}
+                        color={clientAuthMethod === 'PASSWORD' ? '#04160c' : '#10b981'}
                       />
                       <Text
                         style={[
@@ -1581,15 +1581,49 @@ export default function LoginScreen() {
                           clientAuthMethod === 'PASSWORD' && styles.authMethodSegmentTextActive,
                         ]}
                       >
-                        Login with Password
+                        Secure Login
                       </Text>
                     </TouchableOpacity>
                   </View>
                 )}
 
                 {portalMode === 'CLIENT' && clientAuthMethod === 'PASSWORD' ? (
-                  /* ── CLIENT PASSWORD SIGN IN VIEW ── */
-                  <View style={{ gap: 14, marginBottom: 12 }}>
+                  /* ── CLIENT SECURE LOGIN VIEW ── */
+                  <View style={{ gap: 12, marginBottom: 12 }}>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 9,
+                        paddingHorizontal: 11,
+                        paddingVertical: 8,
+                        borderRadius: 11,
+                        backgroundColor: 'rgba(16, 185, 129, 0.10)',
+                        borderWidth: 1,
+                        borderColor: 'rgba(16, 185, 129, 0.35)',
+                      }}
+                    >
+                      <View
+                        style={{
+                          width: 28,
+                          height: 28,
+                          borderRadius: 8,
+                          backgroundColor: 'rgba(16, 185, 129, 0.18)',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Ionicons name="shield-checkmark" size={16} color="#10b981" />
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#34d399' }}>
+                          256-Bit Encrypted Secure Login
+                        </Text>
+                        <Text style={{ fontSize: 10, fontFamily: FONT.medium, color: '#cbd5e1' }}>
+                          Protected with end-to-end TLS &amp; verified account lock
+                        </Text>
+                      </View>
+                    </View>
                     <View>
                       <Text style={styles.fieldLabel}>Your Registered Mobile Number</Text>
                       <View
@@ -1683,8 +1717,8 @@ export default function LoginScreen() {
                           <ActivityIndicator color="#ffffff" size="small" />
                         ) : (
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                            <Ionicons name="log-in" size={16} color="#ffffff" />
-                            <Text style={styles.buttonText}>Sign In with Password</Text>
+                            <Ionicons name="shield-checkmark" size={16} color="#ffffff" />
+                            <Text style={styles.buttonText}>Secure Login</Text>
                           </View>
                         )}
                       </LinearGradient>

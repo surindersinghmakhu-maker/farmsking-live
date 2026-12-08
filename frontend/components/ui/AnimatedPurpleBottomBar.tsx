@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
+  Dimensions,
   LayoutChangeEvent,
   Platform,
   Pressable,
+  StatusBar,
   StyleSheet,
   Text,
   View,
@@ -30,7 +32,7 @@ export function AnimatedPurpleBottomBar({
   const { t } = useLanguage();
   const { role } = useRole();
   const roleTabs = getTabsForRole(role);
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const isDesktop = windowWidth >= 768;
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
@@ -158,7 +160,18 @@ export function AnimatedPurpleBottomBar({
   if (isDesktop) return null;
   if (visibleRoutes.length === 0) return null;
 
-  const bottomInset = Platform.OS === 'web' ? 0 : Math.max(insets.bottom, Platform.OS === 'ios' ? 14 : 8);
+  const screenHeight = Platform.OS === 'android' ? Dimensions.get('screen').height : windowHeight;
+  const androidEdgeToEdgeSuspected =
+    Platform.OS === 'android' &&
+    insets.bottom === 0 &&
+    Math.abs(screenHeight - windowHeight) <= (StatusBar.currentHeight ?? 36) + 8;
+  const bottomInset =
+    Platform.OS === 'web'
+      ? 0
+      : Math.max(
+          insets.bottom,
+          Platform.OS === 'ios' ? 14 : androidEdgeToEdgeSuspected ? 28 : 12,
+        );
 
   return (
     <View style={styles.barOuterWrapper}>

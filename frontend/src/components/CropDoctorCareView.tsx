@@ -1492,15 +1492,15 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                           <Ionicons name="checkmark-circle" size={17} color="#10b981" />
                         </View>
                       </View>
-                      <View style={[styles.advisorRoleBadge, { backgroundColor: colors.primaryLight, borderColor: colors.cardBorder, borderWidth: 1, marginTop: 0, paddingHorizontal: 5, paddingVertical: 1.5, gap: 3, alignSelf: 'center' }]}>
-                        <Ionicons name="school-outline" size={9} color={colors.primary} />
-                        <Text style={[styles.advisorRoleBadgeText, { color: colors.primary, fontSize: 9 }]} numberOfLines={1}>{adv.specialization}</Text>
+                      <View style={[styles.advisorRoleBadge, { backgroundColor: colors.primaryLight, borderColor: colors.cardBorder, borderWidth: 1, marginTop: 0, paddingHorizontal: 6, paddingVertical: 2, gap: 3, alignSelf: 'center' }]}>
+                        <Ionicons name="school-outline" size={10} color={colors.primary} />
+                        <Text style={[styles.advisorRoleBadgeText, { color: colors.primary, fontSize: 10.5 }]} numberOfLines={1}>{adv.specialization}</Text>
                       </View>
                     </View>
 
-                    <View style={{ flex: 1 }}>
-                      <View style={styles.advisorNameRow}>
-                        <Text style={[styles.advisorName, { color: colors.text }]} numberOfLines={1}>{adv.name}</Text>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <View style={[styles.advisorNameRow, { flexWrap: 'wrap' }]}>
+                        <Text style={[styles.advisorName, { color: colors.text, flexShrink: 1 }]} numberOfLines={2}>{adv.name}</Text>
                         <View style={styles.onlineDot} />
                       </View>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
@@ -1546,6 +1546,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                         flexDirection: 'row',
                         alignItems: 'center',
                         justifyContent: 'space-between',
+                        flexWrap: 'wrap',
                         backgroundColor: isDark ? 'rgba(124, 58, 237, 0.12)' : '#f5f3ff',
                         borderColor: isDark ? 'rgba(124, 58, 237, 0.3)' : '#ddd6fe',
                         borderWidth: 1,
@@ -1555,7 +1556,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                         gap: 8,
                       }}
                     >
-                      <View style={{ flex: 1 }}>
+                      <View style={{ flex: 1, minWidth: 180 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                           <Ionicons name="trending-up" size={13} color="#7c3aed" />
                           <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isDark ? '#c4b5fd' : '#6d28d9' }}>
@@ -1605,7 +1606,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                   <View style={[styles.advisorDivider, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : colors.cardBorder }]} />
 
                   {/* Advisor Direct Contact Action Bar (Themed) */}
-                  <View style={[styles.advisorActionRow, { gap: 8 }]}>
+                  <View style={[styles.advisorActionRow, { gap: 8, flexWrap: 'wrap' }]}>
                     {/* Call Request Button */}
                     <TouchableOpacity
                       style={[

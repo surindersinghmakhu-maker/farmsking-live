@@ -165,15 +165,20 @@ export class FarmerPlanPaymentsService {
         }
       } else if (inferredModel === 'MONTHLY_SUBSCRIPTION') {
         const docSettings = ((appSettings?.featureFlags as any)?.doctorSettings?.[doctor.id] as any) || {};
+        const plan1Fallback =
+          parseStrictFee(docSettings.monthlyPlan1Fee) ||
+          parseStrictFee(docSettings.monthlyFee) ||
+          parseStrictFee(doctor.feeVipMonthly) ||
+          parseStrictFee((doctor as any).monthlyFee);
         let tierFee = 0;
         if (dto.monthlyPlanTier === 1) {
-          tierFee = parseStrictFee(docSettings.monthlyPlan1Fee ?? docSettings.monthlyFee ?? doctor.feeVipMonthly);
+          tierFee = plan1Fallback;
         } else if (dto.monthlyPlanTier === 2) {
-          tierFee = parseStrictFee(docSettings.monthlyPlan2Fee);
+          tierFee = parseStrictFee(docSettings.monthlyPlan2Fee) || plan1Fallback;
         } else if (dto.monthlyPlanTier === 3) {
-          tierFee = parseStrictFee(docSettings.monthlyPlan3Fee);
+          tierFee = parseStrictFee(docSettings.monthlyPlan3Fee) || plan1Fallback;
         } else {
-          tierFee = parseStrictFee(doctor.feeVipMonthly ?? docSettings.monthlyPlan1Fee ?? docSettings.monthlyFee);
+          tierFee = plan1Fallback;
         }
         advisorFee = tierFee;
         if (advisorFee <= 0) {

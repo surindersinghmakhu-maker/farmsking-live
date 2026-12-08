@@ -45,6 +45,10 @@
         "POST_NOTIFICATIONS"
       ]
     },
+    "androidNavigationBar": {
+      "barStyle": "light-content",
+      "backgroundColor": "#060e20"
+    },
     "assetBundlePatterns": [
       "assets/images/icon.png",
       "assets/images/adaptive-icon.png",
@@ -90,6 +94,7 @@
       ],
       "./plugins/withPlayInstallReferrer",
       "./plugins/withReleaseSigning",
+      "./plugins/withAndroidSafeNavBar",
         [
         "expo-build-properties",
         {

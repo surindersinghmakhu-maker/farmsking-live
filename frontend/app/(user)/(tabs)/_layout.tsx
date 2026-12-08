@@ -556,7 +556,7 @@ export default function TabLayout() {
             animation: 'fade',
             sceneStyle: {
               flex: 1,
-              paddingBottom: isDesktop ? 0 : Math.max(insets.bottom, 12) + 66,
+              paddingBottom: isDesktop ? 0 : Math.max(insets.bottom, Platform.OS === 'ios' ? 14 : 12) + 64,
             },
           }}>
           {(() => {

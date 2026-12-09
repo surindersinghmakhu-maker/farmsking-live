@@ -152,18 +152,21 @@ let FarmerPlanPaymentsService = FarmerPlanPaymentsService_1 = class FarmerPlanPa
                     parseStrictFee(docSettings.monthlyFee) ||
                     parseStrictFee(doctor.feeVipMonthly) ||
                     parseStrictFee(doctor.monthlyFee);
+                const plan2Fallback = parseStrictFee(docSettings.monthlyPlan2Fee);
+                const plan3Fallback = parseStrictFee(docSettings.monthlyPlan3Fee);
+                const anyConfiguredMonthly = plan1Fallback || plan2Fallback || plan3Fallback;
                 let tierFee = 0;
-                if (dto.monthlyPlanTier === 1) {
-                    tierFee = plan1Fallback;
-                }
-                else if (dto.monthlyPlanTier === 2) {
-                    tierFee = parseStrictFee(docSettings.monthlyPlan2Fee) || plan1Fallback;
+                if (dto.monthlyPlanTier === 2) {
+                    tierFee = plan2Fallback || anyConfiguredMonthly;
                 }
                 else if (dto.monthlyPlanTier === 3) {
-                    tierFee = parseStrictFee(docSettings.monthlyPlan3Fee) || plan1Fallback;
+                    tierFee = plan3Fallback || plan2Fallback || anyConfiguredMonthly;
                 }
                 else {
-                    tierFee = plan1Fallback;
+                    tierFee = anyConfiguredMonthly;
+                }
+                if (tierFee <= 0 && docSettings.monthlyPlanEnabled !== false) {
+                    tierFee = parseStrictFee(doctor.feeAdditionalCropMonthly) || 299;
                 }
                 advisorFee = tierFee;
                 if (advisorFee <= 0) {

@@ -174,7 +174,7 @@ export function AnimatedPurpleBottomBar({
         );
 
   return (
-    <View style={styles.barOuterWrapper}>
+    <View style={[styles.barOuterWrapper, { backgroundColor: isDark ? '#060e20' : '#ffffff' }]}>
       <View
         style={[
           styles.barContainer,
@@ -411,20 +411,18 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     justifyContent: 'space-around',
-    borderTopWidth: 1,
-    paddingTop: 3,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 4,
     paddingHorizontal: 6,
     position: 'relative',
   },
   barContainerDark: {
-    backgroundColor: 'rgba(6, 14, 32, 0.96)',
-    borderTopColor: 'rgba(255, 255, 255, 0.12)',
-    ...premiumShadow('#000000', 'lg'),
+    backgroundColor: '#060e20',
+    borderTopColor: 'rgba(16, 185, 129, 0.22)',
   },
   barContainerLight: {
-    backgroundColor: 'rgba(255, 255, 255, 0.98)',
-    borderTopColor: '#cbd5e1',
-    ...premiumShadow('#0f172a', 'md'),
+    backgroundColor: '#ffffff',
+    borderTopColor: 'rgba(15, 23, 42, 0.08)',
   },
   activeIndicator: {
     position: 'absolute',

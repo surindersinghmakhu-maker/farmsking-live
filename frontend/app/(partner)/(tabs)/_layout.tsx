@@ -398,17 +398,9 @@ export default function TabLayout() {
             >
               <Ionicons
                 name={isDark ? 'sunny' : 'moon'}
-                size={14}
+                size={16}
                 color={isDark ? '#f59e0b' : '#0f172a'}
               />
-              <Text
-                style={[
-                  desktopStyles.themeToggleBtnText,
-                  { color: isDark ? '#ffffff' : '#0f172a' },
-                ]}
-              >
-                {isDark ? 'Light' : 'Dark'}
-              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -419,7 +411,7 @@ export default function TabLayout() {
         <View style={[desktopStyles.headerBar, { height: 52 + mobileTopInset, paddingTop: mobileTopInset, paddingHorizontal: 12, backgroundColor: colors.headerBg, borderBottomColor: colors.cardBorder, borderBottomWidth: 1 }]}>
           <View style={desktopStyles.headerLeft}>
             <TouchableOpacity style={desktopStyles.brandLogoBox} activeOpacity={0.8} onPress={() => router.push('/(partner)/(tabs)' as any)}>
-              <BrandLogo size={32} useFavicon={true} useFastBundledOnly={true} dark={colors.isDark} resizeMode="contain" />
+              <BrandLogo height={32} width={114} useFastBundledOnly={true} dark={colors.isDark} resizeMode="contain" />
             </TouchableOpacity>
           </View>
 
@@ -436,17 +428,9 @@ export default function TabLayout() {
             >
               <Ionicons
                 name={isDark ? 'sunny' : 'moon'}
-                size={14}
+                size={16}
                 color={isDark ? '#f59e0b' : '#0f172a'}
               />
-              <Text
-                style={[
-                  desktopStyles.themeToggleBtnText,
-                  { color: isDark ? '#ffffff' : '#0f172a' },
-                ]}
-              >
-                {isDark ? 'Light' : 'Dark'}
-              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -467,7 +451,8 @@ export default function TabLayout() {
             animation: 'fade',
             sceneStyle: {
               flex: 1,
-              paddingBottom: isDesktop ? 0 : Math.max(insets.bottom, Platform.OS === 'ios' ? 14 : 12) + 64,
+              backgroundColor: isDark ? '#020d06' : '#f8fafc',
+              paddingBottom: isDesktop ? 0 : 58 + Math.max(insets.bottom, Platform.OS === 'ios' ? 14 : 12),
             },
           }}>
           {(() => {

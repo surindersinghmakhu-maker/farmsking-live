@@ -111,7 +111,7 @@ export const translations = {
     myCropsAndDoctor: 'My Crops & Doctor Advisory',
     addNewCrop: '+ Add Crop',
     sowingDate: 'Sowing Date',
-    plantation: 'Plantation',
+    plantation: 'Planting',
     vegetative: 'Vegetative Growth',
     flowering: 'Flowering Stage',
     harvesting: 'Harvesting',

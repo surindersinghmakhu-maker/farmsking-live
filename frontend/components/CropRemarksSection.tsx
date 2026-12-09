@@ -11,6 +11,14 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  useAudioRecorder,
+  useAudioPlayer,
+  useAudioPlayerStatus,
+  RecordingPresets,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+} from 'expo-audio';
+import {
   formatMediaTimestamp,
   MAX_AUDIO_SECONDS,
   MAX_REMARK_CHARS,
@@ -61,6 +69,17 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
   const resolvedAudioUrl = audioUri ? resolveCropMediaDisplayUri(audioUri) || audioUri : null;
   const timestamp = formatMediaTimestamp(audioRecordedAt);
 
+  // Native Audio Recorder & Player (Android / iOS)
+  const nativeRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const nativePlayer = useAudioPlayer(Platform.OS !== 'web' && resolvedAudioUrl ? resolvedAudioUrl : null);
+  const nativePlayerStatus = useAudioPlayerStatus(nativePlayer);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') {
+      setIsPlayingAudio(Boolean(nativePlayerStatus?.playing));
+    }
+  }, [nativePlayerStatus?.playing]);
+
   useEffect(() => {
     if (audioUri && !remarksText && activeTab !== 'VOICE') {
       setActiveTab('VOICE');
@@ -91,10 +110,25 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
     };
   }, []);
 
-  const stopRecording = () => {
+  const stopRecording = async () => {
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = null;
+    }
+    if (Platform.OS !== 'web') {
+      try {
+        await nativeRecorder.stop();
+        const uri = nativeRecorder.uri;
+        if (uri && onChangeAudioUri) {
+          onChangeAudioUri(uri);
+        }
+      } catch {
+        // ignore stop failure
+      } finally {
+        await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+      }
+      setIsRecording(false);
+      return;
     }
     if (recorderRef.current && recorderRef.current.state !== 'inactive') {
       try {
@@ -109,7 +143,32 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
   const startVoiceRecording = async () => {
     setAudioError(null);
     if (Platform.OS !== 'web') {
-      setAudioError('Live microphone recording works in the web browser. Please type your written remarks (max 150 characters).');
+      try {
+        const perm = await requestRecordingPermissionsAsync();
+        if (!perm?.granted) {
+          setAudioError('Microphone permission denied. Allow mic access in Settings to record voice notes.');
+          return;
+        }
+        await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+        await nativeRecorder.prepareToRecordAsync();
+        nativeRecorder.record();
+        setSecondsElapsed(0);
+        setIsRecording(true);
+
+        timerRef.current = setInterval(() => {
+          setSecondsElapsed((prev) => {
+            if (prev + 1 >= MAX_AUDIO_SECONDS) {
+              stopRecording();
+              return MAX_AUDIO_SECONDS;
+            }
+            return prev + 1;
+          });
+        }, 1000);
+      } catch (err: any) {
+        stopTracksAndTimer();
+        setIsRecording(false);
+        setAudioError(err?.message || 'Could not start microphone recording on this device.');
+      }
       return;
     }
 
@@ -180,6 +239,21 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
         audioElRef.current.pause();
       } else {
         audioElRef.current.play().catch(() => {});
+      }
+      return;
+    }
+    if (Platform.OS !== 'web' && resolvedAudioUrl) {
+      try {
+        if (nativePlayerStatus?.playing) {
+          nativePlayer.pause();
+        } else {
+          if (nativePlayerStatus?.didJustFinish) {
+            nativePlayer.seekTo(0);
+          }
+          nativePlayer.play();
+        }
+      } catch {
+        Linking.openURL(resolvedAudioUrl).catch(() => {});
       }
       return;
     }

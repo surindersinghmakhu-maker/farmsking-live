@@ -1,8 +1,7 @@
-FarmsKing v2.0.43 (Build 13) - Release Notes
+FarmsKing v3.0.0 (Build 14) - Release Notes
 
-- Doctor Wallet & Payouts: Credited consultation and plan payouts automatically deduct configured Admin & Platform charges before wallet credit.
-- Wallet Transaction History Table: Added structured table showing Farmer Name, Farmer King ID, Plan Name, and Plan Fees Received (after Admin fee deduction).
-- Partner Farmers State-Wise View: State-wise list now displays clean farmer details only.
-- Crop Card Layouts: Improved responsive crop card layouts across mobile and web with zero clipping or text overlap.
-- Crop Activities & Delayed Spray: Added SOS requests to Crop Activities and enforced the 3-day remind window on delayed sprays.
-- Read-Only History & Photo Support: Enforced read-only history logs and added photo viewing for crop problem requests.
+- Android 3-Button Navigation Bar Fix: Added native edge-to-edge opt-out and solid navigation bar/divider styling so bottom tabs always stay cleanly above on-screen system buttons with zero white divider line.
+- Crop Care & Doctor Plans: Fixed Monthly Care Plan fee fallback across all doctor tiers and improved Crop Care tab mobile responsiveness.
+- Wallet & Doctor Payouts: Doctor wallet credits now deduct only the Admin-configured fee percentage (default 10%), with a structured Transaction History table (Farmer Name, Farmer King ID, Plan Name, Fees Received).
+- Delayed Spray & Farmer Lists: Added Doctor Ignore action on delayed sprays, limited delayed spray list to last 3 days, and updated State-Wise list to show clean farmer details only.
+- Cross-Platform Reliability: Upgraded alerts and push notification priority handling across Android, iOS, and Web.

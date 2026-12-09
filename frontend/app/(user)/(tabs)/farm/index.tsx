@@ -883,23 +883,31 @@ export default function FarmListScreen() {
 
 
 
-        {/* Row 3: Sub-Tab Switcher (Compact Segmented Pill) */}
-        <View style={[styles.subTabBar, { backgroundColor: isDark ? 'rgba(0, 0, 0, 0.45)' : '#f1f5f9', borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#cbd5e1', borderWidth: 1, maxWidth: 560, width: '100%', alignSelf: 'center', marginTop: 4 }]}>
+        {/* Row 3: Sub-Tab Switcher (Highlighted 2-Tab Segmented Pill) */}
+        <View style={[styles.subTabBar, { backgroundColor: isDark ? 'rgba(0, 0, 0, 0.48)' : '#f1f5f9', borderColor: isDark ? 'rgba(16, 185, 129, 0.35)' : '#cbd5e1', borderWidth: 1, maxWidth: 560, width: '100%', alignSelf: 'center', marginTop: 4, gap: 6 }]}>
           <TouchableOpacity
             style={[
               styles.subTabItem,
-              activeSubTab === 'CROPS' && {
-                backgroundColor: isDark ? '#10b981' : '#15803d',
-                ...premiumShadow(isDark ? '#10b981' : '#15803d', 'xs'),
-              }
+              activeSubTab === 'CROPS'
+                ? {
+                    backgroundColor: isDark ? '#10b981' : '#15803d',
+                    borderWidth: 1,
+                    borderColor: isDark ? '#34d399' : '#16a34a',
+                    ...premiumShadow(isDark ? '#10b981' : '#15803d', 'sm'),
+                  }
+                : {
+                    backgroundColor: isDark ? 'rgba(16, 185, 129, 0.14)' : '#ecfdf5',
+                    borderWidth: 1,
+                    borderColor: isDark ? 'rgba(16, 185, 129, 0.4)' : '#86efac',
+                  },
             ]}
             activeOpacity={0.85}
             onPress={() => { tap(); setActiveSubTab('CROPS'); }}
           >
             <Ionicons
               name="leaf"
-              size={13}
-              color={activeSubTab === 'CROPS' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#94a3b8' : '#64748b')}
+              size={14}
+              color={activeSubTab === 'CROPS' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#34d399' : '#15803d')}
             />
             <Text
               numberOfLines={1}
@@ -907,7 +915,7 @@ export default function FarmListScreen() {
               minimumFontScale={0.85}
               style={[
                 styles.subTabText,
-                { color: isDark ? '#94a3b8' : '#64748b', fontSize: 11.5 },
+                { color: isDark ? '#34d399' : '#15803d', fontSize: 12.5, fontFamily: FONT.bold },
                 activeSubTab === 'CROPS' && {
                   color: isDark ? '#04160c' : '#ffffff',
                   fontFamily: FONT.extraBold,
@@ -921,51 +929,26 @@ export default function FarmListScreen() {
           <TouchableOpacity
             style={[
               styles.subTabItem,
-              activeSubTab === 'MEDIA_RECORDS' && {
-                backgroundColor: isDark ? '#10b981' : '#15803d',
-                ...premiumShadow(isDark ? '#10b981' : '#15803d', 'xs'),
-              }
-            ]}
-            activeOpacity={0.85}
-            onPress={() => { tap(); setActiveSubTab('MEDIA_RECORDS'); }}
-          >
-            <Ionicons
-              name="images"
-              size={13}
-              color={activeSubTab === 'MEDIA_RECORDS' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#94a3b8' : '#64748b')}
-            />
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.85}
-              style={[
-                styles.subTabText,
-                { color: isDark ? '#94a3b8' : '#64748b', fontSize: 11.5 },
-                activeSubTab === 'MEDIA_RECORDS' && {
-                  color: isDark ? '#04160c' : '#ffffff',
-                  fontFamily: FONT.extraBold,
-                }
-              ]}
-            >
-              Crop Gallery
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.subTabItem,
-              activeSubTab === 'CROP_CARE' && {
-                backgroundColor: isDark ? '#10b981' : '#15803d',
-                ...premiumShadow(isDark ? '#10b981' : '#15803d', 'xs'),
-              }
+              activeSubTab === 'CROP_CARE'
+                ? {
+                    backgroundColor: isDark ? '#10b981' : '#15803d',
+                    borderWidth: 1,
+                    borderColor: isDark ? '#34d399' : '#16a34a',
+                    ...premiumShadow(isDark ? '#10b981' : '#15803d', 'sm'),
+                  }
+                : {
+                    backgroundColor: isDark ? 'rgba(16, 185, 129, 0.14)' : '#ecfdf5',
+                    borderWidth: 1,
+                    borderColor: isDark ? 'rgba(16, 185, 129, 0.4)' : '#86efac',
+                  },
             ]}
             activeOpacity={0.85}
             onPress={() => { tap(); setActiveSubTab('CROP_CARE'); }}
           >
             <Ionicons
               name="medical"
-              size={13}
-              color={activeSubTab === 'CROP_CARE' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#94a3b8' : '#64748b')}
+              size={14}
+              color={activeSubTab === 'CROP_CARE' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#34d399' : '#15803d')}
             />
             <Text
               numberOfLines={1}
@@ -973,7 +956,7 @@ export default function FarmListScreen() {
               minimumFontScale={0.85}
               style={[
                 styles.subTabText,
-                { color: isDark ? '#94a3b8' : '#64748b', fontSize: 11.5 },
+                { color: isDark ? '#34d399' : '#15803d', fontSize: 12.5, fontFamily: FONT.bold },
                 activeSubTab === 'CROP_CARE' && {
                   color: isDark ? '#04160c' : '#ffffff',
                   fontFamily: FONT.extraBold,

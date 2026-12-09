@@ -2828,22 +2828,31 @@ export default function RecordsScreen() {
 
               {/* Sale Form Modal */}
               <Modal visible={showSaleForm} transparent animationType="slide" onRequestClose={() => setShowSaleForm(false)}>
-                <View style={styles.modalOverlay}>
-                  <View style={[styles.modalCard, isDark && { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, borderWidth: 1 }, { width: '96%', maxWidth: 600, maxHeight: '94%', padding: isMobile ? 10 : 16, paddingBottom: 20 }]}>
-                    {saleStep === 'FORM' ? (
-                      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-                        {/* Header Bar with Date at Top */}
-                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: isDark ? colors.cardBorder : '#f1f5f9' }}>
-                          <View>
-                            <Text style={{ fontSize: 16, fontFamily: FONT.extraBold, color: isDark ? colors.text : theme.text }}>
-                              {editingBillId ? `✏️ Edit Sale / Bill #${editingBillNo}` : `New Sale / Bill #${nextSuggestedBillNo}`}
-                            </Text>
-                            {!editingBillId && (
-                              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b' }}>
-                                Vyapar Billing POS — Auto Bill #{nextSuggestedBillNo}
+                <KeyboardAvoidingView
+                  style={{ flex: 1 }}
+                  behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                  keyboardVerticalOffset={Platform.OS === 'ios' ? 24 : 0}
+                >
+                  <View style={styles.modalOverlay}>
+                    <View style={[styles.modalCard, isDark && { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, borderWidth: 1 }, { width: '96%', maxWidth: 600, maxHeight: '94%', padding: isMobile ? 10 : 16, paddingBottom: 20 }]}>
+                      {saleStep === 'FORM' ? (
+                        <ScrollView
+                          showsVerticalScrollIndicator={false}
+                          keyboardShouldPersistTaps="handled"
+                          contentContainerStyle={{ paddingBottom: 140 }}
+                        >
+                          {/* Header Bar with Date at Top */}
+                          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: isDark ? colors.cardBorder : '#f1f5f9' }}>
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                              <Text style={{ fontSize: 16, fontFamily: FONT.extraBold, color: isDark ? colors.text : theme.text }}>
+                                {editingBillId ? `✏️ Edit Sale / Bill #${editingBillNo}` : `New Sale / Bill #${nextSuggestedBillNo}`}
                               </Text>
-                            )}
-                          </View>
+                              {!editingBillId && (
+                                <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b' }}>
+                                  Auto Bill #{nextSuggestedBillNo}
+                                </Text>
+                              )}
+                            </View>
 
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                             {/* Date Field at Top — Calendar Picker */}
@@ -3612,6 +3621,7 @@ export default function RecordsScreen() {
                     )}
                   </View>
                 </View>
+                </KeyboardAvoidingView>
               </Modal>
 
               {/* Bill Preview Modal — re-share a saved sale's bill from the list */}

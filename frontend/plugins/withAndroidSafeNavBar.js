@@ -24,6 +24,7 @@ module.exports = function withAndroidSafeNavBar(config) {
 
       setItem('android:windowOptOutEdgeToEdgeEnforcement', 'true');
       setItem('android:navigationBarColor', '#060e20');
+      setItem('android:navigationBarDividerColor', '#060e20');
       setItem('android:enforceNavigationBarContrast', 'true');
     }
 

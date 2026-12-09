@@ -1,10 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Modal } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Modal, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useAuth } from '@/src/store/auth-context';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { useLanguage } from '@/src/store/language-context';
+
+interface HourlyForecastItem {
+  timeLabel: string;
+  temp: number;
+  rainProb: number;
+  windSpeed: number;
+  icon: keyof typeof Ionicons.glyphMap;
+}
 
 interface WeatherData {
   temp: number;
@@ -20,6 +28,7 @@ interface WeatherData {
   isDay: boolean;
   locationName: string;
   daily: Array<{
+    dateStr: string;
     day: string;
     maxTemp: number;
     minTemp: number;
@@ -27,6 +36,7 @@ interface WeatherData {
     icon: keyof typeof Ionicons.glyphMap;
     rainProb: number;
   }>;
+  hourlyByDate: Record<string, HourlyForecastItem[]>;
 }
 
 function getWeatherInfo(code: number, rainProb: number = 0): {
@@ -180,6 +190,7 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [selectedForecastDate, setSelectedForecastDate] = useState<string | null>(null);
 
   const getLocalizedCondition = (code: number, fallback: string) => {
     switch (code) {
@@ -229,7 +240,7 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
       }
 
       const res = await fetch(
-        `https://api.open-meteo.com/v1/forecast?latitude=${location.lat}&longitude=${location.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto`
+        `https://api.open-meteo.com/v1/forecast?latitude=${location.lat}&longitude=${location.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m&forecast_days=7&timezone=auto`
       );
 
       if (!res.ok) throw new Error('Open-Meteo HTTP error');
@@ -237,6 +248,7 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
       const json = await res.json();
       const current = json.current;
       const daily = json.daily;
+      const hourly = json.hourly;
 
       const code = current.weather_code ?? 0;
       const isDay = current.is_day !== 0;
@@ -257,6 +269,7 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
         const dCode = daily.weather_code[idx + 1] ?? 0;
         const dInfo = getWeatherInfo(dCode);
         return {
+          dateStr: timeStr,
           day: dayLabel,
           maxTemp: Math.round(daily.temperature_2m_max[idx + 1] ?? 0),
           minTemp: Math.round(daily.temperature_2m_min[idx + 1] ?? 0),
@@ -264,6 +277,31 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
           icon: dInfo.icon,
           rainProb: daily.precipitation_probability_max[idx + 1] ?? 0,
         };
+      });
+
+      const hourlyByDate: Record<string, HourlyForecastItem[]> = {};
+      const hourlyTimes: string[] = Array.isArray(hourly?.time) ? hourly.time : [];
+      hourlyTimes.forEach((isoStr: string, hIdx: number) => {
+        const datePart = isoStr.slice(0, 10);
+        const hourNum = Number(isoStr.slice(11, 13));
+        const ampm = hourNum >= 12 ? 'PM' : 'AM';
+        const hour12 = hourNum % 12 === 0 ? 12 : hourNum % 12;
+        const hCode = hourly?.weather_code?.[hIdx] ?? 0;
+        const hRain = hourly?.precipitation_probability?.[hIdx] ?? 0;
+        const hInfo = getWeatherInfo(hCode, hRain);
+        const hIcon =
+          (hourNum < 6 || hourNum >= 19) && (hCode === 0 || hCode === 1)
+            ? ('moon-outline' as keyof typeof Ionicons.glyphMap)
+            : hInfo.icon;
+
+        if (!hourlyByDate[datePart]) hourlyByDate[datePart] = [];
+        hourlyByDate[datePart].push({
+          timeLabel: `${hour12} ${ampm}`,
+          temp: Math.round(hourly?.temperature_2m?.[hIdx] ?? 0),
+          rainProb: Math.round(hRain),
+          windSpeed: Math.round(hourly?.wind_speed_10m?.[hIdx] ?? 0),
+          icon: hIcon,
+        });
       });
 
       setData({
@@ -280,6 +318,7 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
         isDay,
         locationName: location.name,
         daily: dailyList,
+        hourlyByDate,
       });
     } catch (e) {
       console.warn('OpenMeteo fetch failed:', e);
@@ -526,42 +565,128 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
               {/* 5-Day Compact Forecast */}
               {data.daily && data.daily.length > 0 && (
                 <View style={styles.forecastBox}>
-                  <Text style={[styles.forecastHeaderTitle, { color: colors.isDark ? '#e2e8f0' : '#1e293b' }]}>📅 5-Day Forecast</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <Text style={[styles.forecastHeaderTitle, { color: colors.isDark ? '#e2e8f0' : '#1e293b', marginBottom: 0 }]}>
+                      📅 5-Day Forecast
+                    </Text>
+                    <Text style={{ fontSize: 10, fontFamily: FONT.medium, color: colors.isDark ? '#94a3b8' : '#64748b' }}>
+                      Tap a day for 24h view
+                    </Text>
+                  </View>
                   <View style={styles.forecastGrid}>
-                    {data.daily.map((item, index) => (
-                      <View
-                        key={index}
-                        style={[
-                          styles.forecastItemCard,
-                          {
-                            backgroundColor: colors.isDark ? '#1e293b' : '#ffffff',
-                            borderColor: colors.isDark ? '#334155' : '#cbd5e1',
-                          },
-                        ]}
-                      >
-                        <Text style={[styles.forecastDayText, { color: colors.isDark ? '#cbd5e1' : '#334155' }]} numberOfLines={1}>{item.day}</Text>
-                        <Ionicons name={item.icon} size={18} color={colors.isDark ? colors.primary : '#0284c7'} style={{ marginVertical: 2 }} />
-                        <Text
-                          style={[styles.forecastTempRange, { color: colors.isDark ? '#ffffff' : '#0f172a' }]}
-                          numberOfLines={1}
-                          adjustsFontSizeToFit
-                          minimumFontScale={0.78}
+                    {data.daily.map((item, index) => {
+                      const isSelected = selectedForecastDate === item.dateStr;
+                      return (
+                        <TouchableOpacity
+                          key={item.dateStr || index}
+                          activeOpacity={0.8}
+                          onPress={() =>
+                            setSelectedForecastDate((prev) => (prev === item.dateStr ? null : item.dateStr))
+                          }
+                          style={[
+                            styles.forecastItemCard,
+                            {
+                              backgroundColor: isSelected
+                                ? (colors.isDark ? 'rgba(16, 185, 129, 0.18)' : '#ecfdf5')
+                                : (colors.isDark ? '#1e293b' : '#ffffff'),
+                              borderColor: isSelected
+                                ? '#10b981'
+                                : (colors.isDark ? '#334155' : '#cbd5e1'),
+                              borderWidth: isSelected ? 1.5 : 1,
+                            },
+                          ]}
                         >
-                          {item.maxTemp}°/{item.minTemp}°
-                        </Text>
-                        {item.rainProb > 20 && (
                           <Text
-                            style={styles.forecastRainProb}
+                            style={[
+                              styles.forecastDayText,
+                              { color: isSelected ? '#10b981' : (colors.isDark ? '#cbd5e1' : '#334155') },
+                            ]}
+                            numberOfLines={1}
+                          >
+                            {item.day}
+                          </Text>
+                          <Ionicons
+                            name={item.icon}
+                            size={18}
+                            color={isSelected ? '#10b981' : (colors.isDark ? colors.primary : '#0284c7')}
+                            style={{ marginVertical: 2 }}
+                          />
+                          <Text
+                            style={[styles.forecastTempRange, { color: colors.isDark ? '#ffffff' : '#0f172a' }]}
                             numberOfLines={1}
                             adjustsFontSizeToFit
                             minimumFontScale={0.78}
                           >
-                            🌧️ {item.rainProb}%
+                            {item.maxTemp}°/{item.minTemp}°
                           </Text>
-                        )}
-                      </View>
-                    ))}
+                          {item.rainProb > 20 && (
+                            <Text
+                              style={styles.forecastRainProb}
+                              numberOfLines={1}
+                              adjustsFontSizeToFit
+                              minimumFontScale={0.78}
+                            >
+                              🌧️ {item.rainProb}%
+                            </Text>
+                          )}
+                        </TouchableOpacity>
+                      );
+                    })}
                   </View>
+
+                  {/* 24-Hour Hourly Forecast for Selected Day */}
+                  {selectedForecastDate && data.hourlyByDate?.[selectedForecastDate]?.length ? (
+                    <View
+                      style={{
+                        marginTop: 10,
+                        paddingTop: 8,
+                        borderTopWidth: 1,
+                        borderTopColor: colors.isDark ? '#334155' : '#e2e8f0',
+                        gap: 6,
+                      }}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: colors.isDark ? '#4ade80' : '#15803d' }}>
+                          🕒 Next 24-Hour Forecast ({data.daily.find((d) => d.dateStr === selectedForecastDate)?.day || selectedForecastDate})
+                        </Text>
+                        <TouchableOpacity onPress={() => setSelectedForecastDate(null)} hitSlop={8}>
+                          <Ionicons name="close-circle" size={16} color={colors.isDark ? '#94a3b8' : '#64748b'} />
+                        </TouchableOpacity>
+                      </View>
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>
+                        {data.hourlyByDate[selectedForecastDate].map((hr, hIdx) => (
+                          <View
+                            key={`${selectedForecastDate}_${hIdx}`}
+                            style={{
+                              minWidth: 64,
+                              alignItems: 'center',
+                              paddingVertical: 7,
+                              paddingHorizontal: 6,
+                              borderRadius: RADIUS.sm,
+                              borderWidth: 1,
+                              borderColor: colors.isDark ? '#334155' : '#cbd5e1',
+                              backgroundColor: colors.isDark ? '#0f172a' : '#f8fafc',
+                              gap: 3,
+                            }}
+                          >
+                            <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: colors.isDark ? '#cbd5e1' : '#475569' }}>
+                              {hr.timeLabel}
+                            </Text>
+                            <Ionicons name={hr.icon} size={16} color={colors.isDark ? '#38bdf8' : '#0284c7'} />
+                            <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: colors.isDark ? '#ffffff' : '#0f172a' }}>
+                              {hr.temp}°C
+                            </Text>
+                            <Text style={{ fontSize: 9.5, fontFamily: FONT.semiBold, color: '#0284c7' }}>
+                              🌧️ {hr.rainProb}%
+                            </Text>
+                            <Text style={{ fontSize: 9.5, fontFamily: FONT.medium, color: colors.isDark ? '#94a3b8' : '#64748b' }}>
+                              💨 {hr.windSpeed}km/h
+                            </Text>
+                          </View>
+                        ))}
+                      </ScrollView>
+                    </View>
+                  ) : null}
                 </View>
               )}
 

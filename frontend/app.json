@@ -18,7 +18,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.farmsking.app",
-      "buildNumber": "13",
+      "buildNumber": "14",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "FarmsKing requires camera access to scan crop diseases and upload product photos.",
@@ -30,7 +30,7 @@
     "android": {
       "jsEngine": "hermes",
       "package": "com.farmsking.app",
-      "versionCode": 13,
+      "versionCode": 14,
       "targetSdkVersion": 35,
       "compileSdkVersion": 35,
       "adaptiveIcon": {
@@ -80,11 +80,19 @@
           "photosPermission": "Allow FarmsKing to save bills and statements to your gallery.",
           "savePhotosPermission": "Allow FarmsKing to save bills and statements to your gallery.",
           "isAccessMediaLocationEnabled": false,
-          "granularPermissions": ["photo"]
+          "granularPermissions": [
+            "photo"
+          ]
         }
       ],
       "expo-status-bar",
       "expo-web-browser",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow FarmsKing to record crop voice notes."
+        }
+      ],
       [
         "expo-notifications",
         {
@@ -95,7 +103,7 @@
       "./plugins/withPlayInstallReferrer",
       "./plugins/withReleaseSigning",
       "./plugins/withAndroidSafeNavBar",
-        [
+      [
         "expo-build-properties",
         {
           "android": {
@@ -107,7 +115,8 @@
             ]
           }
         }
-      ]
+      ],
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true

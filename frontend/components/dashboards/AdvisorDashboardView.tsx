@@ -27,7 +27,8 @@ import {
   useRemindSchedule,
   useUpdateSchedule,
 } from '@/src/hooks/useCropActivitySchedules';
-import { useAcceptCropByAdvisor, useRejectCropByAdvisor, usePendingCropsForAdvisor, useAcceptedCropsForAdvisor, useCompleteCropRequirement } from '@/src/hooks/useCrops';
+import { useAcceptCropByAdvisor, useRejectCropByAdvisor, usePendingCropsForAdvisor, useAcceptedCropsForAdvisor, useCompleteCropRequirement, useUpdateCrop } from '@/src/hooks/useCrops';
+import { CROP_CATEGORIES } from '@/src/constants/cropCategories';
 import { useMyCallRequests, useResolveCallRequest } from '@/src/hooks/useCallRequests';
 import { useAdvisorWeatherAlerts, useUserWeather } from '@/src/hooks/useWeather';
 import { useAssignedCropProblems, useRespondToCropProblem, useStartReviewCropProblem } from '@/src/hooks/useCropProblems';
@@ -256,6 +257,36 @@ export const AdvisorDashboardView: React.FC = () => {
   const voiceCallHook = useGroupVoiceCall();
   const [showVoiceCallModal, setShowVoiceCallModal] = useState(false);
   const [selectedReviewCrop, setSelectedReviewCrop] = useState<AdvisorReviewCropCycle | null>(null);
+  const updateCropMutation = useUpdateCrop();
+  const [isEditingReviewCrop, setIsEditingReviewCrop] = useState(false);
+  const [editCategory, setEditCategory] = useState<string>('GRAINS');
+  const [editCropName, setEditCropName] = useState('');
+  const [editVariety, setEditVariety] = useState('');
+  const [editArea, setEditArea] = useState('');
+  const [editUnit, setEditUnit] = useState('ACRE');
+  const [editSowingDate, setEditSowingDate] = useState('');
+  const [editStage, setEditStage] = useState<string>('VEGETATIVE');
+  const [editHarvestType, setEditHarvestType] = useState<'ONE_TIME' | 'CONTINUOUS'>('ONE_TIME');
+  const [editPlantCount, setEditPlantCount] = useState('');
+  const [editNotes, setEditNotes] = useState('');
+
+  useEffect(() => {
+    setIsEditingReviewCrop(false);
+    if (selectedReviewCrop) {
+      setEditCategory(selectedReviewCrop.category || 'GRAINS');
+      setEditCropName(selectedReviewCrop.cropName || '');
+      setEditVariety(selectedReviewCrop.variety || '');
+      setEditArea(selectedReviewCrop.area != null ? String(selectedReviewCrop.area) : '');
+      setEditUnit(selectedReviewCrop.plot?.areaUnit || 'ACRE');
+      setEditSowingDate(
+        selectedReviewCrop.sowingDate ? new Date(selectedReviewCrop.sowingDate).toISOString().slice(0, 10) : '',
+      );
+      setEditStage(selectedReviewCrop.stage || 'VEGETATIVE');
+      setEditHarvestType(selectedReviewCrop.harvestType === 'CONTINUOUS' ? 'CONTINUOUS' : 'ONE_TIME');
+      setEditPlantCount(selectedReviewCrop.plantCount != null ? String(selectedReviewCrop.plantCount) : '');
+      setEditNotes(selectedReviewCrop.notes || '');
+    }
+  }, [selectedReviewCrop?.id]);
   const [requestsAuditTab, setRequestsAuditTab] = useState<'PENDING' | 'HISTORY'>('PENDING');
   const [resolvingCallReq, setResolvingCallReq] = useState<CallRequest | null>(null);
   const [resolvingCallComment, setResolvingCallComment] = useState('');
@@ -1763,10 +1794,399 @@ export const AdvisorDashboardView: React.FC = () => {
 
                 {/* Section 1: Crop Specifications Card */}
                 <View style={[styles.proCardSection, { backgroundColor: isLight ? '#f8fafc' : '#072414', borderColor: isLight ? '#e2e8f0' : 'rgba(0, 255, 135, 0.15)' }]}>
-                  <View style={[styles.proCardSectionHeader, { borderBottomColor: isLight ? '#e2e8f0' : 'rgba(255, 255, 255, 0.08)' }]}>
-                    <Ionicons name="leaf-outline" size={14} color={isLight ? '#15803d' : '#00ff87'} />
-                    <Text style={[styles.proCardSectionTitle, { color: isLight ? '#15803d' : '#00ff87' }]}>Crop Technical Audit</Text>
+                  <View style={[styles.proCardSectionHeader, { borderBottomColor: isLight ? '#e2e8f0' : 'rgba(255, 255, 255, 0.08)', justifyContent: 'space-between' }]}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
+                      <Ionicons name="leaf-outline" size={14} color={isLight ? '#15803d' : '#00ff87'} />
+                      <Text style={[styles.proCardSectionTitle, { color: isLight ? '#15803d' : '#00ff87' }]}>Crop Technical Audit</Text>
+                    </View>
+                    <TouchableOpacity
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 4,
+                        paddingHorizontal: 10,
+                        paddingVertical: 5,
+                        borderRadius: RADIUS.pill,
+                        backgroundColor: isEditingReviewCrop ? '#fee2e2' : (isLight ? '#eff6ff' : 'rgba(59, 130, 246, 0.2)'),
+                        borderWidth: 1,
+                        borderColor: isEditingReviewCrop ? '#fca5a5' : (isLight ? '#bfdbfe' : 'rgba(59, 130, 246, 0.4)'),
+                      }}
+                      activeOpacity={0.8}
+                      onPress={() => setIsEditingReviewCrop((v) => !v)}
+                    >
+                      <Ionicons
+                        name={isEditingReviewCrop ? 'close' : 'create-outline'}
+                        size={12}
+                        color={isEditingReviewCrop ? '#dc2626' : (isLight ? '#1d4ed8' : '#60a5fa')}
+                      />
+                      <Text
+                        style={{
+                          fontSize: 11,
+                          fontFamily: FONT.bold,
+                          color: isEditingReviewCrop ? '#dc2626' : (isLight ? '#1d4ed8' : '#60a5fa'),
+                        }}
+                      >
+                        {isEditingReviewCrop ? 'Cancel' : 'Edit Crop'}
+                      </Text>
+                    </TouchableOpacity>
                   </View>
+
+                  {isEditingReviewCrop ? (
+                    <View style={{ gap: 10, paddingTop: 4 }}>
+                      {/* Field Name (Read-Only / Locked) */}
+                      <View style={{ gap: 4 }}>
+                        <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: subTextColor }}>
+                          Field Name (Locked 🔒)
+                        </Text>
+                        <TextInput
+                          value={selectedReviewCrop.plot?.name || 'Plot'}
+                          editable={false}
+                          style={{
+                            borderWidth: 1,
+                            borderColor: isLight ? '#cbd5e1' : '#334155',
+                            backgroundColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.04)',
+                            color: subTextColor,
+                            borderRadius: RADIUS.sm,
+                            paddingHorizontal: 10,
+                            paddingVertical: 8,
+                            fontSize: 12.5,
+                            fontFamily: FONT.bold,
+                          }}
+                        />
+                        <Text style={{ fontSize: 10, color: subTextColor }}>
+                          Field name cannot be edited during advisor review.
+                        </Text>
+                      </View>
+
+                      {/* Crop Category */}
+                      <View style={{ gap: 4 }}>
+                        <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: subTextColor }}>Crop Category</Text>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                          {CROP_CATEGORIES.map((cat) => {
+                            const selected = editCategory === cat.value;
+                            return (
+                              <TouchableOpacity
+                                key={cat.value}
+                                style={{
+                                  flexDirection: 'row',
+                                  alignItems: 'center',
+                                  gap: 4,
+                                  paddingHorizontal: 9,
+                                  paddingVertical: 5,
+                                  borderRadius: RADIUS.pill,
+                                  borderWidth: 1,
+                                  borderColor: selected ? '#16a34a' : (isLight ? '#cbd5e1' : '#334155'),
+                                  backgroundColor: selected ? '#16a34a' : (isLight ? '#ffffff' : '#0b291a'),
+                                }}
+                                onPress={() => setEditCategory(cat.value)}
+                              >
+                                <Ionicons name={cat.icon} size={11} color={selected ? '#ffffff' : subTextColor} />
+                                <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: selected ? '#ffffff' : textColor }}>
+                                  {cat.label}
+                                </Text>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </View>
+                      </View>
+
+                      {/* Crop Name & Variety */}
+                      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                        <View style={{ flex: 1, minWidth: 130, gap: 4 }}>
+                          <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: subTextColor }}>Crop Name</Text>
+                          <TextInput
+                            value={editCropName}
+                            onChangeText={setEditCropName}
+                            placeholder="Crop name"
+                            placeholderTextColor={subTextColor}
+                            style={{
+                              borderWidth: 1,
+                              borderColor: isLight ? '#cbd5e1' : '#334155',
+                              backgroundColor: isLight ? '#ffffff' : '#0b291a',
+                              color: textColor,
+                              borderRadius: RADIUS.sm,
+                              paddingHorizontal: 10,
+                              paddingVertical: 8,
+                              fontSize: 12.5,
+                              fontFamily: FONT.semiBold,
+                            }}
+                          />
+                        </View>
+                        <View style={{ flex: 1, minWidth: 130, gap: 4 }}>
+                          <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: subTextColor }}>Variety</Text>
+                          <TextInput
+                            value={editVariety}
+                            onChangeText={setEditVariety}
+                            placeholder="Variety"
+                            placeholderTextColor={subTextColor}
+                            style={{
+                              borderWidth: 1,
+                              borderColor: isLight ? '#cbd5e1' : '#334155',
+                              backgroundColor: isLight ? '#ffffff' : '#0b291a',
+                              color: textColor,
+                              borderRadius: RADIUS.sm,
+                              paddingHorizontal: 10,
+                              paddingVertical: 8,
+                              fontSize: 12.5,
+                              fontFamily: FONT.semiBold,
+                            }}
+                          />
+                        </View>
+                      </View>
+
+                      {/* Area, Unit & Plant Count */}
+                      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                        <View style={{ flex: 1, minWidth: 90, gap: 4 }}>
+                          <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: subTextColor }}>Land Area</Text>
+                          <TextInput
+                            value={editArea}
+                            onChangeText={setEditArea}
+                            keyboardType="numeric"
+                            placeholder="e.g. 2.5"
+                            placeholderTextColor={subTextColor}
+                            style={{
+                              borderWidth: 1,
+                              borderColor: isLight ? '#cbd5e1' : '#334155',
+                              backgroundColor: isLight ? '#ffffff' : '#0b291a',
+                              color: textColor,
+                              borderRadius: RADIUS.sm,
+                              paddingHorizontal: 10,
+                              paddingVertical: 8,
+                              fontSize: 12.5,
+                              fontFamily: FONT.semiBold,
+                            }}
+                          />
+                        </View>
+                        <View style={{ flex: 1, minWidth: 90, gap: 4 }}>
+                          <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: subTextColor }}>Unit</Text>
+                          <TextInput
+                            value={editUnit}
+                            onChangeText={setEditUnit}
+                            placeholder="ACRE"
+                            placeholderTextColor={subTextColor}
+                            style={{
+                              borderWidth: 1,
+                              borderColor: isLight ? '#cbd5e1' : '#334155',
+                              backgroundColor: isLight ? '#ffffff' : '#0b291a',
+                              color: textColor,
+                              borderRadius: RADIUS.sm,
+                              paddingHorizontal: 10,
+                              paddingVertical: 8,
+                              fontSize: 12.5,
+                              fontFamily: FONT.semiBold,
+                            }}
+                          />
+                        </View>
+                        <View style={{ flex: 1, minWidth: 100, gap: 4 }}>
+                          <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: subTextColor }}>Plants Count</Text>
+                          <TextInput
+                            value={editPlantCount}
+                            onChangeText={setEditPlantCount}
+                            keyboardType="numeric"
+                            placeholder="Optional"
+                            placeholderTextColor={subTextColor}
+                            style={{
+                              borderWidth: 1,
+                              borderColor: isLight ? '#cbd5e1' : '#334155',
+                              backgroundColor: isLight ? '#ffffff' : '#0b291a',
+                              color: textColor,
+                              borderRadius: RADIUS.sm,
+                              paddingHorizontal: 10,
+                              paddingVertical: 8,
+                              fontSize: 12.5,
+                              fontFamily: FONT.semiBold,
+                            }}
+                          />
+                        </View>
+                      </View>
+
+                      {/* Sowing / Planting Date */}
+                      <View style={{ gap: 4 }}>
+                        <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: subTextColor }}>
+                          Planting / Sowing Date (YYYY-MM-DD)
+                        </Text>
+                        <TextInput
+                          value={editSowingDate}
+                          onChangeText={setEditSowingDate}
+                          placeholder="YYYY-MM-DD"
+                          placeholderTextColor={subTextColor}
+                          style={{
+                            borderWidth: 1,
+                            borderColor: isLight ? '#cbd5e1' : '#334155',
+                            backgroundColor: isLight ? '#ffffff' : '#0b291a',
+                            color: textColor,
+                            borderRadius: RADIUS.sm,
+                            paddingHorizontal: 10,
+                            paddingVertical: 8,
+                            fontSize: 12.5,
+                            fontFamily: FONT.semiBold,
+                          }}
+                        />
+                      </View>
+
+                      {/* Growth Stage */}
+                      <View style={{ gap: 4 }}>
+                        <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: subTextColor }}>Growth Stage</Text>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                          {[
+                            { value: 'PLANTATION', label: 'Planting' },
+                            { value: 'VEGETATIVE', label: 'Vegetative' },
+                            { value: 'FLOWERING', label: 'Flowering' },
+                            { value: 'HARVESTING', label: 'Harvesting' },
+                          ].map((st) => {
+                            const selected = editStage === st.value;
+                            return (
+                              <TouchableOpacity
+                                key={st.value}
+                                style={{
+                                  paddingHorizontal: 10,
+                                  paddingVertical: 6,
+                                  borderRadius: RADIUS.pill,
+                                  borderWidth: 1,
+                                  borderColor: selected ? '#16a34a' : (isLight ? '#cbd5e1' : '#334155'),
+                                  backgroundColor: selected ? '#16a34a' : (isLight ? '#ffffff' : '#0b291a'),
+                                }}
+                                onPress={() => setEditStage(st.value)}
+                              >
+                                <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: selected ? '#ffffff' : textColor }}>
+                                  {st.label}
+                                </Text>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </View>
+                      </View>
+
+                      {/* Harvest Type */}
+                      <View style={{ gap: 4 }}>
+                        <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: subTextColor }}>Harvesting Type</Text>
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          {[
+                            { value: 'ONE_TIME' as const, label: 'One-time' },
+                            { value: 'CONTINUOUS' as const, label: 'Continuous' },
+                          ].map((ht) => {
+                            const selected = editHarvestType === ht.value;
+                            return (
+                              <TouchableOpacity
+                                key={ht.value}
+                                style={{
+                                  flex: 1,
+                                  alignItems: 'center',
+                                  paddingVertical: 7,
+                                  borderRadius: RADIUS.sm,
+                                  borderWidth: 1,
+                                  borderColor: selected ? '#1d4ed8' : (isLight ? '#cbd5e1' : '#334155'),
+                                  backgroundColor: selected ? '#1d4ed8' : (isLight ? '#ffffff' : '#0b291a'),
+                                }}
+                                onPress={() => setEditHarvestType(ht.value)}
+                              >
+                                <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: selected ? '#ffffff' : textColor }}>
+                                  {ht.label}
+                                </Text>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </View>
+                      </View>
+
+                      {/* Notes */}
+                      <View style={{ gap: 4 }}>
+                        <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: subTextColor }}>Notes</Text>
+                        <TextInput
+                          value={editNotes}
+                          onChangeText={setEditNotes}
+                          multiline
+                          numberOfLines={2}
+                          placeholder="Crop notes..."
+                          placeholderTextColor={subTextColor}
+                          style={{
+                            borderWidth: 1,
+                            borderColor: isLight ? '#cbd5e1' : '#334155',
+                            backgroundColor: isLight ? '#ffffff' : '#0b291a',
+                            color: textColor,
+                            borderRadius: RADIUS.sm,
+                            paddingHorizontal: 10,
+                            paddingVertical: 8,
+                            fontSize: 12.5,
+                            minHeight: 54,
+                            textAlignVertical: 'top',
+                          }}
+                        />
+                      </View>
+
+                      {/* Save Crop Changes Button */}
+                      <TouchableOpacity
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 6,
+                          backgroundColor: '#16a34a',
+                          paddingVertical: 11,
+                          borderRadius: RADIUS.md,
+                          marginTop: 2,
+                        }}
+                        activeOpacity={0.85}
+                        disabled={updateCropMutation.isPending}
+                        onPress={async () => {
+                          if (!editCropName.trim()) {
+                            showAlert('Missing Crop Name', 'Please enter a crop name before saving.');
+                            return;
+                          }
+                          try {
+                            const updated = await updateCropMutation.mutateAsync({
+                              id: selectedReviewCrop.id,
+                              payload: {
+                                category: editCategory as any,
+                                cropName: editCropName.trim(),
+                                variety: editVariety.trim() || undefined,
+                                area: editArea.trim() ? Number(editArea) : undefined,
+                                unit: editUnit.trim() || undefined,
+                                plantCount: editPlantCount.trim() ? Number(editPlantCount) : undefined,
+                                sowingDate: editSowingDate.trim() || undefined,
+                                stage: editStage as any,
+                                harvestType: editHarvestType as any,
+                                notes: editNotes.trim() || undefined,
+                              },
+                            });
+                            setSelectedReviewCrop((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    category: updated.category ?? (editCategory as any),
+                                    cropName: updated.cropName ?? editCropName.trim(),
+                                    variety: updated.variety ?? (editVariety.trim() || null),
+                                    area: updated.area ?? (editArea.trim() ? Number(editArea) : prev.area),
+                                    plantCount: updated.plantCount ?? (editPlantCount.trim() ? Number(editPlantCount) : prev.plantCount),
+                                    sowingDate: updated.sowingDate ?? (editSowingDate.trim() || prev.sowingDate),
+                                    stage: updated.stage ?? (editStage as any),
+                                    harvestType: updated.harvestType ?? editHarvestType,
+                                    notes: updated.notes ?? (editNotes.trim() || null),
+                                  }
+                                : null,
+                            );
+                            setIsEditingReviewCrop(false);
+                            showAppToast('Crop details updated successfully!', 'success');
+                          } catch (err: any) {
+                            const msg = err?.response?.data?.message || 'Could not update crop details.';
+                            showAlert('Update Failed', Array.isArray(msg) ? msg.join(', ') : msg);
+                          }
+                        }}
+                      >
+                        {updateCropMutation.isPending ? (
+                          <ActivityIndicator size="small" color="#ffffff" />
+                        ) : (
+                          <>
+                            <Ionicons name="checkmark-circle" size={16} color="#ffffff" />
+                            <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: '#ffffff' }}>
+                              Save Crop Changes
+                            </Text>
+                          </>
+                        )}
+                      </TouchableOpacity>
+                    </View>
+                  ) : (
+                    <>
 
                   <View style={styles.proGridContainer}>
                     <View style={[styles.proGridBox, { backgroundColor: isLight ? '#ffffff' : '#0b291a', borderColor: isLight ? '#e2e8f0' : 'rgba(0, 255, 135, 0.15)' }]}>
@@ -1825,6 +2245,8 @@ export const AdvisorDashboardView: React.FC = () => {
                       <Text style={[styles.proNotesContent, { color: textColor }]}>{selectedReviewCrop.notes}</Text>
                     </View>
                   ) : null}
+                    </>
+                  )}
                 </View>
 
                 {/* Section 2: Farmer Land & Soil/Water Profile */}

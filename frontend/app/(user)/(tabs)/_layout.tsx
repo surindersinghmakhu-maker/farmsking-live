@@ -452,17 +452,9 @@ export default function TabLayout() {
             >
               <Ionicons
                 name={isDark ? 'sunny' : 'moon'}
-                size={14}
+                size={16}
                 color={isDark ? '#f59e0b' : '#0f172a'}
               />
-              <Text
-                style={[
-                  desktopStyles.themeToggleBtnText,
-                  { color: isDark ? '#ffffff' : '#0f172a' },
-                ]}
-              >
-                {isDark ? 'Light' : 'Dark'}
-              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -481,8 +473,8 @@ export default function TabLayout() {
               onPress={() => router.push(role === 'CUSTOMER' ? ('/(user)/(tabs)/shop' as any) : ('/(user)/(tabs)' as any))}
             >
               <BrandLogo
-                size={32}
-                useFavicon={true}
+                height={32}
+                width={114}
                 dark={isDark}
                 resizeMode="contain"
                 style={[
@@ -525,17 +517,9 @@ export default function TabLayout() {
             >
               <Ionicons
                 name={isDark ? 'sunny' : 'moon'}
-                size={14}
+                size={16}
                 color={isDark ? '#f59e0b' : '#0f172a'}
               />
-              <Text
-                style={[
-                  desktopStyles.themeToggleBtnText,
-                  { color: isDark ? '#ffffff' : '#0f172a' },
-                ]}
-              >
-                {isDark ? 'Light' : 'Dark'}
-              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -556,7 +540,8 @@ export default function TabLayout() {
             animation: 'fade',
             sceneStyle: {
               flex: 1,
-              paddingBottom: isDesktop ? 0 : Math.max(insets.bottom, Platform.OS === 'ios' ? 14 : 12) + 64,
+              backgroundColor: isDark ? '#020d06' : '#f8fafc',
+              paddingBottom: isDesktop ? 0 : 58 + Math.max(insets.bottom, Platform.OS === 'ios' ? 14 : 12),
             },
           }}>
           {(() => {

@@ -85,7 +85,7 @@ const GROUP_BY_DROPDOWN_OPTIONS: GroupByDropdownOption[] = [
   { key: 'STATE_WISE', label: '📍 State Wise', icon: 'location-outline', groupByMode: 'STATE_WISE' },
   { key: 'DATE_WISE', label: '📅 Plantation Date Wise', icon: 'calendar-outline', groupByMode: 'DATE_WISE' },
   { key: 'STAGE_ALL', label: '🌱 Stage: All Stages', icon: 'apps-outline', groupByMode: 'STAGE_WISE', stageRadio: 'ALL', isStageOption: true },
-  { key: 'STAGE_PLANTATION', label: '🌱 Stage: Sowing / Plantation', icon: 'leaf-outline', groupByMode: 'STAGE_WISE', stageRadio: 'PLANTATION', isStageOption: true },
+  { key: 'STAGE_PLANTATION', label: '🌱 Stage: Planting', icon: 'leaf-outline', groupByMode: 'STAGE_WISE', stageRadio: 'PLANTATION', isStageOption: true },
   { key: 'STAGE_VEGETATIVE', label: '🌱 Stage: Vegetative Growth', icon: 'trending-up-outline', groupByMode: 'STAGE_WISE', stageRadio: 'VEGETATIVE', isStageOption: true },
   { key: 'STAGE_FLOWERING', label: '🌱 Stage: Flowering & Budding', icon: 'flower-outline', groupByMode: 'STAGE_WISE', stageRadio: 'FLOWERING', isStageOption: true },
   { key: 'STAGE_HARVESTING', label: '🌱 Stage: Fruiting & Harvest', icon: 'basket-outline', groupByMode: 'STAGE_WISE', stageRadio: 'HARVESTING', isStageOption: true },
@@ -93,7 +93,7 @@ const GROUP_BY_DROPDOWN_OPTIONS: GroupByDropdownOption[] = [
 
 const STAGE_RADIO_OPTIONS = [
   { key: 'ALL', label: 'All Stages', icon: 'apps-outline' },
-  { key: 'PLANTATION', label: 'Sowing / Plantation 🌿', icon: 'leaf-outline' },
+  { key: 'PLANTATION', label: 'Planting 🌿', icon: 'leaf-outline' },
   { key: 'VEGETATIVE', label: 'Vegetative Growth 🌱', icon: 'trending-up-outline' },
   { key: 'FLOWERING', label: 'Flowering & Budding 🌸', icon: 'flower-outline' },
   { key: 'HARVESTING', label: 'Fruiting & Harvest 🌾', icon: 'basket-outline' },

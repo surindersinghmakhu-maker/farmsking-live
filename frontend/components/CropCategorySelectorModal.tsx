@@ -85,7 +85,7 @@ const MODAL_I18N: Record<string, Record<string, string>> = {
     plantsOptional: 'Plants (Opt.)',
     plantsPlaceholder: 'e.g. 500',
     growthStageLabel: 'Growth Stage',
-    stagePlantation: '🌱 Plantation',
+    stagePlantation: '🌱 Planting',
     stageVegetative: '🌿 Vegetative',
     stageFlowering: '🌸 Flowering',
     stageHarvesting: '🌾 Harvesting',
@@ -221,6 +221,8 @@ export const CropCategorySelectorModal: React.FC<CropCategorySelectorModalProps>
   const [isAreaUnitPickerOpen, setIsAreaUnitPickerOpen] = useState<boolean>(false);
   const [isIrrigationPickerOpen, setIsIrrigationPickerOpen] = useState<boolean>(false);
   const [isCropUnitPickerOpen, setIsCropUnitPickerOpen] = useState<boolean>(false);
+  const [isStagePickerOpen, setIsStagePickerOpen] = useState<boolean>(false);
+  const [isHarvestPickerOpen, setIsHarvestPickerOpen] = useState<boolean>(false);
 
   // Form Fields
   const [fieldName, setFieldName] = useState('');
@@ -884,53 +886,70 @@ export const CropCategorySelectorModal: React.FC<CropCategorySelectorModalProps>
               </View>
             </View>
 
-            {/* SECTION 3: CULTIVATION & HARVESTING */}
+            {/* SECTION 3: CULTIVATION & HARVESTING (Clean 2x2 Premium Dropdowns) */}
             <View style={styles.formSectionCard}>
               <View style={styles.sectionHeaderRow}>
                 <Ionicons name="construct-outline" size={13} color="#d97706" />
                 <Text style={[styles.sectionHeaderTitle, { color: '#d97706' }]}>{dict.cultivationHarvesting}</Text>
               </View>
 
-              {/* Growth Stage */}
-              <Text style={styles.inputLabelCompact}>{dict.growthStageLabel} *</Text>
-              <View style={styles.compactStageGrid}>
-                {[
-                  { key: 'PLANTATION', label: dict.stagePlantation, color: '#d97706', bg: '#fef3c7' },
-                  { key: 'VEGETATIVE', label: dict.stageVegetative, color: '#0284c7', bg: '#e0f2fe' },
-                  { key: 'FLOWERING', label: dict.stageFlowering, color: '#e11d48', bg: '#ffe4e6' },
-                  { key: 'HARVESTING', label: dict.stageHarvesting, color: '#16a34a', bg: '#dcfce7' },
-                ].map((st) => {
-                  const isSelected = st.key === cropStage;
-                  return (
-                    <TouchableOpacity
-                      key={st.key}
-                      style={[
-                        styles.compactStageChip,
-                        isSelected
-                          ? { backgroundColor: st.color, borderColor: st.color }
-                          : { backgroundColor: '#ffffff', borderColor: '#e2e8f0' },
-                      ]}
-                      onPress={() => {
-                        tap();
-                        setCropStage(st.key as any);
-                      }}
-                    >
-                      <Text
-                        style={[
-                          styles.compactStageText,
-                          isSelected ? { color: '#ffffff', fontFamily: FONT.bold } : { color: '#475569' },
-                        ]}
+              {/* Row 1: Growth Stage + Harvest Pattern Dropdowns */}
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.inputLabelCompact} numberOfLines={1}>{dict.growthStageLabel} *</Text>
+                  {(() => {
+                    const stageOptions = [
+                      { key: 'PLANTATION', label: dict.stagePlantation, color: '#d97706', icon: 'leaf-outline' as const },
+                      { key: 'VEGETATIVE', label: dict.stageVegetative, color: '#0284c7', icon: 'trending-up-outline' as const },
+                      { key: 'FLOWERING', label: dict.stageFlowering, color: '#e11d48', icon: 'flower-outline' as const },
+                      { key: 'HARVESTING', label: dict.stageHarvesting, color: '#16a34a', icon: 'basket-outline' as const },
+                    ];
+                    const activeStage = stageOptions.find((s) => s.key === cropStage) || stageOptions[0];
+                    return (
+                      <TouchableOpacity
+                        style={styles.dropdownUnitSelectorBtn}
+                        activeOpacity={0.8}
+                        onPress={() => {
+                          tap();
+                          setIsStagePickerOpen(true);
+                        }}
                       >
-                        {st.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
+                        <Ionicons name={activeStage.icon} size={14} color={activeStage.color} />
+                        <Text style={styles.dropdownUnitSelectorText} numberOfLines={1}>
+                          {activeStage.label}
+                        </Text>
+                        <Ionicons name="chevron-down" size={11} color="#64748b" />
+                      </TouchableOpacity>
+                    );
+                  })()}
+                </View>
+
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.inputLabelCompact} numberOfLines={1}>{dict.harvestPatternLabel} *</Text>
+                  <TouchableOpacity
+                    style={styles.dropdownUnitSelectorBtn}
+                    activeOpacity={0.8}
+                    onPress={() => {
+                      tap();
+                      setIsHarvestPickerOpen(true);
+                    }}
+                  >
+                    <Ionicons
+                      name={customHarvestType === 'CONTINUOUS' ? 'repeat-outline' : 'calendar-outline'}
+                      size={14}
+                      color={customHarvestType === 'CONTINUOUS' ? '#16a34a' : '#d97706'}
+                    />
+                    <Text style={styles.dropdownUnitSelectorText} numberOfLines={1}>
+                      {customHarvestType === 'CONTINUOUS' ? dict.dailyHarvestContinuous : dict.oneTimeHarvest}
+                    </Text>
+                    <Ionicons name="chevron-down" size={11} color="#64748b" />
+                  </TouchableOpacity>
+                </View>
               </View>
 
-              {/* 2-Column: Irrigation System + Crop Measurement Unit */}
+              {/* Row 2: Irrigation System + Crop Measurement Unit Dropdowns */}
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={styles.inputLabelCompact} numberOfLines={1}>{dict.irrigationSystemLabel} *</Text>
                   <TouchableOpacity
                     style={styles.dropdownUnitSelectorBtn}
@@ -952,7 +971,7 @@ export const CropCategorySelectorModal: React.FC<CropCategorySelectorModalProps>
                   </TouchableOpacity>
                 </View>
 
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={styles.inputLabelCompact} numberOfLines={1}>{dict.measurementUnitLabel} *</Text>
                   <TouchableOpacity
                     style={styles.dropdownUnitSelectorBtn}
@@ -973,45 +992,6 @@ export const CropCategorySelectorModal: React.FC<CropCategorySelectorModalProps>
                     <Ionicons name="chevron-down" size={11} color="#64748b" />
                   </TouchableOpacity>
                 </View>
-              </View>
-
-              {/* Harvest Pattern */}
-              <Text style={[styles.inputLabelCompact, { marginTop: 8 }]}>{dict.harvestPatternLabel} *</Text>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <TouchableOpacity
-                  style={[
-                    styles.compactMiniChip,
-                    { flex: 1, justifyContent: 'center', height: 36, borderRadius: RADIUS.md },
-                    customHarvestType === 'CONTINUOUS'
-                      ? { backgroundColor: '#16a34a', borderColor: '#16a34a' }
-                      : { backgroundColor: '#ffffff', borderColor: '#e2e8f0' },
-                  ]}
-                  onPress={() => {
-                    tap();
-                    setCustomHarvestType('CONTINUOUS');
-                  }}
-                >
-                  <Text style={[styles.compactMiniText, customHarvestType === 'CONTINUOUS' ? { color: '#fff', fontFamily: FONT.bold } : { color: '#16a34a' }]}>
-                    {dict.dailyHarvestContinuous}
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[
-                    styles.compactMiniChip,
-                    { flex: 1, justifyContent: 'center', height: 36, borderRadius: RADIUS.md },
-                    customHarvestType === 'ONE_TIME'
-                      ? { backgroundColor: '#d97706', borderColor: '#d97706' }
-                      : { backgroundColor: '#ffffff', borderColor: '#e2e8f0' },
-                  ]}
-                  onPress={() => {
-                    tap();
-                    setCustomHarvestType('ONE_TIME');
-                  }}
-                >
-                  <Text style={[styles.compactMiniText, customHarvestType === 'ONE_TIME' ? { color: '#fff', fontFamily: FONT.bold } : { color: '#d97706' }]}>
-                    {dict.oneTimeHarvest}
-                  </Text>
-                </TouchableOpacity>
               </View>
             </View>
 
@@ -1246,6 +1226,100 @@ export const CropCategorySelectorModal: React.FC<CropCategorySelectorModalProps>
                         {unitLabel}
                       </Text>
                       {isSelected ? <Ionicons name="checkmark-circle" size={18} color="#16a34a" /> : null}
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          </View>
+        </Modal>
+
+        {/* COMPACT GROWTH STAGE PICKER MODAL */}
+        <Modal visible={isStagePickerOpen} transparent animationType="slide">
+          <View style={styles.overlay}>
+            <View style={styles.pickerModalCard}>
+              <View style={styles.headerRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.modalTitle}>{dict.growthStageLabel}</Text>
+                  <Text style={styles.modalSub}>Select current crop growth stage</Text>
+                </View>
+                <TouchableOpacity style={styles.closeBtn} onPress={() => setIsStagePickerOpen(false)}>
+                  <Ionicons name="close" size={20} color="#475569" />
+                </TouchableOpacity>
+              </View>
+
+              <View style={{ gap: 8, paddingVertical: 8 }}>
+                {[
+                  { key: 'PLANTATION', label: dict.stagePlantation, color: '#d97706', bg: '#fffbeb', icon: 'leaf-outline' as const },
+                  { key: 'VEGETATIVE', label: dict.stageVegetative, color: '#0284c7', bg: '#f0f9ff', icon: 'trending-up-outline' as const },
+                  { key: 'FLOWERING', label: dict.stageFlowering, color: '#e11d48', bg: '#fff1f2', icon: 'flower-outline' as const },
+                  { key: 'HARVESTING', label: dict.stageHarvesting, color: '#16a34a', bg: '#f0fdf4', icon: 'basket-outline' as const },
+                ].map((st) => {
+                  const isSelected = st.key === cropStage;
+                  return (
+                    <TouchableOpacity
+                      key={st.key}
+                      style={[
+                        styles.unitOptionRow,
+                        isSelected && { backgroundColor: st.bg, borderColor: st.color },
+                      ]}
+                      onPress={() => {
+                        tap();
+                        setCropStage(st.key as any);
+                        setIsStagePickerOpen(false);
+                      }}
+                    >
+                      <Ionicons name={st.icon} size={18} color={isSelected ? st.color : '#64748b'} />
+                      <Text style={[styles.unitOptionText, isSelected && { color: st.color, fontFamily: FONT.bold }]}>
+                        {st.label}
+                      </Text>
+                      {isSelected ? <Ionicons name="checkmark-circle" size={18} color={st.color} /> : null}
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          </View>
+        </Modal>
+
+        {/* COMPACT HARVEST PATTERN PICKER MODAL */}
+        <Modal visible={isHarvestPickerOpen} transparent animationType="slide">
+          <View style={styles.overlay}>
+            <View style={styles.pickerModalCard}>
+              <View style={styles.headerRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.modalTitle}>{dict.harvestPatternLabel}</Text>
+                  <Text style={styles.modalSub}>Choose how this crop is harvested</Text>
+                </View>
+                <TouchableOpacity style={styles.closeBtn} onPress={() => setIsHarvestPickerOpen(false)}>
+                  <Ionicons name="close" size={20} color="#475569" />
+                </TouchableOpacity>
+              </View>
+
+              <View style={{ gap: 8, paddingVertical: 8 }}>
+                {[
+                  { key: 'CONTINUOUS' as const, label: dict.dailyHarvestContinuous, color: '#16a34a', bg: '#f0fdf4', icon: 'repeat-outline' as const },
+                  { key: 'ONE_TIME' as const, label: dict.oneTimeHarvest, color: '#d97706', bg: '#fffbeb', icon: 'calendar-outline' as const },
+                ].map((hp) => {
+                  const isSelected = hp.key === customHarvestType;
+                  return (
+                    <TouchableOpacity
+                      key={hp.key}
+                      style={[
+                        styles.unitOptionRow,
+                        isSelected && { backgroundColor: hp.bg, borderColor: hp.color },
+                      ]}
+                      onPress={() => {
+                        tap();
+                        setCustomHarvestType(hp.key);
+                        setIsHarvestPickerOpen(false);
+                      }}
+                    >
+                      <Ionicons name={hp.icon} size={18} color={isSelected ? hp.color : '#64748b'} />
+                      <Text style={[styles.unitOptionText, isSelected && { color: hp.color, fontFamily: FONT.bold }]}>
+                        {hp.label}
+                      </Text>
+                      {isSelected ? <Ionicons name="checkmark-circle" size={18} color={hp.color} /> : null}
                     </TouchableOpacity>
                   );
                 })}

@@ -103,6 +103,7 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
   const [showWebPhotoCamera, setShowWebPhotoCamera] = useState(false);
   const [showWebVideoRecorder, setShowWebVideoRecorder] = useState(false);
   const [slotPickerTarget, setSlotPickerTarget] = useState<number | null>(null);
+  const [liveTargetSlot, setLiveTargetSlot] = useState<number | null>(null);
   const [previewingVideo, setPreviewingVideo] = useState(false);
   const [isLoadingMedia, setIsLoadingMedia] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -315,13 +316,38 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, cropId]);
 
-  // Take live photo via real camera (tagged LIVE; allowed for slots 1 to 5)
-  const handleTakePhotoLive = async () => {
-    if (photos.length >= 5) {
-      Alert.alert('Limit Reached', 'You can save a maximum of 5 crop photos in Crop Gallery.');
+  const placePhotoInSlot = (prev: string[], uri: string, targetSlot: number | null, minIdx = 0, maxIdx = 4): string[] => {
+    const next = [...prev];
+    while (next.length < 5) next.push('');
+    if (targetSlot !== null && targetSlot >= minIdx && targetSlot <= maxIdx && !next[targetSlot]) {
+      next[targetSlot] = uri;
+    } else {
+      const emptyIdx = next.findIndex((p, i) => i >= minIdx && i <= maxIdx && !p);
+      if (emptyIdx !== -1) next[emptyIdx] = uri;
+    }
+    while (next.length > 0 && !next[next.length - 1]) next.pop();
+    return next;
+  };
+
+  // Take live photo via real camera (places into exact clicked slot/bucket)
+  const handleTakePhotoLive = async (targetSlot?: number | null) => {
+    const resolvedTarget = typeof targetSlot === 'number' ? targetSlot : null;
+    const isBottomLiveOnly = resolvedTarget !== null && resolvedTarget >= 3;
+    const minIdx = isBottomLiveOnly ? 3 : 0;
+    const maxIdx = 4;
+    const hasEmptySlot = [0, 1, 2, 3, 4].some((i) => i >= minIdx && i <= maxIdx && !photos[i]);
+
+    if (!hasEmptySlot) {
+      Alert.alert(
+        'Limit Reached',
+        isBottomLiveOnly
+          ? 'Both Live Only photo slots (Slots 4 & 5) are full.'
+          : 'You can save a maximum of 5 crop photos in Crop Gallery.',
+      );
       return;
     }
     setErrorMessage(null);
+    setLiveTargetSlot(resolvedTarget);
 
     if (Platform.OS === 'web') {
       setShowWebPhotoCamera(true);
@@ -347,7 +373,7 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
           plotName: fieldName,
           cropName,
         });
-        setPhotos((prev) => [...prev, stamped].slice(0, 5));
+        setPhotos((prev) => placePhotoInSlot(prev, stamped, resolvedTarget, minIdx, maxIdx));
         setPhotoSources((prev) => ({ ...prev, [stamped]: 'LIVE' }));
       }
     } catch {
@@ -355,16 +381,22 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
     }
   };
 
-  // Pick photos from gallery (tagged UPLOADED; allowed ONLY for top 3 slots)
-  const handlePickPhotoLibrary = async () => {
-    if (photos.length >= 3) {
+  // Pick photos from gallery (tagged UPLOADED; allowed ONLY in clicked/empty top 3 slots)
+  const handlePickPhotoLibrary = async (targetSlot?: number | null) => {
+    const resolvedTarget = typeof targetSlot === 'number' && targetSlot < 3 ? targetSlot : null;
+    const emptyTop3 = [0, 1, 2].filter((i) => !photos[i]);
+    if (emptyTop3.length === 0) {
       Alert.alert(
         'Live Camera Required',
         'Gallery upload is only allowed for the first 3 photos (Slots 1 to 3). Photos 4 and 5 must strictly be captured live on the field via camera.',
       );
       return;
     }
-    const maxAllowedFromGallery = 3 - photos.length;
+    const orderedSlots =
+      resolvedTarget !== null && emptyTop3.includes(resolvedTarget)
+        ? [resolvedTarget, ...emptyTop3.filter((i) => i !== resolvedTarget)]
+        : emptyTop3;
+    const maxAllowedFromGallery = orderedSlots.length;
     setErrorMessage(null);
     const stampGalleryUri = (uri: string) =>
       stampWatermarkOnImage(uri, {
@@ -373,6 +405,26 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
         plotName: fieldName,
         cropName,
       });
+
+    const applyGalleryUris = (stampedList: string[]) => {
+      setPhotos((prev) => {
+        let next = [...prev];
+        stampedList.forEach((u, idx) => {
+          const slotIdx = orderedSlots[idx];
+          if (slotIdx !== undefined) {
+            next = placePhotoInSlot(next, u, slotIdx, 0, 2);
+          }
+        });
+        return next;
+      });
+      setPhotoSources((prev) => {
+        const next = { ...prev };
+        stampedList.forEach((u) => {
+          next[u] = 'UPLOADED';
+        });
+        return next;
+      });
+    };
 
     try {
       if (Platform.OS !== 'web') {
@@ -392,14 +444,7 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
         const stampedList = await Promise.all(
           result.assets.slice(0, maxAllowedFromGallery).map((a) => stampGalleryUri(a.uri)),
         );
-        setPhotos((prev) => [...prev, ...stampedList].slice(0, 3));
-        setPhotoSources((prev) => {
-          const next = { ...prev };
-          stampedList.forEach((u) => {
-            next[u] = 'UPLOADED';
-          });
-          return next;
-        });
+        applyGalleryUris(stampedList);
       }
     } catch {
       if (Platform.OS === 'web') {
@@ -408,14 +453,7 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
           const stampedList = await Promise.all(
             picked.slice(0, maxAllowedFromGallery).map((u) => stampGalleryUri(u)),
           );
-          setPhotos((prev) => [...prev, ...stampedList].slice(0, 3));
-          setPhotoSources((prev) => {
-            const next = { ...prev };
-            stampedList.forEach((u) => {
-              next[u] = 'UPLOADED';
-            });
-            return next;
-          });
+          applyGalleryUris(stampedList);
           return;
         }
       }
@@ -455,7 +493,9 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
   const handleRemovePhoto = async (index: number) => {
     const removedUri = photos[index];
     if (!removedUri) return;
-    const nextPhotos = photos.filter((_, i) => i !== index);
+    const nextPhotos = [...photos];
+    nextPhotos[index] = '';
+    while (nextPhotos.length > 0 && !nextPhotos[nextPhotos.length - 1]) nextPhotos.pop();
     setPhotos(nextPhotos);
     setPhotoSources((prev) => {
       const next = { ...prev };
@@ -550,7 +590,7 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
 
   // Save photos, live video, voice feedback & written remarks
   const hasAnythingToSave =
-    photos.length > 0 || Boolean(videoUri) || Boolean(audioUri) || remarksText.trim().length > 0;
+    photos.some(Boolean) || Boolean(videoUri) || Boolean(audioUri) || remarksText.trim().length > 0;
 
   const handleSaveMedia = async () => {
     if (!hasAnythingToSave) {
@@ -570,6 +610,7 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
       const uploadedPhotoUrls: string[] = [];
       for (let i = 0; i < photos.length; i++) {
         const p = photos[i];
+        if (!p) continue;
         const srcType = photoSources[p] || detectMediaCaptureSource(p);
         const savedUrl = await uploadSingleCropMedia(p, {
           cropId: cropId || undefined,
@@ -788,7 +829,7 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
         key={slotIdx}
         style={[styles.emptySlot, styles.emptySlotBottom3]}
         activeOpacity={0.8}
-        onPress={handleTakePhotoLive}
+        onPress={() => handleTakePhotoLive(slotIdx)}
         accessibilityLabel={`Take live photo slot ${slotIdx + 1}`}
       >
         <View style={[styles.emptySlotCircle, { backgroundColor: '#fef3c7' }]}>
@@ -1042,7 +1083,7 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
                         <Text style={styles.sectionHeading}>Field Photos & Live Video</Text>
                       </View>
                       <Text style={styles.mediaHeaderCount}>
-                        {photos.length}/5 Photos · {videoUri ? '1' : '0'}/1 Video
+                        {photos.filter(Boolean).length}/5 Photos · {videoUri ? '1' : '0'}/1 Video
                       </Text>
                     </View>
 
@@ -1364,8 +1405,9 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
                 style={styles.chooserOptionLive}
                 activeOpacity={0.85}
                 onPress={() => {
+                  const target = slotPickerTarget;
                   setSlotPickerTarget(null);
-                  handleTakePhotoLive();
+                  handleTakePhotoLive(target);
                 }}
               >
                 <View style={styles.chooserOptionIconLive}>
@@ -1379,8 +1421,9 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
                 style={styles.chooserOptionGallery}
                 activeOpacity={0.85}
                 onPress={() => {
+                  const target = slotPickerTarget;
                   setSlotPickerTarget(null);
-                  handlePickPhotoLibrary();
+                  handlePickPhotoLibrary(target);
                 }}
               >
                 <View style={styles.chooserOptionIconGallery}>
@@ -1477,8 +1520,10 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
         cropName={cropName}
         onClose={() => setShowWebPhotoCamera(false)}
         onCaptured={(stampedDataUrl) => {
-          setPhotos((prev) => [...prev, stampedDataUrl].slice(0, 5));
+          const minIdx = liveTargetSlot !== null && liveTargetSlot >= 3 ? 3 : 0;
+          setPhotos((prev) => placePhotoInSlot(prev, stampedDataUrl, liveTargetSlot, minIdx, 4));
           setPhotoSources((prev) => ({ ...prev, [stampedDataUrl]: 'LIVE' }));
+          setLiveTargetSlot(null);
         }}
       />
 

@@ -240,7 +240,7 @@ export const FarmLocationProfileModal: React.FC<FarmLocationProfileModalProps> =
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
             <Text style={styles.instructionText}>
-              Select your preferred location option below. Click <Text style={{ fontFamily: FONT.bold, color: '#16a34a' }}>Save Location</Text> to save into database — the weather report will update automatically!
+              Choose a location option and tap <Text style={{ fontFamily: FONT.bold, color: '#16a34a' }}>Save Location</Text>.
             </Text>
 
             {/* CARD 1: OPTION 1 - LIVE GPS SATELLITE LOCATION */}
@@ -262,12 +262,12 @@ export const FarmLocationProfileModal: React.FC<FarmLocationProfileModalProps> =
                   size={20}
                   color={selectedOption === 'GPS' ? '#0284c7' : '#94a3b8'}
                 />
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={[styles.optionCardTitle, selectedOption === 'GPS' && { color: '#0369a1' }]}>
-                    Option 1: Live GPS Satellite Location
+                    Live GPS
                   </Text>
                   <Text style={styles.optionCardSub}>
-                    Uses live device/satellite GPS coordinates for real-time weather
+                    Current device coordinates
                   </Text>
                 </View>
               </View>
@@ -275,7 +275,7 @@ export const FarmLocationProfileModal: React.FC<FarmLocationProfileModalProps> =
               <View style={styles.gpsBannerCard}>
                 <View style={styles.gpsBannerHeader}>
                   <Ionicons name="planet" size={16} color="#0284c7" />
-                  <Text style={styles.gpsBannerTitle}>Satellite Coordinates</Text>
+                  <Text style={styles.gpsBannerTitle}>GPS Coordinates</Text>
                   <TouchableOpacity
                     style={styles.detectBtn}
                     activeOpacity={0.8}
@@ -287,7 +287,7 @@ export const FarmLocationProfileModal: React.FC<FarmLocationProfileModalProps> =
                     ) : (
                       <>
                         <Ionicons name="navigate-circle" size={13} color="#ffffff" />
-                        <Text style={styles.detectBtnText}>Auto Detect GPS</Text>
+                        <Text style={styles.detectBtnText}>Detect GPS</Text>
                       </>
                     )}
                   </TouchableOpacity>
@@ -325,12 +325,12 @@ export const FarmLocationProfileModal: React.FC<FarmLocationProfileModalProps> =
                   size={20}
                   color={selectedOption === 'PROFILE' ? '#16a34a' : '#94a3b8'}
                 />
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={[styles.optionCardTitle, selectedOption === 'PROFILE' && { color: '#15803d' }]}>
-                    Option 2: Registered Profile PIN Code Address
+                    PIN Code Address
                   </Text>
                   <Text style={styles.optionCardSub}>
-                    Uses your profile PIN code & post office location for weather forecast
+                    Weather by your PIN code
                   </Text>
                 </View>
               </View>
@@ -466,7 +466,7 @@ export const FarmLocationProfileModal: React.FC<FarmLocationProfileModalProps> =
               <View style={styles.savedBox}>
                 <Ionicons name="checkmark-circle" size={18} color="#16a34a" />
                 <Text style={styles.savedText}>
-                  Location saved to database! Weather report updated. ✅
+                  Location saved! Weather updated. ✅
                 </Text>
               </View>
             ) : null}

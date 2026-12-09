@@ -333,7 +333,31 @@ export class CropsService {
     });
 
     const ownerFarmerId = getEffectiveFarmerId(user);
-    if (!cropCycle || (user.role !== Role.ADMIN && user.role !== Role.SUPER_ADMIN && cropCycle.plot.farm.ownerId !== ownerFarmerId)) {
+    const isAdmin = user.role === Role.ADMIN || user.role === Role.SUPER_ADMIN;
+    const isOwner = Boolean(cropCycle && cropCycle.plot.farm.ownerId === ownerFarmerId);
+    const isAdvisorRole =
+      user.role === Role.ADVISOR ||
+      (Array.isArray((user as any).roles) && (user as any).roles.includes(Role.ADVISOR));
+
+    let isAssignedAdvisor = false;
+    if (cropCycle && isAdvisorRole && !isAdmin && !isOwner) {
+      if (cropCycle.assignedAdvisorId === user.id) {
+        isAssignedAdvisor = true;
+      } else {
+        const assignment = await this.prisma.advisorAssignment.findFirst({
+          where: {
+            advisorId: user.id,
+            farmerId: cropCycle.plot.farm.ownerId,
+            deletedAt: null,
+            status: { in: [AdvisorAssignmentStatus.ACTIVE, AdvisorAssignmentStatus.PENDING] },
+          },
+          select: { id: true },
+        });
+        isAssignedAdvisor = Boolean(assignment);
+      }
+    }
+
+    if (!cropCycle || (!isAdmin && !isOwner && !isAssignedAdvisor)) {
       throw new NotFoundException('Crop cycle not found.');
     }
 
@@ -380,6 +404,10 @@ export class CropsService {
     }
 
     const isGlobalAdmin = user.role === Role.ADMIN || user.role === Role.SUPER_ADMIN;
+    const isAdvisorEditor =
+      (user.role === Role.ADVISOR ||
+        (Array.isArray((user as any).roles) && (user as any).roles.includes(Role.ADVISOR))) &&
+      cropCycle.plot.farm.ownerId !== getEffectiveFarmerId(user);
     const isCoreEdit =
       dto.cropName !== undefined ||
       dto.variety !== undefined ||
@@ -387,7 +415,7 @@ export class CropsService {
       dto.sowingDate !== undefined ||
       dto.transplantDate !== undefined ||
       dto.expectedHarvestDate !== undefined;
-    if (!isGlobalAdmin && isCoreEdit) {
+    if (!isGlobalAdmin && !isAdvisorEditor && isCoreEdit) {
       await this.assertWithinCropWindow(cropCycle, 'edit');
     }
 

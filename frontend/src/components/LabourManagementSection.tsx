@@ -112,7 +112,7 @@ export function LabourManagementSection() {
   const [selectedWorkerForWork, setSelectedWorkerForWork] = useState<LabourWorker | null>(null);
   const [workCropId, setWorkCropId] = useState<string | undefined>(undefined);
   const [workDate, setWorkDate] = useState(todayIso());
-  const [workType, setWorkType] = useState('Sowing / Plantation');
+  const [workType, setWorkType] = useState('Planting');
   const [workUnit, setWorkUnit] = useState('Days');
   const [workQty, setWorkQty] = useState('1');
   const [workRate, setWorkRate] = useState('');
@@ -261,7 +261,7 @@ export function LabourManagementSection() {
     setSelectedWorkerForWork(target);
     setWorkCropId(undefined);
     setWorkDate(todayIso());
-    setWorkType('Sowing / Plantation');
+    setWorkType('Planting');
     setWorkUnit(target?.defaultUnit || 'Days');
     setWorkQty('1');
     setWorkRate(target?.defaultRate ? String(target.defaultRate) : '');
@@ -277,7 +277,7 @@ export function LabourManagementSection() {
     setSelectedWorkerForWork(matchedWorker);
     setWorkCropId(entry.cropCycleId || undefined);
     setWorkDate(entry.workDate ? new Date(entry.workDate).toISOString().slice(0, 10) : todayIso());
-    setWorkType(entry.workType || 'Sowing / Plantation');
+    setWorkType(entry.workType || 'Planting');
     setWorkUnit(entry.unit || 'Days');
     setWorkQty(String(entry.quantity ?? 1));
     setWorkRate(String(entry.rate ?? 0));
@@ -1233,7 +1233,7 @@ export function LabourManagementSection() {
                   >
                     <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
                       {[
-                        'Sowing / Plantation',
+                        'Planting',
                         'Harvesting & Cutting',
                         'Spraying & Fertilizers',
                         'Weeding & Cleaning',

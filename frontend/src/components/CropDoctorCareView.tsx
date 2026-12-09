@@ -1317,96 +1317,110 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
           <View style={{ paddingHorizontal: SPACING.lg, gap: SPACING.md }}>
             {/* SECTION HEADING: CROP DOCTOR HUB */}
             <View style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: 2,
+              gap: 10,
+              marginBottom: 4,
               marginTop: 4,
+              padding: 12,
+              borderRadius: RADIUS.lg,
+              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc',
+              borderWidth: 1,
+              borderColor: isDark ? colors.cardBorder : '#e2e8f0',
             }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <View style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: 16,
-                  backgroundColor: colors.primaryLight,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderWidth: 1,
-                  borderColor: colors.cardBorder,
-                }}>
-                  <Ionicons name="medical" size={18} color={colors.primary} />
-                </View>
-                <View>
-                  <Text style={{
-                    fontSize: 18,
-                    fontFamily: FONT.extraBold,
-                    color: colors.text,
-                    letterSpacing: -0.2,
-                  }}>
-                    Crop Doctor Hub
-                  </Text>
-                  <Text style={{
-                    fontSize: 11.5,
-                    fontFamily: FONT.medium,
-                    color: colors.textMuted,
-                  }}>
-                    Verified crop doctors for your farm
-                  </Text>
-                </View>
-              </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                <TouchableOpacity
-                  activeOpacity={0.85}
-                  disabled={!canHireNewDoctor}
-                  onPress={() => {
-                    if (!canHireNewDoctor) return;
-                    tap();
-                    setPreselectedCropId(null);
-                    setIsCropCareModalOpen(true);
-                  }}
-                  style={{
-                    flexDirection: 'row',
+              <View style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+              }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
+                  <View style={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: 17,
+                    backgroundColor: colors.primaryLight,
                     alignItems: 'center',
-                    gap: 5,
-                    paddingHorizontal: 10,
-                    paddingVertical: 6,
-                    borderRadius: RADIUS.pill,
-                    backgroundColor: canHireNewDoctor
-                      ? '#16a34a'
-                      : isDark
-                      ? 'rgba(100,116,139,0.28)'
-                      : '#e2e8f0',
-                    opacity: canHireNewDoctor ? 1 : 0.6,
-                  }}
-                >
-                  <Ionicons
-                    name="person-add"
-                    size={12}
-                    color={canHireNewDoctor ? '#ffffff' : colors.textMuted}
-                  />
-                  <Text
-                    style={{
-                      fontSize: 11,
-                      fontFamily: FONT.bold,
-                      color: canHireNewDoctor ? '#ffffff' : colors.textMuted,
-                    }}
-                  >
-                    Hire a New Doctor
-                  </Text>
-                </TouchableOpacity>
+                    justifyContent: 'center',
+                    borderWidth: 1,
+                    borderColor: colors.cardBorder,
+                    flexShrink: 0,
+                  }}>
+                    <Ionicons name="medical" size={18} color={colors.primary} />
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={{
+                      fontSize: 16.5,
+                      fontFamily: FONT.extraBold,
+                      color: colors.text,
+                      letterSpacing: -0.2,
+                    }} numberOfLines={1}>
+                      Crop Doctor Hub
+                    </Text>
+                    <Text style={{
+                      fontSize: 11.5,
+                      fontFamily: FONT.medium,
+                      color: colors.textMuted,
+                    }} numberOfLines={1}>
+                      Verified crop doctors for your farm
+                    </Text>
+                  </View>
+                </View>
+
                 <View style={{
                   backgroundColor: colors.primaryLight,
-                  paddingHorizontal: 8,
+                  paddingHorizontal: 9,
                   paddingVertical: 4,
                   borderRadius: RADIUS.pill,
                   borderWidth: 1,
                   borderColor: colors.cardBorder,
+                  flexShrink: 0,
                 }}>
                   <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: colors.primary }}>
                     {activeAdvisors.length} Active
                   </Text>
                 </View>
               </View>
+
+              <TouchableOpacity
+                activeOpacity={0.85}
+                disabled={!canHireNewDoctor}
+                onPress={() => {
+                  if (!canHireNewDoctor) return;
+                  tap();
+                  setPreselectedCropId(null);
+                  setIsCropCareModalOpen(true);
+                }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  paddingHorizontal: 14,
+                  minHeight: 38,
+                  paddingVertical: 8,
+                  borderRadius: RADIUS.md,
+                  backgroundColor: canHireNewDoctor
+                    ? '#16a34a'
+                    : isDark
+                    ? 'rgba(100,116,139,0.28)'
+                    : '#e2e8f0',
+                  opacity: canHireNewDoctor ? 1 : 0.6,
+                }}
+              >
+                <Ionicons
+                  name="person-add"
+                  size={14}
+                  color={canHireNewDoctor ? '#ffffff' : colors.textMuted}
+                />
+                <Text
+                  style={{
+                    fontSize: 12.5,
+                    fontFamily: FONT.extraBold,
+                    color: canHireNewDoctor ? '#ffffff' : colors.textMuted,
+                  }}
+                >
+                  Hire a New Doctor
+                </Text>
+              </TouchableOpacity>
             </View>
 
             {/* EASY 3-TAB SEGMENTED CONTROL TO DECLUTTER CROP DOCTOR CARE */}

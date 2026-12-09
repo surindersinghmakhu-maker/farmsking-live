@@ -306,7 +306,29 @@ let CropsService = CropsService_1 = class CropsService {
             include: { plot: { include: { farm: true } } },
         });
         const ownerFarmerId = (0, effective_farmer_util_1.getEffectiveFarmerId)(user);
-        if (!cropCycle || (user.role !== client_1.Role.ADMIN && user.role !== client_1.Role.SUPER_ADMIN && cropCycle.plot.farm.ownerId !== ownerFarmerId)) {
+        const isAdmin = user.role === client_1.Role.ADMIN || user.role === client_1.Role.SUPER_ADMIN;
+        const isOwner = Boolean(cropCycle && cropCycle.plot.farm.ownerId === ownerFarmerId);
+        const isAdvisorRole = user.role === client_1.Role.ADVISOR ||
+            (Array.isArray(user.roles) && user.roles.includes(client_1.Role.ADVISOR));
+        let isAssignedAdvisor = false;
+        if (cropCycle && isAdvisorRole && !isAdmin && !isOwner) {
+            if (cropCycle.assignedAdvisorId === user.id) {
+                isAssignedAdvisor = true;
+            }
+            else {
+                const assignment = await this.prisma.advisorAssignment.findFirst({
+                    where: {
+                        advisorId: user.id,
+                        farmerId: cropCycle.plot.farm.ownerId,
+                        deletedAt: null,
+                        status: { in: [client_1.AdvisorAssignmentStatus.ACTIVE, client_1.AdvisorAssignmentStatus.PENDING] },
+                    },
+                    select: { id: true },
+                });
+                isAssignedAdvisor = Boolean(assignment);
+            }
+        }
+        if (!cropCycle || (!isAdmin && !isOwner && !isAssignedAdvisor)) {
             throw new common_1.NotFoundException('Crop cycle not found.');
         }
         if (user.role === client_1.Role.FARMER &&
@@ -339,13 +361,16 @@ let CropsService = CropsService_1 = class CropsService {
             throw new common_1.ForbiddenException('This crop is completed and locked — no further changes allowed.');
         }
         const isGlobalAdmin = user.role === client_1.Role.ADMIN || user.role === client_1.Role.SUPER_ADMIN;
+        const isAdvisorEditor = (user.role === client_1.Role.ADVISOR ||
+            (Array.isArray(user.roles) && user.roles.includes(client_1.Role.ADVISOR))) &&
+            cropCycle.plot.farm.ownerId !== (0, effective_farmer_util_1.getEffectiveFarmerId)(user);
         const isCoreEdit = dto.cropName !== undefined ||
             dto.variety !== undefined ||
             dto.area !== undefined ||
             dto.sowingDate !== undefined ||
             dto.transplantDate !== undefined ||
             dto.expectedHarvestDate !== undefined;
-        if (!isGlobalAdmin && isCoreEdit) {
+        if (!isGlobalAdmin && !isAdvisorEditor && isCoreEdit) {
             await this.assertWithinCropWindow(cropCycle, 'edit');
         }
         if (user.role === client_1.Role.FARMER) {

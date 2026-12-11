@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Image, Linking, Modal, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Modal, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from '@/src/utils/haptics';
 import { RoleThemes } from '../../constants/Colors';
@@ -75,7 +75,7 @@ export function RenewModal({ visible, onClose, farmerId }: { visible: boolean; o
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={closeAndReset}>
-      <View style={styles.modalOverlay}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={styles.modalOverlay}>
         <View style={styles.modalCard}>
           <View style={styles.modalHeaderRow}>
             <Text style={styles.modalTitle}>Renew {farmerId ? "Farmer's" : 'Your'} VIP Pass</Text>
@@ -102,7 +102,7 @@ export function RenewModal({ visible, onClose, farmerId }: { visible: boolean; o
 
           {mode === 'upi' ? <UpiPaymentFlow farmerId={farmerId} onDone={closeAndReset} /> : <CodeRedeemFlow farmerId={farmerId} onDone={closeAndReset} />}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

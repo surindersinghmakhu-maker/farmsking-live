@@ -345,50 +345,50 @@ export const PLAN_DISPLAY_MAP: Record<string, { title: string; badge: string; ic
     desc: 'Free Entry (Mandi rates, basic weather updates, 30 free bill downloads/shares)',
   },
   PRO: {
-    title: 'Kisan Card',
-    badge: '📝 Kisan Card',
+    title: 'Farmer Basic',
+    badge: '📝 Farmer Basic',
     icon: 'card-outline',
     color: '#0284c7',
     desc: 'Crop Digital Account (All crops list, active limit max 5 crops)',
   },
   BASIC: {
-    title: 'Kisan Card',
-    badge: '📝 Kisan Card',
+    title: 'Farmer Basic',
+    badge: '📝 Farmer Basic',
     icon: 'card-outline',
     color: '#0284c7',
     desc: 'Crop Digital Account (All crops list, active limit max 5 crops)',
   },
   SMART: {
-    title: 'Boss Card',
-    badge: '👷 Boss Card',
+    title: 'Farmer Pro',
+    badge: '👷 Farmer Pro',
     icon: 'briefcase-outline',
     color: '#d97706',
     desc: 'Crops + Labour Management (Unlimited crops + labour records and login)',
   },
   SILVER: {
-    title: 'Boss Card',
-    badge: '👷 Boss Card',
+    title: 'Farmer Pro',
+    badge: '👷 Farmer Pro',
     icon: 'briefcase-outline',
     color: '#d97706',
     desc: 'Crops + Labour Management (Unlimited crops + labour records and login)',
   },
   SUPER: {
-    title: 'King Card',
-    badge: '👑 King Card',
+    title: 'Farmer VIP',
+    badge: '👑 Farmer VIP',
     icon: 'ribbon-outline',
     color: '#6d28d9',
     desc: 'Super Farmer Estate (All crops + labour records + 5 team members access)',
   },
   VIP: {
-    title: 'King Card',
-    badge: '👑 King Card',
+    title: 'Farmer VIP',
+    badge: '👑 Farmer VIP',
     icon: 'ribbon-outline',
     color: '#6d28d9',
     desc: 'Super Farmer Estate (All crops + labour records + 5 team members access)',
   },
   ROYAL: {
-    title: 'King Card',
-    badge: '👑 King Card',
+    title: 'Farmer VIP',
+    badge: '👑 Farmer VIP',
     icon: 'ribbon-outline',
     color: '#6d28d9',
     desc: 'Super Farmer Estate (All crops + labour records + 5 team members access)',
@@ -408,7 +408,7 @@ export function checkCardPermission(
   plan: string | undefined | null,
   feature: CardFeatureKey,
   options?: { billCount?: number; lang?: string }
-): { allowed: boolean; requiredCard: 'Kisan Card' | 'Boss Card' | 'King Card'; message: string } {
+): { allowed: boolean; requiredCard: 'Farmer Basic' | 'Farmer Pro' | 'Farmer VIP'; message: string } {
   const currentPlan = (plan || 'FREE').toUpperCase();
   const isPaid = currentPlan !== 'FREE';
   const isBossOrHigher = ['SMART', 'SILVER', 'SUPER', 'VIP', 'ROYAL', 'GOLD', 'PLATINUM', 'DIAMOND'].includes(currentPlan);
@@ -422,69 +422,69 @@ export function checkCardPermission(
       if (!isPaid) {
         return {
           allowed: false,
-          requiredCard: 'Kisan Card',
-          message: 'Unlock Kisan Card to view live Mandi rates of other states (Haryana, Rajasthan, MP, Delhi)!',
+          requiredCard: 'Farmer Basic',
+          message: 'Unlock Farmer Basic to view live Mandi rates of other states (Haryana, Rajasthan, MP, Delhi)!',
         };
       }
-      return { allowed: true, requiredCard: 'Kisan Card', message: '' };
+      return { allowed: true, requiredCard: 'Farmer Basic', message: '' };
 
     case 'PDF_DOWNLOAD':
     case 'WHATSAPP_SHARE':
       if (!isPaid) {
         const count = options?.billCount ?? 0;
         if (count <= 30) {
-          return { allowed: true, requiredCard: 'Kisan Card', message: '' };
+          return { allowed: true, requiredCard: 'Farmer Basic', message: '' };
         }
         return {
           allowed: false,
-          requiredCard: 'Kisan Card',
-          message: 'Free Pass includes up to 30 bill downloads/shares. Unlock Kisan Card for unlimited bills!',
+          requiredCard: 'Farmer Basic',
+          message: 'Free Pass includes up to 30 bill downloads/shares. Unlock Farmer Basic for unlimited bills!',
         };
       }
-      return { allowed: true, requiredCard: 'Kisan Card', message: '' };
+      return { allowed: true, requiredCard: 'Farmer Basic', message: '' };
 
     case 'UNLIMITED_ACTIVE_CROPS':
       if (!isBossOrHigher) {
         return {
           allowed: false,
-          requiredCard: 'Boss Card',
-          message: 'Upgrade to Boss Card to manage unlimited active crops beyond the 5-crop limit!',
+          requiredCard: 'Farmer Pro',
+          message: 'Upgrade to Farmer Pro to manage unlimited active crops beyond the 5-crop limit!',
         };
       }
-      return { allowed: true, requiredCard: 'Boss Card', message: '' };
+      return { allowed: true, requiredCard: 'Farmer Pro', message: '' };
 
     case 'PHOTO_UPLOAD':
       if (!isBossOrHigher) {
         return {
           allowed: false,
-          requiredCard: 'Boss Card',
-          message: 'Upgrade to Boss Card for crop disease photo uploads, bill scans, and AI diagnostics!',
+          requiredCard: 'Farmer Pro',
+          message: 'Upgrade to Farmer Pro for crop disease photo uploads, bill scans, and AI diagnostics!',
         };
       }
-      return { allowed: true, requiredCard: 'Boss Card', message: '' };
+      return { allowed: true, requiredCard: 'Farmer Pro', message: '' };
 
     case 'LABOUR_MANAGEMENT':
       if (!isBossOrHigher) {
         return {
           allowed: false,
-          requiredCard: 'Boss Card',
-          message: 'Upgrade to Boss Card to enable labour records, attendance logs, and Labour Login!',
+          requiredCard: 'Farmer Pro',
+          message: 'Upgrade to Farmer Pro to enable labour records, attendance logs, and Labour Login!',
         };
       }
-      return { allowed: true, requiredCard: 'Boss Card', message: '' };
+      return { allowed: true, requiredCard: 'Farmer Pro', message: '' };
 
     case 'TEAM_SUPERVISORS':
       if (!isKingOrHigher) {
         return {
           allowed: false,
-          requiredCard: 'King Card',
-          message: 'Upgrade to King Card to add 5 team members or supervisors to your agricultural estate!',
+          requiredCard: 'Farmer VIP',
+          message: 'Upgrade to Farmer VIP to add 5 team members or supervisors to your agricultural estate!',
         };
       }
-      return { allowed: true, requiredCard: 'King Card', message: '' };
+      return { allowed: true, requiredCard: 'Farmer VIP', message: '' };
 
     default:
-      return { allowed: true, requiredCard: 'Kisan Card', message: '' };
+      return { allowed: true, requiredCard: 'Farmer Basic', message: '' };
   }
 }
 

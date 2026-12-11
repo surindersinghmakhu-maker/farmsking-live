@@ -1133,12 +1133,12 @@ export default function RecordsScreen() {
   const showUpgradePrompt = (kind: 'bill' | 'receipt') => {
     const message =
       kind === 'bill'
-        ? `On the Free Pass you can download/share up to ${FREE_SHARE_LIMIT} sale bills. Upgrade your Kisan Card for unlimited bills!`
-        : `On the Free Pass you can download/share up to ${FREE_SHARE_LIMIT} payment receipts. Upgrade your Kisan Card for unlimited receipts!`;
+        ? `On the Free Pass you can download/share up to ${FREE_SHARE_LIMIT} sale bills. Upgrade to Farmer Basic for unlimited bills!`
+        : `On the Free Pass you can download/share up to ${FREE_SHARE_LIMIT} payment receipts. Upgrade to Farmer Basic for unlimited receipts!`;
     if (Platform.OS === 'web') {
-      showAppToast(`🔒 Upgrade Your Kisan Card\n\n${message}`, 'error');
+      showAppToast(`🔒 Upgrade to Farmer Basic\n\n${message}`, 'error');
     } else {
-      showAlert('🔒 Upgrade Your Kisan Card', message);
+      showAlert('🔒 Upgrade to Farmer Basic', message);
     }
   };
 

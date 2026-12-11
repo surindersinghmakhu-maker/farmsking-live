@@ -62,7 +62,7 @@ export function AdminChatModal({ visible, onClose }: AdminChatModalProps) {
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalOverlay}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={styles.modalOverlay}>
         <View style={styles.modalCard}>
           {/* Header */}
           <LinearGradient colors={['#15803d', '#166534']} style={styles.header}>
@@ -165,6 +165,16 @@ export function AdminChatModal({ visible, onClose }: AdminChatModalProps) {
               value={inputText}
               onChangeText={setInputText}
               multiline
+              returnKeyType="send"
+              submitBehavior="submit"
+              blurOnSubmit={false}
+              onSubmitEditing={() => handleSend()}
+              onKeyPress={(e: any) => {
+                if (Platform.OS === 'web' && e?.nativeEvent?.key === 'Enter' && !e?.nativeEvent?.shiftKey) {
+                  e.preventDefault?.();
+                  handleSend();
+                }
+              }}
             />
             <TouchableOpacity
               style={[styles.sendBtn, !inputText.trim() && { opacity: 0.5 }]}

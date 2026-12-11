@@ -769,11 +769,11 @@ export default function FarmListScreen() {
 
     const planDisplayName =
       plan === 'VIP' || plan === 'SUPER'
-        ? 'Farmer VIP Card 👑'
+        ? 'Farmer VIP 👑'
         : plan === 'PRO'
-        ? 'Lite Plan'
+        ? 'Farmer Basic'
         : plan === 'SMART'
-        ? 'Pro Plan'
+        ? 'Farmer Pro'
         : 'Free Plan';
 
     if (maxTotalCrops != null && maxTotalCrops > 0 && totalCropsCount >= maxTotalCrops) {

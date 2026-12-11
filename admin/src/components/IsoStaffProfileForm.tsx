@@ -157,6 +157,7 @@ export const IsoStaffProfileForm: React.FC<IsoStaffProfileFormProps> = ({ user, 
           style={styles.input}
           placeholder="Account Number"
           placeholderTextColor="#64748b"
+          keyboardType="number-pad"
           value={bankAccountNo}
           onChangeText={setBankAccountNo}
         />

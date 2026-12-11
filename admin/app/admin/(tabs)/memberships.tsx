@@ -240,12 +240,12 @@ export default function MembershipsScreen() {
                     <Text style={styles.statusPlanName}>
                       {!isExpired && plan !== 'FREE'
                         ? (plan === 'VIP' || plan === 'SUPER'
-                            ? 'Farmer VIP Card 👑'
+                            ? 'Farmer VIP 👑'
                             : plan === 'SMART'
-                            ? 'Pro VIP Plan 👑'
+                            ? 'Farmer Pro 👑'
                             : plan === 'PRO'
-                            ? 'Lite VIP Plan 👑'
-                            : `${plan} VIP Card 👑`)
+                            ? 'Farmer Basic 👑'
+                            : `${plan} VIP 👑`)
                         : 'Free Starter Plan'}
                     </Text>
                   </View>
@@ -334,7 +334,7 @@ export default function MembershipsScreen() {
             <View style={[styles.planCard, { borderColor: '#38bdf8', borderWidth: 1.5 }, premiumShadow('#0284c7', 'sm')]}>
               <View style={styles.planHeader}>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.planTitle, { color: '#0284c7' }]}>⚡ Lite Plan (Recommended)</Text>
+                  <Text style={[styles.planTitle, { color: '#0284c7' }]}>⚡ Farmer Basic (Recommended)</Text>
                   <Text style={styles.planPrice}>₹299 <Text style={styles.planPeriod}>/ 180 Days (6 Months)</Text></Text>
                 </View>
                 {plan === 'PRO' && <View style={styles.currentBadge}><Text style={styles.currentBadgeText}>Current Plan</Text></View>}
@@ -350,7 +350,7 @@ export default function MembershipsScreen() {
                 style={[styles.upgradeBtn, { backgroundColor: '#0284c7' }]}
                 onPress={() => setIsFarmerPlanModalOpen(true)}
               >
-                <Text style={styles.upgradeBtnText}>Upgrade to Lite Plan ⚡</Text>
+                <Text style={styles.upgradeBtnText}>Upgrade to Farmer Basic ⚡</Text>
               </TouchableOpacity>
             </View>
 
@@ -361,7 +361,7 @@ export default function MembershipsScreen() {
               </View>
               <View style={styles.planHeader}>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.planTitle, { color: '#059669' }]}>👑 Pro VIP Plan 💎</Text>
+                  <Text style={[styles.planTitle, { color: '#059669' }]}>👑 Farmer Pro 💎</Text>
                   <Text style={styles.planPrice}>₹699 <Text style={styles.planPeriod}>/ 365 Days (1 Year)</Text></Text>
                 </View>
                 {plan === 'SMART' || plan === 'SUPER' ? (

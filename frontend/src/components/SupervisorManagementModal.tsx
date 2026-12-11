@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   ScrollView,
@@ -289,7 +290,7 @@ export function SupervisorManagementModal({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={styles.overlay}>
         <View style={[styles.dialog, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }]}>
           {/* Header */}
           <LinearGradient colors={['#14532d', '#15803d', '#16a34a']} style={styles.headerGradient}>
@@ -343,7 +344,7 @@ export function SupervisorManagementModal({
           </LinearGradient>
 
           {/* Body Content */}
-          <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={true}>
             {/* ================= TAB 1: SEARCH & APPOINT ================= */}
             {activeTab === 'SEARCH' && (
               <View style={styles.tabContent}>
@@ -772,7 +773,7 @@ export function SupervisorManagementModal({
             </Modal>
           )}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

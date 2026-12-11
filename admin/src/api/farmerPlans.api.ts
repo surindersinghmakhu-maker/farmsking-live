@@ -322,50 +322,50 @@ export const PLAN_DISPLAY_MAP: Record<string, { title: string; badge: string; ic
     desc: 'à¨®à©à¨«à¨¼à¨¤ à¨à¨‚à¨Ÿà¨°à©€ (à¨®à©°à¨¡à©€ à¨°à©‡à¨Ÿ, à¨¬à©à¨¨à¨¿à¨†à¨¦à©€ à¨®à©Œà¨¸à¨® à¨œà¨¾à¨£à¨•à¨¾à¨°à©€, 30 à¨«à©à¨°à©€ à¨¬à¨¿à¨² à¨¡à¨¾à¨Šà¨¨à¨²à©‹à¨¡/à¨¸à¨¼à©‡à¨…à¨°)',
   },
   PRO: {
-    title: 'Kisan Card',
-    badge: 'ðŸ“ Kisan Card',
+    title: 'Farmer Basic',
+    badge: 'ðŸ“ Farmer Basic',
     icon: 'card-outline',
     color: '#0284c7',
     desc: 'à¨«à¨¸à¨² à¨¡à¨¿à¨œà©€à¨Ÿà¨² à¨–à¨¾à¨¤à¨¾ (à¨¸à¨¾à¨°à©€à¨†à¨‚ à¨«à¨¸à¨²à¨¾à¨‚ à¨¦à©€ à¨²à¨¿à¨¸à¨Ÿ, à¨à¨•à¨Ÿà¨¿à¨µ à¨²à¨¿à¨®à¨Ÿ max 5 à¨«à¨¸à¨²à¨¾à¨‚)',
   },
   BASIC: {
-    title: 'Kisan Card',
-    badge: 'ðŸ“ Kisan Card',
+    title: 'Farmer Basic',
+    badge: 'ðŸ“ Farmer Basic',
     icon: 'card-outline',
     color: '#0284c7',
     desc: 'à¨«à¨¸à¨² à¨¡à¨¿à¨œà©€à¨Ÿà¨² à¨–à¨¾à¨¤à¨¾ (à¨¸à¨¾à¨°à©€à¨†à¨‚ à¨«à¨¸à¨²à¨¾à¨‚ à¨¦à©€ à¨²à¨¿à¨¸à¨Ÿ, à¨à¨•à¨Ÿà¨¿à¨µ à¨²à¨¿à¨®à¨Ÿ max 5 à¨«à¨¸à¨²à¨¾à¨‚)',
   },
   SMART: {
-    title: 'Boss Card',
-    badge: 'ðŸ‘· Boss Card',
+    title: 'Farmer Pro',
+    badge: 'ðŸ‘· Farmer Pro',
     icon: 'briefcase-outline',
     color: '#d97706',
     desc: 'à¨«à¨¸à¨² + à¨²à©‡à¨¬à¨° à¨®à©ˆà¨¨à©‡à¨œà¨®à©ˆà¨‚à¨Ÿ (à¨¸à¨¾à¨°à©€à¨†à¨‚ à¨…à¨¨à¨²à¨¿à¨®à¨Ÿà¨¿à¨¡ à¨«à¨¸à¨²à¨¾à¨‚ + à¨²à©‡à¨¬à¨° à¨¹à¨¿à¨¸à¨¾à¨¬ à¨¤à©‡ à¨²à©Œà¨—à¨‡à¨¨)',
   },
   SILVER: {
-    title: 'Boss Card',
-    badge: 'ðŸ‘· Boss Card',
+    title: 'Farmer Pro',
+    badge: 'ðŸ‘· Farmer Pro',
     icon: 'briefcase-outline',
     color: '#d97706',
     desc: 'à¨«à¨¸à¨² + à¨²à©‡à¨¬à¨° à¨®à©ˆà¨¨à©‡à¨œà¨®à©ˆà¨‚à¨Ÿ (à¨¸à¨¾à¨°à©€à¨†à¨‚ à¨…à¨¨à¨²à¨¿à¨®à¨Ÿà¨¿à¨¡ à¨«à¨¸à¨²à¨¾à¨‚ + à¨²à©‡à¨¬à¨° à¨¹à¨¿à¨¸à¨¾à¨¬ à¨¤à©‡ à¨²à©Œà¨—à¨‡à¨¨)',
   },
   SUPER: {
-    title: 'King Card',
-    badge: 'ðŸ‘‘ King Card',
+    title: 'Farmer VIP',
+    badge: 'ðŸ‘‘ Farmer VIP',
     icon: 'ribbon-outline',
     color: '#6d28d9',
     desc: 'à¨¸à©à¨ªà¨° à¨«à¨¾à¨°à¨®à¨° à¨à¨¸à¨Ÿà©‡à¨Ÿ (à¨¸à¨¾à¨°à©€à¨†à¨‚ à¨«à¨¸à¨²à¨¾à¨‚ + à¨²à©‡à¨¬à¨° à¨¹à¨¿à¨¸à¨¾à¨¬ + à¨†à¨ªà¨£à©‡ à¨¨à¨¾à¨² 5 à¨Ÿà©€à¨® à¨®à©ˆà¨‚à¨¬à¨° à¨à¨•à¨¸à©ˆà¨¸)',
   },
   VIP: {
-    title: 'King Card',
-    badge: 'ðŸ‘‘ King Card',
+    title: 'Farmer VIP',
+    badge: 'ðŸ‘‘ Farmer VIP',
     icon: 'ribbon-outline',
     color: '#6d28d9',
     desc: 'à¨¸à©à¨ªà¨° à¨«à¨¾à¨°à¨®à¨° à¨à¨¸à¨Ÿà©‡à¨Ÿ (à¨¸à¨¾à¨°à©€à¨†à¨‚ à¨«à¨¸à¨²à¨¾à¨‚ + à¨²à©‡à¨¬à¨° à¨¹à¨¿à¨¸à¨¾à¨¬ + à¨†à¨ªà¨£à©‡ à¨¨à¨¾à¨² 5 à¨Ÿà©€à¨® à¨®à©ˆà¨‚à¨¬à¨° à¨à¨•à¨¸à©ˆà¨¸)',
   },
   ROYAL: {
-    title: 'King Card',
-    badge: 'ðŸ‘‘ King Card',
+    title: 'Farmer VIP',
+    badge: 'ðŸ‘‘ Farmer VIP',
     icon: 'ribbon-outline',
     color: '#6d28d9',
     desc: 'à¨¸à©à¨ªà¨° à¨«à¨¾à¨°à¨®à¨° à¨à¨¸à¨Ÿà©‡à¨Ÿ (à¨¸à¨¾à¨°à©€à¨†à¨‚ à¨«à¨¸à¨²à¨¾à¨‚ + à¨²à©‡à¨¬à¨° à¨¹à¨¿à¨¸à¨¾à¨¬ + à¨†à¨ªà¨£à©‡ à¨¨à¨¾à¨² 5 à¨Ÿà©€à¨® à¨®à©ˆà¨‚à¨¬à¨° à¨à¨•à¨¸à©ˆà¨¸)',
@@ -385,7 +385,7 @@ export function checkCardPermission(
   plan: string | undefined | null,
   feature: CardFeatureKey,
   options?: { billCount?: number }
-): { allowed: boolean; requiredCard: 'Kisan Card' | 'Boss Card' | 'King Card'; message: string } {
+): { allowed: boolean; requiredCard: 'Farmer Basic' | 'Farmer Pro' | 'Farmer VIP'; message: string } {
   const currentPlan = (plan || 'FREE').toUpperCase();
   const isPaid = currentPlan !== 'FREE';
   const isBossOrHigher = ['SMART', 'SILVER', 'SUPER', 'VIP', 'ROYAL', 'GOLD', 'PLATINUM', 'DIAMOND'].includes(currentPlan);
@@ -396,69 +396,69 @@ export function checkCardPermission(
       if (!isPaid) {
         return {
           allowed: false,
-          requiredCard: 'Kisan Card',
-          message: 'à¨¦à©‚à¨œà©‡ à¨°à¨¾à¨œà¨¾à¨‚ (à¨¹à¨°à¨¿à¨†à¨£à¨¾, à¨°à¨¾à¨œà¨¸à¨¥à¨¾à¨¨, MP, à¨¦à¨¿à©±à¨²à©€) à¨¦à©‡ à¨®à©°à¨¡à©€ à¨°à©‡à¨Ÿ à¨µà©‡à¨–à¨£ à¨²à¨ˆ Kisan Card à¨…à¨¨à¨²à©Œà¨• à¨•à¨°à©‹!',
+          requiredCard: 'Farmer Basic',
+          message: 'à¨¦à©‚à¨œà©‡ à¨°à¨¾à¨œà¨¾à¨‚ (à¨¹à¨°à¨¿à¨†à¨£à¨¾, à¨°à¨¾à¨œà¨¸à¨¥à¨¾à¨¨, MP, à¨¦à¨¿à©±à¨²à©€) à¨¦à©‡ à¨®à©°à¨¡à©€ à¨°à©‡à¨Ÿ à¨µà©‡à¨–à¨£ à¨²à¨ˆ Farmer Basic à¨…à¨¨à¨²à©Œà¨• à¨•à¨°à©‹!',
         };
       }
-      return { allowed: true, requiredCard: 'Kisan Card', message: '' };
+      return { allowed: true, requiredCard: 'Farmer Basic', message: '' };
 
     case 'PDF_DOWNLOAD':
     case 'WHATSAPP_SHARE':
       if (!isPaid) {
         const count = options?.billCount ?? 0;
         if (count <= 30) {
-          return { allowed: true, requiredCard: 'Kisan Card', message: '' };
+          return { allowed: true, requiredCard: 'Farmer Basic', message: '' };
         }
         return {
           allowed: false,
-          requiredCard: 'Kisan Card',
-          message: 'Free Pass à¨µà¨¿à©±à¨š 30 à¨¬à¨¿à¨²à¨¾à¨‚ à¨¤à©±à¨• à¨¹à©€ à¨«à©à¨°à©€ à¨¡à¨¾à¨Šà¨¨à¨²à©‹à¨¡/à¨¸à¨¼à©‡à¨…à¨° à¨®à¨¿à¨²à¨¦à¨¾ à¨¹à©ˆà¥¤ à¨…à¨¨à¨²à¨¿à¨®à¨Ÿà¨¿à¨¡ à¨¬à¨¿à¨²à¨¾à¨‚ à¨²à¨ˆ Kisan Card à¨…à¨¨à¨²à©Œà¨• à¨•à¨°à©‹!',
+          requiredCard: 'Farmer Basic',
+          message: 'Free Pass à¨µà¨¿à©±à¨š 30 à¨¬à¨¿à¨²à¨¾à¨‚ à¨¤à©±à¨• à¨¹à©€ à¨«à©à¨°à©€ à¨¡à¨¾à¨Šà¨¨à¨²à©‹à¨¡/à¨¸à¨¼à©‡à¨…à¨° à¨®à¨¿à¨²à¨¦à¨¾ à¨¹à©ˆà¥¤ à¨…à¨¨à¨²à¨¿à¨®à¨Ÿà¨¿à¨¡ à¨¬à¨¿à¨²à¨¾à¨‚ à¨²à¨ˆ Farmer Basic à¨…à¨¨à¨²à©Œà¨• à¨•à¨°à©‹!',
         };
       }
-      return { allowed: true, requiredCard: 'Kisan Card', message: '' };
+      return { allowed: true, requiredCard: 'Farmer Basic', message: '' };
 
     case 'UNLIMITED_ACTIVE_CROPS':
       if (!isBossOrHigher) {
         return {
           allowed: false,
-          requiredCard: 'Boss Card',
-          message: 'à¨®à©ˆà¨•à¨¸à©€à¨®à¨® 5 à¨«à¨¸à¨²à¨¾à¨‚ (Kisan Card) à¨¤à©‹à¨‚ à¨µà©±à¨§ à¨…à¨¨à¨²à¨¿à¨®à¨Ÿà¨¿à¨¡ à¨«à¨¸à¨²à¨¾à¨‚ à¨œà©‹à©œà¨¨ à¨²à¨ˆ Boss Card à¨…à¨ªà¨—à©à¨°à©‡à¨¡ à¨•à¨°à©‹!',
+          requiredCard: 'Farmer Pro',
+          message: 'à¨®à©ˆà¨•à¨¸à©€à¨®à¨® 5 à¨«à¨¸à¨²à¨¾à¨‚ (Farmer Basic) à¨¤à©‹à¨‚ à¨µà©±à¨§ à¨…à¨¨à¨²à¨¿à¨®à¨Ÿà¨¿à¨¡ à¨«à¨¸à¨²à¨¾à¨‚ à¨œà©‹à©œà¨¨ à¨²à¨ˆ Farmer Pro à¨…à¨ªà¨—à©à¨°à©‡à¨¡ à¨•à¨°à©‹!',
         };
       }
-      return { allowed: true, requiredCard: 'Boss Card', message: '' };
+      return { allowed: true, requiredCard: 'Farmer Pro', message: '' };
 
     case 'PHOTO_UPLOAD':
       if (!isBossOrHigher) {
         return {
           allowed: false,
-          requiredCard: 'Boss Card',
-          message: 'à¨«à©‹à¨Ÿà©‹ à¨…à¨ªà¨²à©‹à¨¡ (à¨¬à©€à¨®à¨¾à¨° à¨«à¨¸à¨², à¨¬à¨¿à¨² à¨¸à¨•à©ˆà¨¨) à¨…à¨¤à©‡ AI à¨œà¨¾à¨‚à¨š à¨²à¨ˆ Boss Card à¨…à¨ªà¨—à©à¨°à©‡à¨¡ à¨•à¨°à©‹!',
+          requiredCard: 'Farmer Pro',
+          message: 'à¨«à©‹à¨Ÿà©‹ à¨…à¨ªà¨²à©‹à¨¡ (à¨¬à©€à¨®à¨¾à¨° à¨«à¨¸à¨², à¨¬à¨¿à¨² à¨¸à¨•à©ˆà¨¨) à¨…à¨¤à©‡ AI à¨œà¨¾à¨‚à¨š à¨²à¨ˆ Farmer Pro à¨…à¨ªà¨—à©à¨°à©‡à¨¡ à¨•à¨°à©‹!',
         };
       }
-      return { allowed: true, requiredCard: 'Boss Card', message: '' };
+      return { allowed: true, requiredCard: 'Farmer Pro', message: '' };
 
     case 'LABOUR_MANAGEMENT':
       if (!isBossOrHigher) {
         return {
           allowed: false,
-          requiredCard: 'Boss Card',
-          message: 'à¨®à¨œà¨¼à¨¦à©‚à¨°/à¨²à©‡à¨¬à¨° à¨¹à¨¿à¨¸à¨¾à¨¬, à¨¹à¨¾à¨œà¨¼à¨°à©€ à¨…à¨¤à©‡ Labour Login à¨šà¨¾à¨²à©‚ à¨•à¨°à¨¨ à¨²à¨ˆ Boss Card à¨…à¨ªà¨—à©à¨°à©‡à¨¡ à¨•à¨°à©‹!',
+          requiredCard: 'Farmer Pro',
+          message: 'à¨®à¨œà¨¼à¨¦à©‚à¨°/à¨²à©‡à¨¬à¨° à¨¹à¨¿à¨¸à¨¾à¨¬, à¨¹à¨¾à¨œà¨¼à¨°à©€ à¨…à¨¤à©‡ Labour Login à¨šà¨¾à¨²à©‚ à¨•à¨°à¨¨ à¨²à¨ˆ Farmer Pro à¨…à¨ªà¨—à©à¨°à©‡à¨¡ à¨•à¨°à©‹!',
         };
       }
-      return { allowed: true, requiredCard: 'Boss Card', message: '' };
+      return { allowed: true, requiredCard: 'Farmer Pro', message: '' };
 
     case 'TEAM_SUPERVISORS':
       if (!isKingOrHigher) {
         return {
           allowed: false,
-          requiredCard: 'King Card',
-          message: 'à¨†à¨ªà¨£à©‡ à¨¨à¨¾à¨² 5 à¨Ÿà©€à¨® à¨®à©ˆà¨‚à¨¬à¨°/à¨¸à©à¨ªà¨°à¨µà¨¾à¨ˆà¨œà¨¼à¨° à¨œà©‹à©œà¨¨ à¨²à¨ˆ King Card à¨…à¨ªà¨—à©à¨°à©‡à¨¡ à¨•à¨°à©‹!',
+          requiredCard: 'Farmer VIP',
+          message: 'à¨†à¨ªà¨£à©‡ à¨¨à¨¾à¨² 5 à¨Ÿà©€à¨® à¨®à©ˆà¨‚à¨¬à¨°/à¨¸à©à¨ªà¨°à¨µà¨¾à¨ˆà¨œà¨¼à¨° à¨œà©‹à©œà¨¨ à¨²à¨ˆ Farmer VIP à¨…à¨ªà¨—à©à¨°à©‡à¨¡ à¨•à¨°à©‹!',
         };
       }
-      return { allowed: true, requiredCard: 'King Card', message: '' };
+      return { allowed: true, requiredCard: 'Farmer VIP', message: '' };
 
     default:
-      return { allowed: true, requiredCard: 'Kisan Card', message: '' };
+      return { allowed: true, requiredCard: 'Farmer Basic', message: '' };
   }
 }
 

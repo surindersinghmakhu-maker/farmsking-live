@@ -129,7 +129,7 @@ export function GardenAIChatbot({ adminWhatsapp }: Props) {
         onRequestClose={() => setIsOpen(false)}
       >
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'web' ? undefined : 'padding'}
           style={styles.modalWrapper}
         >
           <View style={styles.chatContainer}>
@@ -257,6 +257,14 @@ export function GardenAIChatbot({ adminWhatsapp }: Props) {
                 maxLength={500}
                 onSubmitEditing={() => sendMessage()}
                 returnKeyType="send"
+                submitBehavior="submit"
+                blurOnSubmit={false}
+                onKeyPress={(e: any) => {
+                  if (Platform.OS === 'web' && e?.nativeEvent?.key === 'Enter' && !e?.nativeEvent?.shiftKey) {
+                    e.preventDefault?.();
+                    sendMessage();
+                  }
+                }}
               />
               <TouchableOpacity
                 style={[styles.sendBtn, loading && { opacity: 0.6 }]}

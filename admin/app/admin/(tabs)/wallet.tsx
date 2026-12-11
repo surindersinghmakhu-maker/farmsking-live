@@ -1812,7 +1812,7 @@ function GenerateCouponModal({ visible, onClose }: { visible: boolean; onClose: 
                     onPress={() => setPlan(p)}
                   >
                     <Text style={[styles.chipText, plan === p && { color: '#ffffff' }]}>
-                      {p === 'PRO' ? 'Lite Plan' : p === 'SMART' ? 'Pro Plan' : 'Smart Plan'}
+                      {p === 'PRO' ? 'Farmer Basic' : p === 'SMART' ? 'Farmer Pro' : 'Farmer VIP'}
                     </Text>
                   </TouchableOpacity>
                 ))}

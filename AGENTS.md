@@ -38,7 +38,7 @@
 - **`MYTEST`**: Same local `.aab` build -> upload **ONLY** to Internal Testing (`scamakhu4@gmail.com`) -> **reply in Punjabi only (no `.mp4` links)**.
 - **`LOCALAAB`**: Local `.aab` build + copy to `d:\farmsking\frontend\farmsking-release.aab` only.
 - **`EASAAB` / `EAS MYTEST`**: EAS cloud `.aab` build + upload to Play Console.
-- **`OTA`**: Run `npm run ota:production` in `frontend/`.
+- **`OTA`**: Run Android OTA update (`EXPO_ROUTER_DISABLE_RN_NAVIGATION_CHECK=1` + `npx eas-cli update --channel production --environment production --platform android --message "..." --non-interactive` in `frontend/`).
 
 ## 10. `NATIVE POLISH` & Proactive UI Advisory
 - On UI/screen redesign or layout tasks, proactively advise/apply the saved Editors' Choice Native UI standard (`d:\farmsking\.gemini\prompts\native_ui_editors_choice.md`): 8px grid, 44px touch targets, zero-overflow (`flex: 1, minWidth: 0`), dark/light contrast, complete loading/empty/error states.
@@ -56,3 +56,7 @@
 - **Fast Default Verification**: Run `tsc --noEmit` only for regular edits. Do **NOT** run slow `expo export -p android` or `expo export -p web` unless explicitly asked or building `.aab`/release.
 - **No Unnecessary Subagents**: Execute `<5`-step tasks directly without spawning subagents.
 - **Concise Replies**: Keep responses brief and direct (3–6 lines) unless detailed output is requested.
+
+## 14. Permanent Auto-OTA Rule on Live Deploy
+- Whenever the user explicitly orders `npm run deploy` (or a live update) and `frontend/` has changes, ALWAYS publish the Android OTA update (`--channel production --environment production --platform android`, with `EXPO_ROUTER_DISABLE_RN_NAVIGATION_CHECK=1` and `app.json` `runtimeVersion` matching `android/app/src/main/res/values/strings.xml`) alongside the Web/Backend deployment so Web and Mobile App stay in sync.
+- Do NOT run OTA on regular local edits (only on `deploy` / `OTA` orders). If native modules/permissions changed, note clearly that a fresh `.aab` build is also required (only build `.aab` when ordered per Rule 12).

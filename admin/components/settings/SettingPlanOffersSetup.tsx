@@ -692,7 +692,7 @@ export default function SettingPlanOffersSetup() {
                         <TextInput
                           style={[styles.input, { backgroundColor: innerBg, borderColor: cardBorder, color: textColor }]}
                           value={String(activeTier.name || '')}
-                          placeholder={selectedTierTab === 'PRO' ? 'Kisan Plan' : selectedTierTab === 'SMART' ? 'Boss Plan' : 'Farmer VIP Plan'}
+                          placeholder={selectedTierTab === 'PRO' ? 'Farmer Basic' : selectedTierTab === 'SMART' ? 'Farmer Pro' : 'Farmer VIP'}
                           placeholderTextColor="#94a3b8"
                           onChangeText={(v) => handleUpdateTierField(selectedTierTab, 'name', v)}
                         />

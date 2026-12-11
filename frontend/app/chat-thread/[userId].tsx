@@ -240,7 +240,8 @@ export default function ChatThreadScreen() {
   return (
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: isLight ? '#efeae2' : '#0b141a' }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'web' ? undefined : 'padding'}
+      keyboardVerticalOffset={0}
     >
       {/* Hide Expo Router's default raw route header ("chat-thread/[userId]") */}
       <Stack.Screen options={{ headerShown: false }} />
@@ -363,6 +364,16 @@ export default function ChatThreadScreen() {
               value={draft}
               onChangeText={setDraft}
               multiline
+              returnKeyType="send"
+              submitBehavior="submit"
+              blurOnSubmit={false}
+              onSubmitEditing={handleSend}
+              onKeyPress={(e: any) => {
+                if (Platform.OS === 'web' && e?.nativeEvent?.key === 'Enter' && !e?.nativeEvent?.shiftKey) {
+                  e.preventDefault?.();
+                  handleSend();
+                }
+              }}
             />
           </View>
           <TouchableOpacity

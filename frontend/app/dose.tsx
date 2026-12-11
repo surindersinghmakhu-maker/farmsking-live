@@ -152,6 +152,7 @@ export default function DosePage() {
                   style={styles.metaInput}
                   placeholder="10,000"
                   placeholderTextColor="#94A3B8"
+                  keyboardType="number-pad"
                   value={plantsCount}
                   onChangeText={setPlantsCount}
                 />

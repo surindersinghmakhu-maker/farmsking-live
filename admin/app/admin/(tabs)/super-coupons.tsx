@@ -678,7 +678,7 @@ function EditPlanFeaturesModal({ pricing, onClose }: { pricing: FarmerPlanPricin
       <View style={styles.modalOverlay}>
         <View style={styles.modalCard}>
           <View style={styles.modalHeaderRow}>
-            <Text style={styles.modalTitle}>⚙️ {pricing.plan === 'PRO' ? 'Kisan Card' : pricing.plan === 'SMART' ? 'Boss Card' : 'Farmer VIP Card'} Features</Text>
+            <Text style={styles.modalTitle}>⚙️ {pricing.plan === 'PRO' ? 'Farmer Basic' : pricing.plan === 'SMART' ? 'Farmer Pro' : 'Farmer VIP'} Features</Text>
             <TouchableOpacity onPress={onClose}>
               <Ionicons name="close-circle" size={24} color="#64748b" />
             </TouchableOpacity>
@@ -890,7 +890,7 @@ function EditPlanMultiDurationPricingModal({
 
   const isAdvisorType = isAdvisorPlan || planKey === 'SUPER';
   const displayTitle =
-    planKey === 'PRO' ? 'Lite Plan' : planKey === 'SMART' ? (isAdvisorType ? 'Smart Plan (Advisor)' : 'Pro Plan (Farmer)') : 'Super Plan (Advisor)';
+    planKey === 'PRO' ? 'Farmer Basic' : planKey === 'SMART' ? (isAdvisorType ? 'Smart Plan (Advisor)' : 'Farmer Pro') : 'Farmer VIP';
 
   const handleSaveAll = async () => {
     setError(null);
@@ -2739,7 +2739,7 @@ function CreateFarmerPlanCouponModal({
               <Text style={styles.label}>Plan Option</Text>
               <View style={styles.chipRow}>
                 {(planCategory === 'FARMER' ? (['PRO', 'SMART'] as const) : (['SMART', 'SUPER'] as const)).map((p) => {
-                  const label = planCategory === 'FARMER' ? (p === 'PRO' ? 'Lite Plan' : 'Pro Plan') : (p === 'SMART' ? 'Smart Plan' : 'Super Plan');
+                  const label = planCategory === 'FARMER' ? (p === 'PRO' ? 'Farmer Basic' : 'Farmer Pro') : (p === 'SMART' ? 'Smart Plan' : 'Super Plan');
                   return (
                     <TouchableOpacity
                       key={p}

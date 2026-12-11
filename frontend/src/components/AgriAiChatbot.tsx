@@ -571,7 +571,7 @@ export function AgriAiChatbot({ isModal = false }: AgriAiChatbotProps) {
   return (
     <KeyboardAvoidingView
       style={[styles.container, styles.containerModal]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'web' ? undefined : 'padding'}
     >
       {/* Header Banner */}
       {!isModal && (
@@ -712,6 +712,13 @@ export function AgriAiChatbot({ isModal = false }: AgriAiChatbotProps) {
           onChangeText={setInputQuery}
           onSubmitEditing={() => handleSend()}
           returnKeyType="send"
+          blurOnSubmit={false}
+          onKeyPress={(e: any) => {
+            if (Platform.OS === 'web' && e?.nativeEvent?.key === 'Enter' && !e?.nativeEvent?.shiftKey) {
+              e.preventDefault?.();
+              handleSend();
+            }
+          }}
         />
         <TouchableOpacity
           style={[styles.sendBtn, { width: isMobile ? 42 : 46, height: isMobile ? 42 : 46, borderRadius: isMobile ? 21 : 23 }]}

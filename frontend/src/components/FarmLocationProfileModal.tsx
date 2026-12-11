@@ -10,6 +10,7 @@ import {
   ScrollView,
   Platform,
   Alert,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from '@/src/utils/haptics';
@@ -219,7 +220,7 @@ export const FarmLocationProfileModal: React.FC<FarmLocationProfileModalProps> =
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.modalOverlay}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={styles.modalOverlay}>
         <View style={styles.modalCard}>
           {/* Header Bar */}
           <View style={styles.modalHeaderRow}>
@@ -238,7 +239,7 @@ export const FarmLocationProfileModal: React.FC<FarmLocationProfileModalProps> =
             </TouchableOpacity>
           </View>
 
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={true}>
             <Text style={styles.instructionText}>
               Choose a location option and tap <Text style={{ fontFamily: FONT.bold, color: '#16a34a' }}>Save Location</Text>.
             </Text>
@@ -491,7 +492,7 @@ export const FarmLocationProfileModal: React.FC<FarmLocationProfileModalProps> =
             </View>
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
 
       <LocationDisclosureModal
         visible={showLocationDisclosure}

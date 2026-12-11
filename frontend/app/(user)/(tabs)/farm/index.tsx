@@ -1042,31 +1042,45 @@ export default function FarmListScreen() {
                     borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0',
                     borderLeftColor: stageAccent,
                     borderLeftWidth: 4,
-                    borderRadius: 16,
-                    padding: 14,
-                    marginBottom: 11,
+                    borderRadius: 14,
+                    padding: 12,
+                    marginBottom: 10,
                     marginHorizontal: SPACING.md,
-                    gap: 10,
+                    gap: 8,
                     overflow: 'hidden',
                   },
                   premiumShadow(stageAccent, 'sm'),
                 ]}
               >
-                {/* ── Block 1A: Clean Header Row (Field Name + Edit/Delete Actions) ── */}
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                  <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                {/* ── Block 1A: Clean Header Row (Field Name + Crop ID + Edit/Delete Actions) ── */}
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                  <View style={{ flex: 1, minWidth: 140, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
                     <Text
                       style={{ fontSize: 15, fontFamily: FONT.extraBold, color: isDark ? '#ffffff' : '#0f172a', flexShrink: 1 }}
                       numberOfLines={1}
                     >
                       📍 {item.fieldName}
                     </Text>
+                    <View
+                      style={{
+                        backgroundColor: isDark ? 'rgba(56, 189, 248, 0.14)' : '#e0f2fe',
+                        paddingHorizontal: 6,
+                        paddingVertical: 2,
+                        borderRadius: 6,
+                        borderWidth: 1,
+                        borderColor: isDark ? 'rgba(56, 189, 248, 0.3)' : '#bae6fd',
+                      }}
+                    >
+                      <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? '#7dd3fc' : '#0369a1' }}>
+                        ID: {item.cropId || (item.id?.startsWith('CR-') ? item.id : `CR-${item.id?.slice(0, 6).toUpperCase()}`)}
+                      </Text>
+                    </View>
                   </View>
 
                   {canEditOrDelete ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                       <TouchableOpacity
-                        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: isDark ? 'rgba(2, 132, 199, 0.18)' : '#f0f9ff', paddingHorizontal: 9, minHeight: 28, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(2, 132, 199, 0.35)' : '#bae6fd' }}
+                        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: isDark ? 'rgba(2, 132, 199, 0.18)' : '#f0f9ff', paddingHorizontal: 10, minHeight: 30, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(2, 132, 199, 0.35)' : '#bae6fd' }}
                         activeOpacity={0.8}
                         onPress={() => {
                           tap();
@@ -1081,7 +1095,7 @@ export default function FarmListScreen() {
                       </TouchableOpacity>
 
                       <TouchableOpacity
-                        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: isDark ? 'rgba(220, 38, 38, 0.15)' : '#fef2f2', paddingHorizontal: 9, minHeight: 28, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(220, 38, 38, 0.3)' : '#fecaca' }}
+                        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: isDark ? 'rgba(220, 38, 38, 0.15)' : '#fef2f2', paddingHorizontal: 10, minHeight: 30, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(220, 38, 38, 0.3)' : '#fecaca' }}
                         activeOpacity={0.8}
                         onPress={() => handleDeleteCrop(item)}
                       >

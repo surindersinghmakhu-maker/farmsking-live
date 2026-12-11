@@ -869,7 +869,8 @@ let CropsService = CropsService_1 = class CropsService {
     async syncAssignedScheduleToSprayItems(cropCycleId, sowingDate, assignedScheduleStr, advisorId) {
         if (!assignedScheduleStr)
             return;
-        const baseDate = sowingDate ? new Date(sowingDate) : new Date();
+        const baseDate = new Date();
+        baseDate.setHours(0, 0, 0, 0);
         const lines = assignedScheduleStr
             .split('\n')
             .map((l) => l.trim())

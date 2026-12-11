@@ -18,7 +18,7 @@ export async function getChatSocket(): Promise<Socket> {
   const serverUrl = apiUrl.replace(/\/api\/v1\/?$/, '');
   const token = await Storage.getItemAsync(TOKEN_KEY);
 
-  if (socket?.connected && token === socketToken) return socket;
+  if (socket && (socket.connected || socket.active) && token === socketToken) return socket;
 
   if (socket) {
     socket.disconnect();
@@ -28,8 +28,10 @@ export async function getChatSocket(): Promise<Socket> {
   socketToken = token;
   socket = ioFunc(`${serverUrl}/chat`, {
     auth: { token },
-    transports: ['websocket'],
+    transports: ['websocket', 'polling'],
     reconnection: true,
+    reconnectionAttempts: 10,
+    timeout: 10000,
   });
 
   return socket;
@@ -43,7 +45,7 @@ export async function getVoiceCallSocket(): Promise<Socket> {
   const serverUrl = apiUrl.replace(/\/api\/v1\/?$/, '');
   const token = await Storage.getItemAsync(TOKEN_KEY);
 
-  if (voiceSocket?.connected && token === voiceSocketToken) return voiceSocket;
+  if (voiceSocket && (voiceSocket.connected || voiceSocket.active) && token === voiceSocketToken) return voiceSocket;
 
   if (voiceSocket) {
     voiceSocket.disconnect();
@@ -53,8 +55,10 @@ export async function getVoiceCallSocket(): Promise<Socket> {
   voiceSocketToken = token;
   voiceSocket = ioFunc(`${serverUrl}/voice-call`, {
     auth: { token },
-    transports: ['websocket'],
+    transports: ['websocket', 'polling'],
     reconnection: true,
+    reconnectionAttempts: 10,
+    timeout: 10000,
   });
 
   return voiceSocket;

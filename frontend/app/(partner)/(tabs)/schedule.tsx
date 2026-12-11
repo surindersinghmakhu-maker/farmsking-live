@@ -54,6 +54,7 @@ function toScheduleFarmCard(crop: AdvisorReviewCropCycle): RegisteredCropField {
 
   return {
     id: crop.id,
+    cropId: crop.cropId ?? undefined,
     cropName: crop.cropName,
     categoryName: cat.name,
     categoryColor: cat.color,
@@ -692,10 +693,12 @@ export function ScheduleScreen() {
       return;
     }
 
-    const plantDateObj = parsePlantationDate(selectedFarm.sowingDate);
+    const todayBase = new Date();
+    todayBase.setHours(0, 0, 0, 0);
+    const todayDateStr = formatDateStr(todayBase);
     const computedTasks = activeRows.map((item) => {
       const dayNum = parseInt(item.dayNumber, 10) || 1;
-      const calendarDate = formatDateStr(calculateTaskDateObj(plantDateObj, dayNum));
+      const calendarDate = formatDateStr(calculateTaskDateObj(todayBase, dayNum));
       const typePrefix = item.taskType ? `[${item.taskType}]: ` : '';
       const taskText = [...item.items, item.taskTitle.trim()].filter(Boolean).join(', ');
       return `[Day ${dayNum} · ${calendarDate}]: ${typePrefix}${taskText}`;
@@ -717,9 +720,9 @@ export function ScheduleScreen() {
     setIsScheduleModalOpen(false);
 
     if (Platform.OS === 'web') {
-      showAppToast(`✅ Crop schedule updated for ${selectedFarm.fieldName} (${selectedFarm.cropName})!\nDay 1 counted as ${selectedFarm.sowingDate}.`, 'success');
+      showAppToast(`✅ Crop schedule updated for ${selectedFarm.fieldName} (${selectedFarm.cropName})!\nDay 1 counted as ${todayDateStr} (Today).`, 'success');
     } else {
-      showAlert('Schedule Updated ✅', `Day 1 counted as ${selectedFarm.sowingDate}. Schedule saved.`);
+      showAlert('Schedule Updated ✅', `Day 1 counted as ${todayDateStr} (Today). Schedule saved.`);
     }
   };
 
@@ -1118,7 +1121,7 @@ export function ScheduleScreen() {
               <View style={styles.infoBanner}>
                 <Ionicons name="information-circle" size={16} color="#15803d" />
                 <Text style={styles.infoBannerText}>
-                  Plantation Date (<Text style={{ fontFamily: FONT.bold }}>{selectedFarm?.sowingDate}</Text>) is counted as <Text style={{ fontFamily: FONT.bold }}>Day 1</Text>. Tasks scheduled on past dates (before today) are locked in <Text style={{ fontFamily: FONT.bold, color: '#dc2626' }}>🔒 Read-Only</Text> mode.
+                  Today&apos;s Date (<Text style={{ fontFamily: FONT.bold }}>{formatDateStr(new Date())}</Text>) is counted as <Text style={{ fontFamily: FONT.bold }}>Day 1</Text>. All following days are calculated automatically from today.
                 </Text>
               </View>
 
@@ -1235,11 +1238,11 @@ export function ScheduleScreen() {
                 const todayZero = new Date();
                 todayZero.setHours(0, 0, 0, 0);
 
-                const plantDateObj = parsePlantationDate(selectedFarm?.sowingDate);
+                const plantDateObj = new Date(todayZero);
                 const dayNum = parseInt(item.dayNumber, 10) || 1;
                 const taskDateObj = calculateTaskDateObj(plantDateObj, dayNum);
                 taskDateObj.setHours(0, 0, 0, 0);
-                const isPastDate = taskDateObj.getTime() < todayZero.getTime();
+                const isPastDate = false;
                 const calcDateStr = formatDateStr(taskDateObj);
                 const query = item.taskTitle.trim().toLowerCase();
                 const doseSuggestions = query

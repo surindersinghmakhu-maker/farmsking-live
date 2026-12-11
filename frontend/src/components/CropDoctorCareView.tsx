@@ -335,6 +335,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
   const [submittingCropId, setSubmittingCropId] = useState<string | null>(null);
   const [cancellingCropId, setCancellingCropId] = useState<string | null>(null);
   const [withdrawingCropId, setWithdrawingCropId] = useState<string | null>(null);
+  const [expandedCropIds, setExpandedCropIds] = useState<Record<string, boolean>>({});
   const [resumingCropId, setResumingCropId] = useState<string | null>(null);
 
   const withdrawnCrops = useMemo(() => {
@@ -962,8 +963,8 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                                 {withdrawingCropId === crop.id
                                   ? <ActivityIndicator size="small" color="#dc2626" />
                                   : <>
-                                      <Ionicons name="log-out-outline" size={12} color="#dc2626" />
-                                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#dc2626' }}>Remove</Text>
+                                      <Ionicons name="unlink-outline" size={12} color="#dc2626" />
+                                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#dc2626' }}>Unlink Doctor</Text>
                                     </>
                                 }
                               </TouchableOpacity>
@@ -1872,31 +1873,49 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
 
                 {acceptedRealCrops.length > 0 ? (
                   acceptedRealCrops.map((crop) => {
+                    const isExpanded = Boolean(expandedCropIds[crop.id]);
+                    const displayCropId = crop.cropId || (crop.id?.startsWith('CR-') ? crop.id : `CR-${crop.id?.slice(0, 6).toUpperCase()}`);
                     return (
-                      <View key={crop.id} style={[styles.acceptedPlotCard, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc', borderColor: colors.cardBorder }]}>
-                        <View
-                          style={[
-                            styles.acceptedPlotHeader,
-                            isCompact && { flexDirection: 'column', alignItems: 'stretch', gap: 8 },
-                          ]}
+                      <View key={crop.id} style={[styles.acceptedPlotCard, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc', borderColor: colors.cardBorder, paddingVertical: 10, paddingHorizontal: 12 }]}>
+                        <TouchableOpacity
+                          activeOpacity={0.8}
+                          onPress={() => {
+                            tap();
+                            setExpandedCropIds((prev) => ({ ...prev, [crop.id]: !prev[crop.id] }));
+                          }}
+                          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}
                         >
-                          <View style={{ flex: isCompact ? undefined : 1, minWidth: 0 }}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                              <Text style={[styles.acceptedPlotTitle, { color: colors.text }]}>
-                                📍 {crop.plot.name} <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: colors.textMuted }}>(ID: {crop.cropId || (crop.id?.startsWith('CR-') ? crop.id : `CR-${crop.id?.slice(0, 6).toUpperCase()}`)})</Text>
-                              </Text>
-                              <View style={[styles.cropBadgeMini, { backgroundColor: colors.primaryLight, borderColor: colors.cardBorder }]}>
-                                <Text style={[styles.cropBadgeMiniText, { color: colors.primary }]}>🌾 {crop.cropName}</Text>
-                              </View>
+                          <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            <Text style={[styles.acceptedPlotTitle, { color: colors.text }]} numberOfLines={1}>
+                              📍 {crop.plot.name}
+                            </Text>
+                            <View style={[styles.cropBadgeMini, { backgroundColor: colors.primaryLight, borderColor: colors.cardBorder }]}>
+                              <Text style={[styles.cropBadgeMiniText, { color: colors.primary }]}>🌾 {crop.cropName}</Text>
                             </View>
+                            <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: colors.textMuted }}>
+                              ID: {displayCropId}
+                            </Text>
+                          </View>
+
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                            <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: colors.primary }}>
+                              {isExpanded ? 'Hide' : 'Show More'}
+                            </Text>
+                            <Ionicons name={isExpanded ? 'chevron-up' : 'chevron-down'} size={15} color={colors.primary} />
+                          </View>
+                        </TouchableOpacity>
+
+                        {isExpanded && (
+                        <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.cardBorder, gap: 8 }}>
+                          {(crop.area || crop.sowingDate || crop.variety) ? (
                             <Text style={[styles.acceptedPlotSub, { color: colors.textMuted }]}>
                               {crop.area ? `📏 ${crop.area}` : ''}{crop.area && crop.sowingDate ? ' · ' : ''}
                               {crop.sowingDate ? `📅 Sown: ${new Date(crop.sowingDate).toLocaleDateString('en-IN')}` : ''}
                               {crop.variety ? ` · 🌱 ${crop.variety}` : ''}
                             </Text>
-                          </View>
+                          ) : null}
 
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                             {(() => {
                               const activeProb = activeProblemByCropId.get(crop.id);
                               const unratedSolvedProb = unratedSolvedProblemByCropId.get(crop.id);
@@ -1963,13 +1982,12 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                               disabled={withdrawingCropId === crop.id}
                               onPress={() => handleWithdrawCrop(crop.id, crop.cropName)}
                             >
-                              <Ionicons name="exit-outline" size={12} color="#ef4444" />
+                              <Ionicons name="unlink-outline" size={12} color="#ef4444" />
                               <Text style={[styles.problemReportChipText, { color: '#ef4444' }]}>
-                                {withdrawingCropId === crop.id ? 'Removing...' : 'Remove'}
+                                {withdrawingCropId === crop.id ? 'Unlinking...' : 'Unlink Doctor'}
                               </Text>
                             </TouchableOpacity>
                           </View>
-                        </View>
 
                         {/* Doctor Solution / Prescription History Banner */}
                         {crop.notes?.includes('[DOCTOR_SOLUTION:') && (() => {
@@ -2041,6 +2059,8 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                             </View>
                           )}
                         </View>
+                        </View>
+                        )}
                       </View>
                     );
                   })

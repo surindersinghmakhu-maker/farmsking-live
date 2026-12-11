@@ -1123,7 +1123,9 @@ export class CropsService {
   ) {
     if (!assignedScheduleStr) return;
 
-    const baseDate = sowingDate ? new Date(sowingDate) : new Date();
+    // Day 1 always counts as today's date, and subsequent days follow forward from today
+    const baseDate = new Date();
+    baseDate.setHours(0, 0, 0, 0);
     const lines = assignedScheduleStr
       .split('\n')
       .map((l) => l.trim())

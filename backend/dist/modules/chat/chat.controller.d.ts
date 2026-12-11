@@ -36,6 +36,9 @@ export declare class ChatController {
         content: string;
         receiverId: string;
     }[]>;
+    markThreadRead(user: AuthUser, userId: string): Promise<{
+        updated: number;
+    }>;
     isUserOnline(userId: string): {
         isOnline: boolean;
     };

@@ -22,7 +22,7 @@ const effective_farmer_util_1 = require("../../common/utils/effective-farmer.uti
 exports.DEFAULT_FARMER_PLAN_CONFIGS = {
     PRO: {
         key: 'PRO',
-        name: 'Kisan Plan',
+        name: 'Farmer Basic',
         badge: 'POPULAR',
         subtitle: 'Digital Bahi-Khata, crop logs & Voice AI recording for individual farmers',
         price: 199,
@@ -51,7 +51,7 @@ exports.DEFAULT_FARMER_PLAN_CONFIGS = {
     },
     SMART: {
         key: 'SMART',
-        name: 'Boss Plan',
+        name: 'Farmer Pro',
         badge: 'RECOMMENDED',
         subtitle: 'Complete farm management + labour tracking & worker login delegation',
         price: 499,
@@ -80,7 +80,7 @@ exports.DEFAULT_FARMER_PLAN_CONFIGS = {
     },
     SUPER: {
         key: 'SUPER',
-        name: 'Farmer VIP Plan',
+        name: 'Farmer VIP',
         badge: 'BEST VALUE',
         subtitle: 'VIP satellite telemetry, mandi intelligence & dedicated agronomy advisory',
         price: 999,

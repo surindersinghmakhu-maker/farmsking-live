@@ -1,10 +1,35 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import * as SecureStore from 'expo-secure-store';
-import { Platform } from 'react-native';
+import { NativeModules, Platform } from 'react-native';
 import { Language, TranslationKey, translations, LANGUAGE_OPTIONS } from '@/src/constants/translations';
+import { apiClient } from '@/src/api/client';
 
 const LANGUAGE_STORAGE_KEY = 'farmsking_user_language';
 const VALID_LANGUAGES = new Set<string>(LANGUAGE_OPTIONS.map((opt) => opt.code));
+
+export function detectDeviceLanguage(): Language {
+  try {
+    let rawLocale = '';
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined') {
+      rawLocale = navigator.language || (Array.isArray(navigator.languages) ? navigator.languages[0] : '') || '';
+    } else if (Platform.OS === 'ios') {
+      const settings = NativeModules?.SettingsManager?.settings;
+      rawLocale = settings?.AppleLocale || settings?.AppleLanguages?.[0] || '';
+    } else {
+      rawLocale = NativeModules?.I18nManager?.localeIdentifier || '';
+    }
+    if (!rawLocale && typeof Intl !== 'undefined') {
+      rawLocale = Intl.DateTimeFormat().resolvedOptions().locale || '';
+    }
+    const base = String(rawLocale).split(/[-_]/)[0].toLowerCase();
+    if (base === 'pa' || base === 'hi') {
+      return base;
+    }
+  } catch {
+    // Fallback to English
+  }
+  return 'en';
+}
 
 interface LanguageContextType {
   language: Language;
@@ -32,11 +57,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
           isExplicit = await SecureStore.getItemAsync('farmsking_user_language_explicit');
         }
 
-        // Only switch to non-English if the user has explicitly selected it
+        // Only switch to saved choice if explicitly selected; otherwise follow device language (English fallback)
         if (savedLang && VALID_LANGUAGES.has(savedLang.toLowerCase()) && isExplicit === 'true') {
           setLanguageState(savedLang.toLowerCase() as Language);
         } else {
-          setLanguageState('en');
+          setLanguageState(detectDeviceLanguage());
         }
       } catch (err) {
         console.warn('Failed to load language preference:', err);
@@ -88,6 +113,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         await SecureStore.setItemAsync(LANGUAGE_STORAGE_KEY, newLang);
         await SecureStore.setItemAsync('farmsking_user_language_explicit', 'true');
       }
+      // Best-effort sync to backend profile so push notifications match user's active language
+      apiClient.patch('/auth/me', { preferredLanguage: newLang }).catch(() => {});
     } catch (err) {
       console.warn('Failed to save language preference:', err);
     }

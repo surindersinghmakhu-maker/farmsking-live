@@ -137,6 +137,9 @@ export interface UpdateMyAddressPayload {
   farmMobile?: string;
   notificationsEnabled?: boolean;
   whatsappGroupEnabled?: boolean;
+  morningWeatherAlertEnabled?: boolean;
+  dailyLabourAlertEnabled?: boolean;
+  cropWeatherAlertEnabled?: boolean;
   /** Null clears the threshold (alert off); a number sets and enables it. */
   weatherAlertMinTempC?: number | null;
   weatherAlertMaxTempC?: number | null;

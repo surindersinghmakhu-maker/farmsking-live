@@ -18,6 +18,9 @@ const client_1 = require("@prisma/client");
 const prisma_service_1 = require("../prisma/prisma.service");
 const notifications_service_1 = require("../notifications/notifications.service");
 const chat_gateway_1 = require("./chat.gateway");
+function stripReplyMarker(content) {
+    return content.replace(/^\[\[reply:[^\]]*\]\]\n?/, '').trim();
+}
 let ChatService = class ChatService {
     constructor(prisma, notificationsService, chatGateway) {
         this.prisma = prisma;
@@ -49,26 +52,50 @@ let ChatService = class ChatService {
         const message = await this.prisma.message.create({
             data: { senderId: sender.id, receiverId, content },
         });
+        this.chatGateway?.server
+            ?.to((0, chat_gateway_1.userRoom)(sender.id))
+            .to((0, chat_gateway_1.userRoom)(receiverId))
+            .emit('new_message', message);
         if (sender.id !== receiverId) {
-            await this.notificationsService.create(receiverId, client_1.NotificationType.ADVISOR_MESSAGE, `New message from ${sender.name}`, content.length > 80 ? `${content.slice(0, 80)}...` : content, { senderId: sender.id, messageId: message.id });
+            const cleanPreview = stripReplyMarker(content);
+            const preview = cleanPreview.length > 90 ? `${cleanPreview.slice(0, 90)}...` : cleanPreview;
+            await this.notificationsService.sendDirectPushToUser(receiverId, sender.name || 'FarmsKing Chat', preview, {
+                kind: 'WHATSAPP_CHAT',
+                senderId: sender.id,
+                senderName: sender.name || 'FarmsKing Chat',
+                messageId: message.id,
+                route: `/chat-thread/${sender.id}`,
+            });
         }
         return message;
     }
+    async markThreadRead(user, otherUserId) {
+        const readAt = new Date();
+        const res = await this.prisma.message.updateMany({
+            where: { senderId: otherUserId, receiverId: user.id, isRead: false },
+            data: { isRead: true, readAt },
+        });
+        if (res.count > 0) {
+            this.chatGateway?.server
+                ?.to((0, chat_gateway_1.userRoom)(otherUserId))
+                .emit('messages_read', { readerId: user.id, readAt: readAt.toISOString() });
+        }
+        return { updated: res.count };
+    }
     async getMessages(user, otherUserId) {
         await this.assertCanChat(user.id, user.role, otherUserId);
-        const messages = await this.prisma.message.findMany({
+        const recentMessages = await this.prisma.message.findMany({
             where: {
                 OR: [
                     { senderId: user.id, receiverId: otherUserId },
                     { senderId: otherUserId, receiverId: user.id },
                 ],
             },
-            orderBy: { createdAt: 'asc' },
+            orderBy: { createdAt: 'desc' },
+            take: 150,
         });
-        await this.prisma.message.updateMany({
-            where: { senderId: otherUserId, receiverId: user.id, isRead: false },
-            data: { isRead: true, readAt: new Date() },
-        });
+        const messages = recentMessages.reverse();
+        await this.markThreadRead(user, otherUserId);
         return messages;
     }
     async listConversations(user) {

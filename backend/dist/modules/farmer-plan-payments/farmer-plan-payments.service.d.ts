@@ -291,9 +291,9 @@ export declare class FarmerPlanPaymentsService {
             id: string;
             createdAt: Date;
             category: import(".prisma/client").$Enums.PlanCouponCategory;
+            createdById: string;
             code: string;
             expiresAt: Date | null;
-            createdById: string;
             plan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
             daysGranted: number;
             isUsed: boolean;

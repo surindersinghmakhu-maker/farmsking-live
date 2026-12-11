@@ -35,9 +35,12 @@ model User {
   /// Self-service weather-alert thresholds (any role). Null threshold = that side of the check is off;
   /// a set value both enables and defines it. Advisors additionally use these to flag farmers whose
   /// current temperature/rain falls outside the configured range.
-  weatherAlertMinTempC    Float?
-  weatherAlertMaxTempC    Float?
-  weatherAlertRainEnabled Boolean      @default(false)
+  weatherAlertMinTempC       Float?
+  weatherAlertMaxTempC       Float?
+  weatherAlertRainEnabled    Boolean      @default(false)
+  morningWeatherAlertEnabled Boolean      @default(true)
+  dailyLabourAlertEnabled    Boolean      @default(true)
+  cropWeatherAlertEnabled    Boolean      @default(true)
   locationPreference      String?      @default("GPS")
   gpsLat                  Float?
   gpsLng                  Float?

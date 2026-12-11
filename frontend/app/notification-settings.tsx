@@ -24,6 +24,9 @@ export default function NotificationSettingsScreen() {
 
   const [notificationsEnabled, setNotificationsEnabled] = useState(user?.notificationsEnabled ?? true);
   const [whatsappGroupEnabled, setWhatsappGroupEnabled] = useState(user?.whatsappGroupEnabled ?? true);
+  const [morningWeatherAlertEnabled, setMorningWeatherAlertEnabled] = useState(user?.morningWeatherAlertEnabled ?? true);
+  const [dailyLabourAlertEnabled, setDailyLabourAlertEnabled] = useState(user?.dailyLabourAlertEnabled ?? true);
+  const [cropWeatherAlertEnabled, setCropWeatherAlertEnabled] = useState(user?.cropWeatherAlertEnabled ?? true);
   const [hapticsMode, setLocalHapticsMode] = useState<HapticsMode>(getHapticsMode());
 
   const [rainEnabled, setRainEnabled] = useState(user?.weatherAlertRainEnabled ?? false);
@@ -72,6 +75,9 @@ export default function NotificationSettingsScreen() {
       await updateAddress.mutateAsync({
         notificationsEnabled,
         whatsappGroupEnabled,
+        morningWeatherAlertEnabled,
+        dailyLabourAlertEnabled,
+        cropWeatherAlertEnabled,
         weatherAlertRainEnabled: rainEnabled,
         weatherAlertMinTempC: minTemp,
         weatherAlertMaxTempC: maxTemp,
@@ -115,6 +121,71 @@ export default function NotificationSettingsScreen() {
             <Switch
               value={notificationsEnabled}
               onValueChange={toggleNotifications}
+              trackColor={{ false: '#cbd5e1', true: theme.primary }}
+              thumbColor="#ffffff"
+            />
+          </View>
+        </View>
+
+        <View style={[styles.card, !notificationsEnabled && { opacity: 0.6 }]}>
+          <View style={styles.sectionHeaderRow}>
+            <Ionicons name="alarm-outline" size={18} color={theme.primary} />
+            <Text style={styles.sectionTitle}>Daily & Smart Farm Alerts</Text>
+          </View>
+          <Text style={styles.sectionSub}>
+            Turn individual daily reminders and crop weather alerts on or off.
+          </Text>
+
+          <View style={styles.rowBetween}>
+            <View style={[styles.rowIconBg, { backgroundColor: '#fef3c7' }]}>
+              <Ionicons name="sunny-outline" size={16} color="#d97706" />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.rowLabel}>Morning Weather & Spray Alert (7:30 AM)</Text>
+              <Text style={styles.rowSubLabel}>Daily morning temperature & spray safe status</Text>
+            </View>
+            <Switch
+              value={morningWeatherAlertEnabled}
+              disabled={!notificationsEnabled}
+              onValueChange={(v) => { tap(); setMorningWeatherAlertEnabled(v); }}
+              trackColor={{ false: '#cbd5e1', true: theme.primary }}
+              thumbColor="#ffffff"
+            />
+          </View>
+
+          <View style={styles.divider} />
+
+          <View style={styles.rowBetween}>
+            <View style={[styles.rowIconBg, { backgroundColor: '#e0e7ff' }]}>
+              <Ionicons name="people-outline" size={16} color="#4f46e5" />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.rowLabel}>Daily Labour Entry Alert (6:00 PM)</Text>
+              <Text style={styles.rowSubLabel}>Evening reminder to log today&apos;s worker attendance</Text>
+            </View>
+            <Switch
+              value={dailyLabourAlertEnabled}
+              disabled={!notificationsEnabled}
+              onValueChange={(v) => { tap(); setDailyLabourAlertEnabled(v); }}
+              trackColor={{ false: '#cbd5e1', true: theme.primary }}
+              thumbColor="#ffffff"
+            />
+          </View>
+
+          <View style={styles.divider} />
+
+          <View style={styles.rowBetween}>
+            <View style={[styles.rowIconBg, { backgroundColor: '#fee2e2' }]}>
+              <Ionicons name="thunderstorm-outline" size={16} color="#dc2626" />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.rowLabel}>Crop Damage Weather Alert (7 AM – 8 PM)</Text>
+              <Text style={styles.rowSubLabel}>Instant alert when rain, wind, heat or frost threatens crops</Text>
+            </View>
+            <Switch
+              value={cropWeatherAlertEnabled}
+              disabled={!notificationsEnabled}
+              onValueChange={(v) => { tap(); setCropWeatherAlertEnabled(v); }}
               trackColor={{ false: '#cbd5e1', true: theme.primary }}
               thumbColor="#ffffff"
             />

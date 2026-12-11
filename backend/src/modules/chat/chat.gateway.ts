@@ -153,12 +153,21 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
     try {
       const message = await this.chatService.sendMessage(user, body.receiverId, body.content);
-      this.server.to(userRoom(user.id)).to(userRoom(body.receiverId)).emit('new_message', message);
       return { status: 'ok', message };
     } catch (error: any) {
       this.logger.warn(`send_message rejected for ${user.id} -> ${body.receiverId}: ${error.message}`);
       client.emit('chat_error', { message: error.message ?? 'Could not send message.' });
       return { status: 'error', message: error.message };
     }
+  }
+
+  @SubscribeMessage('mark_read')
+  async handleMarkRead(
+    @ConnectedSocket() client: AuthedSocket,
+    @MessageBody() body: { otherUserId: string },
+  ) {
+    const user = client.data.user;
+    if (!user || !body?.otherUserId) return;
+    return this.chatService.markThreadRead(user, body.otherUserId);
   }
 }

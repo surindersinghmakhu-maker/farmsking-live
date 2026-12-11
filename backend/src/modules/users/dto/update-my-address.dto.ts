@@ -64,6 +64,18 @@ export class UpdateMyAddressDto {
   weatherAlertRainEnabled?: boolean;
 
   @IsOptional()
+  @IsBoolean()
+  morningWeatherAlertEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  dailyLabourAlertEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  cropWeatherAlertEnabled?: boolean;
+
+  @IsOptional()
   @IsString()
   locationPreference?: string;
 

@@ -26,16 +26,19 @@ export class NotificationsService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async registerPushToken(user: AuthUser, pushToken: string, platform?: string) {
+  async registerPushToken(user: AuthUser, pushToken: string, platform?: string, preferredLanguage?: string) {
     const trimmed = typeof pushToken === 'string' ? pushToken.trim() : '';
     if (!trimmed) {
       return { success: false, message: 'Push token is required.' };
     }
+    const normalizedLang = typeof preferredLanguage === 'string' ? preferredLanguage.trim().toLowerCase() : '';
+    const validLang = normalizedLang === 'pa' || normalizedLang === 'hi' || normalizedLang === 'en' ? normalizedLang : undefined;
     await this.prisma.user.update({
       where: { id: user.id },
       data: {
         pushToken: trimmed,
         pushPlatform: platform ? platform.trim().slice(0, 32) : null,
+        ...(validLang ? { preferredLanguage: validLang } : {}),
       },
     });
     return { success: true };
@@ -149,6 +152,23 @@ export class NotificationsService {
     }
   }
 
+  /** Sends a direct push notification (e.g. WhatsApp-style chat message) without polluting the System Alerts bell list. */
+  async sendDirectPushToUser(
+    userId: string,
+    title: string,
+    body: string,
+    data?: Record<string, unknown>,
+  ) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { notificationsEnabled: true, pushToken: true },
+    });
+    if (!user?.notificationsEnabled || !user?.pushToken) {
+      return;
+    }
+    void this.sendPushToTokens([user.pushToken], title, body, data);
+  }
+
   /** Fire-and-forget style creator used by other services when an action should alert a user. Skips silently if the user has notifications turned off. */
   async create(userId: string, type: NotificationType, title: string, body: string, data?: Prisma.InputJsonValue) {
     const user = await this.prisma.user.findUnique({
@@ -210,6 +230,7 @@ export class NotificationsService {
       body: string;
       category?: string;
       schemeUrl?: string;
+      productId?: string;
     },
   ) {
     let whereClause: Prisma.UserWhereInput = { deletedAt: null };
@@ -233,6 +254,15 @@ export class NotificationsService {
       };
     }
 
+    const promotedProduct = dto.productId
+      ? await this.prisma.product.findUnique({
+          where: { id: dto.productId },
+          select: { id: true, name: true },
+        })
+      : null;
+
+    const productRoute = promotedProduct ? `/(user)/(tabs)/shop?productId=${promotedProduct.id}` : null;
+
     const recipients = await this.prisma.user.findMany({
       where: whereClause,
       select: { id: true, mobile: true, name: true, notificationsEnabled: true, pushToken: true },
@@ -248,8 +278,11 @@ export class NotificationsService {
       title: dto.title,
       body: dto.body,
       data: {
-        category: dto.category || 'BROADCAST',
+        category: dto.category || (promotedProduct ? 'PRODUCT_PROMO' : 'BROADCAST'),
         schemeUrl: dto.schemeUrl || null,
+        productId: promotedProduct?.id || null,
+        productName: promotedProduct?.name || null,
+        route: productRoute,
         targetGroup: dto.targetGroup,
         sentByAdminId: user.id,
       },
@@ -265,8 +298,10 @@ export class NotificationsService {
 
     if (pushTokens.length > 0) {
       void this.sendPushToTokens(pushTokens, dto.title, dto.body, {
-        category: dto.category || 'BROADCAST',
+        category: dto.category || (promotedProduct ? 'PRODUCT_PROMO' : 'BROADCAST'),
         schemeUrl: dto.schemeUrl || '',
+        productId: promotedProduct?.id || '',
+        route: productRoute || '',
         targetGroup: dto.targetGroup,
       });
     }

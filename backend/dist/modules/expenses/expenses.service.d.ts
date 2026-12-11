@@ -108,6 +108,7 @@ export declare class ExpensesService {
         updatedAt: Date;
         deletedAt: Date | null;
         description: string | null;
+        unit: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
         notes: string | null;
         paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
@@ -115,7 +116,6 @@ export declare class ExpensesService {
         expenseDate: Date;
         vendorName: string | null;
         quantity: number | null;
-        unit: string | null;
         receiptPhotoUrl: string | null;
         farmId: string;
         plotId: string | null;
@@ -147,6 +147,7 @@ export declare class ExpensesService {
         updatedAt: Date;
         deletedAt: Date | null;
         description: string | null;
+        unit: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
         notes: string | null;
         paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
@@ -154,7 +155,6 @@ export declare class ExpensesService {
         expenseDate: Date;
         vendorName: string | null;
         quantity: number | null;
-        unit: string | null;
         receiptPhotoUrl: string | null;
         farmId: string;
         plotId: string | null;
@@ -215,6 +215,7 @@ export declare class ExpensesService {
         updatedAt: Date;
         deletedAt: Date | null;
         description: string | null;
+        unit: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
         notes: string | null;
         paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
@@ -222,7 +223,6 @@ export declare class ExpensesService {
         expenseDate: Date;
         vendorName: string | null;
         quantity: number | null;
-        unit: string | null;
         receiptPhotoUrl: string | null;
         farmId: string;
         plotId: string | null;
@@ -270,6 +270,7 @@ export declare class ExpensesService {
         updatedAt: Date;
         deletedAt: Date | null;
         description: string | null;
+        unit: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
         notes: string | null;
         paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
@@ -277,7 +278,6 @@ export declare class ExpensesService {
         expenseDate: Date;
         vendorName: string | null;
         quantity: number | null;
-        unit: string | null;
         receiptPhotoUrl: string | null;
         farmId: string;
         plotId: string | null;
@@ -309,6 +309,7 @@ export declare class ExpensesService {
         updatedAt: Date;
         deletedAt: Date | null;
         description: string | null;
+        unit: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
         notes: string | null;
         paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
@@ -316,7 +317,6 @@ export declare class ExpensesService {
         expenseDate: Date;
         vendorName: string | null;
         quantity: number | null;
-        unit: string | null;
         receiptPhotoUrl: string | null;
         farmId: string;
         plotId: string | null;
@@ -331,6 +331,7 @@ export declare class ExpensesService {
         updatedAt: Date;
         deletedAt: Date | null;
         description: string | null;
+        unit: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
         notes: string | null;
         paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
@@ -338,7 +339,6 @@ export declare class ExpensesService {
         expenseDate: Date;
         vendorName: string | null;
         quantity: number | null;
-        unit: string | null;
         receiptPhotoUrl: string | null;
         farmId: string;
         plotId: string | null;

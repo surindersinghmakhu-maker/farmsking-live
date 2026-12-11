@@ -69,12 +69,35 @@ export class AdvisorAssignmentService implements OnApplicationBootstrap {
     };
   }
 
-  /** Farmer/Gardener list for one of the dashboard links — ACTIVE (assigned), INACTIVE (revoked), PENDING (awaiting accept/reject), or ALL. */
-  findFarmersByStatus(user: AuthUser, status: 'ACTIVE' | 'INACTIVE' | 'PENDING' | 'ALL') {
+  /** Farmer/Gardener list for one of the dashboard links — ACTIVE (assigned), INACTIVE (revoked), EXPIRED (lapsed plan), PENDING, or ALL. */
+  findFarmersByStatus(user: AuthUser, status: 'ACTIVE' | 'INACTIVE' | 'EXPIRED' | 'PENDING' | 'ALL') {
     const requiredType = this.roleToAdvisorType(user);
     const clientRoleClause = requiredType === AdvisorType.GARDEN
       ? { OR: [{ role: Role.GARDENER }, { roles: { has: Role.GARDENER } }] }
       : { OR: [{ role: Role.FARMER }, { roles: { has: Role.FARMER } }] };
+
+    if (status === 'EXPIRED') {
+      const now = new Date();
+      return this.prisma.advisorAssignment.findMany({
+        where: {
+          advisorId: user.id,
+          deletedAt: null,
+          farmer: { deletedAt: null, ...clientRoleClause },
+          OR: [
+            { status: AdvisorAssignmentStatus.REVOKED },
+            {
+              status: AdvisorAssignmentStatus.ACTIVE,
+              subscription: { endDate: { lt: now } },
+            },
+          ],
+        },
+        include: {
+          farmer: { select: this.FARMER_BASIC_SELECT },
+          subscription: { include: { plan: true } },
+        },
+        orderBy: { startDate: 'desc' },
+      });
+    }
 
     const statusFilter =
       status === 'ACTIVE'
@@ -683,6 +706,37 @@ export class AdvisorAssignmentService implements OnApplicationBootstrap {
     if (!assignee) {
       throw new NotFoundException('User not found.');
     }
+
+    // Auto-resume previous assignment (keeps active crops, spray schedules, and chat history intact)
+    const previousAssignment = await this.prisma.advisorAssignment.findFirst({
+      where: {
+        farmerId,
+        deletedAt: null,
+        status: { in: [AdvisorAssignmentStatus.ACTIVE, AdvisorAssignmentStatus.REVOKED] },
+      },
+      orderBy: { startDate: 'desc' },
+    });
+
+    if (previousAssignment) {
+      const resumed = await this.prisma.advisorAssignment.update({
+        where: { id: previousAssignment.id },
+        data: {
+          status: AdvisorAssignmentStatus.ACTIVE,
+          subscriptionId,
+          endDate: null,
+        },
+        include: { advisor: { select: { id: true, name: true, mobile: true } } },
+      });
+      await this.notificationsService.create(
+        previousAssignment.advisorId,
+        NotificationType.SYSTEM,
+        'Farmer Care Plan Renewed',
+        `${assignee.name} renewed their Crop Care Plan. Previous crops and spray schedules are automatically resumed.`,
+        { farmerId, assignmentId: resumed.id },
+      );
+      return resumed;
+    }
+
     const advisorType = this.roleToAdvisorType(assignee);
     const advisorId = await this.pickAdvisorForAssignment(advisorType);
     const assignment = await this.prisma.advisorAssignment.create({
@@ -1203,9 +1257,9 @@ export class AdvisorAssignmentService implements OnApplicationBootstrap {
     await this.notificationsService.create(
       farmerId,
       NotificationType.PAYMENT_DUE,
-      'Renew your plan',
-      `Your advisor ${user.name} is waiting to help you again — renew your plan to restore your advisor support.`,
-      { advisorId: user.id, isReminder: true },
+      'Renew Care Plan',
+      `Dr. ${user.name} sent a renewal reminder — renew your Crop Care Plan to restore chat, SOS & spray updates.`,
+      { advisorId: user.id, isReminder: true, route: '/(user)/(tabs)/farm' },
     );
 
     return { success: true };

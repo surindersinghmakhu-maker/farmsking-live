@@ -5,7 +5,7 @@ export function useFarmerStats() {
   return useQuery({ queryKey: ['advisor-assignments', 'stats'], queryFn: advisorAssignmentsApi.getFarmerStats });
 }
 
-export function useFarmersList(status: 'ACTIVE' | 'INACTIVE' | 'PENDING' | 'ALL') {
+export function useFarmersList(status: 'ACTIVE' | 'INACTIVE' | 'EXPIRED' | 'PENDING' | 'ALL') {
   return useQuery({
     queryKey: ['advisor-assignments', 'farmers', status],
     queryFn: () => advisorAssignmentsApi.listFarmers(status),

@@ -11,6 +11,7 @@ export declare class CouponsController {
         id: string;
         createdAt: Date;
         isActive: boolean;
+        createdById: string;
         code: string;
         businessPartnerId: string;
         commissionType: import(".prisma/client").$Enums.DiscountValueType;
@@ -24,7 +25,6 @@ export declare class CouponsController {
         expiresAt: Date;
         usageLimit: number;
         usedCount: number;
-        createdById: string;
     }>;
     issuePartnerCoupon(user: AuthUser, dto: IssuePartnerCouponDto): Promise<{
         issuedCount: number;
@@ -32,6 +32,7 @@ export declare class CouponsController {
             id: string;
             createdAt: Date;
             isActive: boolean;
+            createdById: string;
             code: string;
             businessPartnerId: string;
             commissionType: import(".prisma/client").$Enums.DiscountValueType;
@@ -45,7 +46,6 @@ export declare class CouponsController {
             expiresAt: Date;
             usageLimit: number;
             usedCount: number;
-            createdById: string;
         }[];
     }>;
     listAll(): import(".prisma/client").Prisma.PrismaPromise<({
@@ -58,6 +58,7 @@ export declare class CouponsController {
         id: string;
         createdAt: Date;
         isActive: boolean;
+        createdById: string;
         code: string;
         businessPartnerId: string;
         commissionType: import(".prisma/client").$Enums.DiscountValueType;
@@ -71,12 +72,12 @@ export declare class CouponsController {
         expiresAt: Date;
         usageLimit: number;
         usedCount: number;
-        createdById: string;
     })[]>;
     listMine(user: AuthUser): import(".prisma/client").Prisma.PrismaPromise<{
         id: string;
         createdAt: Date;
         isActive: boolean;
+        createdById: string;
         code: string;
         businessPartnerId: string;
         commissionType: import(".prisma/client").$Enums.DiscountValueType;
@@ -90,7 +91,6 @@ export declare class CouponsController {
         expiresAt: Date;
         usageLimit: number;
         usedCount: number;
-        createdById: string;
     }[]>;
     listAvailablePromotions(): Promise<{
         remainingUses: number;
@@ -107,6 +107,7 @@ export declare class CouponsController {
         id: string;
         createdAt: Date;
         isActive: boolean;
+        createdById: string;
         code: string;
         businessPartnerId: string;
         commissionType: import(".prisma/client").$Enums.DiscountValueType;
@@ -120,12 +121,12 @@ export declare class CouponsController {
         expiresAt: Date;
         usageLimit: number;
         usedCount: number;
-        createdById: string;
     }>;
     remove(id: string): Promise<{
         id: string;
         createdAt: Date;
         isActive: boolean;
+        createdById: string;
         code: string;
         businessPartnerId: string;
         commissionType: import(".prisma/client").$Enums.DiscountValueType;
@@ -139,7 +140,6 @@ export declare class CouponsController {
         expiresAt: Date;
         usageLimit: number;
         usedCount: number;
-        createdById: string;
     }>;
     getRedemptions(user: AuthUser, id: string): Promise<({
         customer: {

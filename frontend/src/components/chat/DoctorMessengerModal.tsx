@@ -77,11 +77,11 @@ export const DoctorMessengerModal: React.FC<DoctorMessengerModalProps> = ({
     return list;
   }, [conversations, filter, search]);
 
-  const handleOpenThread = (userId: string, name: string) => {
+  const handleOpenThread = (userId: string, name: string, mobile?: string, photoUrl?: string | null) => {
     onClose();
     router.push({
       pathname: '/chat-thread/[userId]',
-      params: { userId, name },
+      params: { userId, name, mobile: mobile ?? '', photoUrl: photoUrl ?? '' },
     } as never);
   };
 
@@ -297,7 +297,7 @@ export const DoctorMessengerModal: React.FC<DoctorMessengerModalProps> = ({
                         },
                       ]}
                       activeOpacity={0.75}
-                      onPress={() => handleOpenThread(c.partner.id, c.partner.name)}
+                      onPress={() => handleOpenThread(c.partner.id, c.partner.name, c.partner.mobile, c.partner.photoUrl)}
                     >
                       <View style={styles.avatarWrap}>
                         <Avatar uri={c.partner.photoUrl} size={40} />

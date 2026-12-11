@@ -96,18 +96,17 @@ export declare class SellerService {
             rejectionReason: string | null;
             rating: number;
             isActive: boolean;
-            category: string | null;
-            createdById: string;
             brand: string | null;
-            unit: string;
-            mrp: Prisma.Decimal | null;
-            price: Prisma.Decimal;
-            dosageInstructions: string | null;
-            imageUrl: string | null;
+            category: string | null;
             categorySlug: string | null;
+            unit: string;
+            price: Prisma.Decimal;
             sellingPrice: Prisma.Decimal | null;
+            mrp: Prisma.Decimal | null;
             isTopSeller: boolean;
+            imageUrl: string | null;
             stockQty: number;
+            createdById: string;
             sellerStoreId: string | null;
             sku: string | null;
             hsnCode: string | null;
@@ -118,6 +117,7 @@ export declare class SellerService {
             widthCm: number;
             heightCm: number;
             technicalName: string | null;
+            dosageInstructions: string | null;
             suitableCrops: string | null;
             targetPests: string | null;
             expiryDate: Date | null;
@@ -142,8 +142,8 @@ export declare class SellerService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            status: import(".prisma/client").$Enums.SellerPayoutStatus;
             sellerStoreId: string;
+            status: import(".prisma/client").$Enums.SellerPayoutStatus;
             paidAt: Date | null;
             commissionGstAmount: Prisma.Decimal;
             cashfreeTransferId: string | null;
@@ -545,8 +545,8 @@ export declare class SellerService {
         month: number;
         id: string;
         createdAt: Date;
-        status: string;
         sellerStoreId: string;
+        status: string;
         totalGrossSales: Prisma.Decimal;
         totalSalesReturn: Prisma.Decimal;
         netTaxableValue: Prisma.Decimal;
@@ -567,10 +567,10 @@ export declare class SellerService {
             id: string;
             items: {
                 id: string;
-                quantity: number;
                 price: Prisma.Decimal;
-                productName: string;
                 productId: string | null;
+                productName: string;
+                quantity: number;
                 subtotal: Prisma.Decimal;
                 tcsAmount: Prisma.Decimal;
             }[];
@@ -587,9 +587,9 @@ export declare class SellerService {
         id: string;
         createdAt: Date;
         updatedAt: Date;
+        sellerStoreId: string;
         orderId: string;
         commissionAmount: Prisma.Decimal;
-        sellerStoreId: string;
         subtotal: Prisma.Decimal;
         shiprocketOrderId: string | null;
         shiprocketShipmentId: string | null;
@@ -606,9 +606,9 @@ export declare class SellerService {
         id: string;
         createdAt: Date;
         updatedAt: Date;
+        sellerStoreId: string;
         orderId: string;
         commissionAmount: Prisma.Decimal;
-        sellerStoreId: string;
         subtotal: Prisma.Decimal;
         shiprocketOrderId: string | null;
         shiprocketShipmentId: string | null;
@@ -637,8 +637,8 @@ export declare class SellerService {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        status: import(".prisma/client").$Enums.SellerPayoutStatus;
         sellerStoreId: string;
+        status: import(".prisma/client").$Enums.SellerPayoutStatus;
         paidAt: Date | null;
         commissionGstAmount: Prisma.Decimal;
         cashfreeTransferId: string | null;
@@ -659,8 +659,8 @@ export declare class SellerService {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        status: import(".prisma/client").$Enums.SellerPayoutStatus;
         sellerStoreId: string;
+        status: import(".prisma/client").$Enums.SellerPayoutStatus;
         paidAt: Date | null;
         commissionGstAmount: Prisma.Decimal;
         cashfreeTransferId: string | null;

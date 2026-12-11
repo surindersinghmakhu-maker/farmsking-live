@@ -9,10 +9,12 @@ const LAST_DASHBOARD_KEY_PREFIX = 'farmsking_last_dashboard_role_';
 interface RoleContextValue {
   /** The dashboard currently being shown. */
   role: UserRole;
-  /** Switches which dashboard is shown — only ever succeeds for a role in `assignedRoles`. */
+  /** Switches which dashboard is shown — succeeds for any active granted role in `allAssignedRoles`. */
   setRole: (role: UserRole) => void;
-  /** Every dashboard this account is actually allowed to see, derived from the account's real granted roles. */
+  /** Portal-scoped roles for initial routing. */
   assignedRoles: UserRole[];
+  /** Every active granted role this account holds across Client and Partner portals. */
+  allAssignedRoles: UserRole[];
 }
 
 const RoleContext = createContext<RoleContextValue | undefined>(undefined);
@@ -30,11 +32,11 @@ export function RoleProvider({ children }: { children: ReactNode }) {
 
   const primaryRole = user ? toUserRole(user.role, user.advisorType) : 'CUSTOMER';
 
-  const assignedRoles = useMemo<UserRole[]>(() => {
+  const allAssignedRoles = useMemo<UserRole[]>(() => {
     if (!user) return ['CUSTOMER'];
 
     const staffRoles = ['ADMIN', 'SUPER_ADMIN', 'TECHNICAL_TRAINER', 'OPERATOR', 'MANAGER'];
-    const isStaffUser = staffRoles.some(r => user.role === r || (user.roles && user.roles.includes(r as Role)));
+    const isStaff = staffRoles.some(r => user.role === r || (user.roles && user.roles.includes(r as Role)));
 
     const granted = user.roles && user.roles.length > 0 ? user.roles : [user.role];
     const deactivated = user.deactivatedRoles ?? [];
@@ -51,7 +53,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     }
 
     // Admin staff cannot hold Client group roles (FARMER, GARDENER, SUPERVISOR, LABOUR)
-    if (isStaffUser) {
+    if (isStaff) {
       finalRoles = finalRoles.filter((r) => !['FARMER', 'GARDENER', 'SUPERVISOR', 'LABOUR'].includes(r));
       if (!finalRoles.includes('CUSTOMER')) {
         finalRoles.push('CUSTOMER');
@@ -59,21 +61,31 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       return finalRoles;
     }
 
-    // Strict portal separation: User Login shows Client roles only; Partner Login shows Partner roles only
+    return finalRoles;
+  }, [user]);
+
+  const assignedRoles = useMemo<UserRole[]>(() => {
+    if (!user) return ['CUSTOMER'];
+
+    const staffRoles = ['ADMIN', 'SUPER_ADMIN', 'TECHNICAL_TRAINER', 'OPERATOR', 'MANAGER'];
+    const isStaff = staffRoles.some(r => user.role === r || (user.roles && user.roles.includes(r as Role)));
+    if (isStaff) return allAssignedRoles;
+
+    // Strict portal separation for default login routing
     if (loginPortal === 'CLIENT') {
-      const clientOnly = finalRoles.filter((r) =>
+      const clientOnly = allAssignedRoles.filter((r) =>
         ['FARMER', 'GARDENER', 'TRADER', 'SUPERVISOR', 'LABOUR', 'CUSTOMER'].includes(r),
       );
       return clientOnly.length > 0 ? clientOnly : ['CUSTOMER'];
     }
     if (loginPortal === 'PARTNER') {
-      const partnerOnly = finalRoles.filter((r) =>
+      const partnerOnly = allAssignedRoles.filter((r) =>
         ['AGENT', 'ADVISOR', 'FARM_ADVISOR', 'GARDEN_ADVISOR', 'SELLER'].includes(r),
       );
       if (partnerOnly.length > 0) return partnerOnly;
     }
-    return finalRoles;
-  }, [user, loginPortal]);
+    return allAssignedRoles;
+  }, [user, loginPortal, allAssignedRoles]);
 
   const isStaffUser = ['ADMIN', 'SUPER_ADMIN', 'TECHNICAL_TRAINER', 'OPERATOR', 'MANAGER'].some(
     r => user?.role === r || (user?.roles && user.roles.includes(r as Role))
@@ -189,7 +201,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   }, [user?.id, user?.role, loginPortal, primaryRole, assignedRoles, isStaffUser]);
 
   const setRole = (next: UserRole) => {
-    if (assignedRoles.includes(next)) {
+    if (allAssignedRoles.includes(next)) {
       setRoleState(next);
       if (user?.id) {
         AppStorage.setItemAsync(`${LAST_DASHBOARD_KEY_PREFIX}${user.id}`, next);
@@ -197,7 +209,10 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const value = useMemo<RoleContextValue>(() => ({ role, setRole, assignedRoles }), [role, assignedRoles]);
+  const value = useMemo<RoleContextValue>(
+    () => ({ role, setRole, assignedRoles, allAssignedRoles }),
+    [role, assignedRoles, allAssignedRoles],
+  );
 
   return <RoleContext.Provider value={value}>{children}</RoleContext.Provider>;
 }

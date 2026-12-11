@@ -7,5 +7,6 @@ import { AdvisorAssignmentModule } from '../advisor-assignment/advisor-assignmen
   imports: [AdvisorAssignmentModule],
   controllers: [WeatherController],
   providers: [WeatherService],
+  exports: [WeatherService],
 })
 export class WeatherModule {}

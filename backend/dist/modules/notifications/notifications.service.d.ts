@@ -5,7 +5,7 @@ export declare class NotificationsService {
     private readonly prisma;
     private readonly logger;
     constructor(prisma: PrismaService);
-    registerPushToken(user: AuthUser, pushToken: string, platform?: string): Promise<{
+    registerPushToken(user: AuthUser, pushToken: string, platform?: string, preferredLanguage?: string): Promise<{
         success: boolean;
         message: string;
     } | {
@@ -17,6 +17,7 @@ export declare class NotificationsService {
     }>;
     private stringifyPushData;
     private sendPushToTokens;
+    sendDirectPushToUser(userId: string, title: string, body: string, data?: Record<string, unknown>): Promise<void>;
     create(userId: string, type: NotificationType, title: string, body: string, data?: Prisma.InputJsonValue): Promise<{
         id: string;
         createdAt: Date;
@@ -62,6 +63,7 @@ export declare class NotificationsService {
         body: string;
         category?: string;
         schemeUrl?: string;
+        productId?: string;
     }): Promise<{
         success: boolean;
         count: number;

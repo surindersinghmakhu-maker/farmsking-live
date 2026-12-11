@@ -34,6 +34,9 @@ let ChatController = class ChatController {
     getMessages(user, userId) {
         return this.chatService.getMessages(user, userId);
     }
+    markThreadRead(user, userId) {
+        return this.chatService.markThreadRead(user, userId);
+    }
     isUserOnline(userId) {
         return this.chatService.isUserOnline(userId);
     }
@@ -67,6 +70,14 @@ __decorate([
     __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", void 0)
 ], ChatController.prototype, "getMessages", null);
+__decorate([
+    (0, common_1.Post)('read/:userId'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('userId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", void 0)
+], ChatController.prototype, "markThreadRead", null);
 __decorate([
     (0, common_1.Get)('online/:userId'),
     __param(0, (0, common_1.Param)('userId')),

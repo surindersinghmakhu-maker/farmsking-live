@@ -89,24 +89,26 @@ export function useGlobalChatUnreadSync(enabled: boolean) {
 
     getChatSocket().then((socket) => {
       if (cancelled) return;
-      const handler = (payload?: any) => {
+      const handler = () => {
         queryClient.invalidateQueries({ queryKey: ['chat', 'unread-count'] });
         queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] });
+      };
+      const adminChatHandler = () => {
         queryClient.invalidateQueries({ queryKey: ['adminChatMessages'] });
         queryClient.invalidateQueries({ queryKey: ['adminConversations'] });
+      };
+      const problemHandler = () => {
         queryClient.invalidateQueries({ queryKey: ['crop-problems'] });
-        // Only refresh unread notifications for incoming messages (never for messages sent by the current user)
-        if (!payload?.senderId || payload.senderId !== user?.id) {
-          queryClient.invalidateQueries({ queryKey: ['notifications'] });
-        }
       };
       socket.on('new_message', handler);
-      socket.on('admin_chat_message', handler);
-      socket.on('crop_problem_updated', handler);
+      socket.on('messages_read', handler);
+      socket.on('admin_chat_message', adminChatHandler);
+      socket.on('crop_problem_updated', problemHandler);
       detach = () => {
         socket.off('new_message', handler);
-        socket.off('admin_chat_message', handler);
-        socket.off('crop_problem_updated', handler);
+        socket.off('messages_read', handler);
+        socket.off('admin_chat_message', adminChatHandler);
+        socket.off('crop_problem_updated', problemHandler);
       };
     });
 
@@ -114,19 +116,21 @@ export function useGlobalChatUnreadSync(enabled: boolean) {
       cancelled = true;
       detach?.();
     };
-  }, [enabled, queryClient, user?.id]);
+  }, [enabled, queryClient]);
 }
 
 
-/** Message history for one thread, kept live via the shared chat WebSocket. */
+/** Message history for one thread, kept live via the shared chat WebSocket with REST fallback. */
 export function useChatThread(otherUserId: string | undefined) {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const queryKey = ['chat', 'with', otherUserId];
 
   const query = useQuery({
     queryKey,
     queryFn: () => api.getMessagesWith(otherUserId as string),
     enabled: !!otherUserId,
+    staleTime: 10_000,
   });
 
   // Opening a thread marks its unread messages as read server-side — refresh the tab badge and
@@ -144,45 +148,98 @@ export function useChatThread(otherUserId: string | undefined) {
 
     getChatSocket().then((socket) => {
       if (cancelled) return;
-      const handler = (message: ChatMessage) => {
+      const onNewMessage = (message: ChatMessage) => {
         if (message.senderId !== otherUserId && message.receiverId !== otherUserId) return;
         queryClient.setQueryData<ChatMessage[]>(queryKey, (prev) => {
-          if (!prev) return [message];
-          if (prev.some((m) => m.id === message.id)) return prev;
-          return [...prev, message];
+          const filtered = (prev ?? []).filter((m) => !m.id.startsWith('temp-') || m.content !== message.content);
+          if (filtered.some((m) => m.id === message.id)) return filtered;
+          return [...filtered, message];
         });
+        if (message.senderId === otherUserId && socket.connected) {
+          socket.emit('mark_read', { otherUserId });
+        }
         queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] });
         queryClient.invalidateQueries({ queryKey: ['chat', 'unread-count'] });
       };
-      socket.on('new_message', handler);
-      detach = () => socket.off('new_message', handler);
+
+      const onMessagesRead = (payload: { readerId: string; readAt: string }) => {
+        if (payload.readerId !== otherUserId) return;
+        queryClient.setQueryData<ChatMessage[]>(queryKey, (prev) =>
+          prev?.map((m) =>
+            m.senderId === user?.id && !m.isRead ? { ...m, isRead: true, readAt: payload.readAt } : m,
+          ),
+        );
+      };
+
+      socket.on('new_message', onNewMessage);
+      socket.on('messages_read', onMessagesRead);
+      detach = () => {
+        socket.off('new_message', onNewMessage);
+        socket.off('messages_read', onMessagesRead);
+      };
     });
 
     return () => {
       cancelled = true;
       detach?.();
     };
-  }, [otherUserId, queryClient]);
+  }, [otherUserId, queryClient, user?.id]);
 
   const sendMessage = async (content: string) => {
-    if (!otherUserId || !content.trim()) return;
-    const socket = await getChatSocket();
-    if (!socket.connected) {
-      throw new Error('Not connected to chat server. Check your Server IP setting and try again.');
-    }
-    const ack = await new Promise<{ status: 'ok' | 'error'; message?: string }>((resolve) => {
-      socket
-        .timeout(8000)
-        .emit('send_message', { receiverId: otherUserId, content: content.trim() }, (err: unknown, response: { status: 'ok' | 'error'; message?: string }) => {
-          if (err) {
-            resolve({ status: 'error', message: 'Message timed out — check your connection.' });
-            return;
-          }
-          resolve(response);
+    const trimmed = content.trim();
+    if (!otherUserId || !trimmed) return;
+
+    const tempId = `temp-${Date.now()}`;
+    const optimistic: ChatMessage = {
+      id: tempId,
+      senderId: user?.id ?? '',
+      receiverId: otherUserId,
+      content: trimmed,
+      isRead: false,
+      readAt: null,
+      createdAt: new Date().toISOString(),
+    };
+    queryClient.setQueryData<ChatMessage[]>(queryKey, (prev) => [...(prev ?? []), optimistic]);
+
+    const replaceTemp = (realMsg: ChatMessage) => {
+      queryClient.setQueryData<ChatMessage[]>(queryKey, (prev) => {
+        const list = prev ?? [];
+        const withoutTemp = list.filter((m) => m.id !== tempId);
+        if (withoutTemp.some((m) => m.id === realMsg.id)) return withoutTemp;
+        return [...withoutTemp, realMsg];
+      });
+      queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] });
+    };
+
+    try {
+      const socket = await getChatSocket();
+      if (socket.connected) {
+        const ack = await new Promise<{ status: 'ok' | 'error'; message?: ChatMessage | string }>((resolve) => {
+          socket
+            .timeout(5000)
+            .emit('send_message', { receiverId: otherUserId, content: trimmed }, (err: unknown, response: any) => {
+              if (err) {
+                resolve({ status: 'error', message: 'TIMEOUT' });
+                return;
+              }
+              resolve(response);
+            });
         });
-    });
-    if (ack.status === 'error') {
-      throw new Error(ack.message || 'Could not send message.');
+        if (ack.status === 'ok' && ack.message && typeof ack.message === 'object') {
+          replaceTemp(ack.message as ChatMessage);
+          return;
+        }
+        if (ack.status === 'error' && ack.message !== 'TIMEOUT') {
+          throw new Error(typeof ack.message === 'string' ? ack.message : 'Could not send message.');
+        }
+      }
+
+      // Automatic REST fallback when WebSocket is disconnected or timed out
+      const saved = await api.sendMessageRest(otherUserId, trimmed);
+      replaceTemp(saved);
+    } catch (err) {
+      queryClient.setQueryData<ChatMessage[]>(queryKey, (prev) => (prev ?? []).filter((m) => m.id !== tempId));
+      throw err;
     }
   };
 

@@ -100,6 +100,9 @@ let WeatherService = class WeatherService {
     }
     async fetchCurrent(query) {
         const { latitude, longitude } = await this.geocode(query);
+        return this.fetchByCoords(latitude, longitude, query);
+    }
+    async fetchByCoords(latitude, longitude, label) {
         const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
             `&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m` +
             `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code,wind_speed_10m_max` +
@@ -158,7 +161,7 @@ let WeatherService = class WeatherService {
             }
         }
         return {
-            locationLabel: query,
+            locationLabel: label,
             temperatureC: Math.round(current.temperature_2m ?? 30),
             feelsLikeC: Math.round(current.apparent_temperature ?? current.temperature_2m ?? 30),
             condition,
@@ -182,6 +185,38 @@ let WeatherService = class WeatherService {
     async getCurrent(user, targetUserId) {
         const place = await this.resolveLocation(user, targetUserId);
         return this.getCurrentForPlace(place);
+    }
+    async getWeatherForUserRecord(user) {
+        if (typeof user.gpsLat === 'number' && typeof user.gpsLng === 'number') {
+            const cacheKey = `coords:${user.gpsLat.toFixed(2)},${user.gpsLng.toFixed(2)}`;
+            const cached = this.cache.get(cacheKey);
+            if (cached && cached.expiresAt > Date.now()) {
+                return cached.data;
+            }
+            try {
+                const label = user.gpsLocationName || [user.village, user.district, user.state].filter(Boolean).join(', ') || 'Your Farm';
+                const data = await this.fetchByCoords(user.gpsLat, user.gpsLng, label);
+                this.cache.set(cacheKey, { data, expiresAt: Date.now() + CACHE_TTL_MS });
+                return data;
+            }
+            catch {
+            }
+        }
+        const place = await this.placeFromProfile({
+            pincode: user.pincode ?? null,
+            postOffice: user.postOffice ?? null,
+            village: user.village ?? null,
+            district: user.district ?? null,
+            state: user.state ?? null,
+        });
+        if (!place)
+            return null;
+        try {
+            return await this.getCurrentForPlace(place);
+        }
+        catch {
+            return null;
+        }
     }
     async getAdvisorAlerts(advisor) {
         const assignments = await this.prisma.advisorAssignment.findMany({

@@ -65,15 +65,6 @@ export declare class NurseryService {
         totalPages: number;
     }>;
     getBatchById(id: string): Promise<{
-        owner: {
-            id: string;
-            name: string;
-            village: string | null;
-            district: string | null;
-            state: string | null;
-            photoUrl: string | null;
-            kycVerified: boolean;
-        };
         reviews: {
             isPublic: boolean;
             id: string;
@@ -89,6 +80,15 @@ export declare class NurseryService {
             compositeRating: import("@prisma/client/runtime/library").Decimal;
             reviewPhotos: string[];
         }[];
+        owner: {
+            id: string;
+            name: string;
+            village: string | null;
+            district: string | null;
+            state: string | null;
+            photoUrl: string | null;
+            kycVerified: boolean;
+        };
     } & {
         id: string;
         createdAt: Date;

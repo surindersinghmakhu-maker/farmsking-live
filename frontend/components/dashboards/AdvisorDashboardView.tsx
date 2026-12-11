@@ -13,6 +13,7 @@ import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import {
   useFarmerStats,
   useFarmersList,
+  useSendRenewalReminder,
   useAcceptAssignment,
   useRejectAssignment,
   useMyAdvisorPlans,
@@ -47,7 +48,7 @@ import { useDoctorSettings } from '@/src/hooks/useDoctorSettings';
 import { AdvisorScheduleTimeline } from '@/src/components/AdvisorScheduleTimeline';
 import { showAppToast } from '@/src/components/GlobalToastHost';
 
-type TabKey = 'SUBMISSIONS' | 'DELAYED' | 'TODAY' | 'WEATHER' | 'NO_SCHEDULE' | 'PROBLEMS';
+type TabKey = 'SUBMISSIONS' | 'DELAYED' | 'TODAY' | 'WEATHER' | 'NO_SCHEDULE' | 'PROBLEMS' | 'RENEWAL';
 
 function isScheduleFinishedOrMissing(crop: AdvisorReviewCropCycle): boolean {
   if (!crop.assignedSchedule || !crop.assignedSchedule.trim()) {
@@ -189,8 +190,9 @@ const TAB_META: Record<TabKey, { label: string; icon: keyof typeof Ionicons.glyp
   WEATHER: { label: 'Weather Alerts', icon: 'rainy', color: '#0ea5e9', bg: 'rgba(14, 165, 233, 0.12)', border: 'rgba(14, 165, 233, 0.35)' },
   NO_SCHEDULE: { label: 'Unscheduled Crops', icon: 'warning', color: '#fb923c', bg: 'rgba(251, 146, 60, 0.12)', border: 'rgba(251, 146, 60, 0.35)' },
   PROBLEMS: { label: 'Problem Tickets', icon: 'medkit', color: '#f43f5e', bg: 'rgba(244, 63, 94, 0.12)', border: 'rgba(244, 63, 94, 0.35)' },
+  RENEWAL: { label: 'Renewal Pending', icon: 'refresh-circle', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)', border: 'rgba(245, 158, 11, 0.35)' },
 };
-const TAB_ORDER: TabKey[] = ['SUBMISSIONS', 'DELAYED', 'TODAY', 'WEATHER', 'NO_SCHEDULE', 'PROBLEMS'];
+const TAB_ORDER: TabKey[] = ['SUBMISSIONS', 'DELAYED', 'TODAY', 'WEATHER', 'NO_SCHEDULE', 'PROBLEMS', 'RENEWAL'];
 
 export interface AuditTableRow {
   id: string;
@@ -241,6 +243,8 @@ export const AdvisorDashboardView: React.FC = () => {
   const noScheduleCrops = useMemo(() => (acceptedCrops ?? []).filter(isScheduleFinishedOrMissing), [acceptedCrops]);
 
   const { data: pendingFarmersList, isLoading: isLoadingPendingFarmers } = useFarmersList('PENDING');
+  const { data: expiredFarmersList, isLoading: isLoadingExpiredFarmers } = useFarmersList('EXPIRED');
+  const sendRenewalReminderMutation = useSendRenewalReminder();
   const { data: assignedProblems, isLoading: isLoadingProblems } = useAssignedCropProblems();
   const acceptAssignment = useAcceptAssignment();
   const rejectAssignment = useRejectAssignment();
@@ -563,6 +567,7 @@ export const AdvisorDashboardView: React.FC = () => {
     WEATHER: weatherAlerts?.length ?? 0,
     NO_SCHEDULE: noScheduleCrops.length,
     PROBLEMS: pendingProblems.length,
+    RENEWAL: expiredFarmersList?.length ?? 0,
   };
   const isLoadingByTab: Record<TabKey, boolean> = {
     SUBMISSIONS: isLoadingPendingCrops || isLoadingCallRequests || isLoadingPendingFarmers || isLoadingProblems,
@@ -571,6 +576,7 @@ export const AdvisorDashboardView: React.FC = () => {
     WEATHER: isLoadingWeatherAlerts,
     NO_SCHEDULE: isLoadingAcceptedCrops,
     PROBLEMS: isLoadingProblems,
+    RENEWAL: isLoadingExpiredFarmers,
   };
 
   const { data: myPlans = [], refetch: refetchMyPlans } = useMyAdvisorPlans();
@@ -615,7 +621,23 @@ export const AdvisorDashboardView: React.FC = () => {
     }
   }, [myPlans]);
 
-  const defaultTab = useMemo<TabKey>(() => (Array.isArray(TAB_ORDER) ? TAB_ORDER?.find((k) => (counts?.[k] ?? 0) > 0) : undefined) ?? 'TODAY', []); // eslint-disable-line react-hooks/exhaustive-deps
+  const sortedTabOrder = useMemo<TabKey[]>(() => {
+    return [...TAB_ORDER].sort((a, b) => {
+      const diff = (counts[b] ?? 0) - (counts[a] ?? 0);
+      if (diff !== 0) return diff;
+      return TAB_ORDER.indexOf(a) - TAB_ORDER.indexOf(b);
+    });
+  }, [
+    counts.SUBMISSIONS,
+    counts.DELAYED,
+    counts.TODAY,
+    counts.WEATHER,
+    counts.NO_SCHEDULE,
+    counts.PROBLEMS,
+    counts.RENEWAL,
+  ]);
+
+  const defaultTab = useMemo<TabKey>(() => (Array.isArray(sortedTabOrder) ? sortedTabOrder?.find((k) => (counts?.[k] ?? 0) > 0) : undefined) ?? 'TODAY', []); // eslint-disable-line react-hooks/exhaustive-deps
   const [activeTab, setActiveTab] = useState<TabKey>(defaultTab);
   const [isMessengerOpen, setIsMessengerOpen] = useState(false);
 
@@ -816,7 +838,7 @@ export const AdvisorDashboardView: React.FC = () => {
           {/* Single tabbed card replaces 4 stacked sections — one clear focus at a time */}
           <View style={[styles.sectionCard, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder, shadowColor: tConfig.shadowColor || '#00ff87' }]}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabRow}>
-              {TAB_ORDER.map((key) => {
+              {sortedTabOrder.map((key) => {
                 const meta = TAB_META[key];
                 const isActive = activeTab === key;
                 const count = counts[key] ?? 0;
@@ -1416,6 +1438,67 @@ export const AdvisorDashboardView: React.FC = () => {
                         );
                       })}
                     </View>
+                  )}
+                </View>
+              ) : activeTab === 'RENEWAL' ? (
+                <View style={{ gap: 10 }}>
+                  {!expiredFarmersList || expiredFarmersList.length === 0 ? (
+                    <Text style={[styles.emptyText, { color: subTextColor }]}>No farmers with expired care plans right now.</Text>
+                  ) : (
+                    expiredFarmersList.map((item: any) => {
+                      const f = item.farmer;
+                      const expDate = item.subscription?.endDate
+                        ? new Date(item.subscription.endDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                        : 'Expired';
+                      const planName = item.subscription?.plan?.name || 'Crop Care Plan';
+                      return (
+                        <View
+                          key={item.id}
+                          style={[
+                            styles.reviewCard,
+                            {
+                              backgroundColor: isLight ? '#ffffff' : cardBg,
+                              borderColor: isLight ? '#fde68a' : 'rgba(245,158,11,0.35)',
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              flexWrap: 'wrap',
+                              gap: 10,
+                            },
+                          ]}
+                        >
+                          <View style={{ flex: 1, minWidth: 180, gap: 2 }}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                              <Text style={[styles.reviewCropTitle, { color: textColor }]}>{f?.name || 'Farmer'}</Text>
+                              {f?.kingId ? (
+                                <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#f59e0b' }}>#{f.kingId}</Text>
+                              ) : null}
+                            </View>
+                            <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: subTextColor }}>
+                              {planName} · Expired: {expDate}
+                            </Text>
+                          </View>
+                          <TouchableOpacity
+                            style={[styles.acceptCropBtn, { backgroundColor: '#f59e0b', paddingHorizontal: 12, height: 34 }]}
+                            disabled={sendRenewalReminderMutation.isPending}
+                            onPress={() => {
+                              if (!f?.id) return;
+                              sendRenewalReminderMutation.mutate(f.id, {
+                                onSuccess: () => {
+                                  showAlert('Reminder Sent', `Renewal push notification sent to ${f.name || 'farmer'}.`);
+                                },
+                                onError: (err: any) => {
+                                  showAlert('Failed', err?.response?.data?.message || 'Could not send reminder.');
+                                },
+                              });
+                            }}
+                          >
+                            <Ionicons name="notifications-outline" size={14} color="#ffffff" />
+                            <Text style={styles.acceptCropBtnText}>Renew Care Plan</Text>
+                          </TouchableOpacity>
+                        </View>
+                      );
+                    })
                   )}
                 </View>
               ) : (

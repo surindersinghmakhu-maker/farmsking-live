@@ -158,6 +158,11 @@ export class WeatherService {
 
   private async fetchCurrent(query: string): Promise<CurrentWeather> {
     const { latitude, longitude } = await this.geocode(query);
+    return this.fetchByCoords(latitude, longitude, query);
+  }
+
+  /** Fetches current weather + 7-day forecast from Open-Meteo for exact coordinates. */
+  private async fetchByCoords(latitude: number, longitude: number, label: string): Promise<CurrentWeather> {
 
     const url =
       `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
@@ -224,7 +229,7 @@ export class WeatherService {
     }
 
     return {
-      locationLabel: query,
+      locationLabel: label,
       temperatureC: Math.round(current.temperature_2m ?? 30),
       feelsLikeC: Math.round(current.apparent_temperature ?? current.temperature_2m ?? 30),
       condition,
@@ -252,6 +257,48 @@ export class WeatherService {
   async getCurrent(user: AuthUser, targetUserId?: string): Promise<CurrentWeather> {
     const place = await this.resolveLocation(user, targetUserId);
     return this.getCurrentForPlace(place);
+  }
+
+  /** Resolves cached weather for a user record using GPS coordinates first, then address profile. */
+  async getWeatherForUserRecord(user: {
+    gpsLat?: number | null;
+    gpsLng?: number | null;
+    gpsLocationName?: string | null;
+    pincode?: string | null;
+    postOffice?: string | null;
+    village?: string | null;
+    district?: string | null;
+    state?: string | null;
+  }): Promise<CurrentWeather | null> {
+    if (typeof user.gpsLat === 'number' && typeof user.gpsLng === 'number') {
+      const cacheKey = `coords:${user.gpsLat.toFixed(2)},${user.gpsLng.toFixed(2)}`;
+      const cached = this.cache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) {
+        return cached.data;
+      }
+      try {
+        const label = user.gpsLocationName || [user.village, user.district, user.state].filter(Boolean).join(', ') || 'Your Farm';
+        const data = await this.fetchByCoords(user.gpsLat, user.gpsLng, label);
+        this.cache.set(cacheKey, { data, expiresAt: Date.now() + CACHE_TTL_MS });
+        return data;
+      } catch {
+        // Fall through to profile address lookup if GPS fetch fails
+      }
+    }
+
+    const place = await this.placeFromProfile({
+      pincode: user.pincode ?? null,
+      postOffice: user.postOffice ?? null,
+      village: user.village ?? null,
+      district: user.district ?? null,
+      state: user.state ?? null,
+    });
+    if (!place) return null;
+    try {
+      return await this.getCurrentForPlace(place);
+    } catch {
+      return null;
+    }
   }
 
   /**

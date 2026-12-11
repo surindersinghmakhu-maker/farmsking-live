@@ -16,7 +16,7 @@ class ListFarmersQueryDto {
 exports.ListFarmersQueryDto = ListFarmersQueryDto;
 __decorate([
     (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsIn)(['ACTIVE', 'INACTIVE', 'PENDING', 'ALL']),
+    (0, class_validator_1.IsIn)(['ACTIVE', 'INACTIVE', 'EXPIRED', 'PENDING', 'ALL']),
     __metadata("design:type", String)
 ], ListFarmersQueryDto.prototype, "status", void 0);
 //# sourceMappingURL=list-farmers-query.dto.js.map

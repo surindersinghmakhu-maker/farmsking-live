@@ -69,6 +69,28 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
         const clientRoleClause = requiredType === client_1.AdvisorType.GARDEN
             ? { OR: [{ role: client_1.Role.GARDENER }, { roles: { has: client_1.Role.GARDENER } }] }
             : { OR: [{ role: client_1.Role.FARMER }, { roles: { has: client_1.Role.FARMER } }] };
+        if (status === 'EXPIRED') {
+            const now = new Date();
+            return this.prisma.advisorAssignment.findMany({
+                where: {
+                    advisorId: user.id,
+                    deletedAt: null,
+                    farmer: { deletedAt: null, ...clientRoleClause },
+                    OR: [
+                        { status: client_1.AdvisorAssignmentStatus.REVOKED },
+                        {
+                            status: client_1.AdvisorAssignmentStatus.ACTIVE,
+                            subscription: { endDate: { lt: now } },
+                        },
+                    ],
+                },
+                include: {
+                    farmer: { select: this.FARMER_BASIC_SELECT },
+                    subscription: { include: { plan: true } },
+                },
+                orderBy: { startDate: 'desc' },
+            });
+        }
         const statusFilter = status === 'ACTIVE'
             ? client_1.AdvisorAssignmentStatus.ACTIVE
             : status === 'INACTIVE'
@@ -593,6 +615,27 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
         if (!assignee) {
             throw new common_1.NotFoundException('User not found.');
         }
+        const previousAssignment = await this.prisma.advisorAssignment.findFirst({
+            where: {
+                farmerId,
+                deletedAt: null,
+                status: { in: [client_1.AdvisorAssignmentStatus.ACTIVE, client_1.AdvisorAssignmentStatus.REVOKED] },
+            },
+            orderBy: { startDate: 'desc' },
+        });
+        if (previousAssignment) {
+            const resumed = await this.prisma.advisorAssignment.update({
+                where: { id: previousAssignment.id },
+                data: {
+                    status: client_1.AdvisorAssignmentStatus.ACTIVE,
+                    subscriptionId,
+                    endDate: null,
+                },
+                include: { advisor: { select: { id: true, name: true, mobile: true } } },
+            });
+            await this.notificationsService.create(previousAssignment.advisorId, client_1.NotificationType.SYSTEM, 'Farmer Care Plan Renewed', `${assignee.name} renewed their Crop Care Plan. Previous crops and spray schedules are automatically resumed.`, { farmerId, assignmentId: resumed.id });
+            return resumed;
+        }
         const advisorType = this.roleToAdvisorType(assignee);
         const advisorId = await this.pickAdvisorForAssignment(advisorType);
         const assignment = await this.prisma.advisorAssignment.create({
@@ -962,7 +1005,7 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
         if (!farmer) {
             throw new common_1.NotFoundException('Farmer not found.');
         }
-        await this.notificationsService.create(farmerId, client_1.NotificationType.PAYMENT_DUE, 'Renew your plan', `Your advisor ${user.name} is waiting to help you again — renew your plan to restore your advisor support.`, { advisorId: user.id, isReminder: true });
+        await this.notificationsService.create(farmerId, client_1.NotificationType.PAYMENT_DUE, 'Renew Care Plan', `Dr. ${user.name} sent a renewal reminder — renew your Crop Care Plan to restore chat, SOS & spray updates.`, { advisorId: user.id, isReminder: true, route: '/(user)/(tabs)/farm' });
         return { success: true };
     }
     async createOrUpdateAdvisorPlan(advisorUser, dto) {

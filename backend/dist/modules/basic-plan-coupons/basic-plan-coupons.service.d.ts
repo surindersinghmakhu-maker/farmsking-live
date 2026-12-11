@@ -9,8 +9,8 @@ export declare class BasicPlanCouponsService {
     create(admin: AuthUser, dto: CreateBasicPlanCouponDto): Promise<{
         id: string;
         createdAt: Date;
-        code: string;
         createdById: string;
+        code: string;
         daysGranted: number;
         isUsed: boolean;
         usedAt: Date | null;
@@ -39,8 +39,8 @@ export declare class BasicPlanCouponsService {
     } & {
         id: string;
         createdAt: Date;
-        code: string;
         createdById: string;
+        code: string;
         daysGranted: number;
         isUsed: boolean;
         usedAt: Date | null;
@@ -69,8 +69,8 @@ export declare class BasicPlanCouponsService {
     } & {
         id: string;
         createdAt: Date;
-        code: string;
         createdById: string;
+        code: string;
         daysGranted: number;
         isUsed: boolean;
         usedAt: Date | null;
@@ -99,8 +99,8 @@ export declare class BasicPlanCouponsService {
     } & {
         id: string;
         createdAt: Date;
-        code: string;
         createdById: string;
+        code: string;
         daysGranted: number;
         isUsed: boolean;
         usedAt: Date | null;
@@ -129,8 +129,8 @@ export declare class BasicPlanCouponsService {
     } & {
         id: string;
         createdAt: Date;
-        code: string;
         createdById: string;
+        code: string;
         daysGranted: number;
         isUsed: boolean;
         usedAt: Date | null;

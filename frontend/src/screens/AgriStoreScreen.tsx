@@ -435,7 +435,7 @@ export default function AgriStoreScreen({
   const createOrder = useCreateOrder();
 
   // Cart & Route Navigation Params
-  const params = useLocalSearchParams<{ tab?: string; subTab?: string }>();
+  const params = useLocalSearchParams<{ tab?: string; subTab?: string; productId?: string }>();
   const [activeSubTab, setActiveSubTab] = useState<'CATALOG' | 'CHECKOUT' | 'ORDERS'>(() => {
     const target = (params?.subTab || params?.tab || '').toLowerCase();
     if (target === 'checkout' || target === 'cart') return 'CHECKOUT';
@@ -522,6 +522,15 @@ export default function AgriStoreScreen({
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
   const [selectedProductForDetail, setSelectedProductForDetail] = useState<Product | null>(null);
+
+  useEffect(() => {
+    if (!params?.productId || !Array.isArray(products) || products.length === 0) return;
+    const match = products.find((p) => p.id === params.productId);
+    if (match) {
+      setActiveSubTab('CATALOG');
+      setSelectedProductForDetail(match);
+    }
+  }, [params?.productId, products]);
   const [editingPhotoProduct, setEditingPhotoProduct] = useState<Product | null>(null);
   const [updatePhotoUrl, setUpdatePhotoUrl] = useState('');
 

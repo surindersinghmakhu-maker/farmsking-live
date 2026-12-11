@@ -35,16 +35,19 @@ let NotificationsService = NotificationsService_1 = class NotificationsService {
         this.prisma = prisma;
         this.logger = new common_1.Logger(NotificationsService_1.name);
     }
-    async registerPushToken(user, pushToken, platform) {
+    async registerPushToken(user, pushToken, platform, preferredLanguage) {
         const trimmed = typeof pushToken === 'string' ? pushToken.trim() : '';
         if (!trimmed) {
             return { success: false, message: 'Push token is required.' };
         }
+        const normalizedLang = typeof preferredLanguage === 'string' ? preferredLanguage.trim().toLowerCase() : '';
+        const validLang = normalizedLang === 'pa' || normalizedLang === 'hi' || normalizedLang === 'en' ? normalizedLang : undefined;
         await this.prisma.user.update({
             where: { id: user.id },
             data: {
                 pushToken: trimmed,
                 pushPlatform: platform ? platform.trim().slice(0, 32) : null,
+                ...(validLang ? { preferredLanguage: validLang } : {}),
             },
         });
         return { success: true };
@@ -150,6 +153,16 @@ let NotificationsService = NotificationsService_1 = class NotificationsService {
             }
         }
     }
+    async sendDirectPushToUser(userId, title, body, data) {
+        const user = await this.prisma.user.findUnique({
+            where: { id: userId },
+            select: { notificationsEnabled: true, pushToken: true },
+        });
+        if (!user?.notificationsEnabled || !user?.pushToken) {
+            return;
+        }
+        void this.sendPushToTokens([user.pushToken], title, body, data);
+    }
     async create(userId, type, title, body, data) {
         const user = await this.prisma.user.findUnique({
             where: { id: userId },
@@ -217,6 +230,13 @@ let NotificationsService = NotificationsService_1 = class NotificationsService {
                 ],
             };
         }
+        const promotedProduct = dto.productId
+            ? await this.prisma.product.findUnique({
+                where: { id: dto.productId },
+                select: { id: true, name: true },
+            })
+            : null;
+        const productRoute = promotedProduct ? `/(user)/(tabs)/shop?productId=${promotedProduct.id}` : null;
         const recipients = await this.prisma.user.findMany({
             where: whereClause,
             select: { id: true, mobile: true, name: true, notificationsEnabled: true, pushToken: true },
@@ -230,8 +250,11 @@ let NotificationsService = NotificationsService_1 = class NotificationsService {
             title: dto.title,
             body: dto.body,
             data: {
-                category: dto.category || 'BROADCAST',
+                category: dto.category || (promotedProduct ? 'PRODUCT_PROMO' : 'BROADCAST'),
                 schemeUrl: dto.schemeUrl || null,
+                productId: promotedProduct?.id || null,
+                productName: promotedProduct?.name || null,
+                route: productRoute,
                 targetGroup: dto.targetGroup,
                 sentByAdminId: user.id,
             },
@@ -244,8 +267,10 @@ let NotificationsService = NotificationsService_1 = class NotificationsService {
             .map((r) => r.pushToken);
         if (pushTokens.length > 0) {
             void this.sendPushToTokens(pushTokens, dto.title, dto.body, {
-                category: dto.category || 'BROADCAST',
+                category: dto.category || (promotedProduct ? 'PRODUCT_PROMO' : 'BROADCAST'),
                 schemeUrl: dto.schemeUrl || '',
+                productId: promotedProduct?.id || '',
+                route: productRoute || '',
                 targetGroup: dto.targetGroup,
             });
         }

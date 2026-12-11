@@ -56,7 +56,7 @@ export function SwitchDashboardSection({
   allowAddPartnerRole?: boolean;
 } = {}) {
   const router = useRouter();
-  const { role, setRole, assignedRoles } = useRole();
+  const { role, setRole, assignedRoles, allAssignedRoles } = useRole();
   const { user, updateUser, setLoginPortal, loginPortal } = useAuth();
   const { colors, isLight, cardBg, cardBorder, textColor, subTextColor, innerBg } = useExecutiveTheme();
   const becomeFarmer = useBecomeFarmer();
@@ -85,8 +85,9 @@ export function SwitchDashboardSection({
     return null;
   }
 
-  const hasSellerRole = assignedRoles.includes('SELLER');
-  const isCustomerOnly = !assignedRoles.some((r) => r !== 'CUSTOMER') && !hasSellerRole;
+  const effectiveRoles = allAssignedRoles?.length ? allAssignedRoles : assignedRoles;
+  const hasSellerRole = effectiveRoles.includes('SELLER');
+  const isCustomerOnly = !effectiveRoles.some((r) => r !== 'CUSTOMER') && !hasSellerRole;
 
   const handleFarmerSuccess = async (updatedUser: any) => {
     setIsFarmerModalOpen(false);
@@ -213,7 +214,7 @@ export function SwitchDashboardSection({
     );
   }
 
-  const switchableRoles = assignedRoles.filter((r) => r !== 'CUSTOMER' && r !== 'SELLER');
+  const switchableRoles = effectiveRoles.filter((r) => r !== 'CUSTOMER' && r !== 'SELLER');
   const totalOptionsCount = switchableRoles.length + (hasSellerRole ? 1 : 0) + (extraRows?.length ?? 0);
   const activeTheme = RoleThemes[role] || RoleThemes.FARM_ADVISOR || RoleThemes.FARMER;
 

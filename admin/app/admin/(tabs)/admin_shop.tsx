@@ -59,6 +59,9 @@ export default function AdminShopScreen() {
   const [broadcastCategory, setBroadcastCategory] = useState('MANDI_RATES');
   const [broadcastSchemeUrl, setBroadcastSchemeUrl] = useState('');
   const [isSendingBroadcast, setIsSendingBroadcast] = useState(false);
+  const [storeProducts, setStoreProducts] = useState<Array<{ id: string; name: string; price?: number; unit?: string }>>([]);
+  const [productSearchQuery, setProductSearchQuery] = useState('');
+  const [selectedBroadcastProduct, setSelectedBroadcastProduct] = useState<{ id: string; name: string; price?: number; unit?: string } | null>(null);
 
   const fetchSellerStats = async () => {
     try {
@@ -86,6 +89,17 @@ export default function AdminShopScreen() {
     fetchSellerStats();
   }, []);
 
+  useEffect(() => {
+    if (!showBroadcastModal || storeProducts.length > 0) return;
+    apiClient
+      .get('/products')
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : res.data?.items || [];
+        setStoreProducts(list);
+      })
+      .catch(() => {});
+  }, [showBroadcastModal, storeProducts.length]);
+
   const handleSendBroadcast = async () => {
     if (!broadcastTitle.trim() || !broadcastBody.trim()) {
       if (Platform.OS === 'web') {
@@ -101,10 +115,11 @@ export default function AdminShopScreen() {
         targetGroup: broadcastTarget,
         title: broadcastTitle.trim(),
         body: broadcastBody.trim(),
-        category: broadcastCategory,
+        category: selectedBroadcastProduct ? 'PRODUCT_PROMO' : broadcastCategory,
         schemeUrl: broadcastSchemeUrl.trim() || undefined,
+        productId: selectedBroadcastProduct?.id || undefined,
       });
-      const count = res.data?.sentCount || 0;
+      const count = res.data?.count ?? res.data?.sentCount ?? 0;
       const targetLabel =
         broadcastTarget === 'ALL_FARMERS' ? 'All Farmers' :
         broadcastTarget === 'ALL_SELLERS' ? 'All Sellers' : 'All Platform Users';
@@ -582,6 +597,56 @@ export default function AdminShopScreen() {
                 placeholder="Enter broadcast announcement details..."
                 placeholderTextColor="#64748B"
               />
+
+              {/* Optional Store Product Promotion Picker */}
+              <Text style={styles.inputSectionLabel}>🛒 Promote Store Product (Optional — opens product on tap):</Text>
+              <TextInput
+                style={[styles.broadcastInput, { marginBottom: 8 }]}
+                value={productSearchQuery}
+                onChangeText={setProductSearchQuery}
+                placeholder="Search store product by name..."
+                placeholderTextColor="#64748B"
+              />
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 42, marginBottom: 10 }}>
+                <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                  <TouchableOpacity
+                    style={[styles.targetChip, !selectedBroadcastProduct && styles.targetChipActive]}
+                    onPress={() => setSelectedBroadcastProduct(null)}
+                  >
+                    <Text style={[styles.targetChipText, !selectedBroadcastProduct && styles.targetChipTextActive]}>
+                      None (Message Only)
+                    </Text>
+                  </TouchableOpacity>
+                  {storeProducts
+                    .filter((p) => !productSearchQuery.trim() || p.name?.toLowerCase().includes(productSearchQuery.trim().toLowerCase()))
+                    .slice(0, 20)
+                    .map((p) => {
+                      const active = selectedBroadcastProduct?.id === p.id;
+                      return (
+                        <TouchableOpacity
+                          key={p.id}
+                          style={[styles.targetChip, active && styles.targetChipActive]}
+                          onPress={() => {
+                            setSelectedBroadcastProduct(p);
+                            setBroadcastCategory('PRODUCT_PROMO');
+                            if (!broadcastTitle.trim() || broadcastTitle.includes('Daily Mandi') || broadcastTitle.includes('Featured Product')) {
+                              setBroadcastTitle(`🛒 Featured Product: ${p.name}`);
+                            }
+                          }}
+                        >
+                          <Text style={[styles.targetChipText, active && styles.targetChipTextActive]}>
+                            {p.name}{p.price != null ? ` (₹${p.price})` : ''}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                </View>
+              </ScrollView>
+              {selectedBroadcastProduct ? (
+                <Text style={{ color: '#34D399', fontSize: 12, fontWeight: '700', marginBottom: 10 }}>
+                  🔗 Clicking notification opens: {selectedBroadcastProduct.name}
+                </Text>
+              ) : null}
 
               {/* Optional Link / Scheme URL */}
               <Text style={styles.inputSectionLabel}>Scheme URL / Verification Link (Optional):</Text>

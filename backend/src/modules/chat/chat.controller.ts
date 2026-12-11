@@ -29,6 +29,11 @@ export class ChatController {
     return this.chatService.getMessages(user, userId);
   }
 
+  @Post('read/:userId')
+  markThreadRead(@CurrentUser() user: AuthUser, @Param('userId') userId: string) {
+    return this.chatService.markThreadRead(user, userId);
+  }
+
   @Get('online/:userId')
   isUserOnline(@Param('userId') userId: string) {
     return this.chatService.isUserOnline(userId);

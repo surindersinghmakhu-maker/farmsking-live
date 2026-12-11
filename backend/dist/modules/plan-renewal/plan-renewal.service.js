@@ -180,6 +180,14 @@ let PlanRenewalService = class PlanRenewalService {
                 update: { plan: client_1.FarmerSubscriptionPlan.PRO, endDate: newEndDate, expiredAt: null },
             }),
         ]);
+        await this.prisma.advisorAssignment.updateMany({
+            where: {
+                farmerId: targetFarmerId,
+                deletedAt: null,
+                OR: [{ subscriptionId: subscription.id }, { status: client_1.AdvisorAssignmentStatus.REVOKED }],
+            },
+            data: { status: client_1.AdvisorAssignmentStatus.ACTIVE, subscriptionId: subscription.id, endDate: null },
+        });
         return { subscription: updatedSubscription, daysAdded: coupon.daysGranted, bonusDayApplied, newEndDate, isFirstHire: false };
     }
     async getUpiLinkForFarmer(user, farmerId) {

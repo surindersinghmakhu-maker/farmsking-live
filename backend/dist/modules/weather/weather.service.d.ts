@@ -46,7 +46,18 @@ export declare class WeatherService {
     private resolveLocation;
     private geocode;
     private fetchCurrent;
+    private fetchByCoords;
     private getCurrentForPlace;
     getCurrent(user: AuthUser, targetUserId?: string): Promise<CurrentWeather>;
+    getWeatherForUserRecord(user: {
+        gpsLat?: number | null;
+        gpsLng?: number | null;
+        gpsLocationName?: string | null;
+        pincode?: string | null;
+        postOffice?: string | null;
+        village?: string | null;
+        district?: string | null;
+        state?: string | null;
+    }): Promise<CurrentWeather | null>;
     getAdvisorAlerts(advisor: AuthUser): Promise<FarmerWeatherAlert[]>;
 }

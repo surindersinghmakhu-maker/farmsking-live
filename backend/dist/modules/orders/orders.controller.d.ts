@@ -29,9 +29,9 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -48,8 +48,8 @@ export declare class OrdersController {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: import("@prisma/client/runtime/library").Decimal;
                 weightKg: number;
@@ -128,13 +128,13 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: import("@prisma/client/runtime/library").Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
@@ -197,9 +197,9 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -216,8 +216,8 @@ export declare class OrdersController {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: import("@prisma/client/runtime/library").Decimal;
                 weightKg: number;
@@ -296,13 +296,13 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: import("@prisma/client/runtime/library").Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
@@ -365,9 +365,9 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -384,8 +384,8 @@ export declare class OrdersController {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: import("@prisma/client/runtime/library").Decimal;
                 weightKg: number;
@@ -464,13 +464,13 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: import("@prisma/client/runtime/library").Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
@@ -533,9 +533,9 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -552,8 +552,8 @@ export declare class OrdersController {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: import("@prisma/client/runtime/library").Decimal;
                 weightKg: number;
@@ -632,13 +632,13 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: import("@prisma/client/runtime/library").Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
@@ -701,9 +701,9 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -720,8 +720,8 @@ export declare class OrdersController {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: import("@prisma/client/runtime/library").Decimal;
                 weightKg: number;
@@ -800,13 +800,13 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: import("@prisma/client/runtime/library").Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
@@ -892,11 +892,11 @@ export declare class OrdersController {
     getOrderInvoices(user: AuthUser, id: string): Promise<{
         id: string;
         createdAt: Date;
+        sellerStoreId: string | null;
         gstAmount: import("@prisma/client/runtime/library").Decimal;
         orderId: string | null;
         commissionAmount: import("@prisma/client/runtime/library").Decimal;
         grossAmount: import("@prisma/client/runtime/library").Decimal;
-        sellerStoreId: string | null;
         subOrderId: string | null;
         tcsAmount: import("@prisma/client/runtime/library").Decimal;
         invoiceNumber: string;
@@ -954,9 +954,9 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -973,8 +973,8 @@ export declare class OrdersController {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: import("@prisma/client/runtime/library").Decimal;
                 weightKg: number;
@@ -1053,13 +1053,13 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: import("@prisma/client/runtime/library").Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
@@ -1122,9 +1122,9 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -1141,8 +1141,8 @@ export declare class OrdersController {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: import("@prisma/client/runtime/library").Decimal;
                 weightKg: number;
@@ -1221,13 +1221,13 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: import("@prisma/client/runtime/library").Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
@@ -1290,9 +1290,9 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -1309,8 +1309,8 @@ export declare class OrdersController {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: import("@prisma/client/runtime/library").Decimal;
                 weightKg: number;
@@ -1389,13 +1389,13 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: import("@prisma/client/runtime/library").Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
@@ -1458,9 +1458,9 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -1477,8 +1477,8 @@ export declare class OrdersController {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: import("@prisma/client/runtime/library").Decimal;
                 weightKg: number;
@@ -1557,13 +1557,13 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: import("@prisma/client/runtime/library").Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
@@ -1626,9 +1626,9 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -1645,8 +1645,8 @@ export declare class OrdersController {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: import("@prisma/client/runtime/library").Decimal;
                 weightKg: number;
@@ -1725,13 +1725,13 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: import("@prisma/client/runtime/library").Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
@@ -1794,9 +1794,9 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -1813,8 +1813,8 @@ export declare class OrdersController {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: import("@prisma/client/runtime/library").Decimal;
                 weightKg: number;
@@ -1893,13 +1893,13 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: import("@prisma/client/runtime/library").Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
@@ -1962,9 +1962,9 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -1981,8 +1981,8 @@ export declare class OrdersController {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: import("@prisma/client/runtime/library").Decimal;
                 weightKg: number;
@@ -2061,13 +2061,13 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: import("@prisma/client/runtime/library").Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
@@ -2130,9 +2130,9 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: import("@prisma/client/runtime/library").Decimal;
-            sellerStoreId: string;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -2149,8 +2149,8 @@ export declare class OrdersController {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: import("@prisma/client/runtime/library").Decimal;
                 weightKg: number;
@@ -2229,13 +2229,13 @@ export declare class OrdersController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: import("@prisma/client/runtime/library").Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: import("@prisma/client/runtime/library").Decimal;
             subtotal: import("@prisma/client/runtime/library").Decimal;
             tcsAmount: import("@prisma/client/runtime/library").Decimal;
             sellerPayoutAmount: import("@prisma/client/runtime/library").Decimal;
@@ -2292,9 +2292,9 @@ export declare class OrdersPublicController {
         }[];
         items: {
             id: string;
-            quantity: number;
             price: import("@prisma/client/runtime/library").Decimal;
             productName: string;
+            quantity: number;
         }[];
         status: import(".prisma/client").$Enums.OrderStatus;
         orderNumber: string;

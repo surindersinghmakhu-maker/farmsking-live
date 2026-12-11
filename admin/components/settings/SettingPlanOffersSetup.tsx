@@ -642,9 +642,9 @@ export default function SettingPlanOffersSetup() {
               {/* Tier Selection Tabs */}
               <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
                 {[
-                  { key: 'PRO' as const, label: '🌾 Kisan Plan (PRO)', color: '#0284c7', bg: isLight ? '#e0f2fe' : '#075985' },
-                  { key: 'SMART' as const, label: '👷 Boss Plan (SMART)', color: '#1d4ed8', bg: isLight ? '#dbeafe' : '#1e40af' },
-                  { key: 'SUPER' as const, label: '👑 Farmer VIP Plan (SUPER)', color: '#b45309', bg: isLight ? '#fef3c7' : '#78350f' },
+                  { key: 'PRO' as const, label: '🌾 Farmer Basic (PRO)', color: '#0284c7', bg: isLight ? '#e0f2fe' : '#075985' },
+                  { key: 'SMART' as const, label: '👷 Farmer Pro (SMART)', color: '#1d4ed8', bg: isLight ? '#dbeafe' : '#1e40af' },
+                  { key: 'SUPER' as const, label: '👑 Farmer VIP (SUPER)', color: '#b45309', bg: isLight ? '#fef3c7' : '#78350f' },
                 ].map((tierTab) => {
                   const isSelected = selectedTierTab === tierTab.key;
                   return (

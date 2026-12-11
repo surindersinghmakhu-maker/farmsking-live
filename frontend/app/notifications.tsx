@@ -46,6 +46,12 @@ export default function NotificationsScreen() {
       activeOpacity={0.8}
       onPress={() => {
         if (!item.isRead) markRead.mutate(item.id);
+        const data = (item.data || {}) as Record<string, any>;
+        if (typeof data.productId === 'string' && data.productId) {
+          router.push(`/(user)/(tabs)/shop?productId=${encodeURIComponent(data.productId)}` as any);
+        } else if (typeof data.route === 'string' && data.route.startsWith('/')) {
+          router.push(data.route as any);
+        }
       }}
     >
       <View style={[styles.iconBg, !item.isRead && { backgroundColor: theme.primary }]}>

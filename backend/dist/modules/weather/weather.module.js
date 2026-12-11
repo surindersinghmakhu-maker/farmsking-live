@@ -19,6 +19,7 @@ exports.WeatherModule = WeatherModule = __decorate([
         imports: [advisor_assignment_module_1.AdvisorAssignmentModule],
         controllers: [weather_controller_1.WeatherController],
         providers: [weather_service_1.WeatherService],
+        exports: [weather_service_1.WeatherService],
     })
 ], WeatherModule);
 //# sourceMappingURL=weather.module.js.map

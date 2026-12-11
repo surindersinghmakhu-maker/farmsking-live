@@ -34,6 +34,7 @@ export declare class NotificationsController {
     registerPushToken(user: AuthUser, dto: {
         pushToken: string;
         platform?: string;
+        preferredLanguage?: string;
     }): Promise<{
         success: boolean;
         message: string;
@@ -50,6 +51,7 @@ export declare class NotificationsController {
         body: string;
         category?: string;
         schemeUrl?: string;
+        productId?: string;
     }): Promise<{
         success: boolean;
         count: number;

@@ -591,8 +591,8 @@ function PlanFeaturesSection({ category, only }: { category?: 'FARMER' | 'ADVISO
           if (!sample) return null;
           const displayTitle =
             category === 'FARMER'
-              ? (planKey === 'PRO' ? 'Kisan Card' : 'Boss Card')
-              : (planKey === 'SMART' ? 'Boss Card' : 'Farmer VIP Card');
+              ? (planKey === 'PRO' ? 'Farmer Basic' : 'Farmer Pro')
+              : (planKey === 'SMART' ? 'Farmer Pro' : 'Farmer VIP');
 
           return (
             <TouchableOpacity key={planKey} style={styles.rateCard} activeOpacity={0.85} onPress={() => setEditingFeature(sample)}>
@@ -766,7 +766,7 @@ function PlanDurationRatesSection({ only }: { only?: FarmerPlanType[] }) {
         uniquePlans.map((planKey) => {
           const planVariants = (pricing ?? []).filter((p) => p.plan === planKey);
           const displayTitle =
-            planKey === 'PRO' ? 'Kisan Card' : planKey === 'SMART' ? 'Boss Card' : 'Farmer VIP Card';
+            planKey === 'PRO' ? 'Farmer Basic' : planKey === 'SMART' ? 'Farmer Pro' : 'Farmer VIP';
 
           return (
             <TouchableOpacity key={planKey} style={styles.rateCard} activeOpacity={0.85} onPress={() => setEditingPlanKey(planKey)}>

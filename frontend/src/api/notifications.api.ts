@@ -21,10 +21,15 @@ export async function markAllNotificationsRead(): Promise<{ success: boolean }> 
   return data;
 }
 
-export async function registerPushToken(pushToken: string, platform?: string): Promise<{ success: boolean }> {
+export async function registerPushToken(
+  pushToken: string,
+  platform?: string,
+  preferredLanguage?: string,
+): Promise<{ success: boolean }> {
   const { data } = await apiClient.post<{ success: boolean }>('/notifications/register-token', {
     pushToken,
     platform,
+    preferredLanguage,
   });
   return data;
 }

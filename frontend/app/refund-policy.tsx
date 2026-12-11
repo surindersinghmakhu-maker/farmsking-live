@@ -266,7 +266,7 @@ export default function RefundPolicyScreen() {
               </Text>
             </View>
             <Text style={[styles.bodyText, isDay ? styles.bodyTextDay : styles.bodyTextNight]}>
-              FarmsKing platform usage plans (Kisan Plan, Boss Plan, Farmer VIP Plan) empower farmers with digital farm bookkeeping, Khatavani, Arhtiya interest calculators, labour attendance, supervisor logins, and satellite field telemetry:
+              FarmsKing platform usage plans (Farmer Basic, Farmer Pro, Farmer VIP) empower farmers with digital farm bookkeeping, Khatavani, Arhtiya interest calculators, labour attendance, supervisor logins, and satellite field telemetry:
             </Text>
             <View style={styles.bulletList}>
               <View style={styles.bulletItem}>

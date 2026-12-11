@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { Alert, Platform } from 'react-native';
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as notificationsApi from '../api/notifications.api';
 import { showAppToast } from '@/src/components/GlobalToastHost';
+import { useLanguage } from '@/src/store/language-context';
 
 // Configure foreground system notification presentation on native devices
 if (Platform.OS !== 'web') {
@@ -104,9 +106,38 @@ export function useReminderAlertOnLoad(enabled: boolean) {
  */
 export function usePushNotifications(enabled: boolean) {
   const { data: notifications } = useMyNotifications(enabled);
+  const { language } = useLanguage();
   const seenIdsRef = useRef<Set<string>>(new Set());
   const initializedRef = useRef(false);
   const registeredNativeRef = useRef(false);
+
+  useEffect(() => {
+    if (!enabled || Platform.OS === 'web') return;
+    let sub: { remove?: () => void } | undefined;
+    try {
+      const Notifications = require('expo-notifications');
+      sub = Notifications?.addNotificationResponseReceivedListener?.((response: any) => {
+        const data = (response?.notification?.request?.content?.data || {}) as Record<string, any>;
+        if (typeof data.productId === 'string' && data.productId) {
+          try {
+            router.push(`/(user)/(tabs)/shop?productId=${encodeURIComponent(data.productId)}` as any);
+          } catch {}
+          return;
+        }
+        const route = data.route;
+        if (typeof route === 'string' && route.startsWith('/')) {
+          try {
+            router.push(route as any);
+          } catch {}
+        }
+      });
+    } catch {}
+    return () => {
+      try {
+        sub?.remove?.();
+      } catch {}
+    };
+  }, [enabled]);
 
   useEffect(() => {
     if (!enabled) {
@@ -168,7 +199,7 @@ export function usePushNotifications(enabled: boolean) {
             registeredToken = typeof deviceToken?.data === 'string' ? deviceToken.data : undefined;
           }
           if (registeredToken) {
-            await notificationsApi.registerPushToken(registeredToken, Platform.OS);
+            await notificationsApi.registerPushToken(registeredToken, Platform.OS, language);
           }
         } catch {
           // Push registration skipped if unavailable in current runtime
@@ -205,6 +236,12 @@ export function usePushNotifications(enabled: boolean) {
           notif.onclick = () => {
             try {
               window.focus();
+              const data = (n.data || {}) as Record<string, any>;
+              if (typeof data.productId === 'string' && data.productId) {
+                router.push(`/(user)/(tabs)/shop?productId=${encodeURIComponent(data.productId)}` as any);
+              } else if (typeof data.route === 'string' && data.route.startsWith('/')) {
+                router.push(data.route as any);
+              }
             } catch {}
           };
         } catch {

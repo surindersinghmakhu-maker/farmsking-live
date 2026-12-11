@@ -91,6 +91,21 @@ __decorate([
 ], UpdateMyAddressDto.prototype, "weatherAlertRainEnabled", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsBoolean)(),
+    __metadata("design:type", Boolean)
+], UpdateMyAddressDto.prototype, "morningWeatherAlertEnabled", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsBoolean)(),
+    __metadata("design:type", Boolean)
+], UpdateMyAddressDto.prototype, "dailyLabourAlertEnabled", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsBoolean)(),
+    __metadata("design:type", Boolean)
+], UpdateMyAddressDto.prototype, "cropWeatherAlertEnabled", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsString)(),
     __metadata("design:type", String)
 ], UpdateMyAddressDto.prototype, "locationPreference", void 0);

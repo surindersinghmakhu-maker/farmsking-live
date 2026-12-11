@@ -64,6 +64,9 @@ export interface User {
   weatherAlertMinTempC?: number | null;
   weatherAlertMaxTempC?: number | null;
   weatherAlertRainEnabled?: boolean;
+  morningWeatherAlertEnabled?: boolean;
+  dailyLabourAlertEnabled?: boolean;
+  cropWeatherAlertEnabled?: boolean;
   photoUrl?: string | null;
   referredById?: string | null;
   referralWelcomeCouponCode?: string | null;

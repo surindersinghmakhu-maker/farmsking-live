@@ -89,8 +89,8 @@ export declare class ComplianceService {
             month: number;
             id: string;
             createdAt: Date;
-            status: string;
             sellerStoreId: string;
+            status: string;
             totalGrossSales: import("@prisma/client/runtime/library").Decimal;
             totalSalesReturn: import("@prisma/client/runtime/library").Decimal;
             netTaxableValue: import("@prisma/client/runtime/library").Decimal;

@@ -53,6 +53,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -169,6 +172,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -247,6 +253,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -325,6 +334,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -413,6 +425,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -491,6 +506,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -602,6 +620,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -708,6 +729,9 @@ export declare class UsersController {
             weatherAlertMinTempC: number | null;
             weatherAlertMaxTempC: number | null;
             weatherAlertRainEnabled: boolean;
+            morningWeatherAlertEnabled: boolean;
+            dailyLabourAlertEnabled: boolean;
+            cropWeatherAlertEnabled: boolean;
             photoUrl: string | null;
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -807,6 +831,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -885,6 +912,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -976,6 +1006,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -1110,6 +1143,9 @@ export declare class UsersController {
             weatherAlertMinTempC: number | null;
             weatherAlertMaxTempC: number | null;
             weatherAlertRainEnabled: boolean;
+            morningWeatherAlertEnabled: boolean;
+            dailyLabourAlertEnabled: boolean;
+            cropWeatherAlertEnabled: boolean;
             photoUrl: string | null;
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -1191,6 +1227,9 @@ export declare class UsersController {
             weatherAlertMinTempC: number | null;
             weatherAlertMaxTempC: number | null;
             weatherAlertRainEnabled: boolean;
+            morningWeatherAlertEnabled: boolean;
+            dailyLabourAlertEnabled: boolean;
+            cropWeatherAlertEnabled: boolean;
             photoUrl: string | null;
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -1271,6 +1310,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -1350,6 +1392,9 @@ export declare class UsersController {
             weatherAlertMinTempC: number | null;
             weatherAlertMaxTempC: number | null;
             weatherAlertRainEnabled: boolean;
+            morningWeatherAlertEnabled: boolean;
+            dailyLabourAlertEnabled: boolean;
+            cropWeatherAlertEnabled: boolean;
             photoUrl: string | null;
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -1431,6 +1476,9 @@ export declare class UsersController {
             weatherAlertMinTempC: number | null;
             weatherAlertMaxTempC: number | null;
             weatherAlertRainEnabled: boolean;
+            morningWeatherAlertEnabled: boolean;
+            dailyLabourAlertEnabled: boolean;
+            cropWeatherAlertEnabled: boolean;
             photoUrl: string | null;
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -1512,6 +1560,9 @@ export declare class UsersController {
             weatherAlertMinTempC: number | null;
             weatherAlertMaxTempC: number | null;
             weatherAlertRainEnabled: boolean;
+            morningWeatherAlertEnabled: boolean;
+            dailyLabourAlertEnabled: boolean;
+            cropWeatherAlertEnabled: boolean;
             photoUrl: string | null;
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -1593,6 +1644,9 @@ export declare class UsersController {
             weatherAlertMinTempC: number | null;
             weatherAlertMaxTempC: number | null;
             weatherAlertRainEnabled: boolean;
+            morningWeatherAlertEnabled: boolean;
+            dailyLabourAlertEnabled: boolean;
+            cropWeatherAlertEnabled: boolean;
             photoUrl: string | null;
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -1674,6 +1728,9 @@ export declare class UsersController {
             weatherAlertMinTempC: number | null;
             weatherAlertMaxTempC: number | null;
             weatherAlertRainEnabled: boolean;
+            morningWeatherAlertEnabled: boolean;
+            dailyLabourAlertEnabled: boolean;
+            cropWeatherAlertEnabled: boolean;
             photoUrl: string | null;
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -1754,6 +1811,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -1833,6 +1893,9 @@ export declare class UsersController {
             weatherAlertMinTempC: number | null;
             weatherAlertMaxTempC: number | null;
             weatherAlertRainEnabled: boolean;
+            morningWeatherAlertEnabled: boolean;
+            dailyLabourAlertEnabled: boolean;
+            cropWeatherAlertEnabled: boolean;
             photoUrl: string | null;
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -1968,6 +2031,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -2052,6 +2118,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -2133,6 +2202,9 @@ export declare class UsersController {
             weatherAlertMinTempC: number | null;
             weatherAlertMaxTempC: number | null;
             weatherAlertRainEnabled: boolean;
+            morningWeatherAlertEnabled: boolean;
+            dailyLabourAlertEnabled: boolean;
+            cropWeatherAlertEnabled: boolean;
             photoUrl: string | null;
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -2212,6 +2284,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -2548,6 +2623,9 @@ export declare class UsersController {
             weatherAlertMinTempC: number | null;
             weatherAlertMaxTempC: number | null;
             weatherAlertRainEnabled: boolean;
+            morningWeatherAlertEnabled: boolean;
+            dailyLabourAlertEnabled: boolean;
+            cropWeatherAlertEnabled: boolean;
             photoUrl: string | null;
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -2674,6 +2752,9 @@ export declare class UsersController {
             weatherAlertMinTempC: number | null;
             weatherAlertMaxTempC: number | null;
             weatherAlertRainEnabled: boolean;
+            morningWeatherAlertEnabled: boolean;
+            dailyLabourAlertEnabled: boolean;
+            cropWeatherAlertEnabled: boolean;
             locationPreference: string | null;
             gpsLat: number | null;
             gpsLng: number | null;
@@ -2813,6 +2894,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -2891,6 +2975,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -2975,6 +3062,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         locationPreference: string | null;
         gpsLat: number | null;
         gpsLng: number | null;
@@ -3080,6 +3170,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -3161,6 +3254,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -3242,6 +3338,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -3331,6 +3430,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -3409,6 +3511,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -3487,6 +3592,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -3565,6 +3673,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
@@ -3643,6 +3754,9 @@ export declare class UsersController {
         weatherAlertMinTempC: number | null;
         weatherAlertMaxTempC: number | null;
         weatherAlertRainEnabled: boolean;
+        morningWeatherAlertEnabled: boolean;
+        dailyLabourAlertEnabled: boolean;
+        cropWeatherAlertEnabled: boolean;
         photoUrl: string | null;
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;

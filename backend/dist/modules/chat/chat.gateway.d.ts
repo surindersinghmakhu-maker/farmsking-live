@@ -34,5 +34,10 @@ export declare class ChatGateway implements OnGatewayConnection, OnGatewayDiscon
         status: string;
         message: any;
     } | undefined>;
+    handleMarkRead(client: AuthedSocket, body: {
+        otherUserId: string;
+    }): Promise<{
+        updated: number;
+    } | undefined>;
 }
 export {};

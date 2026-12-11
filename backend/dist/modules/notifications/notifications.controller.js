@@ -37,7 +37,7 @@ let NotificationsController = class NotificationsController {
         return this.notificationsService.markAllRead(user);
     }
     registerPushToken(user, dto) {
-        return this.notificationsService.registerPushToken(user, dto.pushToken, dto.platform);
+        return this.notificationsService.registerPushToken(user, dto.pushToken, dto.platform, dto.preferredLanguage);
     }
     unregisterPushToken(user) {
         return this.notificationsService.unregisterPushToken(user);

@@ -6,7 +6,7 @@ export async function getFarmerStats(): Promise<FarmerStats> {
   return data;
 }
 
-export async function listFarmers(status: 'ACTIVE' | 'INACTIVE' | 'PENDING' | 'ALL'): Promise<AdvisorAssignment[]> {
+export async function listFarmers(status: 'ACTIVE' | 'INACTIVE' | 'EXPIRED' | 'PENDING' | 'ALL'): Promise<AdvisorAssignment[]> {
   const { data } = await apiClient.get<AdvisorAssignment[]>('/advisor-assignments/farmers', { params: { status } });
   return data;
 }

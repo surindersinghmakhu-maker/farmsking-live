@@ -60,9 +60,9 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: Prisma.Decimal;
-            sellerStoreId: string;
             subtotal: Prisma.Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -79,8 +79,8 @@ export declare class OrdersService {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: Prisma.Decimal;
                 weightKg: number;
@@ -159,13 +159,13 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: Prisma.Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: Prisma.Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: Prisma.Decimal;
             subtotal: Prisma.Decimal;
             tcsAmount: Prisma.Decimal;
             sellerPayoutAmount: Prisma.Decimal;
@@ -229,9 +229,9 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: Prisma.Decimal;
-            sellerStoreId: string;
             subtotal: Prisma.Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -248,8 +248,8 @@ export declare class OrdersService {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: Prisma.Decimal;
                 weightKg: number;
@@ -328,13 +328,13 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: Prisma.Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: Prisma.Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: Prisma.Decimal;
             subtotal: Prisma.Decimal;
             tcsAmount: Prisma.Decimal;
             sellerPayoutAmount: Prisma.Decimal;
@@ -397,9 +397,9 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: Prisma.Decimal;
-            sellerStoreId: string;
             subtotal: Prisma.Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -416,8 +416,8 @@ export declare class OrdersService {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: Prisma.Decimal;
                 weightKg: number;
@@ -496,13 +496,13 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: Prisma.Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: Prisma.Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: Prisma.Decimal;
             subtotal: Prisma.Decimal;
             tcsAmount: Prisma.Decimal;
             sellerPayoutAmount: Prisma.Decimal;
@@ -565,9 +565,9 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: Prisma.Decimal;
-            sellerStoreId: string;
             subtotal: Prisma.Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -584,8 +584,8 @@ export declare class OrdersService {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: Prisma.Decimal;
                 weightKg: number;
@@ -664,13 +664,13 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: Prisma.Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: Prisma.Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: Prisma.Decimal;
             subtotal: Prisma.Decimal;
             tcsAmount: Prisma.Decimal;
             sellerPayoutAmount: Prisma.Decimal;
@@ -733,9 +733,9 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: Prisma.Decimal;
-            sellerStoreId: string;
             subtotal: Prisma.Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -752,8 +752,8 @@ export declare class OrdersService {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: Prisma.Decimal;
                 weightKg: number;
@@ -832,13 +832,13 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: Prisma.Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: Prisma.Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: Prisma.Decimal;
             subtotal: Prisma.Decimal;
             tcsAmount: Prisma.Decimal;
             sellerPayoutAmount: Prisma.Decimal;
@@ -891,9 +891,9 @@ export declare class OrdersService {
         }[];
         items: {
             id: string;
-            quantity: number;
             price: Prisma.Decimal;
             productName: string;
+            quantity: number;
         }[];
         status: import(".prisma/client").$Enums.OrderStatus;
         orderNumber: string;
@@ -952,9 +952,9 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: Prisma.Decimal;
-            sellerStoreId: string;
             subtotal: Prisma.Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -971,8 +971,8 @@ export declare class OrdersService {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: Prisma.Decimal;
                 weightKg: number;
@@ -1051,13 +1051,13 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: Prisma.Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: Prisma.Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: Prisma.Decimal;
             subtotal: Prisma.Decimal;
             tcsAmount: Prisma.Decimal;
             sellerPayoutAmount: Prisma.Decimal;
@@ -1120,9 +1120,9 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: Prisma.Decimal;
-            sellerStoreId: string;
             subtotal: Prisma.Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -1139,8 +1139,8 @@ export declare class OrdersService {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: Prisma.Decimal;
                 weightKg: number;
@@ -1219,13 +1219,13 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: Prisma.Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: Prisma.Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: Prisma.Decimal;
             subtotal: Prisma.Decimal;
             tcsAmount: Prisma.Decimal;
             sellerPayoutAmount: Prisma.Decimal;
@@ -1288,9 +1288,9 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: Prisma.Decimal;
-            sellerStoreId: string;
             subtotal: Prisma.Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -1307,8 +1307,8 @@ export declare class OrdersService {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: Prisma.Decimal;
                 weightKg: number;
@@ -1387,13 +1387,13 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: Prisma.Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: Prisma.Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: Prisma.Decimal;
             subtotal: Prisma.Decimal;
             tcsAmount: Prisma.Decimal;
             sellerPayoutAmount: Prisma.Decimal;
@@ -1457,9 +1457,9 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: Prisma.Decimal;
-            sellerStoreId: string;
             subtotal: Prisma.Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -1476,8 +1476,8 @@ export declare class OrdersService {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: Prisma.Decimal;
                 weightKg: number;
@@ -1556,13 +1556,13 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: Prisma.Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: Prisma.Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: Prisma.Decimal;
             subtotal: Prisma.Decimal;
             tcsAmount: Prisma.Decimal;
             sellerPayoutAmount: Prisma.Decimal;
@@ -1626,9 +1626,9 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: Prisma.Decimal;
-            sellerStoreId: string;
             subtotal: Prisma.Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -1645,8 +1645,8 @@ export declare class OrdersService {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: Prisma.Decimal;
                 weightKg: number;
@@ -1725,13 +1725,13 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: Prisma.Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: Prisma.Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: Prisma.Decimal;
             subtotal: Prisma.Decimal;
             tcsAmount: Prisma.Decimal;
             sellerPayoutAmount: Prisma.Decimal;
@@ -1794,9 +1794,9 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: Prisma.Decimal;
-            sellerStoreId: string;
             subtotal: Prisma.Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -1813,8 +1813,8 @@ export declare class OrdersService {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: Prisma.Decimal;
                 weightKg: number;
@@ -1893,13 +1893,13 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: Prisma.Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: Prisma.Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: Prisma.Decimal;
             subtotal: Prisma.Decimal;
             tcsAmount: Prisma.Decimal;
             sellerPayoutAmount: Prisma.Decimal;
@@ -1962,9 +1962,9 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: Prisma.Decimal;
-            sellerStoreId: string;
             subtotal: Prisma.Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -1981,8 +1981,8 @@ export declare class OrdersService {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: Prisma.Decimal;
                 weightKg: number;
@@ -2061,13 +2061,13 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: Prisma.Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: Prisma.Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: Prisma.Decimal;
             subtotal: Prisma.Decimal;
             tcsAmount: Prisma.Decimal;
             sellerPayoutAmount: Prisma.Decimal;
@@ -2130,9 +2130,9 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: Prisma.Decimal;
-            sellerStoreId: string;
             subtotal: Prisma.Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -2149,8 +2149,8 @@ export declare class OrdersService {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: Prisma.Decimal;
                 weightKg: number;
@@ -2229,13 +2229,13 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: Prisma.Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: Prisma.Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: Prisma.Decimal;
             subtotal: Prisma.Decimal;
             tcsAmount: Prisma.Decimal;
             sellerPayoutAmount: Prisma.Decimal;
@@ -2298,9 +2298,9 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
+            sellerStoreId: string;
             orderId: string;
             commissionAmount: Prisma.Decimal;
-            sellerStoreId: string;
             subtotal: Prisma.Decimal;
             shiprocketOrderId: string | null;
             shiprocketShipmentId: string | null;
@@ -2317,8 +2317,8 @@ export declare class OrdersService {
             product: {
                 id: string;
                 name: string;
-                imageUrl: string | null;
                 categorySlug: string | null;
+                imageUrl: string | null;
                 hsnCode: string | null;
                 gstPercentage: Prisma.Decimal;
                 weightKg: number;
@@ -2397,13 +2397,13 @@ export declare class OrdersService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            quantity: number;
             price: Prisma.Decimal;
-            productName: string;
-            orderId: string;
-            commissionAmount: Prisma.Decimal;
             sellerStoreId: string | null;
             productId: string | null;
+            productName: string;
+            quantity: number;
+            orderId: string;
+            commissionAmount: Prisma.Decimal;
             subtotal: Prisma.Decimal;
             tcsAmount: Prisma.Decimal;
             sellerPayoutAmount: Prisma.Decimal;
@@ -2449,9 +2449,9 @@ export declare class OrdersService {
         id: string;
         createdAt: Date;
         updatedAt: Date;
+        sellerStoreId: string;
         orderId: string;
         commissionAmount: Prisma.Decimal;
-        sellerStoreId: string;
         subtotal: Prisma.Decimal;
         shiprocketOrderId: string | null;
         shiprocketShipmentId: string | null;
@@ -2504,11 +2504,11 @@ export declare class OrdersService {
     getOrderInvoices(user: AuthUser, orderId: string): Promise<{
         id: string;
         createdAt: Date;
+        sellerStoreId: string | null;
         gstAmount: Prisma.Decimal;
         orderId: string | null;
         commissionAmount: Prisma.Decimal;
         grossAmount: Prisma.Decimal;
-        sellerStoreId: string | null;
         subOrderId: string | null;
         tcsAmount: Prisma.Decimal;
         invoiceNumber: string;

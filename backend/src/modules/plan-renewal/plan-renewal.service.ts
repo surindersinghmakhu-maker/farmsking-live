@@ -1,6 +1,6 @@
 import { randomBytes } from 'crypto';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { AdvisorSubscription, FarmerSubscriptionPlan, Role, SubscriptionPlanStatus } from '@prisma/client';
+import { AdvisorAssignmentStatus, AdvisorSubscription, FarmerSubscriptionPlan, Role, SubscriptionPlanStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AdvisorAssignmentService } from '../advisor-assignment/advisor-assignment.service';
 import { AuthUser } from '../../common/types/auth-user.type';
@@ -223,6 +223,16 @@ export class PlanRenewalService {
         update: { plan: FarmerSubscriptionPlan.PRO, endDate: newEndDate, expiredAt: null },
       }),
     ]);
+
+    // Auto-resume existing AdvisorAssignment linked to this subscription (or latest for this farmer)
+    await this.prisma.advisorAssignment.updateMany({
+      where: {
+        farmerId: targetFarmerId,
+        deletedAt: null,
+        OR: [{ subscriptionId: subscription.id }, { status: AdvisorAssignmentStatus.REVOKED }],
+      },
+      data: { status: AdvisorAssignmentStatus.ACTIVE, subscriptionId: subscription.id, endDate: null },
+    });
 
     return { subscription: updatedSubscription, daysAdded: coupon.daysGranted, bonusDayApplied, newEndDate, isFirstHire: false };
   }

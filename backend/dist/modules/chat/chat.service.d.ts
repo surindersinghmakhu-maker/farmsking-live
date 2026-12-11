@@ -18,6 +18,9 @@ export declare class ChatService {
         content: string;
         receiverId: string;
     }>;
+    markThreadRead(user: AuthUser, otherUserId: string): Promise<{
+        updated: number;
+    }>;
     getMessages(user: AuthUser, otherUserId: string): Promise<{
         id: string;
         createdAt: Date;

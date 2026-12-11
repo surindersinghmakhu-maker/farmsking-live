@@ -70,9 +70,9 @@ export declare class GardenerPlansService {
     createCoupon(admin: AuthUser, dto: CreateGardenerPlanCouponDto): Promise<{
         id: string;
         createdAt: Date;
+        createdById: string;
         code: string;
         expiresAt: Date | null;
-        createdById: string;
         plan: import(".prisma/client").$Enums.GardenerSubscriptionPlan;
         daysGranted: number;
         isUsed: boolean;
@@ -98,9 +98,9 @@ export declare class GardenerPlansService {
     } & {
         id: string;
         createdAt: Date;
+        createdById: string;
         code: string;
         expiresAt: Date | null;
-        createdById: string;
         plan: import(".prisma/client").$Enums.GardenerSubscriptionPlan;
         daysGranted: number;
         isUsed: boolean;

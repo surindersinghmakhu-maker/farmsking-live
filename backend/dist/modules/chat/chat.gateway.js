@@ -135,7 +135,6 @@ let ChatGateway = ChatGateway_1 = class ChatGateway {
             return;
         try {
             const message = await this.chatService.sendMessage(user, body.receiverId, body.content);
-            this.server.to((0, exports.userRoom)(user.id)).to((0, exports.userRoom)(body.receiverId)).emit('new_message', message);
             return { status: 'ok', message };
         }
         catch (error) {
@@ -143,6 +142,12 @@ let ChatGateway = ChatGateway_1 = class ChatGateway {
             client.emit('chat_error', { message: error.message ?? 'Could not send message.' });
             return { status: 'error', message: error.message };
         }
+    }
+    async handleMarkRead(client, body) {
+        const user = client.data.user;
+        if (!user || !body?.otherUserId)
+            return;
+        return this.chatService.markThreadRead(user, body.otherUserId);
     }
 };
 exports.ChatGateway = ChatGateway;
@@ -158,6 +163,14 @@ __decorate([
     __metadata("design:paramtypes", [Object, Object]),
     __metadata("design:returntype", Promise)
 ], ChatGateway.prototype, "handleSendMessage", null);
+__decorate([
+    (0, websockets_1.SubscribeMessage)('mark_read'),
+    __param(0, (0, websockets_1.ConnectedSocket)()),
+    __param(1, (0, websockets_1.MessageBody)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], ChatGateway.prototype, "handleMarkRead", null);
 exports.ChatGateway = ChatGateway = ChatGateway_1 = __decorate([
     (0, websockets_1.WebSocketGateway)({ namespace: '/chat', cors: { origin: WS_ALLOWED_ORIGINS, credentials: true } }),
     __param(2, (0, common_1.Inject)((0, common_1.forwardRef)(() => chat_service_1.ChatService))),

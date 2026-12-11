@@ -1,3 +1,3 @@
 export declare class ListFarmersQueryDto {
-    status?: 'ACTIVE' | 'INACTIVE' | 'PENDING' | 'ALL';
+    status?: 'ACTIVE' | 'INACTIVE' | 'EXPIRED' | 'PENDING' | 'ALL';
 }

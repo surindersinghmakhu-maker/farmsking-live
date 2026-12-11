@@ -81,17 +81,31 @@ let SubscriptionsService = class SubscriptionsService {
                 throw new common_1.BadRequestException('Complete plan payment or redeem an official membership coupon before activating an advisor subscription.');
             }
         }
+        const now = new Date();
         const existing = await this.prisma.advisorSubscription.findFirst({
-            where: { farmerId: user.id, status: client_1.SubscriptionPlanStatus.ACTIVE, deletedAt: null },
+            where: {
+                farmerId: user.id,
+                status: client_1.SubscriptionPlanStatus.ACTIVE,
+                deletedAt: null,
+                OR: [{ endDate: null }, { endDate: { gt: now } }],
+            },
         });
         if (existing) {
             throw new common_1.ConflictException('You already have an active Farmer Advisor subscription.');
         }
+        await this.prisma.advisorSubscription.updateMany({
+            where: {
+                farmerId: user.id,
+                status: client_1.SubscriptionPlanStatus.ACTIVE,
+                deletedAt: null,
+                endDate: { lte: now },
+            },
+            data: { status: client_1.SubscriptionPlanStatus.EXPIRED },
+        });
         const plan = await this.prisma.advisorPlan.findFirst({ where: { id: dto.planId, isActive: true } });
         if (!plan) {
             throw new common_1.NotFoundException('Advisor membership not found.');
         }
-        const now = new Date();
         const subscription = await this.prisma.advisorSubscription.create({
             data: {
                 farmerId: user.id,

@@ -9,8 +9,8 @@ export declare class PlanRenewalController {
     create(user: AuthUser, dto: CreatePlanRenewalCouponDto): Promise<{
         id: string;
         createdAt: Date;
-        code: string;
         createdById: string;
+        code: string;
         daysGranted: number;
         isUsed: boolean;
         usedAt: Date | null;
@@ -32,8 +32,8 @@ export declare class PlanRenewalController {
     } & {
         id: string;
         createdAt: Date;
-        code: string;
         createdById: string;
+        code: string;
         daysGranted: number;
         isUsed: boolean;
         usedAt: Date | null;
@@ -44,8 +44,8 @@ export declare class PlanRenewalController {
     listMine(user: AuthUser): import(".prisma/client").Prisma.PrismaPromise<{
         id: string;
         createdAt: Date;
-        code: string;
         createdById: string;
+        code: string;
         daysGranted: number;
         isUsed: boolean;
         usedAt: Date | null;

@@ -230,8 +230,8 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
 
     const seenIds = new Set<string>();
 
-    // 1. Primary assigned advisor if active and plan is valid
-    if (myAdvisor?.advisor && myAdvisor.status === 'ACTIVE' && subMetrics.status !== 'EXPIRED') {
+    // 1. Primary assigned advisor (keep visible even when plan expired so farmer sees Adopted Doctor · Plan Expired)
+    if (myAdvisor?.advisor && (myAdvisor.status === 'ACTIVE' || myAdvisor.status === 'REVOKED')) {
       const adv = myAdvisor.advisor;
       seenIds.add(adv.id);
       list.push({
@@ -244,10 +244,11 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
         ratingLabel: adv.ratingLabel || 'No rating till now',
         ratingCount: adv.ratingCount,
         isPrimary: true,
+        isPlanExpired: isExpired,
         supervisedCrops: [],
         monthlyIncludedCrops: Number((adv as any).monthlyIncludedCrops || 3),
         freeSlotsRemaining: Number((adv as any).monthlyIncludedCrops || 3),
-      });
+      } as any);
     }
 
     // 2. Advisors assigned to active accepted crops
@@ -1620,6 +1621,28 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                   <View style={[styles.advisorDivider, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : colors.cardBorder }]} />
 
                   {/* Advisor Direct Contact Action Bar (Themed) */}
+                  {isExpired ? (
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                        backgroundColor: isDark ? 'rgba(220,38,38,0.14)' : '#fef2f2',
+                        borderColor: isDark ? 'rgba(220,38,38,0.35)' : '#fecaca',
+                        borderWidth: 1,
+                        borderRadius: RADIUS.sm,
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                        marginBottom: 8,
+                      }}
+                    >
+                      <Ionicons name="lock-closed" size={13} color="#dc2626" />
+                      <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: isDark ? '#fca5a5' : '#b91c1c', flex: 1 }}>
+                        Adopted Doctor · Plan Expired (History Read-Only)
+                      </Text>
+                    </View>
+                  ) : null}
+
                   <View style={[styles.advisorActionRow, { gap: 8, flexWrap: 'wrap' }]}>
                     {/* Call Request Button */}
                     <TouchableOpacity
@@ -1627,35 +1650,45 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                         styles.advisorActionBtn,
                         styles.advisorActionBtnFill,
                         {
-                          backgroundColor: isCallRequestPending
-                            ? (isDark ? 'rgba(16, 185, 129, 0.16)' : '#ecfdf5')
-                            : (isDark ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'),
-                          borderColor: isCallRequestPending ? '#10b981' : colors.cardBorder,
+                          backgroundColor: isExpired
+                            ? (isDark ? 'rgba(100,116,139,0.12)' : '#f1f5f9')
+                            : isCallRequestPending
+                              ? (isDark ? 'rgba(16, 185, 129, 0.16)' : '#ecfdf5')
+                              : (isDark ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'),
+                          borderColor: isCallRequestPending && !isExpired ? '#10b981' : colors.cardBorder,
                           borderWidth: 1,
                           borderRadius: RADIUS.md,
                           paddingVertical: 9,
+                          opacity: isExpired ? 0.65 : 1,
                         },
                       ]}
                       activeOpacity={0.85}
-                      disabled={requestCall.isPending || isCallRequestPending}
-                      onPress={() => handleRequestCall(adv.id)}
+                      disabled={!isExpired && (requestCall.isPending || isCallRequestPending)}
+                      onPress={() => {
+                        if (isExpired) {
+                          tap();
+                          setIsRenewModalOpen(true);
+                          return;
+                        }
+                        handleRequestCall(adv.id);
+                      }}
                     >
                       {requestCall.isPending ? (
                         <ActivityIndicator color={colors.primary} size="small" />
                       ) : (
                         <>
                           <Ionicons
-                            name="call"
+                            name={isExpired ? 'lock-closed' : 'call'}
                             size={15}
-                            color={isCallRequestPending ? '#10b981' : colors.primary}
+                            color={isExpired ? '#94a3b8' : isCallRequestPending ? '#10b981' : colors.primary}
                           />
                           <Text
                             style={[
                               styles.advisorActionBtnText,
-                              { color: isCallRequestPending ? '#10b981' : colors.text },
+                              { color: isExpired ? '#64748b' : isCallRequestPending ? '#10b981' : colors.text },
                             ]}
                           >
-                            {isCallRequestPending ? 'Requested' : 'Call Request'}
+                            {isExpired ? 'Call Locked' : isCallRequestPending ? 'Requested' : 'Call Request'}
                           </Text>
                         </>
                       )}
@@ -1667,23 +1700,31 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                         styles.advisorActionBtn,
                         styles.advisorActionBtnFill,
                         {
-                          backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc',
+                          backgroundColor: isExpired ? (isDark ? 'rgba(100,116,139,0.12)' : '#f1f5f9') : (isDark ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'),
                           borderColor: colors.cardBorder,
                           borderWidth: 1,
                           borderRadius: RADIUS.md,
                           paddingVertical: 9,
+                          opacity: isExpired ? 0.65 : 1,
                         },
                       ]}
                       activeOpacity={0.85}
-                      onPress={() => handleVoipCall(adv.name, adv.kingId)}
+                      onPress={() => {
+                        if (isExpired) {
+                          tap();
+                          setIsRenewModalOpen(true);
+                          return;
+                        }
+                        handleVoipCall(adv.name, adv.kingId);
+                      }}
                     >
-                      <Ionicons name="headset" size={15} color={colors.primary} />
-                      <Text style={[styles.advisorActionBtnText, { color: colors.text }]}>
-                        In-App Call
+                      <Ionicons name={isExpired ? 'lock-closed' : 'headset'} size={15} color={isExpired ? '#94a3b8' : colors.primary} />
+                      <Text style={[styles.advisorActionBtnText, { color: isExpired ? '#64748b' : colors.text }]}>
+                        {isExpired ? 'SOS Locked' : 'In-App Call'}
                       </Text>
                     </TouchableOpacity>
 
-                    {/* Chat Button */}
+                    {/* Chat Button (Read-Only history when expired) */}
                     <TouchableOpacity
                       style={[
                         styles.advisorActionBtn,
@@ -1700,19 +1741,71 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                       onPress={() =>
                         router.push({
                           pathname: '/chat-thread/[userId]',
-                          params: { userId: adv.id, name: adv.name },
+                          params: { userId: adv.id, name: adv.name, ...(isExpired ? { readOnly: '1' } : {}) },
                         } as never)
                       }
                     >
                       <View style={{ position: 'relative' }}>
                         <Ionicons name="chatbubble-ellipses" size={15} color={colors.primary} />
-                        {chatUnread && chatUnread.count > 0 ? <View style={styles.advisorActionDot} /> : null}
+                        {!isExpired && chatUnread && chatUnread.count > 0 ? <View style={styles.advisorActionDot} /> : null}
                       </View>
                       <Text style={[styles.advisorActionBtnText, { color: colors.text }]}>
-                        Chat
+                        {isExpired ? 'Chat History' : 'Chat'}
                       </Text>
                     </TouchableOpacity>
                   </View>
+
+                  {isExpired ? (
+                    <View style={{ flexDirection: 'row', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+                      <TouchableOpacity
+                        style={{
+                          flex: 1,
+                          minWidth: 130,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 6,
+                          backgroundColor: '#16a34a',
+                          paddingVertical: 10,
+                          paddingHorizontal: 12,
+                          borderRadius: RADIUS.md,
+                        }}
+                        activeOpacity={0.85}
+                        onPress={() => {
+                          tap();
+                          setIsRenewModalOpen(true);
+                        }}
+                      >
+                        <Ionicons name="refresh-circle" size={16} color="#ffffff" />
+                        <Text style={{ color: '#ffffff', fontSize: 12.5, fontFamily: FONT.bold }}>Renew Same Doctor</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={{
+                          flex: 1,
+                          minWidth: 130,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 6,
+                          backgroundColor: isDark ? 'rgba(56,189,248,0.14)' : '#eff6ff',
+                          borderColor: isDark ? 'rgba(56,189,248,0.35)' : '#bfdbfe',
+                          borderWidth: 1,
+                          paddingVertical: 10,
+                          paddingHorizontal: 12,
+                          borderRadius: RADIUS.md,
+                        }}
+                        activeOpacity={0.85}
+                        onPress={() => {
+                          tap();
+                          setPreselectedCropId(null);
+                          setIsCropCareModalOpen(true);
+                        }}
+                      >
+                        <Ionicons name="swap-horizontal" size={16} color={isDark ? '#38bdf8' : '#1d4ed8'} />
+                        <Text style={{ color: isDark ? '#38bdf8' : '#1d4ed8', fontSize: 12.5, fontFamily: FONT.bold }}>Change Doctor</Text>
+                      </TouchableOpacity>
+                    </View>
+                  ) : null}
                 </View>
               ))
             ) : (
@@ -1768,8 +1861,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
             </View>
           )}
 
-          {isExpired ? null : (
-            <>
+          <>
               {/* TAB 2: ACTIVE ADVISORY CROPS & SPRAY SCHEDULE */}
               {careSubTab === 'CROPS' && (
               <View style={[styles.progressCard, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, borderWidth: 1 }, premiumShadow(colors.shadowColor, 'sm')]}>
@@ -1825,6 +1917,11 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                                     }
                                     if (unratedSolvedProb) {
                                       setViewingProblem(unratedSolvedProb);
+                                      return;
+                                    }
+                                    if (isExpired) {
+                                      showAppToast('Plan expired — renew to submit new crop problems or SOS.', 'info');
+                                      setIsRenewModalOpen(true);
                                       return;
                                     }
                                     setSelectedCropForProblem(crop.id);
@@ -2406,7 +2503,6 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                 </View>
               )}
             </>
-          )}
 
             <RenewModal visible={isRenewModalOpen} onClose={() => setIsRenewModalOpen(false)} />
           </View>

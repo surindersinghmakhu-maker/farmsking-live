@@ -35,9 +35,9 @@ export class NotificationsController {
   @Post('register-token')
   registerPushToken(
     @CurrentUser() user: AuthUser,
-    @Body() dto: { pushToken: string; platform?: string },
+    @Body() dto: { pushToken: string; platform?: string; preferredLanguage?: string },
   ) {
-    return this.notificationsService.registerPushToken(user, dto.pushToken, dto.platform);
+    return this.notificationsService.registerPushToken(user, dto.pushToken, dto.platform, dto.preferredLanguage);
   }
 
   @Delete('unregister-token')
@@ -58,6 +58,7 @@ export class NotificationsController {
       body: string;
       category?: string;
       schemeUrl?: string;
+      productId?: string;
     },
   ) {
     return this.notificationsService.broadcastNotification(user, dto);

@@ -2,6 +2,6 @@ import { IsIn, IsOptional } from 'class-validator';
 
 export class ListFarmersQueryDto {
   @IsOptional()
-  @IsIn(['ACTIVE', 'INACTIVE', 'PENDING', 'ALL'])
-  status?: 'ACTIVE' | 'INACTIVE' | 'PENDING' | 'ALL';
+  @IsIn(['ACTIVE', 'INACTIVE', 'EXPIRED', 'PENDING', 'ALL'])
+  status?: 'ACTIVE' | 'INACTIVE' | 'EXPIRED' | 'PENDING' | 'ALL';
 }

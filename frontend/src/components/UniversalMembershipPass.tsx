@@ -378,12 +378,12 @@ export default function UniversalMembershipPass({
                       <Text style={[styles.statusPlanName, { color: isDark ? '#ffffff' : '#0f172a' }]}>
                         {!isExpired && plan !== 'FREE'
                           ? (plan === 'VIP' || plan === 'SUPER'
-                              ? 'Farmer VIP Card 👑'
+                              ? 'Farmer VIP 👑'
                               : plan === 'SMART'
-                              ? 'Pro VIP Plan 👑'
+                              ? 'Farmer Pro 👑'
                               : plan === 'PRO'
-                              ? 'Lite VIP Plan 👑'
-                              : `${plan} VIP Card 👑`)
+                              ? 'Farmer Basic 👑'
+                              : `${plan} VIP 👑`)
                           : 'Free Starter Plan'}
                       </Text>
                     </View>
@@ -534,7 +534,7 @@ export default function UniversalMembershipPass({
                     <View>
                       <View style={styles.planHeader}>
                         <View style={{ flex: 1 }}>
-                          <Text style={[styles.planTitle, { color: '#0284c7' }]}>🌾 Kisan Platform Card</Text>
+                          <Text style={[styles.planTitle, { color: '#0284c7' }]}>🌾 Farmer Basic</Text>
                           <Text style={{ fontSize: 11, fontFamily: FONT.semiBold, color: '#0284c7', marginBottom: 2 }}>Tier 1: Annual Membership</Text>
                           <Text style={[styles.planPrice, { color: isDark ? '#ffffff' : '#0f172a' }]}>₹199 <Text style={styles.planPeriod}>+ 18% GST / 1 Year</Text></Text>
                         </View>
@@ -568,7 +568,7 @@ export default function UniversalMembershipPass({
                           onPress={() => setIsFarmerPlanModalOpen(true)}
                         >
                           <Text style={styles.upgradeBtnText}>
-                            {isLiteCurrent ? 'Renew Lite Plan (+180 Days) ⚡' : isLiteUpgrade ? 'Upgrade to Lite Plan ⚡' : 'Get Lite Plan ⚡'}
+                            {isLiteCurrent ? 'Renew Farmer Basic (+180 Days) ⚡' : isLiteUpgrade ? 'Upgrade to Farmer Basic ⚡' : 'Get Farmer Basic ⚡'}
                           </Text>
                         </TouchableOpacity>
                       )}
@@ -599,7 +599,7 @@ export default function UniversalMembershipPass({
                     <View>
                       <View style={styles.planHeader}>
                         <View style={{ flex: 1 }}>
-                          <Text style={[styles.planTitle, { color: '#059669' }]}>👑 Pro VIP Plan 💎</Text>
+                          <Text style={[styles.planTitle, { color: '#059669' }]}>👑 Farmer Pro 💎</Text>
                           <Text style={[styles.planPrice, { color: isDark ? '#ffffff' : '#0f172a' }]}>₹699 <Text style={styles.planPeriod}>/ 365 Days (1 Year)</Text></Text>
                         </View>
                         {isVipCurrent ? (

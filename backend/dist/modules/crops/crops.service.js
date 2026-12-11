@@ -162,7 +162,7 @@ let CropsService = CropsService_1 = class CropsService {
                     },
                 });
                 if (totalCrops >= maxTotalCrops) {
-                    const planName = plan === client_1.FarmerSubscriptionPlan.PRO ? 'Kisan Plan' : plan === client_1.FarmerSubscriptionPlan.SMART ? 'Boss Plan' : (plan === client_1.FarmerSubscriptionPlan.SUPER || plan === client_1.FarmerSubscriptionPlan.VIP) ? 'Farmer VIP Plan' : 'Free Plan';
+                    const planName = plan === client_1.FarmerSubscriptionPlan.PRO ? 'Farmer Basic' : plan === client_1.FarmerSubscriptionPlan.SMART ? 'Farmer Pro' : (plan === client_1.FarmerSubscriptionPlan.SUPER || plan === client_1.FarmerSubscriptionPlan.VIP) ? 'Farmer VIP' : 'Free Plan';
                     throw new common_1.ForbiddenException(`Your current plan (${planName}) allows adding a maximum of ${maxTotalCrops} crop(s). Please upgrade your plan to add more crops.`);
                 }
             }
@@ -175,7 +175,7 @@ let CropsService = CropsService_1 = class CropsService {
                     },
                 });
                 if (activeCrops >= maxActiveCrops) {
-                    const planName = plan === client_1.FarmerSubscriptionPlan.PRO ? 'Kisan Plan' : plan === client_1.FarmerSubscriptionPlan.SMART ? 'Boss Plan' : (plan === client_1.FarmerSubscriptionPlan.SUPER || plan === client_1.FarmerSubscriptionPlan.VIP) ? 'Farmer VIP Plan' : 'Free Plan';
+                    const planName = plan === client_1.FarmerSubscriptionPlan.PRO ? 'Farmer Basic' : plan === client_1.FarmerSubscriptionPlan.SMART ? 'Farmer Pro' : (plan === client_1.FarmerSubscriptionPlan.SUPER || plan === client_1.FarmerSubscriptionPlan.VIP) ? 'Farmer VIP' : 'Free Plan';
                     throw new common_1.ForbiddenException(`Your current plan (${planName}) allows a maximum of ${maxActiveCrops} active crop(s) at a time. Please upgrade your plan to add more active crops.`);
                 }
             }

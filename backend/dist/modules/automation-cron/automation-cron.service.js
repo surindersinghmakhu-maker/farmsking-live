@@ -22,15 +22,153 @@ const notifications_service_1 = require("../notifications/notifications.service"
 const king_connect_service_1 = require("../king-connect/king-connect.service");
 const media_store_service_1 = require("../media-store/media-store.service");
 const wallet_service_1 = require("../wallet/wallet.service");
+const weather_service_1 = require("../weather/weather.service");
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
+function getTodayStartIst() {
+    const istOffsetMs = 5.5 * 60 * 60 * 1000;
+    const nowIst = new Date(Date.now() + istOffsetMs);
+    return new Date(Date.UTC(nowIst.getUTCFullYear(), nowIst.getUTCMonth(), nowIst.getUTCDate()) - istOffsetMs);
+}
+function buildDailyLabourPushCopy(preferredLanguage) {
+    const lang = preferredLanguage === 'pa' || preferredLanguage === 'hi' ? preferredLanguage : 'en';
+    if (lang === 'pa') {
+        return {
+            title: '👷 ਸ਼ਾਮ 6 ਵਜੇ ਲੇਬਰ ਐਂਟਰੀ ਰੀਮਾਈਂਡਰ',
+            body: 'ਕੀ ਅੱਜ ਖੇਤ ਵਿੱਚ ਲੇਬਰ ਲੱਗੀ ਸੀ? 10 ਸਕਿੰਟਾਂ ਵਿੱਚ ਅੱਜ ਦੀ ਹਾਜ਼ਰੀ ਅਤੇ ਦਿਹਾੜੀ ਦਰਜ ਕਰੋ।',
+        };
+    }
+    if (lang === 'hi') {
+        return {
+            title: '👷 शाम 6 बजे लेबर एंट्री रिमाइंडर',
+            body: 'क्या आज खेत में मजदूर लगे थे? 10 सेकंड में आज की हाजिरी और मजदूरी दर्ज करें।',
+        };
+    }
+    return {
+        title: '👷 6:00 PM Labour Entry Reminder',
+        body: "Did you have workers on your farm today? Log today's labour attendance & wages in 10 seconds.",
+    };
+}
+function buildCropHazardPushCopy(preferredLanguage, hazard, cropLabel, weather) {
+    const lang = preferredLanguage === 'pa' || preferredLanguage === 'hi' ? preferredLanguage : 'en';
+    const windKmh = Math.round((weather.windSpeedMs ?? 0) * 3.6);
+    const place = weather.locationLabel || 'Your Farm';
+    if (lang === 'pa') {
+        if (hazard === 'HEAVY_RAIN') {
+            return {
+                title: `🌧️ ਫਸਲ ਮੌਸਮ ਅਲਰਟ: ${cropLabel}`,
+                body: `${place} ਵਿੱਚ ਮੀਂਹ/ਤੂਫ਼ਾਨ (${weather.condition}) ਹੈ। ਸਪਰੇਅ ਰੋਕੋ ਅਤੇ ਖੇਤ ਵਿੱਚ ਪਾਣੀ ਨਿਕਾਸੀ ਚੈੱਕ ਕਰੋ।`,
+            };
+        }
+        if (hazard === 'HIGH_WIND') {
+            return {
+                title: `💨 ਤੇਜ਼ ਹਵਾ ਅਲਰਟ: ${cropLabel}`,
+                body: `${place} ਵਿੱਚ ਹਵਾ ${windKmh} km/h ਚੱਲ ਰਹੀ ਹੈ। ਸਪਰੇਅ ਨਾ ਕਰੋ ਅਤੇ ਨਾਜ਼ੁਕ ਫਸਲਾਂ ਦੀ ਸੰਭਾਲ ਕਰੋ।`,
+            };
+        }
+        if (hazard === 'EXTREME_HEAT') {
+            return {
+                title: `🔥 ਤੇਜ਼ ਗਰਮੀ ਅਲਰਟ (${weather.temperatureC}°C): ${cropLabel}`,
+                body: `${place} ਵਿੱਚ ਤਾਪਮਾਨ ${weather.temperatureC}°C ਹੈ। ਫਸਲ ਨੂੰ ਗਰਮੀ ਤੋਂ ਬਚਾਉਣ ਲਈ ਹਲਕੀ ਸਿੰਚਾਈ ਚੈੱਕ ਕਰੋ।`,
+            };
+        }
+        return {
+            title: `❄️ ਠੰਡ / ਪਾਲਾ ਅਲਰਟ (${weather.temperatureC}°C): ${cropLabel}`,
+            body: `${place} ਵਿੱਚ ਤਾਪਮਾਨ ${weather.temperatureC}°C ਤੱਕ ਡਿੱਗ ਗਿਆ ਹੈ। ਫਸਲ ਨੂੰ ਪਾਲੇ ਤੋਂ ਬਚਾਉਣ ਲਈ ਸਿੰਚਾਈ ਜਾਂ ਢੱਕਣ ਦਾ ਪ੍ਰਬੰਧ ਕਰੋ।`,
+        };
+    }
+    if (lang === 'hi') {
+        if (hazard === 'HEAVY_RAIN') {
+            return {
+                title: `🌧️ फसल मौसम अलर्ट: ${cropLabel}`,
+                body: `${place} में बारिश/तूफान (${weather.condition}) है। स्प्रे रोकें और खेत में जल निकासी की जांच करें।`,
+            };
+        }
+        if (hazard === 'HIGH_WIND') {
+            return {
+                title: `💨 तेज हवा अलर्ट: ${cropLabel}`,
+                body: `${place} में हवा ${windKmh} km/h चल रही है। स्प्रे न करें और नाजुक फसलों की सुरक्षा करें।`,
+            };
+        }
+        if (hazard === 'EXTREME_HEAT') {
+            return {
+                title: `🔥 भीषण गर्मी अलर्ट (${weather.temperatureC}°C): ${cropLabel}`,
+                body: `${place} में तापमान ${weather.temperatureC}°C है। फसल को लू से बचाने के लिए हल्की सिंचाई जांचें।`,
+            };
+        }
+        return {
+            title: `❄️ पाला / ठंड अलर्ट (${weather.temperatureC}°C): ${cropLabel}`,
+            body: `${place} में तापमान ${weather.temperatureC}°C तक गिर गया है। फसल को पाले से बचाने के लिए सिंचाई या सुरक्षा करें।`,
+        };
+    }
+    if (hazard === 'HEAVY_RAIN') {
+        return {
+            title: `🌧️ Crop Weather Alert: ${cropLabel}`,
+            body: `${place} has ${weather.condition}. Pause spraying and check field drainage to protect your ${cropLabel}.`,
+        };
+    }
+    if (hazard === 'HIGH_WIND') {
+        return {
+            title: `💨 High Wind Alert: ${cropLabel}`,
+            body: `${place} winds reached ${windKmh} km/h. Avoid spraying and protect standing ${cropLabel}.`,
+        };
+    }
+    if (hazard === 'EXTREME_HEAT') {
+        return {
+            title: `🔥 Heat Stress Alert (${weather.temperatureC}°C): ${cropLabel}`,
+            body: `${place} hit ${weather.temperatureC}°C. Check soil moisture & light irrigation to protect ${cropLabel}.`,
+        };
+    }
+    return {
+        title: `❄️ Frost / Cold Alert (${weather.temperatureC}°C): ${cropLabel}`,
+        body: `${place} dropped to ${weather.temperatureC}°C. Protect ${cropLabel} from frost injury with light irrigation or cover.`,
+    };
+}
+function buildDailyWeatherPushCopy(preferredLanguage, weather, isSpraySafe) {
+    const lang = preferredLanguage === 'pa' || preferredLanguage === 'hi' ? preferredLanguage : 'en';
+    const temp = `${weather.temperatureC}°C`;
+    const windKmh = Math.round((weather.windSpeedMs ?? 0) * 3.6);
+    const place = weather.locationLabel || 'Your Farm';
+    if (lang === 'pa') {
+        return isSpraySafe
+            ? {
+                title: `☀️ ${temp} · ਅੱਜ ਸਪਰੇਅ ਲਈ ਮੌਸਮ ਵਧੀਆ ਹੈ`,
+                body: `${place}: ${weather.condition}, ਹਵਾ ${windKmh} km/h। 24-ਘੰਟੇ ਦਾ ਮੌਸਮ ਦੇਖਣ ਲਈ ਟੈਪ ਕਰੋ।`,
+            }
+            : {
+                title: `⚠️ ${temp} · ਅੱਜ ਸਪਰੇਅ ਤੋਂ ਬਚੋ (${weather.condition})`,
+                body: `${place}: ਹਵਾ ${windKmh} km/h। ਅਗਲਾ ਸਹੀ ਸਪਰੇਅ ਸਮਾਂ ਦੇਖਣ ਲਈ ਟੈਪ ਕਰੋ।`,
+            };
+    }
+    if (lang === 'hi') {
+        return isSpraySafe
+            ? {
+                title: `☀️ ${temp} · आज स्प्रे के लिए मौसम सुरक्षित है`,
+                body: `${place}: ${weather.condition}, हवा ${windKmh} km/h। 24 घंटे का मौसम देखने के लिए टैप करें।`,
+            }
+            : {
+                title: `⚠️ ${temp} · आज स्प्रे से बचें (${weather.condition})`,
+                body: `${place}: हवा ${windKmh} km/h। अगला सही स्प्रे समय देखने के लिए टैप करें।`,
+            };
+    }
+    return isSpraySafe
+        ? {
+            title: `☀️ ${temp} · Spray Safe Today`,
+            body: `${place}: ${weather.condition}, Wind ${windKmh} km/h. Tap to check your 24-hour farm forecast.`,
+        }
+        : {
+            title: `⚠️ ${temp} · Avoid Spray Today (${weather.condition})`,
+            body: `${place}: Wind ${windKmh} km/h. Tap to check the next safe spray window.`,
+        };
+}
 let AutomationCronService = AutomationCronService_1 = class AutomationCronService {
-    constructor(prisma, notificationsService, kingConnectService, mediaStoreService, walletService) {
+    constructor(prisma, notificationsService, kingConnectService, mediaStoreService, walletService, weatherService) {
         this.prisma = prisma;
         this.notificationsService = notificationsService;
         this.kingConnectService = kingConnectService;
         this.mediaStoreService = mediaStoreService;
         this.walletService = walletService;
+        this.weatherService = weatherService;
         this.logger = new common_1.Logger(AutomationCronService_1.name);
     }
     async handlePlanExpiryAndWarnings() {
@@ -306,6 +444,258 @@ let AutomationCronService = AutomationCronService_1 = class AutomationCronServic
             return;
         await this.mediaStoreService.cleanupExpiredMedia();
     }
+    async handleDailyMorningWeatherPush() {
+        if (!this.weatherService)
+            return;
+        try {
+            const todayStartIst = getTodayStartIst();
+            const recipients = await this.prisma.user.findMany({
+                where: {
+                    notificationsEnabled: true,
+                    morningWeatherAlertEnabled: true,
+                    pushToken: { not: null },
+                    role: { in: [client_1.Role.FARMER, client_1.Role.GARDENER] },
+                    NOT: { mobile: { contains: '_del_' } },
+                    OR: [
+                        { gpsLat: { not: null }, gpsLng: { not: null } },
+                        { pincode: { not: null } },
+                        { district: { not: null } },
+                    ],
+                },
+                select: {
+                    id: true,
+                    preferredLanguage: true,
+                    gpsLat: true,
+                    gpsLng: true,
+                    gpsLocationName: true,
+                    pincode: true,
+                    postOffice: true,
+                    village: true,
+                    district: true,
+                    state: true,
+                },
+                take: 500,
+            });
+            let sentCount = 0;
+            for (const user of recipients) {
+                try {
+                    const alreadySent = await this.prisma.notification.findFirst({
+                        where: {
+                            userId: user.id,
+                            type: client_1.NotificationType.SYSTEM,
+                            createdAt: { gte: todayStartIst },
+                            data: { path: ['kind'], equals: 'DAILY_MORNING_WEATHER' },
+                        },
+                        select: { id: true },
+                    });
+                    if (alreadySent)
+                        continue;
+                    const weather = await this.weatherService.getWeatherForUserRecord(user);
+                    if (!weather)
+                        continue;
+                    const isSpraySafe = !weather.isRaining && (weather.windSpeedMs ?? 0) < 5.5 && weather.temperatureC < 38;
+                    const { title, body } = buildDailyWeatherPushCopy(user.preferredLanguage, weather, isSpraySafe);
+                    await this.notificationsService.create(user.id, client_1.NotificationType.SYSTEM, title, body, {
+                        kind: 'DAILY_MORNING_WEATHER',
+                        route: '/(user)/(tabs)',
+                        isSpraySafe,
+                    });
+                    sentCount += 1;
+                }
+                catch (userErr) {
+                    this.logger.warn(`[Morning Weather Cron] Skipped user ${user.id}: ${userErr?.message}`);
+                }
+            }
+            if (sentCount > 0) {
+                this.logger.log(`[Morning Weather Cron] Dispatched ${sentCount} daily weather notifications.`);
+            }
+        }
+        catch (err) {
+            this.logger.warn(`[Morning Weather Cron] Failed: ${err?.message}`);
+        }
+    }
+    async handleDailyLabourEntryAlert() {
+        try {
+            const todayStartIst = getTodayStartIst();
+            const recipients = await this.prisma.user.findMany({
+                where: {
+                    notificationsEnabled: true,
+                    dailyLabourAlertEnabled: true,
+                    pushToken: { not: null },
+                    role: { in: [client_1.Role.FARMER, client_1.Role.GARDENER] },
+                    NOT: { mobile: { contains: '_del_' } },
+                },
+                select: { id: true, preferredLanguage: true },
+                take: 500,
+            });
+            let sentCount = 0;
+            for (const user of recipients) {
+                try {
+                    const [alreadySent, workToday, entryToday] = await Promise.all([
+                        this.prisma.notification.findFirst({
+                            where: {
+                                userId: user.id,
+                                type: client_1.NotificationType.SYSTEM,
+                                createdAt: { gte: todayStartIst },
+                                data: { path: ['kind'], equals: 'DAILY_LABOUR_ENTRY' },
+                            },
+                            select: { id: true },
+                        }),
+                        this.prisma.labourWorkEntry.findFirst({
+                            where: { farmerId: user.id, createdAt: { gte: todayStartIst }, deletedAt: null },
+                            select: { id: true },
+                        }),
+                        this.prisma.labourEntry.findFirst({
+                            where: { farm: { ownerId: user.id }, createdAt: { gte: todayStartIst }, deletedAt: null },
+                            select: { id: true },
+                        }),
+                    ]);
+                    if (alreadySent || workToday || entryToday)
+                        continue;
+                    const { title, body } = buildDailyLabourPushCopy(user.preferredLanguage);
+                    await this.notificationsService.create(user.id, client_1.NotificationType.SYSTEM, title, body, {
+                        kind: 'DAILY_LABOUR_ENTRY',
+                        route: '/(user)/(tabs)/records',
+                    });
+                    sentCount += 1;
+                }
+                catch (userErr) {
+                    this.logger.warn(`[Daily Labour Cron] Skipped user ${user.id}: ${userErr?.message}`);
+                }
+            }
+            if (sentCount > 0) {
+                this.logger.log(`[Daily Labour Cron] Dispatched ${sentCount} 6 PM labour reminders.`);
+            }
+        }
+        catch (err) {
+            this.logger.warn(`[Daily Labour Cron] Failed: ${err?.message}`);
+        }
+    }
+    async handleCropHarmfulWeatherAlerts() {
+        if (!this.weatherService)
+            return;
+        try {
+            const sixHoursAgo = new Date(Date.now() - 6 * HOUR_MS);
+            const recipients = await this.prisma.user.findMany({
+                where: {
+                    notificationsEnabled: true,
+                    cropWeatherAlertEnabled: true,
+                    pushToken: { not: null },
+                    role: { in: [client_1.Role.FARMER, client_1.Role.GARDENER] },
+                    NOT: { mobile: { contains: '_del_' } },
+                    OR: [
+                        { gpsLat: { not: null }, gpsLng: { not: null } },
+                        { pincode: { not: null } },
+                        { district: { not: null } },
+                    ],
+                    farms: {
+                        some: {
+                            deletedAt: null,
+                            plots: {
+                                some: {
+                                    deletedAt: null,
+                                    cropCycles: {
+                                        some: { deletedAt: null, status: { in: [client_1.CropStatus.PLANNED, client_1.CropStatus.ACTIVE, client_1.CropStatus.HARVESTING] } },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+                select: {
+                    id: true,
+                    preferredLanguage: true,
+                    gpsLat: true,
+                    gpsLng: true,
+                    gpsLocationName: true,
+                    pincode: true,
+                    postOffice: true,
+                    village: true,
+                    district: true,
+                    state: true,
+                    weatherAlertMinTempC: true,
+                    weatherAlertMaxTempC: true,
+                    farms: {
+                        where: { deletedAt: null },
+                        select: {
+                            plots: {
+                                where: { deletedAt: null },
+                                select: {
+                                    cropCycles: {
+                                        where: { deletedAt: null, status: { in: [client_1.CropStatus.PLANNED, client_1.CropStatus.ACTIVE, client_1.CropStatus.HARVESTING] } },
+                                        select: { cropName: true },
+                                        take: 5,
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+                take: 400,
+            });
+            let sentCount = 0;
+            for (const user of recipients) {
+                try {
+                    const cropNames = Array.from(new Set(user.farms
+                        .flatMap((f) => f.plots)
+                        .flatMap((p) => p.cropCycles)
+                        .map((c) => c.cropName?.trim())
+                        .filter(Boolean)));
+                    if (cropNames.length === 0)
+                        continue;
+                    const weather = await this.weatherService.getWeatherForUserRecord(user);
+                    if (!weather)
+                        continue;
+                    const maxTemp = user.weatherAlertMaxTempC ?? 40;
+                    const minTemp = user.weatherAlertMinTempC ?? 4;
+                    const todayPrecip = weather.forecast?.[0]?.precipitationMm ?? 0;
+                    let hazard = null;
+                    if (weather.isRaining || todayPrecip >= 15 || weather.condition === 'Thunderstorm') {
+                        hazard = 'HEAVY_RAIN';
+                    }
+                    else if ((weather.windSpeedMs ?? 0) >= 7) {
+                        hazard = 'HIGH_WIND';
+                    }
+                    else if (weather.temperatureC >= maxTemp) {
+                        hazard = 'EXTREME_HEAT';
+                    }
+                    else if (weather.temperatureC <= minTemp) {
+                        hazard = 'FROST_COLD';
+                    }
+                    if (!hazard)
+                        continue;
+                    const recentlySent = await this.prisma.notification.findFirst({
+                        where: {
+                            userId: user.id,
+                            type: client_1.NotificationType.SYSTEM,
+                            createdAt: { gte: sixHoursAgo },
+                            data: { path: ['hazardKey'], equals: hazard },
+                        },
+                        select: { id: true },
+                    });
+                    if (recentlySent)
+                        continue;
+                    const cropLabel = cropNames.slice(0, 2).join(', ') + (cropNames.length > 2 ? ` +${cropNames.length - 2}` : '');
+                    const { title, body } = buildCropHazardPushCopy(user.preferredLanguage, hazard, cropLabel, weather);
+                    await this.notificationsService.create(user.id, client_1.NotificationType.SYSTEM, title, body, {
+                        kind: 'CROP_HARMFUL_WEATHER',
+                        hazardKey: hazard,
+                        route: '/(user)/(tabs)',
+                    });
+                    sentCount += 1;
+                }
+                catch (userErr) {
+                    this.logger.warn(`[Crop Weather Cron] Skipped user ${user.id}: ${userErr?.message}`);
+                }
+            }
+            if (sentCount > 0) {
+                this.logger.log(`[Crop Weather Cron] Dispatched ${sentCount} crop harmful-weather alerts.`);
+            }
+        }
+        catch (err) {
+            this.logger.warn(`[Crop Weather Cron] Failed: ${err?.message}`);
+        }
+    }
 };
 exports.AutomationCronService = AutomationCronService;
 __decorate([
@@ -338,15 +728,35 @@ __decorate([
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
 ], AutomationCronService.prototype, "handleMediaStoreCleanup", null);
+__decorate([
+    (0, schedule_1.Cron)('30 7 * * *', { timeZone: 'Asia/Kolkata' }),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", Promise)
+], AutomationCronService.prototype, "handleDailyMorningWeatherPush", null);
+__decorate([
+    (0, schedule_1.Cron)('0 18 * * *', { timeZone: 'Asia/Kolkata' }),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", Promise)
+], AutomationCronService.prototype, "handleDailyLabourEntryAlert", null);
+__decorate([
+    (0, schedule_1.Cron)('0 7-20 * * *', { timeZone: 'Asia/Kolkata' }),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", Promise)
+], AutomationCronService.prototype, "handleCropHarmfulWeatherAlerts", null);
 exports.AutomationCronService = AutomationCronService = AutomationCronService_1 = __decorate([
     (0, common_1.Injectable)(),
     __param(2, (0, common_1.Optional)()),
     __param(3, (0, common_1.Optional)()),
     __param(4, (0, common_1.Optional)()),
+    __param(5, (0, common_1.Optional)()),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
         notifications_service_1.NotificationsService,
         king_connect_service_1.KingConnectService,
         media_store_service_1.MediaStoreService,
-        wallet_service_1.WalletService])
+        wallet_service_1.WalletService,
+        weather_service_1.WeatherService])
 ], AutomationCronService);
 //# sourceMappingURL=automation-cron.service.js.map

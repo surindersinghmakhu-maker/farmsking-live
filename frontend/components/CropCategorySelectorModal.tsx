@@ -53,6 +53,7 @@ interface CropCategorySelectorModalProps {
   onSaveCropForm: (values: CropFormValues) => void;
   customCrops?: CropItem[];
   editingCrop?: RegisteredCropField | null;
+  onDeleteCrop?: (crop: RegisteredCropField) => void;
   onOpenUpgradeModal?: () => void;
 }
 
@@ -94,7 +95,7 @@ const MODAL_I18N: Record<string, Record<string, string>> = {
     harvestPatternLabel: 'Harvest Pattern',
     dailyHarvestContinuous: 'Daily Harvest (Continuous)',
     oneTimeHarvest: '🌾 1-Time Harvest (Single)',
-    updateCropBtn: '✏️ Update Crop Details',
+    updateCropBtn: 'Update',
     saveCropBtn: 'Save Crop & Field Details',
     selectCategoryTitle: 'Select Crop Category',
     selectCategorySub: 'Tap any category to filter crop list',
@@ -201,6 +202,7 @@ export const CropCategorySelectorModal: React.FC<CropCategorySelectorModalProps>
   onSaveCropForm,
   customCrops,
   editingCrop,
+  onDeleteCrop,
   onOpenUpgradeModal,
 }) => {
   const router = useRouter();
@@ -1025,14 +1027,45 @@ export const CropCategorySelectorModal: React.FC<CropCategorySelectorModalProps>
               </View>
             ) : null}
 
-            <TouchableOpacity
-              style={[styles.submitFormBtn, { backgroundColor: '#16a34a', marginTop: 8 }]}
-              activeOpacity={0.85}
-              onPress={handleFormSubmit}
-            >
-              <Ionicons name="checkmark-circle" size={18} color="#ffffff" />
-              <Text style={styles.submitFormText}>{editingCrop ? dict.updateCropBtn : dict.saveCropBtn}</Text>
-            </TouchableOpacity>
+            {editingCrop && onDeleteCrop ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
+                <TouchableOpacity
+                  style={[styles.submitFormBtn, { flex: 1, minWidth: 0, backgroundColor: '#16a34a', marginTop: 0 }]}
+                  activeOpacity={0.85}
+                  onPress={handleFormSubmit}
+                >
+                  <Ionicons name="checkmark-circle" size={18} color="#ffffff" />
+                  <Text style={styles.submitFormText} numberOfLines={1}>{dict.updateCropBtn}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.submitFormBtn,
+                    {
+                      flexShrink: 0,
+                      paddingHorizontal: 18,
+                      backgroundColor: '#fef2f2',
+                      borderWidth: 1,
+                      borderColor: '#fecaca',
+                      marginTop: 0,
+                    },
+                  ]}
+                  activeOpacity={0.85}
+                  onPress={() => onDeleteCrop(editingCrop)}
+                >
+                  <Ionicons name="trash-outline" size={17} color="#dc2626" />
+                  <Text style={[styles.submitFormText, { color: '#dc2626' }]} numberOfLines={1}>Delete</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <TouchableOpacity
+                style={[styles.submitFormBtn, { backgroundColor: '#16a34a', marginTop: 8 }]}
+                activeOpacity={0.85}
+                onPress={handleFormSubmit}
+              >
+                <Ionicons name="checkmark-circle" size={18} color="#ffffff" />
+                <Text style={styles.submitFormText}>{editingCrop ? dict.updateCropBtn : dict.saveCropBtn}</Text>
+              </TouchableOpacity>
+            )}
           </ScrollView>
         </View>
 

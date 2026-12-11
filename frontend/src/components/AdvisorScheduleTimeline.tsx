@@ -36,6 +36,17 @@ const STATUS_META: Record<RowStatus, { label: string; color: string; bg: string;
   UPCOMING: { label: 'Upcoming', color: '#0f172a', bg: '#f8fafc', border: '#cbd5e1', icon: 'ellipse-outline' },
 };
 
+function toLocalDateStr(input: Date | string): string {
+  if (typeof input === 'string' && /^\d{4}-\d{2}-\d{2}/.test(input) && input.includes('T00:00:00')) {
+    return input.slice(0, 10);
+  }
+  const d = typeof input === 'string' ? new Date(input) : input;
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 function classify(task: CropActivitySchedule): RowStatus {
   const scheduled = new Date(task.scheduledDate);
   const today = new Date();
@@ -77,7 +88,7 @@ export function AdvisorScheduleTimeline({ cropCycleId, cropName, farmerName }: A
   const [activityType, setActivityType] = useState<ActivityType>('SPRAY');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [scheduledDate, setScheduledDate] = useState(new Date().toISOString().slice(0, 10));
+  const [scheduledDate, setScheduledDate] = useState(toLocalDateStr(new Date()));
   const [error, setError] = useState<string | null>(null);
 
   const query = title.trim().toLowerCase();
@@ -89,7 +100,7 @@ export function AdvisorScheduleTimeline({ cropCycleId, cropName, farmerName }: A
     setActivityType('SPRAY');
     setTitle('');
     setDescription('');
-    setScheduledDate(new Date().toISOString().slice(0, 10));
+    setScheduledDate(toLocalDateStr(new Date()));
     setError(null);
   };
 
@@ -119,7 +130,7 @@ export function AdvisorScheduleTimeline({ cropCycleId, cropName, farmerName }: A
     setActivityType(task.activityType || 'SPRAY');
     setTitle(task.title || '');
     setDescription(task.description || '');
-    setScheduledDate(new Date(task.scheduledDate).toISOString().slice(0, 10));
+    setScheduledDate(toLocalDateStr(task.scheduledDate));
     setError(null);
     setIsEditOpen(true);
   };

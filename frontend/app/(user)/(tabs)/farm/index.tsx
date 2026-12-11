@@ -1093,22 +1093,11 @@ export default function FarmListScreen() {
                           {isWithin7DayWindow ? `Edit (${daysRemaining}d)` : 'Edit'}
                         </Text>
                       </TouchableOpacity>
-
-                      <TouchableOpacity
-                        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: isDark ? 'rgba(220, 38, 38, 0.15)' : '#fef2f2', paddingHorizontal: 10, minHeight: 30, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(220, 38, 38, 0.3)' : '#fecaca' }}
-                        activeOpacity={0.8}
-                        onPress={() => handleDeleteCrop(item)}
-                      >
-                        <Ionicons name="trash-outline" size={11} color="#dc2626" />
-                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#dc2626' }} numberOfLines={1}>
-                          {isWithin7DayWindow ? `Delete (${daysRemaining}d)` : 'Delete'}
-                        </Text>
-                      </TouchableOpacity>
                     </View>
                   ) : null}
                 </View>
 
-                {/* ── Block 1B: Structured Metadata Pills (Crop, Sown Date, Doctor Status) ── */}
+                {/* ── Block 1B: Structured Metadata Pills (Crop, Plantation Date, Stage, Doctor Status) ── */}
                 <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
                   <View style={{ backgroundColor: isDark ? 'rgba(16, 185, 129, 0.16)' : '#f0fdf4', paddingHorizontal: 8, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(16, 185, 129, 0.32)' : '#bbf7d0', flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
                     <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#34d399' : '#15803d' }} numberOfLines={1}>
@@ -1119,10 +1108,56 @@ export default function FarmListScreen() {
                   {item.sowingDate ? (
                     <View style={{ backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : '#f0f9ff', paddingHorizontal: 8, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(56, 189, 248, 0.25)' : '#bae6fd' }}>
                       <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: isDark ? '#7dd3fc' : '#0369a1' }} numberOfLines={1}>
-                        📅 Sown: {item.sowingDate.replace(/\s*\([^)]*\)/g, '').trim()}
+                        📅 Plantation: {item.sowingDate.replace(/\s*\([^)]*\)/g, '').trim()}
                       </Text>
                     </View>
                   ) : null}
+
+                  {/* Stage Badge (tap to update) — right side of Plantation */}
+                  {(() => {
+                    const st = STAGE_META[item.stage] || { color: '#16a34a', label: 'Active' };
+                    const canUpdate = item.stage !== 'COMPLETED';
+                    const badgeStyle = {
+                      flexDirection: 'row' as const,
+                      alignItems: 'center' as const,
+                      gap: 4,
+                      backgroundColor: isDark ? 'rgba(0,0,0,0.32)' : '#ffffff',
+                      paddingHorizontal: 8,
+                      paddingVertical: 3,
+                      minHeight: 26,
+                      borderRadius: 8,
+                      borderWidth: 1,
+                      borderColor: st.color,
+                    };
+                    const badgeContent = (
+                      <>
+                        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: st.color }} />
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#ffffff' : '#0f172a' }} numberOfLines={1}>
+                          {getStageLabel(item.stage)}
+                        </Text>
+                        {canUpdate && (
+                          <Ionicons name="chevron-down" size={11} color={st.color} />
+                        )}
+                      </>
+                    );
+                    return canUpdate ? (
+                      <TouchableOpacity
+                        style={badgeStyle}
+                        activeOpacity={0.78}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Change stage from ${getStageLabel(item.stage)}`}
+                        onPress={() => {
+                          tap();
+                          setStagePickerCrop(item);
+                          setStagePickerVisible(true);
+                        }}
+                      >
+                        {badgeContent}
+                      </TouchableOpacity>
+                    ) : (
+                      <View style={badgeStyle}>{badgeContent}</View>
+                    );
+                  })()}
 
                   {isAdvisorHired ? (
                     <TouchableOpacity
@@ -1154,7 +1189,7 @@ export default function FarmListScreen() {
                   )}
                 </View>
 
-                {/* ── Block 2: Telemetry & Stage Integrated Strip ── */}
+                {/* ── Block 2: Telemetry Integrated Strip ── */}
                 <View
                   style={{
                     backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc',
@@ -1170,39 +1205,7 @@ export default function FarmListScreen() {
                     flexWrap: 'wrap',
                   }}
                 >
-                  {/* Left: Stage + Update */}
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                    {(() => {
-                      const st = STAGE_META[item.stage] || { color: '#16a34a', label: 'Active' };
-                      return (
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: isDark ? 'rgba(0,0,0,0.3)' : '#ffffff', paddingHorizontal: 7, paddingVertical: 2.5, borderRadius: 6, borderWidth: 1, borderColor: st.color }}>
-                          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: st.color }} />
-                          <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#ffffff' : '#0f172a' }}>
-                            {getStageLabel(item.stage)}
-                          </Text>
-                        </View>
-                      );
-                    })()}
-
-                    {item.stage !== 'COMPLETED' && (
-                      <TouchableOpacity
-                        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#ecfdf5', paddingHorizontal: 8, minHeight: 26, borderRadius: 6, borderWidth: 1, borderColor: isDark ? 'rgba(16, 185, 129, 0.3)' : '#a7f3d0' }}
-                        activeOpacity={0.8}
-                        onPress={() => {
-                          tap();
-                          setStagePickerCrop(item);
-                          setStagePickerVisible(true);
-                        }}
-                      >
-                        <Ionicons name="repeat" size={10} color={isDark ? '#4ade80' : '#15803d'} />
-                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#4ade80' : '#15803d' }} numberOfLines={1}>
-                          Update
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
-
-                  {/* Middle: Area & Plants */}
+                  {/* Left: Area & Plants */}
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     {item.area ? (
                       <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: isDark ? '#cbd5e1' : '#475569' }}>
@@ -2408,6 +2411,11 @@ export default function FarmListScreen() {
           setEditingCrop(null);
         }}
         onSaveCropForm={handleSaveCropForm}
+        onDeleteCrop={(crop) => {
+          setIsCropModalOpen(false);
+          setEditingCrop(null);
+          handleDeleteCrop(crop);
+        }}
         onOpenUpgradeModal={() => setIsUpgradeModalOpen(true)}
       />
 

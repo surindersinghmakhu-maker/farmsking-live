@@ -229,7 +229,11 @@ export const AdvisorDashboardView: React.FC = () => {
   const { data: farmerStats } = useFarmerStats();
   const stats = farmerStats ?? { total: 0, active: 0, inactive: 0 };
 
-  const { data: todaySchedule, isLoading: isLoadingToday } = useAdvisorTodaySchedule();
+  const { data: todayScheduleRaw, isLoading: isLoadingToday } = useAdvisorTodaySchedule();
+  const todaySchedule = useMemo(
+    () => (todayScheduleRaw ?? []).filter((t) => t.status !== 'COMPLETED' && t.status !== 'SKIPPED'),
+    [todayScheduleRaw],
+  );
   const { data: delayedSchedule, isLoading: isLoadingDelayed } = useAdvisorDelayedSchedule();
   const { data: pendingCrops, isLoading: isLoadingPendingCrops } = usePendingCropsForAdvisor();
   const { data: acceptedCrops, isLoading: isLoadingAcceptedCrops } = useAcceptedCropsForAdvisor();

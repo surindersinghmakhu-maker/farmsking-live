@@ -79,6 +79,7 @@ export declare class CropActivitySchedulesService {
         completedAt: Date | null;
         completedById: string | null;
     })[]>;
+    private getIstDayBounds;
     findTodayForFarmer(user: AuthUser): Promise<({
         cropCycle: {
             id: string;

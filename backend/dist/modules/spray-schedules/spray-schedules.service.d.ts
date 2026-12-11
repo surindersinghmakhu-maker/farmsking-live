@@ -62,6 +62,7 @@ export declare class SprayScheduleService {
         createdByAdvisorId: string;
         completedSprayId: string | null;
     }>;
+    private syncActivityScheduleStatus;
     remove(user: AuthUser, id: string): Promise<{
         id: string;
         createdAt: Date;

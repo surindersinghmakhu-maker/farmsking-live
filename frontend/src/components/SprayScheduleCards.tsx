@@ -7,13 +7,22 @@ import { useSprayScheduleForCrop, useUpdateSprayScheduleItem } from '@/src/hooks
 import { SprayScheduleItem } from '@/src/types/api';
 import { showAppToast } from '@/src/components/GlobalToastHost';
 
+function toLocalCalendarDate(value: string): Date {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})T00:00:00/);
+  if (match) {
+    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  }
+  const d = new Date(value);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
 /** Which of the 3 outcome colors a completed/skipped spray item earns, based on how close its last
  * update landed to the originally scheduled date (>3 days late = delayed blue, SKIPPED = red, <=3 days = green). */
 export function pastSprayOutcome(item: SprayScheduleItem, isDark = false): { color: string; bg: string; border: string; label: string } {
   if (isDark) {
     if (item.status === 'SKIPPED') return { color: '#f87171', bg: 'rgba(220, 38, 38, 0.15)', border: 'rgba(220, 38, 38, 0.35)', label: 'Skipped' };
-    const scheduled = new Date(item.scheduledDate);
-    scheduled.setHours(0, 0, 0, 0);
+    const scheduled = toLocalCalendarDate(item.scheduledDate);
     const updated = new Date(item.updatedAt);
     updated.setHours(0, 0, 0, 0);
     const diffDays = Math.round((updated.getTime() - scheduled.getTime()) / (1000 * 60 * 60 * 24));
@@ -23,8 +32,7 @@ export function pastSprayOutcome(item: SprayScheduleItem, isDark = false): { col
   if (item.status === 'SKIPPED') {
     return { color: '#dc2626', bg: '#fef2f2', border: '#fecaca', label: 'Skipped' };
   }
-  const scheduled = new Date(item.scheduledDate);
-  scheduled.setHours(0, 0, 0, 0);
+  const scheduled = toLocalCalendarDate(item.scheduledDate);
   const updated = new Date(item.updatedAt);
   updated.setHours(0, 0, 0, 0);
   const diffDays = Math.round((updated.getTime() - scheduled.getTime()) / (1000 * 60 * 60 * 24));
@@ -70,8 +78,7 @@ export function SprayScheduleCards({
   const processedItems = useMemo(() => {
     return items.map((item) => {
       if (item.status === 'PENDING' || item.status === 'OVERDUE') {
-        const scheduled = new Date(item.scheduledDate);
-        scheduled.setHours(0, 0, 0, 0);
+        const scheduled = toLocalCalendarDate(item.scheduledDate);
         const daysLate = Math.round((today.getTime() - scheduled.getTime()) / (1000 * 60 * 60 * 24));
         if (daysLate >= 6) {
           return { ...item, status: 'SKIPPED' as const };
@@ -87,7 +94,7 @@ export function SprayScheduleCards({
     const todayMs = new Date().setHours(0, 0, 0, 0);
     itemsRaw.forEach((item) => {
       if (item.status === 'PENDING' || item.status === 'OVERDUE') {
-        const schedMs = new Date(item.scheduledDate).setHours(0, 0, 0, 0);
+        const schedMs = toLocalCalendarDate(item.scheduledDate).getTime();
         const daysLate = Math.round((todayMs - schedMs) / (1000 * 60 * 60 * 24));
         if (daysLate >= 6) {
           updateItemMutation.mutate({
@@ -114,14 +121,14 @@ export function SprayScheduleCards({
   const previous = pastItems.length > 0 ? pastItems[pastItems.length - 1] : null;
 
   const upcomingDaysLate = upcoming
-    ? Math.round((today.getTime() - new Date(new Date(upcoming.scheduledDate).setHours(0, 0, 0, 0)).getTime()) / (1000 * 60 * 60 * 24))
+    ? Math.round((today.getTime() - toLocalCalendarDate(upcoming.scheduledDate).getTime()) / (1000 * 60 * 60 * 24))
     : -1;
 
   const upcomingDiffDays = upcoming
-    ? Math.round((new Date(new Date(upcoming.scheduledDate).setHours(0, 0, 0, 0)).getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
+    ? Math.round((toLocalCalendarDate(upcoming.scheduledDate).getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
     : 0;
   const upcomingDateLabel = upcoming
-    ? new Date(upcoming.scheduledDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+    ? toLocalCalendarDate(upcoming.scheduledDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
     : '';
   const upcomingPendingLabel =
     upcoming?.status === 'OVERDUE' || upcomingDaysLate > 0
@@ -131,7 +138,7 @@ export function SprayScheduleCards({
         : `${upcomingDiffDays} Days Left`;
 
   const previousOutcome = previous ? pastSprayOutcome(previous) : null;
-  const previousDateLabel = previous ? new Date(previous.scheduledDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : '';
+  const previousDateLabel = previous ? toLocalCalendarDate(previous.scheduledDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : '';
 
   const hasAlt = !!(upcoming?.alternativeOption || upcoming?.alternativeOption2);
   const altText = upcoming ? [upcoming.alternativeOption, upcoming.alternativeOption2].filter(Boolean).join(', ') : '';

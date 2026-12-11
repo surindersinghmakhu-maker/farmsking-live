@@ -141,18 +141,29 @@ export class CropActivitySchedulesService {
     });
   }
 
+  /** Returns exact UTC start/end bounds for an IST (Asia/Kolkata, UTC+05:30) calendar day. */
+  private getIstDayBounds(offsetDays = 0) {
+    const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+    const nowIst = new Date(Date.now() + IST_OFFSET_MS);
+    const startUtcMs = Date.UTC(nowIst.getUTCFullYear(), nowIst.getUTCMonth(), nowIst.getUTCDate() + offsetDays);
+    return {
+      start: new Date(startUtcMs - IST_OFFSET_MS),
+      end: new Date(startUtcMs + 24 * 60 * 60 * 1000 - 1 - IST_OFFSET_MS),
+      startUtcMidnight: new Date(startUtcMs),
+      endUtcMidnight: new Date(startUtcMs + 24 * 60 * 60 * 1000 - 1),
+    };
+  }
+
   async findTodayForFarmer(user: AuthUser) {
     await assertSupervisorPermission(this.prisma, user, 'spray', 'view');
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date();
-    endOfDay.setHours(23, 59, 59, 999);
+    const { startUtcMidnight, endUtcMidnight } = this.getIstDayBounds(0);
     const ownerId = getEffectiveFarmerId(user);
 
     return this.prisma.cropActivitySchedule.findMany({
       where: {
         deletedAt: null,
-        scheduledDate: { gte: startOfDay, lte: endOfDay },
+        status: { notIn: [ActivityStatus.COMPLETED, ActivityStatus.SKIPPED] },
+        scheduledDate: { gte: startUtcMidnight, lte: endUtcMidnight },
         cropCycle: { plot: { farm: { ownerId } } },
       },
       include: { cropCycle: { select: { id: true, cropName: true } } },
@@ -200,24 +211,22 @@ export class CropActivitySchedulesService {
   }
 
   findTodayForAdvisor(user: AuthUser) {
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date();
-    endOfDay.setHours(23, 59, 59, 999);
+    const { startUtcMidnight, endUtcMidnight } = this.getIstDayBounds(0);
 
     return this.prisma.cropActivitySchedule.findMany({
-      where: { ...this.advisorScopedWhere(user.id), scheduledDate: { gte: startOfDay, lte: endOfDay } },
+      where: {
+        ...this.advisorScopedWhere(user.id),
+        status: { notIn: [ActivityStatus.COMPLETED, ActivityStatus.SKIPPED] },
+        scheduledDate: { gte: startUtcMidnight, lte: endUtcMidnight },
+      },
       include: this.ADVISOR_SCHEDULE_INCLUDE,
       orderBy: { scheduledDate: 'asc' },
     });
   }
 
   findUpcomingForAdvisor(user: AuthUser) {
-    const endOfToday = new Date();
-    endOfToday.setHours(23, 59, 59, 999);
-    const sevenDaysOut = new Date();
-    sevenDaysOut.setDate(sevenDaysOut.getDate() + 7);
-    sevenDaysOut.setHours(23, 59, 59, 999);
+    const { endUtcMidnight: endOfToday } = this.getIstDayBounds(0);
+    const { endUtcMidnight: sevenDaysOut } = this.getIstDayBounds(7);
 
     return this.prisma.cropActivitySchedule.findMany({
       where: { ...this.advisorScopedWhere(user.id), scheduledDate: { gt: endOfToday, lte: sevenDaysOut } },
@@ -227,11 +236,8 @@ export class CropActivitySchedulesService {
   }
 
   findDelayedForAdvisor(user: AuthUser) {
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-
-    const threeDaysAgo = new Date(startOfToday);
-    threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
+    const { startUtcMidnight: startOfToday } = this.getIstDayBounds(0);
+    const { startUtcMidnight: threeDaysAgo } = this.getIstDayBounds(-3);
 
     return this.prisma.cropActivitySchedule.findMany({
       where: {

@@ -1,5 +1,5 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { CropStatus, NotificationType, Role, SprayScheduleStatus } from '@prisma/client';
+import { ActivityStatus, CropStatus, NotificationType, Role, SprayScheduleStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AdvisorAssignmentService } from '../advisor-assignment/advisor-assignment.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -107,13 +107,17 @@ export class SprayScheduleService {
       }
       // Farmers can mark status (COMPLETED / SKIPPED) and notes when applying a doctor dose
       const allowedStatus: SprayScheduleStatus | undefined = dto.status;
-      return this.prisma.spraySchedule.update({
+      const updated = await this.prisma.spraySchedule.update({
         where: { id },
         data: {
           ...(allowedStatus ? { status: allowedStatus } : {}),
           ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
         },
       });
+      if (allowedStatus === SprayScheduleStatus.COMPLETED || allowedStatus === SprayScheduleStatus.SKIPPED) {
+        await this.syncActivityScheduleStatus(existing, allowedStatus, user.id);
+      }
+      return updated;
     } else {
       throw new ForbiddenException('You do not have permission to update this spray schedule.');
     }
@@ -123,8 +127,37 @@ export class SprayScheduleService {
     if (dto.scheduledDate) data.scheduledDate = new Date(dto.scheduledDate);
 
     const updated = await this.prisma.spraySchedule.update({ where: { id }, data });
+    if (dto.status === SprayScheduleStatus.COMPLETED || dto.status === SprayScheduleStatus.SKIPPED) {
+      await this.syncActivityScheduleStatus(existing, dto.status, user.id);
+    }
     await this.rememberProductNames([dto.recommendedProduct, dto.alternativeOption, dto.alternativeOption2]);
     return updated;
+  }
+
+  /** Keeps matching CropActivitySchedule rows in sync when a SpraySchedule is marked COMPLETED or SKIPPED. */
+  private async syncActivityScheduleStatus(
+    spray: { cropCycleId: string; recommendedProduct: string | null; scheduledDate: Date },
+    status: SprayScheduleStatus,
+    actorId: string,
+  ) {
+    if (!spray.recommendedProduct) return;
+    const dayStart = new Date(spray.scheduledDate);
+    dayStart.setUTCHours(0, 0, 0, 0);
+    const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000 - 1);
+    const activityStatus = status === SprayScheduleStatus.COMPLETED ? ActivityStatus.COMPLETED : ActivityStatus.SKIPPED;
+    await this.prisma.cropActivitySchedule.updateMany({
+      where: {
+        cropCycleId: spray.cropCycleId,
+        deletedAt: null,
+        status: ActivityStatus.PENDING,
+        title: spray.recommendedProduct,
+        scheduledDate: { gte: dayStart, lte: dayEnd },
+      },
+      data: {
+        status: activityStatus,
+        ...(activityStatus === ActivityStatus.COMPLETED ? { completedAt: new Date(), completedById: actorId } : {}),
+      },
+    }).catch(() => undefined);
   }
 
   async remove(user: AuthUser, id: string) {

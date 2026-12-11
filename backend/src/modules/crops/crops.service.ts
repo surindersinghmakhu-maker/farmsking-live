@@ -1123,9 +1123,12 @@ export class CropsService {
   ) {
     if (!assignedScheduleStr) return;
 
-    // Day 1 always counts as today's date, and subsequent days follow forward from today
-    const baseDate = new Date();
-    baseDate.setHours(0, 0, 0, 0);
+    // Day 1 always counts as today's IST calendar date stored as UTC midnight (YYYY-MM-DDT00:00:00.000Z)
+    // so both UTC servers and IST phones/browsers show the exact same calendar date.
+    const nowIst = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+    const baseUtcYear = nowIst.getUTCFullYear();
+    const baseUtcMonth = nowIst.getUTCMonth();
+    const baseUtcDay = nowIst.getUTCDate();
     const lines = assignedScheduleStr
       .split('\n')
       .map((l) => l.trim())
@@ -1137,17 +1140,15 @@ export class CropsService {
 
     for (let idx = 0; idx < lines.length; idx += 1) {
       const line = lines[idx];
-      let scheduledDate = new Date(baseDate);
-
       const dayMatch = line.match(/(?:\[?Day\s*(\d+).*?\]?:\s*)(.*)/i);
       let taskName = line;
+      let dayOffset = idx * 5;
       if (dayMatch) {
         const dayNum = parseInt(dayMatch[1], 10) || (idx + 1);
-        scheduledDate.setDate(baseDate.getDate() + (dayNum - 1));
+        dayOffset = dayNum - 1;
         taskName = dayMatch[2].trim();
-      } else {
-        scheduledDate.setDate(baseDate.getDate() + idx * 5);
       }
+      const scheduledDate = new Date(Date.UTC(baseUtcYear, baseUtcMonth, baseUtcDay + dayOffset));
 
       if (taskName) {
         await this.prisma.spraySchedule.create({

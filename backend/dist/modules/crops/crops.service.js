@@ -869,8 +869,10 @@ let CropsService = CropsService_1 = class CropsService {
     async syncAssignedScheduleToSprayItems(cropCycleId, sowingDate, assignedScheduleStr, advisorId) {
         if (!assignedScheduleStr)
             return;
-        const baseDate = new Date();
-        baseDate.setHours(0, 0, 0, 0);
+        const nowIst = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+        const baseUtcYear = nowIst.getUTCFullYear();
+        const baseUtcMonth = nowIst.getUTCMonth();
+        const baseUtcDay = nowIst.getUTCDate();
         const lines = assignedScheduleStr
             .split('\n')
             .map((l) => l.trim())
@@ -880,17 +882,15 @@ let CropsService = CropsService_1 = class CropsService {
         });
         for (let idx = 0; idx < lines.length; idx += 1) {
             const line = lines[idx];
-            let scheduledDate = new Date(baseDate);
             const dayMatch = line.match(/(?:\[?Day\s*(\d+).*?\]?:\s*)(.*)/i);
             let taskName = line;
+            let dayOffset = idx * 5;
             if (dayMatch) {
                 const dayNum = parseInt(dayMatch[1], 10) || (idx + 1);
-                scheduledDate.setDate(baseDate.getDate() + (dayNum - 1));
+                dayOffset = dayNum - 1;
                 taskName = dayMatch[2].trim();
             }
-            else {
-                scheduledDate.setDate(baseDate.getDate() + idx * 5);
-            }
+            const scheduledDate = new Date(Date.UTC(baseUtcYear, baseUtcMonth, baseUtcDay + dayOffset));
             if (taskName) {
                 await this.prisma.spraySchedule.create({
                     data: {

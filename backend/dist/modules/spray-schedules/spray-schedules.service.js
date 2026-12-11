@@ -91,13 +91,17 @@ let SprayScheduleService = class SprayScheduleService {
                 throw new common_1.ForbiddenException('You do not have permission to update this spray schedule.');
             }
             const allowedStatus = dto.status;
-            return this.prisma.spraySchedule.update({
+            const updated = await this.prisma.spraySchedule.update({
                 where: { id },
                 data: {
                     ...(allowedStatus ? { status: allowedStatus } : {}),
                     ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
                 },
             });
+            if (allowedStatus === client_1.SprayScheduleStatus.COMPLETED || allowedStatus === client_1.SprayScheduleStatus.SKIPPED) {
+                await this.syncActivityScheduleStatus(existing, allowedStatus, user.id);
+            }
+            return updated;
         }
         else {
             throw new common_1.ForbiddenException('You do not have permission to update this spray schedule.');
@@ -107,8 +111,32 @@ let SprayScheduleService = class SprayScheduleService {
         if (dto.scheduledDate)
             data.scheduledDate = new Date(dto.scheduledDate);
         const updated = await this.prisma.spraySchedule.update({ where: { id }, data });
+        if (dto.status === client_1.SprayScheduleStatus.COMPLETED || dto.status === client_1.SprayScheduleStatus.SKIPPED) {
+            await this.syncActivityScheduleStatus(existing, dto.status, user.id);
+        }
         await this.rememberProductNames([dto.recommendedProduct, dto.alternativeOption, dto.alternativeOption2]);
         return updated;
+    }
+    async syncActivityScheduleStatus(spray, status, actorId) {
+        if (!spray.recommendedProduct)
+            return;
+        const dayStart = new Date(spray.scheduledDate);
+        dayStart.setUTCHours(0, 0, 0, 0);
+        const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000 - 1);
+        const activityStatus = status === client_1.SprayScheduleStatus.COMPLETED ? client_1.ActivityStatus.COMPLETED : client_1.ActivityStatus.SKIPPED;
+        await this.prisma.cropActivitySchedule.updateMany({
+            where: {
+                cropCycleId: spray.cropCycleId,
+                deletedAt: null,
+                status: client_1.ActivityStatus.PENDING,
+                title: spray.recommendedProduct,
+                scheduledDate: { gte: dayStart, lte: dayEnd },
+            },
+            data: {
+                status: activityStatus,
+                ...(activityStatus === client_1.ActivityStatus.COMPLETED ? { completedAt: new Date(), completedById: actorId } : {}),
+            },
+        }).catch(() => undefined);
     }
     async remove(user, id) {
         const existing = await this.prisma.spraySchedule.findFirst({ where: { id, deletedAt: null } });

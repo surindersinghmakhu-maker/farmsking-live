@@ -206,10 +206,17 @@ export default function PlotDetailScreen() {
                   <Ionicons name="flower" size={18} color={theme.primary} />
                 </View>
                 <View style={styles.cardBody}>
-                  <Text style={styles.cardTitle}>{item.cropName}</Text>
-                  <Text style={styles.cardSubtitle}>
-                    {[item.variety, item.plantCount ? `${item.plantCount} plants` : null].filter(Boolean).join(' · ') || '—'}
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, minWidth: 0 }}>
+                    <Text style={styles.cardTitle} numberOfLines={1}>{item.cropName}</Text>
+                    {item.variety ? (
+                      <Text style={[styles.cardSubtitle, { marginTop: 0, flexShrink: 1 }]} numberOfLines={1}>
+                        · {item.variety}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {item.plantCount ? (
+                    <Text style={styles.cardSubtitle}>{item.plantCount} plants</Text>
+                  ) : null}
                 </View>
                 <View style={[styles.badge, { backgroundColor: STATUS_COLORS[item.status] ?? '#64748b' }]}>
                   <Text style={styles.badgeText}>{item.status}</Text>

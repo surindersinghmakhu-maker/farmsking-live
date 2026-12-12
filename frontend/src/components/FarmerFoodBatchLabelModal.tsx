@@ -136,7 +136,7 @@ export function FarmerFoodBatchLabelModal({
                 () => `
               <div class="label-card">
                 <div class="header">
-                  <span class="brand-name">FARMSKING ARTISAN PANTRY</span>
+                  <img src="https://farmsking.in/brand_logo.png" alt="FarmsKing" style="height: 24px; width: auto; object-fit: contain;" />
                   <span class="badge">FARMGROWN DIRECT</span>
                 </div>
                 <div class="title">${productName}</div>
@@ -155,7 +155,7 @@ export function FarmerFoodBatchLabelModal({
                 </div>
                 <div class="footer">
                   <span>${fssaiNumber}</span>
-                  <span>CIN: U62013PB2026PTC070389 • ICAR Quality Protocol</span>
+                  <span>ICAR Quality Protocol</span>
                 </div>
               </div>
             `

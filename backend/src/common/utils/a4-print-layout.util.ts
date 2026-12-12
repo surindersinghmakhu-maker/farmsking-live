@@ -150,9 +150,7 @@ export function generateStandardA4Html(opts: A4DocumentOptions): string {
         ? `
     <div class="corporate-header">
       <div>
-        <h1 class="co-legal-name">${FARMSKING_CORPORATE_IDENTITY.legalName}</h1>
-        <div class="co-cin-tan">CIN: ${FARMSKING_CORPORATE_IDENTITY.cin} | PAN: ${FARMSKING_CORPORATE_IDENTITY.pan} | TAN: ${FARMSKING_CORPORATE_IDENTITY.tan}</div>
-        <div class="co-address">${FARMSKING_CORPORATE_IDENTITY.registeredOffice}</div>
+        <img src="https://farmsking.in/brand_logo.png" alt="FarmsKing" style="height: 38px; width: auto; object-fit: contain; display: block;" />
       </div>
       <div class="doc-meta-box">
         ${badgeText ? `<div class="doc-badge">${badgeText}</div>` : ''}
@@ -170,7 +168,6 @@ export function generateStandardA4Html(opts: A4DocumentOptions): string {
 
     <div class="statutory-footer">
       ${footerNote ? `<div>${footerNote}</div>` : ''}
-      <div>${FARMSKING_CORPORATE_IDENTITY.statutoryFooterText}</div>
       <div>Helpline: ${FARMSKING_CORPORATE_IDENTITY.helplinePhone} | Email: ${FARMSKING_CORPORATE_IDENTITY.supportEmail} | Web: ${FARMSKING_CORPORATE_IDENTITY.officialDomain}</div>
     </div>
   </div>

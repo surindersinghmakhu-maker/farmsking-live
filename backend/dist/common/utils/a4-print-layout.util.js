@@ -130,9 +130,7 @@ function generateStandardA4Html(opts) {
         ? `
     <div class="corporate-header">
       <div>
-        <h1 class="co-legal-name">${corporate_identity_constant_1.FARMSKING_CORPORATE_IDENTITY.legalName}</h1>
-        <div class="co-cin-tan">CIN: ${corporate_identity_constant_1.FARMSKING_CORPORATE_IDENTITY.cin} | PAN: ${corporate_identity_constant_1.FARMSKING_CORPORATE_IDENTITY.pan} | TAN: ${corporate_identity_constant_1.FARMSKING_CORPORATE_IDENTITY.tan}</div>
-        <div class="co-address">${corporate_identity_constant_1.FARMSKING_CORPORATE_IDENTITY.registeredOffice}</div>
+        <img src="https://farmsking.in/brand_logo.png" alt="FarmsKing" style="height: 38px; width: auto; object-fit: contain; display: block;" />
       </div>
       <div class="doc-meta-box">
         ${badgeText ? `<div class="doc-badge">${badgeText}</div>` : ''}
@@ -149,7 +147,6 @@ function generateStandardA4Html(opts) {
 
     <div class="statutory-footer">
       ${footerNote ? `<div>${footerNote}</div>` : ''}
-      <div>${corporate_identity_constant_1.FARMSKING_CORPORATE_IDENTITY.statutoryFooterText}</div>
       <div>Helpline: ${corporate_identity_constant_1.FARMSKING_CORPORATE_IDENTITY.helplinePhone} | Email: ${corporate_identity_constant_1.FARMSKING_CORPORATE_IDENTITY.supportEmail} | Web: ${corporate_identity_constant_1.FARMSKING_CORPORATE_IDENTITY.officialDomain}</div>
     </div>
   </div>

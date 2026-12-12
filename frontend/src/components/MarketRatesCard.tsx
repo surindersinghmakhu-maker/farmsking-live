@@ -924,28 +924,35 @@ export function MarketRatesCard() {
                       setShowMultiMandiModal(true);
                     }}
                   >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                      <Text style={[styles.cropNameClickable, { color: colors.isDark ? '#38bdf8' : '#1d4ed8' }]} numberOfLines={1}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, minWidth: 0 }}>
+                      <Text style={[styles.cropNameClickable, { color: colors.isDark ? '#38bdf8' : '#1d4ed8', flexShrink: 1 }]} numberOfLines={1}>
                         {rate.displayTitle}
                       </Text>
-                      <Ionicons name="stats-chart" size={11} color={colors.isDark ? '#38bdf8' : '#2563eb'} />
+                      <Ionicons name="stats-chart" size={11} color={colors.isDark ? '#38bdf8' : '#2563eb'} style={{ flexShrink: 0 }} />
                     </View>
-                    <Text style={[styles.cropUnitSub, { color: colors.isDark ? '#94a3b8' : '#334155' }]}>Per {rate.unit}</Text>
+                    <Text style={[styles.cropUnitSub, { color: colors.isDark ? '#94a3b8' : '#334155' }]} numberOfLines={1}>Per {rate.unit}</Text>
                   </TouchableOpacity>
 
                   {/* 2. Local (State) Rate Box */}
                   <View style={styles.rateColumn}>
                     {hasLocal ? (
                       <View style={styles.rateDetailBox}>
-                        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 2 }}>
-                          <Text style={[styles.rateLabelPrefix, { color: colors.isDark ? '#94a3b8' : '#334155' }]}>Avg: </Text>
-                          <Text style={[styles.rateValueAvg, { color: colors.isDark ? colors.primary : '#15803d' }]}>{formatInr(rate.localAvgRate!)}</Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 2, minWidth: 0 }}>
+                          <Text style={[styles.rateLabelPrefix, { color: colors.isDark ? '#94a3b8' : '#334155' }]}>Avg:</Text>
+                          <Text
+                            style={[styles.rateValueAvg, { color: colors.isDark ? colors.primary : '#15803d', flexShrink: 1 }]}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.8}
+                          >
+                            {formatInr(rate.localAvgRate!)}
+                          </Text>
                         </View>
                         <View style={styles.minMaxRow}>
-                          <Text style={styles.minText}>
+                          <Text style={styles.minText} numberOfLines={1}>
                             Min: <Text style={{ fontFamily: FONT.bold, color: '#15803d' }}>{formatInr(rate.localMinRate!)}</Text>
                           </Text>
-                          <Text style={styles.maxText}>
+                          <Text style={styles.maxText} numberOfLines={1}>
                             Max: <Text style={{ fontFamily: FONT.bold, color: '#dc2626' }}>{formatInr(rate.localMaxRate!)}</Text>
                           </Text>
                         </View>
@@ -959,15 +966,22 @@ export function MarketRatesCard() {
                   <View style={styles.rateColumn}>
                     {hasNational ? (
                       <View style={styles.rateDetailBox}>
-                        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 2 }}>
-                          <Text style={[styles.rateLabelPrefix, { color: colors.isDark ? '#94a3b8' : '#334155' }]}>Avg: </Text>
-                          <Text style={[styles.rateValueAvg, { color: colors.isDark ? '#ffffff' : '#0f172a' }]}>{formatInr(rate.nationalAvgRate!)}</Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 2, minWidth: 0 }}>
+                          <Text style={[styles.rateLabelPrefix, { color: colors.isDark ? '#94a3b8' : '#334155' }]}>Avg:</Text>
+                          <Text
+                            style={[styles.rateValueAvg, { color: colors.isDark ? '#ffffff' : '#0f172a', flexShrink: 1 }]}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.8}
+                          >
+                            {formatInr(rate.nationalAvgRate!)}
+                          </Text>
                         </View>
                         <View style={styles.minMaxRow}>
-                          <Text style={styles.minText}>
+                          <Text style={styles.minText} numberOfLines={1}>
                             Min: <Text style={{ fontFamily: FONT.bold, color: '#15803d' }}>{formatInr(rate.nationalMinRate!)}</Text>
                           </Text>
-                          <Text style={styles.maxText}>
+                          <Text style={styles.maxText} numberOfLines={1}>
                             Max: <Text style={{ fontFamily: FONT.bold, color: '#dc2626' }}>{formatInr(rate.nationalMaxRate!)}</Text>
                           </Text>
                         </View>
@@ -1430,6 +1444,7 @@ const styles = StyleSheet.create({
   columnHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 6,
     marginBottom: 6,
     paddingBottom: 4,
     borderBottomWidth: 1,
@@ -1442,12 +1457,13 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.3,
   },
-  cropColumn: { flex: 1.1 },
-  rateColumn: { flex: 1, alignItems: 'flex-start' },
+  cropColumn: { flex: 1.05, minWidth: 0, paddingRight: 4 },
+  rateColumn: { flex: 1, minWidth: 0, alignItems: 'flex-start', paddingRight: 4 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 7,
+    gap: 6,
+    paddingVertical: 8,
     borderTopWidth: 1,
     borderTopColor: '#f8fafc',
   },
@@ -1470,29 +1486,33 @@ const styles = StyleSheet.create({
   },
   rateDetailBox: {
     gap: 2,
+    width: '100%',
+    minWidth: 0,
   },
   rateLabelPrefix: {
-    fontSize: 10.5,
+    fontSize: 10,
     fontFamily: FONT.bold,
     color: '#334155',
   },
   rateValueAvg: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontFamily: FONT.extraBold,
     color: theme.primary,
   },
   minMaxRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    flexWrap: 'wrap',
+    columnGap: 5,
+    rowGap: 1,
   },
   minText: {
-    fontSize: 8.5,
+    fontSize: 9,
     fontFamily: FONT.medium,
     color: '#15803d',
   },
   maxText: {
-    fontSize: 8.5,
+    fontSize: 9,
     fontFamily: FONT.medium,
     color: '#dc2626',
   },
@@ -1501,17 +1521,17 @@ const styles = StyleSheet.create({
     fontFamily: FONT.extraBold,
     color: '#1e293b',
   },
-  shareColumn: { width: 36, alignItems: 'center' },
+  shareColumn: { width: 34, alignItems: 'center', flexShrink: 0 },
   shareButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     backgroundColor: '#f0fdf4',
     borderWidth: 1,
     borderColor: '#bbf7d0',
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 4,
+    flexShrink: 0,
   },
   uiCtaBanner: {
     flexDirection: 'row',

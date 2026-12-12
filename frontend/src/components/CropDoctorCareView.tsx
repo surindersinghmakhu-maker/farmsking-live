@@ -175,16 +175,22 @@ export function CropDoctorCareView({
   const requestCall = useCreateCallRequest();
   const { data: pendingCallRequest, refetch: refetchPendingCallRequest } = useMyPendingCallRequest(hireStatus === 'ACTIVE');
   const [callRequestError, setCallRequestError] = useState<string | null>(null);
-  const isCallRequestPending = !!pendingCallRequest;
+  const [requestingAdvisorId, setRequestingAdvisorId] = useState<string | null>(null);
+  const pendingCallAdvisorId = (pendingCallRequest as any)?.advisorId ?? null;
+  const isAdvisorCallPending = (advisorId: string) =>
+    Boolean(pendingCallRequest && (!pendingCallAdvisorId || pendingCallAdvisorId === advisorId));
 
   const handleRequestCall = async (targetAdvisorId?: string) => {
     tap();
     setCallRequestError(null);
+    setRequestingAdvisorId(targetAdvisorId ?? '__default__');
     try {
       await requestCall.mutateAsync(targetAdvisorId ? { advisorId: targetAdvisorId } : undefined);
       refetchPendingCallRequest();
     } catch (err: any) {
       setCallRequestError(err?.response?.data?.message ?? 'Could not send the request.');
+    } finally {
+      setRequestingAdvisorId(null);
     }
   };
 
@@ -1769,55 +1775,61 @@ export function CropDoctorCareView({
                   ) : null}
 
                   <View style={[styles.advisorActionRow, { gap: 8, flexWrap: 'wrap' }]}>
-                    {/* Call Request Button */}
-                    <TouchableOpacity
-                      style={[
-                        styles.advisorActionBtn,
-                        styles.advisorActionBtnFill,
-                        {
-                          backgroundColor: isExpired
-                            ? (isDark ? 'rgba(100,116,139,0.12)' : '#f1f5f9')
-                            : isCallRequestPending
-                              ? (isDark ? 'rgba(16, 185, 129, 0.16)' : '#ecfdf5')
-                              : (isDark ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'),
-                          borderColor: isCallRequestPending && !isExpired ? '#10b981' : colors.cardBorder,
-                          borderWidth: 1,
-                          borderRadius: RADIUS.md,
-                          paddingVertical: 9,
-                          opacity: isExpired ? 0.65 : 1,
-                        },
-                      ]}
-                      activeOpacity={0.85}
-                      disabled={!isExpired && (requestCall.isPending || isCallRequestPending)}
-                      onPress={() => {
-                        if (isExpired) {
-                          tap();
-                          setIsRenewModalOpen(true);
-                          return;
-                        }
-                        handleRequestCall(adv.id);
-                      }}
-                    >
-                      {requestCall.isPending ? (
-                        <ActivityIndicator color={colors.primary} size="small" />
-                      ) : (
-                        <>
-                          <Ionicons
-                            name={isExpired ? 'lock-closed' : 'call'}
-                            size={15}
-                            color={isExpired ? '#94a3b8' : isCallRequestPending ? '#10b981' : colors.primary}
-                          />
-                          <Text
-                            style={[
-                              styles.advisorActionBtnText,
-                              { color: isExpired ? '#64748b' : isCallRequestPending ? '#10b981' : colors.text },
-                            ]}
-                          >
-                            {isExpired ? 'Call Locked' : isCallRequestPending ? 'Requested' : 'Call Request'}
-                          </Text>
-                        </>
-                      )}
-                    </TouchableOpacity>
+                    {/* Call Request Button (strictly scoped per doctor) */}
+                    {(() => {
+                      const isThisCallPending = isAdvisorCallPending(adv.id);
+                      const isThisCallLoading = requestCall.isPending && requestingAdvisorId === adv.id;
+                      return (
+                        <TouchableOpacity
+                          style={[
+                            styles.advisorActionBtn,
+                            styles.advisorActionBtnFill,
+                            {
+                              backgroundColor: isExpired
+                                ? (isDark ? 'rgba(100,116,139,0.12)' : '#f1f5f9')
+                                : isThisCallPending
+                                  ? (isDark ? 'rgba(16, 185, 129, 0.16)' : '#ecfdf5')
+                                  : (isDark ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'),
+                              borderColor: isThisCallPending && !isExpired ? '#10b981' : colors.cardBorder,
+                              borderWidth: 1,
+                              borderRadius: RADIUS.md,
+                              paddingVertical: 9,
+                              opacity: isExpired ? 0.65 : 1,
+                            },
+                          ]}
+                          activeOpacity={0.85}
+                          disabled={!isExpired && (isThisCallLoading || isThisCallPending)}
+                          onPress={() => {
+                            if (isExpired) {
+                              tap();
+                              setIsRenewModalOpen(true);
+                              return;
+                            }
+                            handleRequestCall(adv.id);
+                          }}
+                        >
+                          {isThisCallLoading ? (
+                            <ActivityIndicator color={colors.primary} size="small" />
+                          ) : (
+                            <>
+                              <Ionicons
+                                name={isExpired ? 'lock-closed' : 'call'}
+                                size={15}
+                                color={isExpired ? '#94a3b8' : isThisCallPending ? '#10b981' : colors.primary}
+                              />
+                              <Text
+                                style={[
+                                  styles.advisorActionBtnText,
+                                  { color: isExpired ? '#64748b' : isThisCallPending ? '#10b981' : colors.text },
+                                ]}
+                              >
+                                {isExpired ? 'Call Locked' : isThisCallPending ? 'Requested' : 'Call Request'}
+                              </Text>
+                            </>
+                          )}
+                        </TouchableOpacity>
+                      );
+                    })()}
 
                     {/* In-App VoIP Call Button */}
                     <TouchableOpacity
@@ -2723,16 +2735,16 @@ export function CropDoctorCareView({
                             )}
 
                             {crop.notes?.includes('[ADMIN_DECLINE_REVIEW:') ? (
-                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fffbeb', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: '#fde68a' }}>
-                                <Ionicons name="shield-half-outline" size={13} color="#d97706" />
-                                <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#b45309' }}>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fffbeb', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: '#fde68a', maxWidth: '100%', flexShrink: 1 }}>
+                                <Ionicons name="shield-half-outline" size={13} color="#d97706" style={{ flexShrink: 0 }} />
+                                <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#b45309', flex: 1, minWidth: 0, flexShrink: 1 }}>
                                   Admin Reviewing (Reassigning Doctor or Refund)
                                 </Text>
                               </View>
                             ) : advStatus === 'PENDING' ? (
-                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, width: '100%', minWidth: 0 }}>
                                 <View style={styles.pendingBadge}>
-                                  <Ionicons name="time-outline" size={13} color="#d97706" />
+                                  <Ionicons name="time-outline" size={13} color="#d97706" style={{ flexShrink: 0 }} />
                                   <Text style={styles.pendingBadgeText}>
                                     Sent to {crop.assignedAdvisor?.name ? `Dr. ${crop.assignedAdvisor.name}` : 'Doctor'} · Waiting 1st Dose
                                   </Text>
@@ -2764,13 +2776,15 @@ export function CropDoctorCareView({
                                         backgroundColor: isDark ? 'rgba(14, 165, 233, 0.15)' : '#e0f2fe',
                                         paddingHorizontal: 9,
                                         paddingVertical: 4,
-                                        borderRadius: RADIUS.pill,
+                                        borderRadius: RADIUS.md,
                                         borderWidth: 1,
                                         borderColor: isDark ? 'rgba(14, 165, 233, 0.3)' : '#7dd3fc',
+                                        maxWidth: '100%',
+                                        flexShrink: 1,
                                       }}
                                     >
-                                      <Ionicons name="checkmark-done" size={13} color="#0284c7" />
-                                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#0284c7' }}>
+                                      <Ionicons name="checkmark-done" size={13} color="#0284c7" style={{ flexShrink: 0 }} />
+                                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#0284c7', flexShrink: 1 }}>
                                         Requirement Confirmed ✅ · Dr. {crop.assignedAdvisor?.name || 'Doctor'}
                                       </Text>
                                     </View>
@@ -2782,8 +2796,10 @@ export function CropDoctorCareView({
                                         gap: 5,
                                         backgroundColor: '#16a34a',
                                         paddingHorizontal: 12,
-                                        paddingVertical: 5,
-                                        borderRadius: RADIUS.pill,
+                                        paddingVertical: 6,
+                                        borderRadius: RADIUS.md,
+                                        maxWidth: '100%',
+                                        flexShrink: 1,
                                       }}
                                       activeOpacity={0.85}
                                       onPress={() => {
@@ -2793,9 +2809,9 @@ export function CropDoctorCareView({
                                         setReviewFeedback('');
                                       }}
                                     >
-                                      <Ionicons name="star" size={13} color="#ffffff" />
-                                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#ffffff' }}>
-                                        Requirement Completed · Review & Confirm ⭐
+                                      <Ionicons name="star" size={13} color="#ffffff" style={{ flexShrink: 0 }} />
+                                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#ffffff', flexShrink: 1 }}>
+                                        Requirement Completed · Review &amp; Confirm ⭐
                                       </Text>
                                     </TouchableOpacity>
                                   )
@@ -2807,14 +2823,16 @@ export function CropDoctorCareView({
                                       gap: 5,
                                       backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#dcfce7',
                                       paddingHorizontal: 9,
-                                      paddingVertical: 4,
-                                      borderRadius: RADIUS.pill,
+                                      paddingVertical: 5,
+                                      borderRadius: RADIUS.md,
                                       borderWidth: 1,
                                       borderColor: isDark ? 'rgba(16, 185, 129, 0.3)' : '#86efac',
+                                      maxWidth: '100%',
+                                      flexShrink: 1,
                                     }}
                                   >
-                                    <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#10b981' }} />
-                                    <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#34d399' : '#15803d' }}>
+                                    <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#10b981', flexShrink: 0 }} />
+                                    <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#34d399' : '#15803d', flexShrink: 1 }}>
                                       👨‍⚕️ Dr. {crop.assignedAdvisor?.name || 'Doctor'} Working on Crop
                                     </Text>
                                   </View>
@@ -3866,12 +3884,13 @@ const styles = StyleSheet.create({
   },
   shareBtnText: { color: '#ffffff', fontSize: 11.5, fontFamily: FONT.bold, flexShrink: 1 },
   pendingBadge: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: '#fef3c7', paddingHorizontal: 8, paddingVertical: 6, borderRadius: RADIUS.sm, borderWidth: 1, borderColor: '#fde68a',
+    flex: 1, minWidth: 0, flexShrink: 1,
+    flexDirection: 'row', alignItems: 'center', gap: 5,
+    backgroundColor: '#fef3c7', paddingHorizontal: 9, paddingVertical: 6, borderRadius: RADIUS.sm, borderWidth: 1, borderColor: '#fde68a',
   },
-  pendingBadgeText: { fontSize: 10.5, fontFamily: FONT.bold, color: '#d97706' },
+  pendingBadgeText: { fontSize: 10.5, fontFamily: FONT.bold, color: '#d97706', flex: 1, minWidth: 0, flexShrink: 1 },
   cancelPendingBtn: {
-    width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
+    width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexShrink: 0,
     backgroundColor: '#fef2f2', borderWidth: 1, borderColor: '#fca5a5',
   },
   modalOverlay: {

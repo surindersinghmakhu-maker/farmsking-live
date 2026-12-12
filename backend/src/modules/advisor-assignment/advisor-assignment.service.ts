@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, OnApplicationBootstrap } from '@nestjs/common';
-import { AdvisorAssignmentStatus, AdvisorType, CropAdvisorReviewStatus, CropStatus, FarmerSubscriptionPlan, HiringModelType, NotificationType, Role, SubscriptionPlanStatus } from '@prisma/client';
+import { AdvisorAssignmentStatus, AdvisorType, CropAdvisorReviewStatus, CropCycleStage, CropStatus, FarmerSubscriptionPlan, HiringModelType, NotificationType, Role, SubscriptionPlanStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { WalletService } from '../wallet/wallet.service';
@@ -169,7 +169,15 @@ export class AdvisorAssignmentService implements OnApplicationBootstrap {
                 include: {
                   plots: {
                     where: { deletedAt: null },
-                    include: { cropCycles: { where: { deletedAt: null } } },
+                    include: {
+                      cropCycles: {
+                        where: {
+                          deletedAt: null,
+                          status: { notIn: [CropStatus.COMPLETED, CropStatus.DEACTIVE, CropStatus.FAILED] },
+                          stage: { not: CropCycleStage.COMPLETED },
+                        },
+                      },
+                    },
                   },
                 },
               },

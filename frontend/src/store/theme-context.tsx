@@ -2,7 +2,6 @@ import React, { createContext, useContext, useState, useEffect, useMemo, useCall
 import { Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as AppStorage from '@/src/lib/storage';
-import { showAppToast } from '@/src/components/GlobalToastHost';
 
 export type ExecutiveTheme =
   // Existing preserved themes (9)
@@ -962,10 +961,7 @@ export function ExecutiveThemeProvider({ children }: { children: ReactNode }) {
 
       applyWebCssVariables(EXECUTIVE_THEME_CONFIG[safeTheme]);
 
-      if (opts?.showFeedback) {
-        const cfg = EXECUTIVE_THEME_CONFIG[safeTheme];
-        showAppToast(`Theme: ${cfg.name}`, 'info');
-      }
+      // Theme toast feedback disabled per user request
     },
     [activeUserId],
   );
@@ -1033,9 +1029,7 @@ export function ExecutiveThemeProvider({ children }: { children: ReactNode }) {
           document.documentElement?.setAttribute('data-design-style', next);
         } catch {}
       }
-      if (opts?.showFeedback) {
-        showAppToast(next === 'FRESH_NATURE' ? 'Design: Fresh Nature (New)' : 'Design: Classic (Old)', 'info');
-      }
+      // Design toast feedback disabled per user request
     },
     [activeUserId],
   );

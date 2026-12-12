@@ -66,22 +66,9 @@ const SMART_AGRONOMY_TOOLS = [
     shadow: '#0284c7',
   },
   {
-    id: 'crops',
-    titleKey: 'myCrops',
-    title: 'My Crops',
-    icon: 'leaf' as const,
-    accent: '#15803d',
-    iconGradient: ['#22c55e', '#15803d'] as [string, string],
-    lightBg: ['#ffffff', '#f0fdf4'] as [string, string],
-    darkBg: ['rgba(20, 83, 45, 0.45)', 'rgba(15, 23, 42, 0.9)'] as [string, string],
-    borderLight: '#bbf7d0',
-    borderDark: 'rgba(74, 222, 128, 0.5)',
-    shadow: '#15803d',
-  },
-  {
     id: 'chat',
     titleKey: 'supportChat',
-    title: 'Support Chat',
+    title: 'Support',
     icon: 'chatbubbles' as const,
     accent: '#7c3aed',
     iconGradient: ['#8b5cf6', '#6d28d9'] as [string, string],
@@ -94,7 +81,7 @@ const SMART_AGRONOMY_TOOLS = [
   {
     id: 'verify',
     titleKey: 'govtAdvisory',
-    title: 'Govt Advisory',
+    title: 'Scan Product',
     icon: 'shield-checkmark' as const,
     accent: '#e11d48',
     iconGradient: ['#f43f5e', '#be123c'] as [string, string],
@@ -205,7 +192,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
       style={[styles.container, { backgroundColor: colors.bg }]}
       contentContainerStyle={[
         styles.scrollContent,
-        { paddingBottom: isDesktop ? 24 : 8 },
+        { paddingBottom: isDesktop ? 16 : 6 },
       ]}
       showsVerticalScrollIndicator={Platform.OS === 'web' ? true : false}
       refreshControl={
@@ -703,7 +690,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
 const styles = StyleSheet.create({
   container: { flex: 1 },
   scrollContent: { flexGrow: 1 },
-  content: { padding: SPACING.lg, paddingTop: 6, gap: SPACING.sm, paddingBottom: 12 },
+  content: { paddingHorizontal: 12, paddingTop: 4, gap: 10, paddingBottom: 8 },
   welcomeBannerCard: {
     borderRadius: RADIUS.lg,
     overflow: 'hidden',
@@ -755,19 +742,19 @@ const styles = StyleSheet.create({
   },
   quickAccountsCard: {
     backgroundColor: '#04160c',
-    borderRadius: 24, // iOS Squircle
-    padding: 16,
-    gap: 12,
+    borderRadius: 18,
+    padding: 12,
+    gap: 8,
     borderWidth: 1.2,
     borderColor: 'rgba(0, 255, 135, 0.22)',
     ...premiumShadow('#00ff87', 'md'),
   },
   quickAccountsTitle: {
-    fontSize: 15,
+    fontSize: 14,
     fontFamily: FONT.extraBold,
     color: '#ffffff',
-    letterSpacing: -0.3,
-    marginBottom: 4,
+    letterSpacing: -0.2,
+    marginBottom: 2,
   },
   quickAccountsGrid: {
     flexDirection: 'row',
@@ -780,8 +767,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 14,
-    borderRadius: 16,
+    paddingVertical: 11,
+    borderRadius: 14,
   },
   quickAccountsBtnText: {
     color: '#ffffff',
@@ -793,10 +780,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 6,
-    minHeight: 46,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    borderRadius: 14,
+    minHeight: 42,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 12,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.45)',
     shadowColor: '#000000',
@@ -1047,8 +1034,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#04160c',
     borderRadius: RADIUS.lg,
     overflow: 'hidden',
-    marginTop: 10,
-    marginBottom: 16,
+    marginTop: 2,
+    marginBottom: 6,
     borderWidth: 1.2,
     borderColor: 'rgba(0, 255, 135, 0.20)',
     ...premiumShadow('#00ff87', 'sm'),

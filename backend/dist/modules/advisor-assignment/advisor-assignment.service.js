@@ -150,7 +150,15 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
                             include: {
                                 plots: {
                                     where: { deletedAt: null },
-                                    include: { cropCycles: { where: { deletedAt: null } } },
+                                    include: {
+                                        cropCycles: {
+                                            where: {
+                                                deletedAt: null,
+                                                status: { notIn: [client_1.CropStatus.COMPLETED, client_1.CropStatus.DEACTIVE, client_1.CropStatus.FAILED] },
+                                                stage: { not: client_1.CropCycleStage.COMPLETED },
+                                            },
+                                        },
+                                    },
                                 },
                             },
                         },

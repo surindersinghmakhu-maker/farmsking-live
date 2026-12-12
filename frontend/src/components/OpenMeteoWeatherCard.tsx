@@ -385,8 +385,8 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
             <LinearGradient
               colors={
                 isDark
-                  ? ['rgba(8, 26, 20, 0.78)', 'rgba(10, 34, 26, 0.58)', 'rgba(12, 38, 28, 0.36)']
-                  : ['rgba(235, 248, 255, 0.56)', 'rgba(220, 244, 255, 0.24)', 'rgba(255, 255, 255, 0.0)']
+                  ? ['rgba(8, 26, 20, 0.45)', 'rgba(10, 34, 26, 0.28)', 'rgba(12, 38, 28, 0.12)']
+                  : ['rgba(235, 248, 255, 0.48)', 'rgba(220, 244, 255, 0.20)', 'rgba(255, 255, 255, 0.0)']
               }
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
@@ -549,7 +549,11 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
                   {/* Right: Premium Night / Spray Pill */}
                   {!data.isDay && data.isSpraySafe ? (
                     <LinearGradient
-                      colors={isDark ? ['#1e293b', '#0f172a'] : ['#1e2b45', '#0f172a']}
+                      colors={
+                        isDark
+                          ? ['rgba(30, 41, 59, 0.58)', 'rgba(15, 23, 42, 0.58)']
+                          : ['rgba(30, 43, 69, 0.62)', 'rgba(15, 23, 42, 0.62)']
+                      }
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 1 }}
                       style={{

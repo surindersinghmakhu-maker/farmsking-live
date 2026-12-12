@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 // Updated Records Screen with Sales tab label & syntax fix
+const stripCropBrackets = (name?: string | null): string =>
+  String(name || '').replace(/\s*\([^)]*\)/g, '').trim();
 import {
   ActivityIndicator,
   Alert,
@@ -1589,7 +1591,7 @@ export default function RecordsScreen() {
     const expenseList = expenses ?? [];
     const groups = new Map<string, typeof expenseList>();
     expenseList.forEach((e) => {
-      const groupKey = key === 'crop' ? e.cropCycle?.cropName || 'No Crop' : e.vendorName?.trim() || 'Unknown Vendor';
+      const groupKey = key === 'crop' ? stripCropBrackets(e.cropCycle?.cropName) || 'No Crop' : e.vendorName?.trim() || 'Unknown Vendor';
       if (!groups.has(groupKey)) groups.set(groupKey, []);
       groups.get(groupKey)!.push(e);
     });
@@ -3018,7 +3020,7 @@ export default function RecordsScreen() {
                                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
                                     <Ionicons name="cube-outline" size={16} color="#16a34a" />
                                     <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: selectedFarmerCrop ? (isDark ? colors.text : '#0f172a') : (isDark ? '#64748b' : '#94a3b8') }} numberOfLines={1}>
-                                      {selectedFarmerCrop ? `${selectedFarmerCrop.cropName} (${selectedFarmerCrop.unit})` : 'Select Product / Crop'}
+                                      {selectedFarmerCrop ? `${stripCropBrackets(selectedFarmerCrop.cropName)} (${selectedFarmerCrop.unit})` : 'Select Product / Crop'}
                                     </Text>
                                   </View>
                                   <Ionicons name={isCropDropdownOpen ? 'chevron-up' : 'chevron-down'} size={16} color={isDark ? colors.textMuted : '#64748b'} />
@@ -3060,7 +3062,7 @@ export default function RecordsScreen() {
                                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                                               <Ionicons name="leaf-outline" size={15} color={crop.id === selectedCropId ? '#16a34a' : '#64748b'} />
                                               <Text style={{ fontSize: 13, fontFamily: crop.id === selectedCropId ? FONT.bold : FONT.medium, color: crop.id === selectedCropId ? '#16a34a' : (isDark ? colors.text : '#0f172a') }}>
-                                                {crop.cropName}
+                                                {stripCropBrackets(crop.cropName)}
                                               </Text>
                                             </View>
                                             <Text style={{ fontSize: 10, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b', marginLeft: 21 }}>
@@ -3154,7 +3156,7 @@ export default function RecordsScreen() {
                                   onPress={() => { tap(); setIsCropDropdownOpen((prev) => !prev); }}
                                 >
                                   <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: selectedFarmerCrop ? (isDark ? colors.text : '#0f172a') : (isDark ? '#64748b' : '#94a3b8') }} numberOfLines={1}>
-                                    {selectedFarmerCrop ? selectedFarmerCrop.cropName : 'Select Product'}
+                                    {selectedFarmerCrop ? stripCropBrackets(selectedFarmerCrop.cropName) : 'Select Product'}
                                   </Text>
                                   <Ionicons name={isCropDropdownOpen ? 'chevron-up' : 'chevron-down'} size={15} color={isDark ? colors.textMuted : '#64748b'} />
                                 </TouchableOpacity>
@@ -3198,7 +3200,7 @@ export default function RecordsScreen() {
                                         >
                                           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                                             <Text style={{ fontSize: 12, fontFamily: crop.id === selectedCropId ? FONT.bold : FONT.medium, color: crop.id === selectedCropId ? '#16a34a' : (isDark ? colors.text : '#0f172a'), flex: 1 }}>
-                                              🌾 {crop.cropName}
+                                              🌾 {stripCropBrackets(crop.cropName)}
                                             </Text>
                                             <View style={{ backgroundColor: isDark ? 'rgba(37, 99, 235, 0.2)' : '#eff6ff', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, marginLeft: 6 }}>
                                               <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? '#60a5fa' : '#1d4ed8' }} numberOfLines={1}>🌱 {crop.fieldName}</Text>
@@ -3290,7 +3292,7 @@ export default function RecordsScreen() {
                             </View>
                             {saleItems.map((item) => (
                               <View key={item.id} style={[styles.cartRow, { paddingVertical: 5, borderTopColor: isDark ? colors.cardBorder : '#f1f5f9' }]}>
-                                <Text style={[styles.cartCell, { flex: 1.8, fontFamily: FONT.bold, fontSize: 11.5, color: isDark ? colors.text : '#0f172a' }]}>{item.cropName}</Text>
+                                <Text style={[styles.cartCell, { flex: 1.8, fontFamily: FONT.bold, fontSize: 11.5, color: isDark ? colors.text : '#0f172a' }]}>{stripCropBrackets(item.cropName)}</Text>
                                 <Text style={[styles.cartCell, { flex: 1, fontSize: 11.5, textAlign: 'right', color: isDark ? colors.text : '#0f172a' }]}>{item.qty} {item.unit}</Text>
                                 <Text style={[styles.cartCell, { flex: 1, fontSize: 11.5, textAlign: 'right', color: isDark ? colors.text : '#0f172a' }]}>₹{item.rate}</Text>
                                 <Text style={[styles.cartCell, { flex: 1.2, fontSize: 11.5, fontFamily: FONT.bold, color: '#16a34a', textAlign: 'right' }]}>₹{item.amount.toLocaleString('en-IN')}</Text>
@@ -3812,7 +3814,7 @@ export default function RecordsScreen() {
                       <Ionicons name={item.cropCycle ? 'leaf-outline' : getExpenseCategoryIcon(item.category.key)} size={14} color="#dc2626" />
                       <View style={styles.compactSaleBody}>
                         <Text style={[styles.compactSaleTitle, isDark && { color: colors.text }]} numberOfLines={1}>
-                          {item.cropCycle ? item.cropCycle.cropName : item.category.labelEn}
+                          {item.cropCycle ? stripCropBrackets(item.cropCycle.cropName) : item.category.labelEn}
                           {item.vendorName ? ` · ${item.vendorName}` : ''}
                         </Text>
                         <Text style={[styles.compactSaleMeta, isDark && { color: colors.textMuted }]} numberOfLines={1}>
@@ -3908,7 +3910,7 @@ export default function RecordsScreen() {
                                   {expenseViewMode === 'CROP'
                                     ? item.vendorName || item.category.labelEn
                                     : item.cropCycle
-                                      ? item.cropCycle.cropName
+                                      ? stripCropBrackets(item.cropCycle.cropName)
                                       : item.category.labelEn}
                                 </Text>
                                 <Text style={[styles.compactSaleMeta, isDark && { color: colors.textMuted }]} numberOfLines={1}>
@@ -4299,7 +4301,7 @@ export default function RecordsScreen() {
                           {activeCrops.map((c, index) => {
                             const isSelected = expenseCropType === 'CROP' && expenseCropId === c.id;
                             const plotName = c.plot?.name || (c as any).fieldName || (plots && plots[index]?.name) || `Plot ${index + 1}`;
-                            const chipTitle = c.cropName ? `${plotName} (${c.cropName})` : plotName;
+                            const chipTitle = c.cropName ? `${plotName} (${stripCropBrackets(c.cropName)})` : plotName;
                             return (
                               <TouchableOpacity
                                 key={c.id}

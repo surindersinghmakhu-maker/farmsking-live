@@ -169,7 +169,6 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
       <View style={itemTplStyles.headerRow}>
         <View style={{ flex: 1 }}>
           <Text style={[itemTplStyles.headerTitle, { color: textColor }]}>Dose Items</Text>
-          <Text style={[itemTplStyles.headerSub, { color: subTextColor }]}>Quick-fill library for items, doses, and alternatives.</Text>
         </View>
         <TouchableOpacity style={[itemTplStyles.addBtn, { backgroundColor: themeColor }]} activeOpacity={0.85} onPress={openNew}>
           <Ionicons name="add-circle" size={16} color="#ffffff" />

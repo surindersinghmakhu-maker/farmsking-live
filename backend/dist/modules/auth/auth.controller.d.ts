@@ -306,7 +306,7 @@ export declare class AuthController {
             evictedOldest: boolean;
         };
         isNewUser: boolean;
-        defaultPassword: string | undefined;
+        defaultPassword: undefined;
     }>;
     sendEmailOtp(body: SendEmailOtpDto): Promise<{
         success: boolean;

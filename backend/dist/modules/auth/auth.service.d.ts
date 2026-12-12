@@ -594,7 +594,7 @@ export declare class AuthService {
             evictedOldest: boolean;
         };
         isNewUser: boolean;
-        defaultPassword: string | undefined;
+        defaultPassword: undefined;
     }>;
     firebaseLogin(idToken: string, portal?: 'CLIENT' | 'PARTNER', meta?: {
         ipAddress?: string;

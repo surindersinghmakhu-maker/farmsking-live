@@ -157,23 +157,28 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
               >
                 {profileName}
               </Text>
+              {/* Role badge (kept responsive so "Crop Doctor" never clips inside the profile card) */}
               {currentRole !== 'FARMER' ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 3, maxWidth: '100%' }}>
                   <View
                     style={[
                       styles.roleTagPill,
                       {
                         backgroundColor: isDark ? 'rgba(74,222,128,0.18)' : '#dcfce7',
                         borderColor: isDark ? 'rgba(74,222,128,0.35)' : '#86efac',
+                        maxWidth: '100%',
+                        flexShrink: 1,
                       },
                     ]}
                   >
                     <Text
                       style={[
                         styles.roleTagText,
-                        { color: isDark ? '#bbf7d0' : '#14532d' },
+                        { color: isDark ? '#bbf7d0' : '#14532d', flexShrink: 1 },
                       ]}
                       numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.8}
                     >
                       {roleMeta.icon} {getRoleLabel(currentRole)}
                     </Text>
@@ -388,10 +393,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingVertical: 5,
-    paddingLeft: 5,
-    paddingRight: 14,
-    borderRadius: 999,
+    paddingVertical: 7,
+    paddingLeft: 6,
+    paddingRight: 12,
+    // Rounded squircle prevents clipping 3-line role badges (e.g. Crop Doctor)
+    borderRadius: 20,
     borderWidth: 1.5,
     shadowColor: 'rgba(15, 81, 50, 0.20)',
     shadowOffset: { width: 0, height: 4 },
@@ -528,6 +534,8 @@ const styles = StyleSheet.create({
   },
   roleTagPill: {
     alignSelf: 'flex-start',
+    maxWidth: '100%',
+    flexShrink: 1,
     backgroundColor: 'rgba(255, 255, 255, 0.22)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.35)',

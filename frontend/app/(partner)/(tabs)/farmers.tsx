@@ -683,45 +683,11 @@ export default function AdvisorFarmsScreen() {
       {/* Header */}
       <LinearGradient colors={theme.gradient} style={styles.hero}>
         <Text style={styles.heroTitle}>
-          {isGardenAdvisor ? 'Gardens & Plant Supervision' : 'Farms & Crop Supervision'}
-        </Text>
-        <Text style={styles.heroSubtitle}>
-          {isGardenAdvisor
-            ? 'Real-Time Garden Care, Plant Health & Horticultural Advisory'
-            : 'Real-Time Farmer Plots, Crop Health & Advisory Schedules'}
+          {isGardenAdvisor ? 'Gardens & Plants' : 'Farms & Crops'}
         </Text>
       </LinearGradient>
 
-      {/* Top Main Segmented Control: Farms & Crops vs Schedule & Calendar */}
-      <View style={[styles.mainTabHeaderContainer, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder }]}>
-        <TouchableOpacity
-          style={[styles.mainTabBtn, mainTab === 'FARMS' ? styles.mainTabBtnActive : { backgroundColor: isLight ? '#f8fafc' : 'rgba(255, 255, 255, 0.05)' }]}
-          activeOpacity={0.85}
-          onPress={() => { tap(); setMainTab('FARMS'); }}
-        >
-          <Ionicons name="leaf" size={15} color={mainTab === 'FARMS' ? '#ffffff' : theme.primary} />
-          <Text style={[styles.mainTabBtnText, mainTab === 'FARMS' ? styles.mainTabBtnTextActive : { color: subTextColor }]}>
-            {isGardenAdvisor ? '🪴 Gardens & Plants' : '🌾 Farms & Crops'}
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.mainTabBtn, mainTab === 'SCHEDULE' ? styles.mainTabBtnActive : { backgroundColor: isLight ? '#f8fafc' : 'rgba(255, 255, 255, 0.05)' }]}
-          activeOpacity={0.85}
-          onPress={() => { tap(); setMainTab('SCHEDULE'); }}
-        >
-          <Ionicons name="calendar" size={15} color={mainTab === 'SCHEDULE' ? '#ffffff' : theme.primary} />
-          <Text style={[styles.mainTabBtnText, mainTab === 'SCHEDULE' ? styles.mainTabBtnTextActive : { color: subTextColor }]}>
-            📅 Schedule & Calendar
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {mainTab === 'SCHEDULE' ? (
-        <View style={{ flex: 1 }}>
-          <ScheduleScreen />
-        </View>
-      ) : (
+      {/* Main Farms & Crops view (Schedule & Calendar removed — available in dedicated Schedule tab) */}
         <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
           <View style={{ gap: 12 }}>
             {/* View & Grouping Dropdown Selector */}
@@ -1082,7 +1048,6 @@ export default function AdvisorFarmsScreen() {
             ) : null}
           </View>
         </ScrollView>
-      )}
 
       <RenewModal
         visible={!!renewingFarmerId}

@@ -857,7 +857,6 @@ export function ScheduleScreen() {
       {/* Top Hero Banner */}
       <LinearGradient colors={theme.gradient} style={styles.hero}>
         <Text style={styles.heroTitle}>Advisory Schedules & Templates</Text>
-        <Text style={styles.heroSubtitle}>Crop-wise schedules & reusable item/dose templates</Text>
 
         {/* 3 Sub-Tabs Row: Schedule | Templates | Dose Items */}
         <View style={styles.tabRow}>

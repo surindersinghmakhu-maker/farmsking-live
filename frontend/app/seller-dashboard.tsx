@@ -384,22 +384,16 @@ export default function SellerDashboardScreen() {
   // Product Type selection before builder: 'FOOD' | 'FARM'
   const [productType, setProductType] = useState<'FOOD' | 'FARM' | null>(null);
 
-  // QA & Developer Testing Account Bypass (Mobile: 9501529971)
-  const isTestingAccount = Boolean(
-    (user && (user.mobile === '9501529971' || (user as any).farmMobile === '9501529971')) ||
-    storeData?.panNumber === 'BFAPS5771J' ||
-    storeData?.seller?.mobile === '9501529971'
-  );
-
   // Domain Approval & License Compliance Checks (Mutual Exclusivity: Food vs Chemical)
+  // NOTE: Hardcoded QA bypass & personal PAN removed for production security & statutory compliance.
+  const isTestingAccount = false;
+
   const hasFssaiLicense = Boolean(
-    isTestingAccount ||
     (storeData?.fssaiNo && storeData.fssaiNo.trim()) ||
     (fssaiNo && fssaiNo.trim())
   );
 
   const hasChemicalLicense = Boolean(
-    isTestingAccount ||
     (storeData?.pesticideLicenseNo && storeData.pesticideLicenseNo.trim()) ||
     (storeData?.fertilizerLicenseNo && storeData.fertilizerLicenseNo.trim()) ||
     (storeData?.agriLicenseNo && storeData.agriLicenseNo.trim()) ||

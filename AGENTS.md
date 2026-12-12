@@ -60,3 +60,17 @@
 ## 14. Permanent Auto-OTA Rule on Live Deploy
 - Whenever the user explicitly orders `npm run deploy` (or a live update) and `frontend/` has changes, ALWAYS publish the Android OTA update (`--channel production --environment production --platform android`, with `EXPO_ROUTER_DISABLE_RN_NAVIGATION_CHECK=1` and `app.json` `runtimeVersion` matching `android/app/src/main/res/values/strings.xml`) alongside the Web/Backend deployment so Web and Mobile App stay in sync.
 - Do NOT run OTA on regular local edits (only on `deploy` / `OTA` orders). If native modules/permissions changed, note clearly that a fresh `.aab` build is also required (only build `.aab` when ordered per Rule 12).
+
+## 15. Permanent Versioning Rule (OTA vs `.aab`)
+- **`MAJOR.MINOR.PATCH` (`app.json` `version` + OTA message / release notes):**
+  - **Every OTA update:** increment **PATCH** (`3.0.0` → `3.0.1` → `3.0.2`).
+  - **Every `.aab` build:** increment **MINOR** and reset **PATCH** to `0` (`3.0.x` → `3.1.0` → `3.2.0`), and increment `android.versionCode`.
+  - **MAJOR (`3` → `4`):** change **ONLY** when the developer explicitly orders a major version bump.
+- **CRITICAL `runtimeVersion` Safeguard:** Never change `app.json` `runtimeVersion` during an OTA-only update, because installed Android binaries only accept OTAs whose `runtimeVersion` exactly matches `android/app/src/main/res/values/strings.xml` (`expo_runtime_version`). Bump `runtimeVersion` + `strings.xml` **together ONLY when building a fresh `.aab`** (matching the new `MAJOR.MINOR.0`).
+
+## 16. Auto-Sync Legal Policies (Terms & Conditions + Privacy Policy)
+- Whenever a new feature changes data collection, permissions, payments, subscriptions, AI/advisory scope, or user obligations, **update `frontend/app/terms.tsx` and `frontend/app/privacy-policy.tsx`** (and update the `Last Updated` month/year) in the same session so policies always match live product behavior.
+
+## 17. Team-Grade Documentation, Comments & Professional Standards
+- Write clear, concise English comments explaining **why** non-obvious business rules, security checks, and state transitions exist so any future team member can onboard quickly.
+- Keep code strictly typed (`tsc --noEmit` / `nest build`), zero hardcoded secrets/bypass accounts, zero dead code, and consistent error/loading/empty states across Web Mobile, Desktop Web, and Native Mobile.

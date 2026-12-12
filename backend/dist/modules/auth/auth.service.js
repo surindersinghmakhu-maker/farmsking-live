@@ -1928,21 +1928,25 @@ let AuthService = AuthService_1 = class AuthService {
     async forgotPasswordVerify(dto) {
         const mobile = dto.mobile.replace(/\D/g, '').slice(-10);
         const stored = this.otpStore.get(mobile);
-        const isOwnerOrTest = this.isOwnerOrTestMobile(mobile);
         const isTestEnv = process.env.NODE_ENV === 'test';
-        const isTestCode = (isTestEnv || isOwnerOrTest) && dto.otp?.trim() === '123456';
+        const isTestCode = process.env.NODE_ENV !== 'production' && isTestEnv && dto.otp?.trim() === '123456';
         if (!stored || Date.now() > stored.expiresAt) {
             if (!isTestCode) {
                 throw new common_1.BadRequestException('OTP has expired or is invalid. Please request a new OTP.');
             }
         }
-        if (stored && stored.otp !== dto.otp.trim() && !isTestCode) {
-            stored.attempts = (stored.attempts || 0) + 1;
-            if (stored.attempts >= 5) {
-                this.otpStore.delete(mobile);
-                throw new common_1.BadRequestException('Too many invalid OTP attempts. This session has been invalidated for security. Please request a new OTP.');
+        if (stored && !isTestCode) {
+            const expectedBuf = Buffer.from(stored.otp, 'utf8');
+            const providedBuf = Buffer.from((dto.otp || '').trim(), 'utf8');
+            const isExactMatch = expectedBuf.length === providedBuf.length && crypto.timingSafeEqual(expectedBuf, providedBuf);
+            if (!isExactMatch) {
+                stored.attempts = (stored.attempts || 0) + 1;
+                if (stored.attempts >= 5) {
+                    this.otpStore.delete(mobile);
+                    throw new common_1.BadRequestException('Too many invalid OTP attempts. This session has been invalidated for security. Please request a new OTP.');
+                }
+                throw new common_1.BadRequestException('Invalid OTP code. Please enter the correct code sent to your mobile.');
             }
-            throw new common_1.BadRequestException('Invalid OTP code. Please enter the correct code sent to your mobile.');
         }
         if (stored) {
             stored.verified = true;
@@ -1957,9 +1961,8 @@ let AuthService = AuthService_1 = class AuthService {
     async forgotPasswordReset(dto) {
         const mobile = dto.mobile.replace(/\D/g, '').slice(-10);
         const stored = this.otpStore.get(mobile);
-        const isOwnerOrTest = this.isOwnerOrTestMobile(mobile);
         const isTestEnv = process.env.NODE_ENV === 'test';
-        const isTestCode = (isTestEnv || isOwnerOrTest) && dto.otp?.trim() === '123456';
+        const isTestCode = process.env.NODE_ENV !== 'production' && isTestEnv && dto.otp?.trim() === '123456';
         if ((!stored || !stored.verified || Date.now() > stored.expiresAt) && !isTestCode) {
             throw new common_1.BadRequestException('OTP session expired or not verified. Please request a new OTP.');
         }
@@ -2447,11 +2450,11 @@ let AuthService = AuthService_1 = class AuthService {
         }
         this.verifiedOtpMobiles.delete(cleanMobile);
         const kingId = await (0, king_id_util_1.generateUniqueKingId)(this.prisma);
-        const chosenPassword = dto.password?.trim() && dto.password.trim().length >= 6
+        const chosenPassword = dto.password?.trim() && dto.password.trim().length >= 8
             ? dto.password.trim()
-            : '12345678';
+            : crypto.randomBytes(24).toString('base64url');
         const passwordHash = await argon2.hash(chosenPassword);
-        const defaultPassword = dto.password?.trim() ? undefined : chosenPassword;
+        const defaultPassword = undefined;
         if (pincode && /^\d{6}$/.test(pincode) && (!state || !district)) {
             try {
                 const response = await fetch(`https://api.postalpincode.in/pincode/${pincode}`);

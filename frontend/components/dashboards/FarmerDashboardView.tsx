@@ -394,13 +394,6 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
               {isFreshNature ? '⚡ ' : '📊 '}
               {t('quickActions', 'Quick Actions')}
             </Text>
-            {isFreshNature ? (
-              <TouchableOpacity activeOpacity={0.75} onPress={() => router.push('/(user)/(tabs)/records' as any)}>
-                <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isDark ? '#72cb8a' : '#15803d' }}>
-                  View All →
-                </Text>
-              </TouchableOpacity>
-            ) : null}
           </View>
           <View style={styles.quickAccountsGrid}>
             {isFreshNature ? (
@@ -420,9 +413,6 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                     style={styles.freshQuickBtn}
                   >
                     <Text style={styles.freshQuickEmoji}>🛒</Text>
-                    <View style={styles.freshQuickIconCircle}>
-                      <Ionicons name="add" size={13} color="#15803d" />
-                    </View>
                     <Text style={styles.freshQuickBtnText} numberOfLines={1}>{t('addSaleBtn', 'Add Sale')}</Text>
                     <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />
                   </LinearGradient>
@@ -443,9 +433,6 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                     style={styles.freshQuickBtn}
                   >
                     <Text style={styles.freshQuickEmoji}>💼</Text>
-                    <View style={styles.freshQuickIconCircle}>
-                      <Ionicons name="remove" size={13} color="#ea580c" />
-                    </View>
                     <Text style={styles.freshQuickBtnText} numberOfLines={1}>{t('addExpenseBtn', 'Add Expense')}</Text>
                     <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />
                   </LinearGradient>
@@ -467,9 +454,6 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                     style={styles.freshQuickBtn}
                   >
                     <Text style={styles.freshQuickEmoji}>💰</Text>
-                    <View style={styles.freshQuickIconCircle}>
-                      <Ionicons name="arrow-down" size={12} color="#1d4ed8" />
-                    </View>
                     <Text style={styles.freshQuickBtnText} numberOfLines={1}>{t('receivable', 'Receivable')}</Text>
                     <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />
                   </LinearGradient>
@@ -491,9 +475,6 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                     style={styles.freshQuickBtn}
                   >
                     <Text style={styles.freshQuickEmoji}>🤝</Text>
-                    <View style={styles.freshQuickIconCircle}>
-                      <Ionicons name="arrow-up" size={12} color="#6d28d9" />
-                    </View>
                     <Text style={styles.freshQuickBtnText} numberOfLines={1}>{t('payable', 'Payable')}</Text>
                     <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />
                   </LinearGradient>

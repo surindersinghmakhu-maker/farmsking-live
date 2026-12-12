@@ -534,46 +534,76 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
                     </Text>
                   </View>
 
-                  {/* Right: Warm 2-Line Spray Pill */}
-                  <View
-                    style={{
-                      paddingHorizontal: 10,
-                      paddingVertical: 6,
-                      borderRadius: 14,
-                      borderWidth: 1.5,
-                      borderColor: !data.isDay && data.isSpraySafe ? '#f59e0b' : data.isSpraySafe ? '#16a34a' : '#ef4444',
-                      backgroundColor: !data.isDay && data.isSpraySafe ? '#fef3c7' : data.isSpraySafe ? '#dcfce7' : '#fee2e2',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                      <Ionicons
-                        name={!data.isDay && data.isSpraySafe ? 'moon' : data.isSpraySafe ? 'checkmark-circle' : 'warning'}
-                        size={11}
-                        color={!data.isDay && data.isSpraySafe ? '#92400e' : data.isSpraySafe ? '#166534' : '#991b1b'}
-                      />
-                      <Text
-                        style={{
-                          fontSize: 10.5,
-                          fontFamily: FONT.extraBold,
-                          color: !data.isDay && data.isSpraySafe ? '#78350f' : data.isSpraySafe ? '#166534' : '#991b1b',
-                        }}
-                      >
-                        {!data.isDay && data.isSpraySafe ? 'Night' : data.isSpraySafe ? 'Spray Safe' : 'Avoid'}
-                      </Text>
-                    </View>
-                    <Text
+                  {/* Right: Premium Night / Spray Pill */}
+                  {!data.isDay && data.isSpraySafe ? (
+                    <LinearGradient
+                      colors={isDark ? ['#1e293b', '#0f172a'] : ['#1e2b45', '#0f172a']}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
                       style={{
-                        fontSize: 9.5,
-                        fontFamily: FONT.bold,
-                        color: !data.isDay && data.isSpraySafe ? '#92400e' : data.isSpraySafe ? '#15803d' : '#b91c1c',
-                        marginTop: 1,
+                        paddingHorizontal: 11,
+                        paddingVertical: 7,
+                        borderRadius: 14,
+                        borderWidth: 1,
+                        borderColor: 'rgba(253, 230, 138, 0.45)',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        shadowColor: '#0f172a',
+                        shadowOffset: { width: 0, height: 3 },
+                        shadowOpacity: 0.25,
+                        shadowRadius: 6,
+                        elevation: 4,
                       }}
                     >
-                      {!data.isDay && data.isSpraySafe ? 'Spray Tomorrow' : data.isSpraySafe ? 'Good Conditions' : 'Avoid Spray'}
-                    </Text>
-                  </View>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        <Ionicons name="moon" size={11} color="#fde68a" />
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: '#fef9c3', letterSpacing: 0.2 }}>
+                          Night
+                        </Text>
+                      </View>
+                      <Text style={{ fontSize: 9.5, fontFamily: FONT.semiBold, color: '#cbd5e1', marginTop: 1.5 }}>
+                        Spray Tomorrow
+                      </Text>
+                    </LinearGradient>
+                  ) : (
+                    <LinearGradient
+                      colors={
+                        data.isSpraySafe
+                          ? ['#16a34a', '#15803d']
+                          : ['#ef4444', '#b91c1c']
+                      }
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                      style={{
+                        paddingHorizontal: 11,
+                        paddingVertical: 7,
+                        borderRadius: 14,
+                        borderWidth: 1,
+                        borderColor: data.isSpraySafe ? 'rgba(187,247,208,0.5)' : 'rgba(254,202,202,0.5)',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        shadowColor: data.isSpraySafe ? '#15803d' : '#b91c1c',
+                        shadowOffset: { width: 0, height: 3 },
+                        shadowOpacity: 0.22,
+                        shadowRadius: 6,
+                        elevation: 3,
+                      }}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                        <Ionicons
+                          name={data.isSpraySafe ? 'checkmark-circle' : 'warning'}
+                          size={11}
+                          color="#ffffff"
+                        />
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: '#ffffff' }}>
+                          {data.isSpraySafe ? 'Spray Safe' : 'Avoid'}
+                        </Text>
+                      </View>
+                      <Text style={{ fontSize: 9.5, fontFamily: FONT.semiBold, color: 'rgba(255,255,255,0.90)', marginTop: 1.5 }}>
+                        {data.isSpraySafe ? 'Good Conditions' : 'Avoid Spray'}
+                      </Text>
+                    </LinearGradient>
+                  )}
                 </View>
               ) : (
                 <View
@@ -644,15 +674,20 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
 
           {/* Expanded Executive Details View */}
           {expanded && (
-            <View style={[styles.expandedContent, { borderTopColor: colors.isDark ? '#1e293b' : '#f1f5f9' }]}>
+            <View style={[styles.expandedContent, { borderTopColor: isFreshNature ? (isDark ? 'rgba(114,203,138,0.22)' : 'rgba(255,255,255,0.65)') : colors.isDark ? '#1e293b' : '#f1f5f9' }]}>
               {/* Main Weather Metric Banner */}
               <View
                 style={[
                   styles.mainBanner,
-                  {
-                    backgroundColor: colors.isDark ? '#1e293b' : '#f8fafc',
-                    borderColor: colors.isDark ? '#334155' : '#e2e8f0',
-                  },
+                  isFreshNature
+                    ? {
+                        backgroundColor: isDark ? 'rgba(15, 35, 25, 0.72)' : 'rgba(255, 255, 255, 0.72)',
+                        borderColor: isDark ? 'rgba(114, 203, 138, 0.28)' : 'rgba(255, 255, 255, 0.90)',
+                      }
+                    : {
+                        backgroundColor: colors.isDark ? '#1e293b' : '#f8fafc',
+                        borderColor: colors.isDark ? '#334155' : '#e2e8f0',
+                      },
                 ]}
               >
                 <View style={styles.tempSection}>

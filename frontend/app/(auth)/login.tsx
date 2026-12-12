@@ -1267,8 +1267,7 @@ export default function LoginScreen() {
                   {...(Platform.OS === 'web' ? { href: '/' } : {})}
                   activeOpacity={0.8}
                 >
-                  <BrandLogo size={26} round useGoldRing useHdQuality />
-                  <Text style={{ fontSize: 13.5, fontFamily: FONT.bold, color: '#f8fafc' }}>FarmsKing</Text>
+                  <BrandLogo size={42} round useGoldRing useHdQuality />
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -1306,16 +1305,12 @@ export default function LoginScreen() {
               </View>
             )}
 
-            {/* Title & Portal Badge */}
+            {/* Portal Badge */}
             <View style={styles.headingBox}>
               <View style={styles.userBadge}>
                 <Ionicons name="leaf" size={11} color="#34d399" />
                 <Text style={styles.userBadgeText}>FARMER &amp; USER LOGIN</Text>
               </View>
-              <Text style={styles.mainTitle}>Fast Mobile OTP Sign In</Text>
-              <Text style={styles.subTitle}>
-                Instant access to crop scan, leaf doctor advice, and live mandi rates
-              </Text>
             </View>
 
             {/* Error Banner */}
@@ -1838,24 +1833,6 @@ export default function LoginScreen() {
                         )}
                       </LinearGradient>
                     </TouchableOpacity>
-
-                    <TouchableOpacity
-                      onPress={() => {
-                        setError(null);
-                        setOtpSent(true);
-                        setResendTimer(60);
-                        setTimeout(() => otpCellRefs[0]?.current?.focus(), 250);
-                      }}
-                      activeOpacity={0.7}
-                      style={{ marginTop: 12, alignItems: 'center', justifyContent: 'center', paddingVertical: 4 }}
-                    >
-                      <Text style={{ fontSize: 12, color: '#94a3b8', fontFamily: FONT.medium }}>
-                        Already received the SMS code?{' '}
-                        <Text style={{ color: portalMode === 'PARTNER' ? '#fbbf24' : '#34d399', fontFamily: FONT.bold, textDecorationLine: 'underline' }}>
-                          Enter code here
-                        </Text>
-                      </Text>
-                    </TouchableOpacity>
                   </>
                 ) : (
                   /* ── STEP 2: Segmented 6-Cell OTP Input ── */
@@ -1996,14 +1973,10 @@ export default function LoginScreen() {
               )}
             </TouchableOpacity>
 
-            {/* Small Option to open dedicated Partner Login Screen */}
-            <View style={styles.smallPartnerBottomCard}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Ionicons name="briefcase-outline" size={13} color="#f59e0b" />
-                <Text style={styles.smallPartnerBottomLabel}>Are you a Seller, Doctor or Advisor?</Text>
-              </View>
+            {/* Compact Partner Login Button */}
+            <View style={[styles.smallPartnerBottomCard, { justifyContent: 'center', alignItems: 'center' }]}>
               <TouchableOpacity
-                style={styles.smallPartnerLinkBtn}
+                style={[styles.smallPartnerLinkBtn, { alignSelf: 'center' }]}
                 onPress={() => router.push('/partner-login' as any)}
                 activeOpacity={0.8}
               >

@@ -18,7 +18,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.farmsking.app",
-      "buildNumber": "14",
+      "buildNumber": "15",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "FarmsKing requires camera access to scan crop diseases and upload product photos.",
@@ -30,7 +30,7 @@
     "android": {
       "jsEngine": "hermes",
       "package": "com.farmsking.app",
-      "versionCode": 14,
+      "versionCode": 15,
       "targetSdkVersion": 35,
       "compileSdkVersion": 35,
       "adaptiveIcon": {
@@ -123,7 +123,11 @@
     },
     "runtimeVersion": "3.0.0",
     "updates": {
-      "url": "https://u.expo.dev/ad9bd2ac-409b-4f76-b6cb-37bf1bec59dd"
+      "url": "https://u.expo.dev/ad9bd2ac-409b-4f76-b6cb-37bf1bec59dd",
+      "fallbackToCacheTimeout": 3000,
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      }
     },
     "extra": {
       "router": {

@@ -1,7 +1,8 @@
-FarmsKing v3.0.0 (Build 14) - Release Notes
+FarmsKing v3.0.0 (Build 15)
 
-- Android 3-Button Navigation Bar Fix: Added native edge-to-edge opt-out and solid navigation bar/divider styling so bottom tabs always stay cleanly above on-screen system buttons with zero white divider line.
-- Crop Care & Doctor Plans: Fixed Monthly Care Plan fee fallback across all doctor tiers and improved Crop Care tab mobile responsiveness.
-- Wallet & Doctor Payouts: Doctor wallet credits now deduct only the Admin-configured fee percentage (default 10%), with a structured Transaction History table (Farmer Name, Farmer King ID, Plan Name, Fees Received).
-- Delayed Spray & Farmer Lists: Added Doctor Ignore action on delayed sprays, limited delayed spray list to last 3 days, and updated State-Wise list to show clean farmer details only.
-- Cross-Platform Reliability: Upgraded alerts and push notification priority handling across Android, iOS, and Web.
+What's New:
+- Permanent Over-The-Air (OTA) live update sync enabled for faster fixes and improvements without reinstalling the app.
+- Fixed schedule date timezone handling (IST) so today's spray tasks always appear on the correct date.
+- Completed and skipped spray tasks are now automatically hidden from Today's Schedule.
+- Simplified crop cards: tap the stage badge directly to update crop stage, variety moved beside crop name, and "Sown" updated to "Plantation" with Stage beside it.
+- Cleaner Edit Crop modal: renamed submit button to "Update" with the "Delete" action moved neatly beside it.

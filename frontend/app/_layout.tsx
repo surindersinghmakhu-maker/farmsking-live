@@ -12,6 +12,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import * as Linking from 'expo-linking';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import * as Updates from 'expo-updates';
 import { useEffect, useState } from 'react';
 import { AppState, Dimensions, PixelRatio, Platform, Text, TouchableOpacity, View } from 'react-native';
 import Constants from 'expo-constants';
@@ -78,6 +79,34 @@ function RootNavigation() {
   const segments = useSegments();
   const router = useRouter();
   const segmentsPath = segments.join('/');
+
+  // Automatically check, download, and apply production OTA updates on launch and resume (native release builds only)
+  useEffect(() => {
+    if (Platform.OS === 'web' || __DEV__ || !Updates.isEnabled) return;
+    let isChecking = false;
+    const syncOtaUpdate = async () => {
+      if (isChecking) return;
+      isChecking = true;
+      try {
+        const result = await Updates.checkForUpdateAsync();
+        if (result.isAvailable) {
+          const fetched = await Updates.fetchUpdateAsync();
+          if (fetched.isNew) {
+            await Updates.reloadAsync();
+          }
+        }
+      } catch {
+        // Ignore offline/transient OTA check errors so app boots cleanly
+      } finally {
+        isChecking = false;
+      }
+    };
+    syncOtaUpdate();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') syncOtaUpdate();
+    });
+    return () => sub.remove();
+  }, []);
 
   useEffect(() => {
     if (isLoading) return;

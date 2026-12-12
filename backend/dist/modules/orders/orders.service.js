@@ -307,7 +307,8 @@ let OrdersService = class OrdersService {
                     },
                 });
             }
-            if (totalWalletDeduction > 0) {
+            const isPendingOnlineOrder = created.paymentMode === client_1.OrderPaymentMode.ONLINE && created.paymentStatus !== client_1.OrderPaymentStatus.PAID;
+            if (totalWalletDeduction > 0 && !isPendingOnlineOrder) {
                 await tx.walletTransaction.create({
                     data: {
                         userId: targetCustomerId,
@@ -642,14 +643,56 @@ let OrdersService = class OrdersService {
                 throw new common_1.BadRequestException(`Paid amount ₹${opts.paidAmount} is less than order total ₹${order.totalAmount}.`);
             }
         }
-        const claimed = await this.prisma.customerOrder.updateMany({
-            where: { id: order.id, paymentStatus: { not: client_1.OrderPaymentStatus.PAID } },
-            data: {
-                paymentStatus: client_1.OrderPaymentStatus.PAID,
-                status: order.status === client_1.OrderStatus.PLACED ? client_1.OrderStatus.CONFIRMED : order.status,
-                phonepeMerchantOrderId: opts?.gatewayOrderId?.trim() || order.phonepeMerchantOrderId || order.orderNumber,
-                phonepePaymentState: opts?.state?.trim() || 'PAID',
-            },
+        const intendedWalletDebit = Number((Number(order.walletUsedAmount ?? 0) +
+            Number(order.walletPlatformFee ?? 0) +
+            Number(order.walletGstAmount ?? 0)).toFixed(2));
+        const walletFeeAndGst = Number((Number(order.walletPlatformFee ?? 0) + Number(order.walletGstAmount ?? 0)).toFixed(2));
+        const claimed = await this.prisma.$transaction(async (tx) => {
+            const claimRes = await tx.customerOrder.updateMany({
+                where: { id: order.id, paymentStatus: { not: client_1.OrderPaymentStatus.PAID } },
+                data: {
+                    paymentStatus: client_1.OrderPaymentStatus.PAID,
+                    status: order.status === client_1.OrderStatus.PLACED ? client_1.OrderStatus.CONFIRMED : order.status,
+                    phonepeMerchantOrderId: opts?.gatewayOrderId?.trim() || order.phonepeMerchantOrderId || order.orderNumber,
+                    phonepePaymentState: opts?.state?.trim() || 'PAID',
+                },
+            });
+            if (claimRes.count > 0 && intendedWalletDebit > 0) {
+                const existingDebit = await tx.walletTransaction.findFirst({
+                    where: {
+                        userId: order.customerId,
+                        type: client_1.WalletTransactionType.DEBIT,
+                        reason: { contains: `Order #${order.orderNumber}` },
+                    },
+                    select: { id: true },
+                });
+                if (!existingDebit) {
+                    await tx.$executeRaw `SELECT "id" FROM "users" WHERE "id" = ${order.customerId} FOR UPDATE`;
+                    const [credits, debits] = await Promise.all([
+                        tx.walletTransaction.aggregate({
+                            where: { userId: order.customerId, type: client_1.WalletTransactionType.CREDIT },
+                            _sum: { amount: true },
+                        }),
+                        tx.walletTransaction.aggregate({
+                            where: { userId: order.customerId, type: client_1.WalletTransactionType.DEBIT },
+                            _sum: { amount: true },
+                        }),
+                    ]);
+                    const liveBalance = Math.max(0, Number(credits._sum.amount ?? 0) - Number(debits._sum.amount ?? 0));
+                    const actualDebit = Number(Math.min(liveBalance, intendedWalletDebit).toFixed(2));
+                    if (actualDebit > 0) {
+                        await tx.walletTransaction.create({
+                            data: {
+                                userId: order.customerId,
+                                type: client_1.WalletTransactionType.DEBIT,
+                                amount: actualDebit,
+                                reason: `Paid for Order #${order.orderNumber}${walletFeeAndGst > 0 ? ` (incl. ₹${walletFeeAndGst.toFixed(2)} platform fee & GST)` : ''}`,
+                            },
+                        });
+                    }
+                }
+            }
+            return claimRes;
         });
         if (claimed.count === 0) {
             return order;

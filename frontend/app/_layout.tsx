@@ -484,6 +484,20 @@ function WebAppTesterBanner() {
   );
 }
 
+function ThemeUserSyncBridge() {
+  const { user } = useAuth();
+  const { setActiveUserId } = useExecutiveTheme();
+  useEffect(() => {
+    setActiveUserId(user?.id ?? null);
+  }, [user?.id, setActiveUserId]);
+  return null;
+}
+
+function GlobalNavigationThemeBridge({ children }: { children: React.ReactNode }) {
+  const { isDark } = useExecutiveTheme();
+  return <ThemeProvider value={isDark ? DarkTheme : DefaultTheme}>{children}</ThemeProvider>;
+}
+
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   const [loaded, fontError] = useFonts({
@@ -561,10 +575,11 @@ export default function RootLayout() {
         <LanguageProvider>
           <ExecutiveThemeProvider>
             <AuthProvider>
+              <ThemeUserSyncBridge />
               <RoleProvider>
                 <CropsProvider>
                   <CartProvider>
-                    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+                    <GlobalNavigationThemeBridge>
                       <AppReactErrorBoundary>
                         <MobileAppShell>
                           <WebAppTesterBanner />
@@ -574,7 +589,7 @@ export default function RootLayout() {
                           <ThemedStatusBar />
                         </MobileAppShell>
                       </AppReactErrorBoundary>
-                    </ThemeProvider>
+                    </GlobalNavigationThemeBridge>
                   </CartProvider>
                 </CropsProvider>
               </RoleProvider>

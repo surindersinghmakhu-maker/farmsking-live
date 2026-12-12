@@ -591,6 +591,7 @@ let FarmerPlansService = class FarmerPlansService {
         }
         else if (!isAdvisorBooking && isCurrentActive && targetRank < currentRank) {
             const baseDate = currentEndDate > now ? currentEndDate : now;
+            extended = true;
             const newEndDate = new Date(baseDate.getTime() + daysGranted * DAY_MS);
             updatedPlan = await this.prisma.farmerPlan.update({
                 where: { farmerId },

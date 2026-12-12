@@ -21,6 +21,7 @@ import { TranslationKey } from '@/src/constants/translations';
 import { useCart } from '@/src/store/cart-context';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { useExecutiveTheme } from '@/src/store/theme-context';
+import { ThemeSwitcherControl } from '@/src/components/ThemeSwitcherControl';
 import { FloatingAgriAiChatbot } from '@/src/components/FloatingAgriAiChatbot';
 
 import { Ionicons } from '@expo/vector-icons';
@@ -441,21 +442,8 @@ export default function TabLayout() {
               ) : null}
             </TouchableOpacity>
 
-            {/* ☀️ / 🌙 Desktop Light / Dark Toggle */}
-            <TouchableOpacity
-              style={[
-                desktopStyles.themeToggleBtn,
-                isDark ? desktopStyles.themeToggleBtnDark : desktopStyles.themeToggleBtnLight,
-              ]}
-              activeOpacity={0.8}
-              onPress={toggleThemeMode}
-            >
-              <Ionicons
-                name={isDark ? 'sunny' : 'moon'}
-                size={16}
-                color={isDark ? '#f59e0b' : '#0f172a'}
-              />
-            </TouchableOpacity>
+            {/* Global One-Tap Theme Switcher + Live Preview */}
+            <ThemeSwitcherControl />
           </View>
         </View>
       )}
@@ -505,22 +493,8 @@ export default function TabLayout() {
               ) : null}
             </TouchableOpacity>
 
-            {/* ☀️ / 🌙 PC-View Style Light / Dark Toggle */}
-            <TouchableOpacity
-              style={[
-                desktopStyles.themeToggleBtn,
-                isDark ? desktopStyles.themeToggleBtnDark : desktopStyles.themeToggleBtnLight,
-                { paddingHorizontal: 9, paddingVertical: 5 },
-              ]}
-              activeOpacity={0.8}
-              onPress={toggleThemeMode}
-            >
-              <Ionicons
-                name={isDark ? 'sunny' : 'moon'}
-                size={16}
-                color={isDark ? '#f59e0b' : '#0f172a'}
-              />
-            </TouchableOpacity>
+            {/* Global One-Tap Theme Switcher + Live Preview */}
+            <ThemeSwitcherControl compact />
           </View>
         </View>
       )}

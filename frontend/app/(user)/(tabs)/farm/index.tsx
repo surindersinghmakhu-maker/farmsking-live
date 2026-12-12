@@ -875,9 +875,6 @@ export default function FarmListScreen() {
             <Text style={{ fontSize: 17, fontFamily: FONT.extraBold, color: isDark ? '#ffffff' : '#0f172a', letterSpacing: -0.2 }} numberOfLines={1}>
               🌾 My Crops
             </Text>
-            <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: isDark ? 'rgba(255,255,255,0.65)' : '#475569' }} numberOfLines={1}>
-              {user?.name ? 'Welcome, ' + user.name.split(' ')[0] : 'FarmsKing Agri Platform'} · ICAR-Aligned Smart Farm Advisory
-            </Text>
           </View>
         </View>
 

@@ -14,7 +14,13 @@ export type ExecutiveTheme =
   | 'AMETHYST'
   | 'RUBY'
   | 'OCEAN'
-  | 'PLATINUM';
+  | 'PLATINUM'
+  | 'PREMIUM_WHITE'
+  | 'SOFT_NATURE'
+  | 'WARM_PROFESSIONAL'
+  | 'DEEP_FOREST'
+  | 'MIDNIGHT_PROFESSIONAL'
+  | 'DARK_GRAPHITE';
 
 export interface ThemeConfig {
   name: string;
@@ -278,7 +284,194 @@ export const EXECUTIVE_THEME_CONFIG: Record<ExecutiveTheme, ThemeConfig> = {
     isDark: false,
     statusBarStyle: 'dark',
   },
+  PREMIUM_WHITE: {
+    name: 'Premium White',
+    icon: 'partly-sunny',
+    bg: '#F7F9F7',
+    cardBg: '#FFFFFF',
+    cardBorder: '#DCE3DC',
+    text: '#1F2933',
+    textMuted: '#52606D',
+    primary: '#176B37',
+    primaryLight: '#E8F3EC',
+    accent: '#4F9A6A',
+    headerBg: '#FFFFFF',
+    headerGradient: ['#FFFFFF', '#F7F9F7', '#EDF4EE'],
+    shadowColor: 'rgba(23, 107, 55, 0.08)',
+    tabBarBg: '#FFFFFF',
+    tabBarBorder: '#DCE3DC',
+    tabBarActive: '#176B37',
+    tabBarInactive: '#52606D',
+    btnBg: '#176B37',
+    btnText: '#FFFFFF',
+    btnIconColor: '#FFFFFF',
+    titleColor: '#1F2933',
+    subColor: '#52606D',
+    accentColor: '#176B37',
+    borderColor: '#DCE3DC',
+    isDark: false,
+    statusBarStyle: 'dark',
+  },
+  SOFT_NATURE: {
+    name: 'Soft Nature',
+    icon: 'leaf-outline',
+    bg: '#EAF5EE',
+    cardBg: '#FFFFFF',
+    cardBorder: '#C7DDD0',
+    text: '#163826',
+    textMuted: '#3E624D',
+    primary: '#368653',
+    primaryLight: '#DFF0E6',
+    accent: '#6E9F7F',
+    headerBg: '#FFFFFF',
+    headerGradient: ['#FFFFFF', '#F2F9F4', '#E3F2E9'],
+    shadowColor: 'rgba(54, 134, 83, 0.10)',
+    tabBarBg: '#FFFFFF',
+    tabBarBorder: '#C7DDD0',
+    tabBarActive: '#368653',
+    tabBarInactive: '#3E624D',
+    btnBg: '#368653',
+    btnText: '#FFFFFF',
+    btnIconColor: '#FFFFFF',
+    titleColor: '#163826',
+    subColor: '#3E624D',
+    accentColor: '#368653',
+    borderColor: '#C7DDD0',
+    isDark: false,
+    statusBarStyle: 'dark',
+  },
+  WARM_PROFESSIONAL: {
+    name: 'Warm Professional',
+    icon: 'cafe',
+    bg: '#F4F0E7',
+    cardBg: '#FFFCF5',
+    cardBorder: '#DDD5C4',
+    text: '#24292E',
+    textMuted: '#5C5A52',
+    primary: '#52633A',
+    primaryLight: '#EAECE0',
+    accent: '#BFA982',
+    headerBg: '#FFFCF5',
+    headerGradient: ['#FFFCF5', '#F7F3EA', '#EDE7D9'],
+    shadowColor: 'rgba(82, 99, 58, 0.09)',
+    tabBarBg: '#FFFCF5',
+    tabBarBorder: '#DDD5C4',
+    tabBarActive: '#52633A',
+    tabBarInactive: '#5C5A52',
+    btnBg: '#52633A',
+    btnText: '#FFFCF5',
+    btnIconColor: '#FFFCF5',
+    titleColor: '#24292E',
+    subColor: '#5C5A52',
+    accentColor: '#52633A',
+    borderColor: '#DDD5C4',
+    isDark: false,
+    statusBarStyle: 'dark',
+  },
+  DEEP_FOREST: {
+    name: 'Deep Forest',
+    icon: 'leaf',
+    bg: '#10291D',
+    cardBg: '#1C382A',
+    cardBorder: 'rgba(114, 203, 138, 0.22)',
+    text: '#F1F7F3',
+    textMuted: '#B2C8BC',
+    primary: '#72CB8A',
+    primaryLight: 'rgba(114, 203, 138, 0.16)',
+    accent: '#9FE0B0',
+    headerBg: '#132F21',
+    headerGradient: ['#0E2419', '#143324', '#1C382A'],
+    shadowColor: 'rgba(0, 0, 0, 0.35)',
+    tabBarBg: '#10291D',
+    tabBarBorder: 'rgba(114, 203, 138, 0.20)',
+    tabBarActive: '#72CB8A',
+    tabBarInactive: '#9BB5A7',
+    btnBg: '#72CB8A',
+    btnText: '#0E2419',
+    btnIconColor: '#0E2419',
+    titleColor: '#F1F7F3',
+    subColor: '#B2C8BC',
+    accentColor: '#72CB8A',
+    borderColor: 'rgba(114, 203, 138, 0.22)',
+    isDark: true,
+    statusBarStyle: 'light',
+  },
+  MIDNIGHT_PROFESSIONAL: {
+    name: 'Midnight Professional',
+    icon: 'moon-outline',
+    bg: '#151D2B',
+    cardBg: '#222E40',
+    cardBorder: 'rgba(148, 163, 184, 0.20)',
+    text: '#E6ECF2',
+    textMuted: '#A5B4C6',
+    primary: '#55C99A',
+    primaryLight: 'rgba(85, 201, 154, 0.16)',
+    accent: '#6E93B8',
+    headerBg: '#1A2436',
+    headerGradient: ['#151D2B', '#1C273A', '#222E40'],
+    shadowColor: 'rgba(0, 0, 0, 0.35)',
+    tabBarBg: '#151D2B',
+    tabBarBorder: 'rgba(148, 163, 184, 0.18)',
+    tabBarActive: '#55C99A',
+    tabBarInactive: '#94A3B8',
+    btnBg: '#55C99A',
+    btnText: '#0F172A',
+    btnIconColor: '#0F172A',
+    titleColor: '#E6ECF2',
+    subColor: '#A5B4C6',
+    accentColor: '#55C99A',
+    borderColor: 'rgba(148, 163, 184, 0.20)',
+    isDark: true,
+    statusBarStyle: 'light',
+  },
+  DARK_GRAPHITE: {
+    name: 'Dark Graphite',
+    icon: 'contrast',
+    bg: '#202326',
+    cardBg: '#30363A',
+    cardBorder: 'rgba(131, 201, 157, 0.20)',
+    text: '#F2F4F5',
+    textMuted: '#B3BCC2',
+    primary: '#83C99D',
+    primaryLight: 'rgba(131, 201, 157, 0.16)',
+    accent: '#90AE9A',
+    headerBg: '#25292D',
+    headerGradient: ['#202326', '#282C30', '#30363A'],
+    shadowColor: 'rgba(0, 0, 0, 0.35)',
+    tabBarBg: '#202326',
+    tabBarBorder: 'rgba(131, 201, 157, 0.18)',
+    tabBarActive: '#83C99D',
+    tabBarInactive: '#9AA4AB',
+    btnBg: '#83C99D',
+    btnText: '#1A1E21',
+    btnIconColor: '#1A1E21',
+    titleColor: '#F2F4F5',
+    subColor: '#B3BCC2',
+    accentColor: '#83C99D',
+    borderColor: 'rgba(131, 201, 157, 0.20)',
+    isDark: true,
+    statusBarStyle: 'light',
+  },
 };
+
+export const THEME_ORDER: ExecutiveTheme[] = [
+  'LIGHT',
+  'DARK',
+  'MEDIUM',
+  'EMERALD',
+  'GOLD',
+  'SAPPHIRE',
+  'AMETHYST',
+  'RUBY',
+  'OCEAN',
+  'PLATINUM',
+  'PREMIUM_WHITE',
+  'SOFT_NATURE',
+  'WARM_PROFESSIONAL',
+  'DEEP_FOREST',
+  'MIDNIGHT_PROFESSIONAL',
+  'DARK_GRAPHITE',
+];
 
 const THEME_STORAGE_KEY = 'farmsking_executive_theme_setting';
 
@@ -287,6 +480,9 @@ export interface ExecutiveThemeContextValue {
   setThemeMode: (mode: AdminThemeMode) => void;
   executiveTheme: ExecutiveTheme;
   setExecutiveTheme: (theme: ExecutiveTheme) => void;
+  cycleNextTheme: () => ExecutiveTheme;
+  resetToDefaultTheme: () => void;
+  themeOrder: ExecutiveTheme[];
   colors: ThemeConfig;
   toggleThemeMode: () => void;
   isDark: boolean;
@@ -302,8 +498,29 @@ export interface ExecutiveThemeContextValue {
 
 export const ExecutiveThemeContext = createContext<ExecutiveThemeContextValue | undefined>(undefined);
 
+function syncAdminCssVars(cfg: ThemeConfig) {
+  if (typeof document === 'undefined' || !document.documentElement) return;
+  try {
+    const root = document.documentElement;
+    root.style.setProperty('--app-background', cfg.bg);
+    root.style.setProperty('--surface-primary', cfg.cardBg);
+    root.style.setProperty('--surface-secondary', cfg.headerBg);
+    root.style.setProperty('--text-primary', cfg.text);
+    root.style.setProperty('--text-muted', cfg.textMuted);
+    root.style.setProperty('--border-primary', cfg.cardBorder);
+    root.style.setProperty('--primary', cfg.primary);
+    root.style.setProperty('--primary-light', cfg.primaryLight);
+    root.style.setProperty('--accent', cfg.accent);
+    root.style.setProperty('--navigation-background', cfg.tabBarBg);
+    root.style.setProperty('--navigation-active', cfg.tabBarActive);
+    root.style.setProperty('--card-shadow', cfg.shadowColor);
+    root.style.backgroundColor = cfg.bg;
+    if (document.body) document.body.style.backgroundColor = cfg.bg;
+  } catch {}
+}
+
 export function ExecutiveThemeProvider({ children }: { children: ReactNode }) {
-  const [executiveTheme, setExecutiveThemeState] = useState<ExecutiveTheme>('LIGHT');
+  const [executiveTheme, setExecutiveThemeState] = useState<ExecutiveTheme>('PREMIUM_WHITE');
 
   useEffect(() => {
     let isMounted = true;
@@ -325,54 +542,54 @@ export function ExecutiveThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setExecutiveTheme = (next: ExecutiveTheme) => {
-    setExecutiveThemeState(next);
-    AppStorage.setItemAsync(THEME_STORAGE_KEY, next);
+    const safe = next in EXECUTIVE_THEME_CONFIG ? next : 'PREMIUM_WHITE';
+    setExecutiveThemeState(safe);
+    AppStorage.setItemAsync(THEME_STORAGE_KEY, safe);
+    syncAdminCssVars(EXECUTIVE_THEME_CONFIG[safe]);
   };
 
-  const themeMode: AdminThemeMode = useMemo(() => {
-    if (executiveTheme === 'DARK' || executiveTheme === 'MEDIUM') return 'DARK';
-    return 'LIGHT';
-  }, [executiveTheme]);
+  const colors = useMemo(
+    () => EXECUTIVE_THEME_CONFIG[executiveTheme] || EXECUTIVE_THEME_CONFIG.PREMIUM_WHITE,
+    [executiveTheme],
+  );
 
-  const setThemeMode = (mode: AdminThemeMode) => {
-    setExecutiveTheme(mode);
-  };
+  useEffect(() => {
+    syncAdminCssVars(colors);
+  }, [colors]);
 
-  const colors = useMemo(() => EXECUTIVE_THEME_CONFIG[executiveTheme] || EXECUTIVE_THEME_CONFIG.LIGHT, [executiveTheme]);
-  const toggleThemeMode = () => {
-    const next: ExecutiveTheme = colors.isDark ? 'LIGHT' : 'DARK';
+  const cycleNextTheme = (): ExecutiveTheme => {
+    const idx = THEME_ORDER.indexOf(executiveTheme);
+    const next = THEME_ORDER[(idx === -1 ? 0 : idx + 1) % THEME_ORDER.length];
     setExecutiveTheme(next);
+    return next;
+  };
+
+  const resetToDefaultTheme = () => setExecutiveTheme('PREMIUM_WHITE');
+
+  const themeMode: AdminThemeMode = colors.isDark ? 'DARK' : 'LIGHT';
+  const setThemeMode = (mode: AdminThemeMode) => {
+    setExecutiveTheme(mode === 'LIGHT' ? 'PREMIUM_WHITE' : 'DEEP_FOREST');
+  };
+
+  const toggleThemeMode = () => {
+    cycleNextTheme();
   };
 
   const isDark = colors.isDark;
-  const isLight = themeMode === 'LIGHT';
-  const isMedium = themeMode === 'DARK'; // Alias: Parrot & Gold Dark theme
-  const isDarkTheme = themeMode === 'DARK';
+  const isLight = !colors.isDark;
+  const isMedium =
+    executiveTheme === 'DARK' ||
+    executiveTheme === 'MEDIUM' ||
+    executiveTheme === 'DEEP_FOREST' ||
+    executiveTheme === 'MIDNIGHT_PROFESSIONAL' ||
+    executiveTheme === 'DARK_GRAPHITE';
+  const isDarkTheme = colors.isDark;
 
-  const cardBg = useMemo(() => {
-    if (isLight) return 'rgba(255, 255, 255, 0.95)';
-    return 'rgba(6, 26, 30, 0.82)'; // Shaded Parrot & Gold Cyber Glass
-  }, [isLight]);
-
-  const cardBorder = useMemo(() => {
-    if (isLight) return 'rgba(22, 163, 74, 0.20)';
-    return 'rgba(34, 197, 94, 0.30)'; // Parrot Green rim
-  }, [isLight]);
-
-  const textColor = useMemo(() => {
-    if (isLight) return '#0f172a';
-    return '#ffffff';
-  }, [isLight]);
-
-  const subTextColor = useMemo(() => {
-    if (isLight) return '#475569';
-    return '#94a3b8';
-  }, [isLight]);
-
-  const innerBg = useMemo(() => {
-    if (isLight) return '#f8fafc';
-    return 'rgba(3, 16, 20, 0.65)'; // Shaded Parrot Cyber inner
-  }, [isLight]);
+  const cardBg = colors.cardBg;
+  const cardBorder = colors.cardBorder;
+  const textColor = colors.text;
+  const subTextColor = colors.textMuted;
+  const innerBg = colors.headerBg;
 
   const value = useMemo(
     () => ({
@@ -380,6 +597,9 @@ export function ExecutiveThemeProvider({ children }: { children: ReactNode }) {
       setThemeMode,
       executiveTheme,
       setExecutiveTheme,
+      cycleNextTheme,
+      resetToDefaultTheme,
+      themeOrder: THEME_ORDER,
       colors,
       toggleThemeMode,
       isDark,
@@ -392,7 +612,7 @@ export function ExecutiveThemeProvider({ children }: { children: ReactNode }) {
       subTextColor,
       innerBg,
     }),
-    [themeMode, executiveTheme, colors, isDark, isLight, isMedium, isDarkTheme, cardBg, cardBorder, textColor, subTextColor, innerBg]
+    [themeMode, executiveTheme, colors, isDark, isLight, isMedium, isDarkTheme, cardBg, cardBorder, textColor, subTextColor, innerBg],
   );
 
   return <ExecutiveThemeContext.Provider value={value}>{children}</ExecutiveThemeContext.Provider>;

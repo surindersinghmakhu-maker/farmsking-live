@@ -70,9 +70,10 @@ let FarmerPlanPaymentsService = FarmerPlanPaymentsService_1 = class FarmerPlanPa
             dto.advisorKingId ||
             dto.targetPlan === client_1.FarmerSubscriptionPlan.GOLD ||
             dto.targetPlan === client_1.FarmerSubscriptionPlan.ROYAL);
-        let pricing = dto.billingPeriodDays
+        const requestedDays = !isAdvisorBooking ? 365 : (dto.billingPeriodDays ? Number(dto.billingPeriodDays) : undefined);
+        let pricing = requestedDays
             ? await this.prisma.farmerPlanPricing.findFirst({
-                where: { plan: dto.targetPlan, billingPeriodDays: Number(dto.billingPeriodDays) },
+                where: { plan: dto.targetPlan, billingPeriodDays: requestedDays },
             })
             : null;
         if (!pricing) {
@@ -82,7 +83,9 @@ let FarmerPlanPaymentsService = FarmerPlanPaymentsService_1 = class FarmerPlanPa
             });
         }
         const appSettings = await this.appSettingsService.get();
-        const daysGranted = dto.billingPeriodDays ?? pricing?.billingPeriodDays ?? 30;
+        const daysGranted = !isAdvisorBooking
+            ? 365
+            : (dto.billingPeriodDays ?? pricing?.billingPeriodDays ?? 365);
         let baseAmount = 0;
         let feeBreakdown = null;
         const explicitDoctorOrAdvisorId = dto.selectedDoctorId || dto.selectedAdvisorId || undefined;

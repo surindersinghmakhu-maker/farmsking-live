@@ -595,10 +595,6 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
         <ScrollView style={styles.activeScroll} contentContainerStyle={[styles.activeContent, { paddingBottom: 160, paddingHorizontal: 0, paddingTop: 0 }]} showsVerticalScrollIndicator={false}>
           {headerComponent}
           <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 12, paddingHorizontal: 16 }}>
-            <Text style={{ fontSize: 18, fontFamily: FONT.extraBold, color: isDark ? '#ffffff' : '#0f172a', textAlign: 'center', letterSpacing: -0.2 }}>
-              Crop Doctor Hub
-            </Text>
-
             <TouchableOpacity
               style={{
                 marginTop: 8,
@@ -1317,71 +1313,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
         <ScrollView style={styles.activeScroll} contentContainerStyle={[styles.activeContent, { paddingBottom: 160, paddingHorizontal: 0, paddingTop: 0 }]} showsVerticalScrollIndicator={false}>
           {headerComponent}
           <View style={{ paddingHorizontal: SPACING.lg, gap: SPACING.md }}>
-            {/* SECTION HEADING: CROP DOCTOR HUB */}
-            <View style={{
-              gap: 10,
-              marginBottom: 4,
-              marginTop: 4,
-              padding: 12,
-              borderRadius: RADIUS.lg,
-              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc',
-              borderWidth: 1,
-              borderColor: isDark ? colors.cardBorder : '#e2e8f0',
-            }}>
-              <View style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 8,
-              }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
-                  <View style={{
-                    width: 34,
-                    height: 34,
-                    borderRadius: 17,
-                    backgroundColor: colors.primaryLight,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderWidth: 1,
-                    borderColor: colors.cardBorder,
-                    flexShrink: 0,
-                  }}>
-                    <Ionicons name="medical" size={18} color={colors.primary} />
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={{
-                      fontSize: 16.5,
-                      fontFamily: FONT.extraBold,
-                      color: colors.text,
-                      letterSpacing: -0.2,
-                    }} numberOfLines={1}>
-                      Crop Doctor Hub
-                    </Text>
-                    <Text style={{
-                      fontSize: 11.5,
-                      fontFamily: FONT.medium,
-                      color: colors.textMuted,
-                    }} numberOfLines={1}>
-                      Verified crop doctors for your farm
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={{
-                  backgroundColor: colors.primaryLight,
-                  paddingHorizontal: 9,
-                  paddingVertical: 4,
-                  borderRadius: RADIUS.pill,
-                  borderWidth: 1,
-                  borderColor: colors.cardBorder,
-                  flexShrink: 0,
-                }}>
-                  <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: colors.primary }}>
-                    {activeAdvisors.length} Active
-                  </Text>
-                </View>
-              </View>
-
+            <View style={{ marginTop: 4, marginBottom: 2 }}>
               <TouchableOpacity
                 activeOpacity={0.85}
                 disabled={!canHireNewDoctor}

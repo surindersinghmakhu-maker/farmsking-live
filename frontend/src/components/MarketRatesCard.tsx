@@ -839,12 +839,24 @@ export function MarketRatesCard() {
     }
   };
 
-  const { colors } = useExecutiveTheme();
+  const { colors, isFreshNature, isDark } = useExecutiveTheme();
   const { t } = useLanguage();
   const userRefCode = user?.kingId ? user.kingId : 'FARMSKING';
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }, premiumShadow(colors.shadowColor, 'sm'), { position: 'relative', overflow: 'hidden' }]}>
+    <View
+    style={[
+      styles.card,
+      {
+        backgroundColor: isFreshNature ? (isDark ? '#173024' : '#f4fbf5') : colors.cardBg,
+        borderColor: isFreshNature ? (isDark ? 'rgba(114,203,138,0.28)' : '#cde9d1') : colors.cardBorder,
+        borderRadius: isFreshNature ? 22 : styles.card.borderRadius,
+        borderWidth: isFreshNature ? 1.5 : styles.card.borderWidth,
+      },
+      premiumShadow(isFreshNature ? (isDark ? '#000000' : 'rgba(22,101,52,0.10)') : colors.shadowColor, isFreshNature ? 'md' : 'sm'),
+      { position: 'relative', overflow: 'hidden' },
+    ]}
+  >
       {/* Subtle Background Watermark Grid */}
       <View style={[styles.posterWatermarkGridContainer, { opacity: colors.isDark ? 0.08 : 0.03 }]} pointerEvents="none">
         {Array.from({ length: 6 }).map((_, rowIndex) => (

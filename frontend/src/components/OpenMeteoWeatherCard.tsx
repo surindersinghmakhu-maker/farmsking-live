@@ -378,10 +378,15 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
               <TouchableOpacity
                 style={[
                   styles.locationChipBtn,
-                  {
-                    backgroundColor: colors.isDark ? 'rgba(16, 185, 129, 0.14)' : '#ecfdf5',
-                    borderColor: colors.isDark ? 'rgba(52, 211, 153, 0.4)' : '#86efac',
-                  },
+                  isFreshNature
+                    ? {
+                        backgroundColor: isDark ? 'rgba(22, 101, 52, 0.90)' : '#15803d',
+                        borderColor: isDark ? 'rgba(74, 222, 128, 0.45)' : '#166534',
+                      }
+                    : {
+                        backgroundColor: colors.isDark ? 'rgba(16, 185, 129, 0.14)' : '#ecfdf5',
+                        borderColor: colors.isDark ? 'rgba(52, 211, 153, 0.4)' : '#86efac',
+                      },
                 ]}
                 activeOpacity={0.78}
                 onPress={(e) => {
@@ -389,14 +394,25 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
                   onPressLocation();
                 }}
               >
-                <Ionicons name="location-sharp" size={12} color={colors.isDark ? '#34d399' : '#15803d'} />
+                <Ionicons
+                  name="location-sharp"
+                  size={12}
+                  color={isFreshNature ? '#ffffff' : colors.isDark ? '#34d399' : '#15803d'}
+                />
                 <Text
-                  style={[styles.locationChipText, { color: colors.isDark ? '#a7f3d0' : '#14532d' }]}
+                  style={[
+                    styles.locationChipText,
+                    { color: isFreshNature ? '#ffffff' : colors.isDark ? '#a7f3d0' : '#14532d' },
+                  ]}
                   numberOfLines={1}
                 >
                   {data?.locationName || (user?.pincode ? `PIN ${user.pincode}` : `${user?.district || 'Farm Location'}`)}
                 </Text>
-                <Ionicons name="create-outline" size={11} color={colors.isDark ? '#34d399' : '#15803d'} />
+                <Ionicons
+                  name={isFreshNature ? 'chevron-down' : 'create-outline'}
+                  size={11}
+                  color={isFreshNature ? '#ffffff' : colors.isDark ? '#34d399' : '#15803d'}
+                />
               </TouchableOpacity>
             ) : (
               <Text style={[styles.locationText, { color: colors.isDark ? colors.primary : '#0f172a', fontFamily: FONT.extraBold }]} numberOfLines={1}>
@@ -409,7 +425,15 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
             <TouchableOpacity
               style={[
                 styles.refreshBtn,
-                colors.isDark ? { backgroundColor: '#1e293b' } : { backgroundColor: '#f1f5f9', borderWidth: 1, borderColor: '#cbd5e1' },
+                isFreshNature
+                  ? {
+                      backgroundColor: isDark ? 'rgba(15, 35, 25, 0.78)' : 'rgba(255, 255, 255, 0.88)',
+                      borderWidth: 1,
+                      borderColor: isDark ? 'rgba(114, 203, 138, 0.35)' : 'rgba(255, 255, 255, 0.96)',
+                    }
+                  : colors.isDark
+                  ? { backgroundColor: '#1e293b' }
+                  : { backgroundColor: '#f1f5f9', borderWidth: 1, borderColor: '#cbd5e1' },
               ]}
               onPress={(e) => {
                 e.stopPropagation?.();
@@ -445,19 +469,39 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
               <View
                 style={[
                   styles.compactBar,
-                  {
-                    backgroundColor: colors.isDark ? '#1e293b' : '#f8fafc',
-                    borderColor: colors.isDark ? '#334155' : '#cbd5e1',
-                  },
+                  isFreshNature
+                    ? {
+                        backgroundColor: 'transparent',
+                        borderColor: 'transparent',
+                        paddingHorizontal: 2,
+                        paddingVertical: 6,
+                      }
+                    : {
+                        backgroundColor: colors.isDark ? '#1e293b' : '#f8fafc',
+                        borderColor: colors.isDark ? '#334155' : '#cbd5e1',
+                      },
                 ]}
               >
                 <View style={styles.compactBarLeft}>
-                  <Ionicons name={data.conditionIcon} size={22} color={colors.isDark ? colors.primary : '#0284c7'} />
-                  <Text style={[styles.compactTempText, { color: colors.isDark ? '#ffffff' : '#0f172a' }]}>
+                  <Ionicons
+                    name={isFreshNature && data.isDay && data.weatherCode <= 1 ? 'sunny' : data.conditionIcon}
+                    size={isFreshNature ? 28 : 22}
+                    color={isFreshNature && data.isDay && data.weatherCode <= 1 ? '#f59e0b' : colors.isDark ? colors.primary : '#0284c7'}
+                  />
+                  <Text
+                    style={[
+                      styles.compactTempText,
+                      isFreshNature && { fontSize: 22 },
+                      { color: colors.isDark ? '#ffffff' : '#0f172a' },
+                    ]}
+                  >
                     {data.temp}°C
                   </Text>
                   <Text
-                    style={[styles.compactConditionText, { color: colors.isDark ? colors.primary : '#0369a1' }]}
+                    style={[
+                      styles.compactConditionText,
+                      { color: isFreshNature ? (isDark ? '#bbf7d0' : '#14532d') : colors.isDark ? colors.primary : '#0369a1' },
+                    ]}
                     numberOfLines={1}
                   >
                     {getLocalizedCondition(data.weatherCode, data.conditionText)}

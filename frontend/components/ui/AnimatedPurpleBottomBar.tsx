@@ -216,36 +216,62 @@ export function AnimatedPurpleBottomBar({
             {
               left: slideAnim,
               width: widthAnim,
-              bottom: 4 + bottomInset,
+              top: 4,
+              bottom: isFreshNature ? 4 : 4 + bottomInset,
               opacity: pillOpacity,
+              borderRadius: isFreshNature ? 18 : RADIUS.pill,
+              borderWidth: isFreshNature ? 0 : 1.2,
+              backgroundColor: isFreshNature
+                ? isDark
+                  ? 'rgba(74, 222, 128, 0.20)'
+                  : '#e3f6e6'
+                : 'transparent',
               borderColor: currentTab?.border || (isDark ? 'rgba(0, 255, 135, 0.45)' : 'rgba(22, 163, 74, 0.45)'),
-              shadowColor: currentTab?.shadow || (isDark ? '#00ff87' : '#15803d'),
+              shadowColor: isFreshNature ? 'transparent' : currentTab?.shadow || (isDark ? '#00ff87' : '#15803d'),
+              shadowOpacity: isFreshNature ? 0 : 0.55,
+              elevation: isFreshNature ? 0 : 4,
             },
           ]}
           pointerEvents="none"
         >
-          {/* Ambient Glass Glow matching the exact active tab metadata */}
-          <LinearGradient
-            colors={
-              (currentTab?.glow as [string, string, ...string[]]) ||
-              (isDark
-                ? ['rgba(16, 185, 129, 0.32)', 'rgba(5, 150, 105, 0.18)', 'rgba(16, 185, 129, 0.05)']
-                : ['rgba(16, 185, 129, 0.18)', 'rgba(5, 150, 105, 0.08)', 'transparent'])
-            }
-            style={styles.indicatorGradient}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 0, y: 1 }}
-          />
-          {/* Top Glowing Laser Accent Bar matching the exact active tab */}
-          <LinearGradient
-            colors={
-              (currentTab?.laser as [string, string, ...string[]]) ||
-              (isDark ? ['#00ff87', '#10b981', '#059669'] : ['#10b981', '#059669', '#047857'])
-            }
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.indicatorTopGlow}
-          />
+          {isFreshNature ? (
+            <View
+              style={{
+                position: 'absolute',
+                bottom: 0,
+                left: 12,
+                right: 12,
+                height: 3,
+                borderRadius: 99,
+                backgroundColor: isDark ? '#4ade80' : '#15803d',
+              }}
+            />
+          ) : (
+            <>
+              {/* Ambient Glass Glow matching the exact active tab metadata */}
+              <LinearGradient
+                colors={
+                  (currentTab?.glow as [string, string, ...string[]]) ||
+                  (isDark
+                    ? ['rgba(16, 185, 129, 0.32)', 'rgba(5, 150, 105, 0.18)', 'rgba(16, 185, 129, 0.05)']
+                    : ['rgba(16, 185, 129, 0.18)', 'rgba(5, 150, 105, 0.08)', 'transparent'])
+                }
+                style={styles.indicatorGradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 0, y: 1 }}
+              />
+              {/* Top Glowing Laser Accent Bar matching the exact active tab */}
+              <LinearGradient
+                colors={
+                  (currentTab?.laser as [string, string, ...string[]]) ||
+                  (isDark ? ['#00ff87', '#10b981', '#059669'] : ['#10b981', '#059669', '#047857'])
+                }
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.indicatorTopGlow}
+              />
+            </>
+          )}
         </Animated.View>
 
         {/* Tab Items */}

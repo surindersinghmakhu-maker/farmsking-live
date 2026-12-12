@@ -278,20 +278,23 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
               </View>
 
               {plan !== 'FREE' && !isExpired && (daysUntilExpiry !== null || formattedExpiry) ? (
-                <View style={{ alignItems: 'center', gap: 1, marginTop: 2 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, marginTop: 2, flexWrap: 'nowrap' }}>
                   {daysUntilExpiry !== null ? (
                     <View style={styles.combinedCardValidRow}>
-                      <Ionicons name="time-outline" size={11} color={colors.isDark ? '#fef08a' : '#d97706'} />
+                      <Ionicons name="time-outline" size={10} color={colors.isDark ? '#fef08a' : '#d97706'} />
                       <Text
                         style={[
                           styles.combinedCardValidText,
-                          { color: colors.isDark ? '#fef08a' : '#b45309' },
+                          { color: colors.isDark ? '#fef08a' : '#b45309', fontSize: 9.5 },
                         ]}
                         numberOfLines={1}
                       >
                         {daysUntilExpiry}d left
                       </Text>
                     </View>
+                  ) : null}
+                  {daysUntilExpiry !== null && formattedExpiry ? (
+                    <Text style={{ fontSize: 9, color: colors.isDark ? '#fde68a' : '#b45309', opacity: 0.6 }}>•</Text>
                   ) : null}
                   {formattedExpiry ? (
                     <Text

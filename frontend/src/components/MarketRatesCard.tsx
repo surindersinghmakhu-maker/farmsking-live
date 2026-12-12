@@ -848,8 +848,8 @@ export function MarketRatesCard() {
     style={[
       styles.card,
       {
-        backgroundColor: isFreshNature ? (isDark ? '#173024' : '#f4fbf5') : colors.cardBg,
-        borderColor: isFreshNature ? (isDark ? 'rgba(114,203,138,0.28)' : '#cde9d1') : colors.cardBorder,
+        backgroundColor: isFreshNature ? (isDark ? '#173024' : '#eef9f0') : colors.cardBg,
+        borderColor: isFreshNature ? (isDark ? 'rgba(114,203,138,0.34)' : '#a7d7b1') : colors.cardBorder,
         borderRadius: isFreshNature ? 22 : styles.card.borderRadius,
         borderWidth: isFreshNature ? 1.5 : styles.card.borderWidth,
       },

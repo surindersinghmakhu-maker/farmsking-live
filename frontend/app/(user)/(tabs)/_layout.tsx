@@ -90,7 +90,7 @@ const badgeStyles = StyleSheet.create({
 
 
 const TAB_META: Record<Exclude<TabName, 'index' | 'more'>, { key: TranslationKey; title: string; icon: keyof typeof Ionicons.glyphMap; iconFilled: keyof typeof Ionicons.glyphMap }> = {
-  shop: { key: 'tabCustomerHome', title: 'Store', icon: 'bag-outline', iconFilled: 'bag' },
+  shop: { key: 'tabCustomerHome', title: 'Store', icon: 'storefront-outline', iconFilled: 'storefront' },
   'ai-doctor': { key: 'tabMyAdvisor' as any, title: 'AI Doctor', icon: 'sparkles-outline', iconFilled: 'sparkles' },
   farm: { key: 'tabCrops', title: 'Crops', icon: 'leaf-outline', iconFilled: 'leaf' },
   garden: { key: 'tabGardens' as any, title: 'Gardens', icon: 'flower-outline', iconFilled: 'flower' },

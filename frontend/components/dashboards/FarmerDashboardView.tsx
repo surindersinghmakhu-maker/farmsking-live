@@ -414,16 +414,17 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                   }}
                 >
                   <LinearGradient
-                    colors={['#22c55e', '#15803d', '#0f6b30']}
+                    colors={['#34d058', '#15803d', '#0f6b30']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 0, y: 1 }}
                     style={styles.freshQuickBtn}
                   >
+                    <Text style={styles.freshQuickEmoji}>🛒</Text>
                     <View style={styles.freshQuickIconCircle}>
-                      <Ionicons name="add" size={14} color="#15803d" />
+                      <Ionicons name="add" size={13} color="#15803d" />
                     </View>
                     <Text style={styles.freshQuickBtnText} numberOfLines={1}>{t('addSaleBtn', 'Add Sale')}</Text>
-                    <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.85)" />
+                    <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />
                   </LinearGradient>
                 </TouchableOpacity>
 
@@ -436,16 +437,17 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                   }}
                 >
                   <LinearGradient
-                    colors={['#fb923c', '#f97316', '#c2410c']}
+                    colors={['#ffb020', '#f97316', '#c2410c']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 0, y: 1 }}
                     style={styles.freshQuickBtn}
                   >
+                    <Text style={styles.freshQuickEmoji}>💼</Text>
                     <View style={styles.freshQuickIconCircle}>
-                      <Ionicons name="remove" size={14} color="#ea580c" />
+                      <Ionicons name="remove" size={13} color="#ea580c" />
                     </View>
                     <Text style={styles.freshQuickBtnText} numberOfLines={1}>{t('addExpenseBtn', 'Add Expense')}</Text>
-                    <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.85)" />
+                    <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />
                   </LinearGradient>
                 </TouchableOpacity>
 
@@ -459,16 +461,17 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                   }}
                 >
                   <LinearGradient
-                    colors={['#3b82f6', '#2563eb', '#1e40af']}
+                    colors={['#4f9cf9', '#2563eb', '#1e40af']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 0, y: 1 }}
                     style={styles.freshQuickBtn}
                   >
+                    <Text style={styles.freshQuickEmoji}>💰</Text>
                     <View style={styles.freshQuickIconCircle}>
-                      <Ionicons name="arrow-down" size={13} color="#1d4ed8" />
+                      <Ionicons name="arrow-down" size={12} color="#1d4ed8" />
                     </View>
                     <Text style={styles.freshQuickBtnText} numberOfLines={1}>{t('receivable', 'Receivable')}</Text>
-                    <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.85)" />
+                    <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />
                   </LinearGradient>
                 </TouchableOpacity>
 
@@ -482,16 +485,17 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                   }}
                 >
                   <LinearGradient
-                    colors={['#a855f7', '#7c3aed', '#5b21b6']}
+                    colors={['#a78bfa', '#7c3aed', '#5b21b6']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 0, y: 1 }}
                     style={styles.freshQuickBtn}
                   >
+                    <Text style={styles.freshQuickEmoji}>🤝</Text>
                     <View style={styles.freshQuickIconCircle}>
-                      <Ionicons name="arrow-up" size={13} color="#6d28d9" />
+                      <Ionicons name="arrow-up" size={12} color="#6d28d9" />
                     </View>
                     <Text style={styles.freshQuickBtnText} numberOfLines={1}>{t('payable', 'Payable')}</Text>
-                    <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.85)" />
+                    <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />
                   </LinearGradient>
                 </TouchableOpacity>
               </>
@@ -807,21 +811,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 6,
-    minHeight: 46,
+    gap: 5,
+    minHeight: 48,
     paddingHorizontal: 10,
-    paddingVertical: 10,
+    paddingVertical: 11,
     borderRadius: 16,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.45)',
     shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.18,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.22,
+    shadowRadius: 9,
+    elevation: 5,
+  },
+  freshQuickEmoji: {
+    fontSize: 14,
   },
   freshQuickIconCircle: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: 21,
+    height: 21,
+    borderRadius: 10.5,
     backgroundColor: '#ffffff',
     alignItems: 'center',
     justifyContent: 'center',

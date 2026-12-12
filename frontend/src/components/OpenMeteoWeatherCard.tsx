@@ -385,8 +385,8 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
             <LinearGradient
               colors={
                 isDark
-                  ? ['rgba(8, 26, 20, 0.88)', 'rgba(10, 34, 26, 0.78)', 'rgba(12, 38, 28, 0.62)']
-                  : ['rgba(244, 251, 255, 0.90)', 'rgba(232, 248, 255, 0.74)', 'rgba(255, 255, 255, 0.16)']
+                  ? ['rgba(8, 26, 20, 0.78)', 'rgba(10, 34, 26, 0.58)', 'rgba(12, 38, 28, 0.36)']
+                  : ['rgba(235, 248, 255, 0.56)', 'rgba(220, 244, 255, 0.24)', 'rgba(255, 255, 255, 0.0)']
               }
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
@@ -489,89 +489,157 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
           <View style={styles.contentBody}>
             {/* Collapsed Compact Row */}
             {!expanded && (
-              <View
-                style={[
-                  styles.compactBar,
-                  isFreshNature
-                    ? {
-                        backgroundColor: 'transparent',
-                        borderColor: 'transparent',
-                        paddingHorizontal: 2,
-                        paddingVertical: 6,
-                      }
-                    : {
-                        backgroundColor: colors.isDark ? '#1e293b' : '#f8fafc',
-                        borderColor: colors.isDark ? '#334155' : '#cbd5e1',
-                      },
-                ]}
-              >
-                <View style={styles.compactBarLeft}>
-                  <Ionicons
-                    name={isFreshNature && data.isDay && data.weatherCode <= 1 ? 'sunny' : data.conditionIcon}
-                    size={isFreshNature ? 28 : 22}
-                    color={isFreshNature && data.isDay && data.weatherCode <= 1 ? '#f59e0b' : colors.isDark ? colors.primary : '#0284c7'}
-                  />
-                  <Text
-                    style={[
-                      styles.compactTempText,
-                      isFreshNature && { fontSize: 22 },
-                      { color: colors.isDark ? '#ffffff' : '#0f172a' },
-                    ]}
-                  >
-                    {data.temp}°C
-                  </Text>
-                  <Text
-                    style={[
-                      styles.compactConditionText,
-                      { color: isFreshNature ? (isDark ? '#bbf7d0' : '#14532d') : colors.isDark ? colors.primary : '#0369a1' },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {getLocalizedCondition(data.weatherCode, data.conditionText)}
-                  </Text>
-                </View>
-
-                <View style={styles.compactBarRight}>
-                  <Text
-                    style={[styles.compactMetricsText, { color: colors.isDark ? '#cbd5e1' : '#1e293b' }]}
-                    numberOfLines={1}
-                  >
-                    💧 {data.humidity}% · 💨 {data.windSpeed}km/h
-                  </Text>
-
-                  <View
-                    style={[
-                      styles.sprayPill,
-                      {
-                        backgroundColor: !data.isDay && data.isSpraySafe
-                          ? '#fef3c7'
-                          : data.isSpraySafe
-                            ? '#dcfce7'
-                            : '#fee2e2',
-                      },
-                    ]}
-                  >
-                    <Ionicons
-                      name={!data.isDay && data.isSpraySafe ? 'moon' : data.isSpraySafe ? 'checkmark-circle' : 'warning'}
-                      size={12}
-                      color={!data.isDay && data.isSpraySafe ? '#b45309' : data.isSpraySafe ? '#15803d' : '#dc2626'}
-                    />
-                    <Text
-                      style={[
-                        styles.sprayPillText,
-                        { color: !data.isDay && data.isSpraySafe ? '#92400e' : data.isSpraySafe ? '#166534' : '#991b1b' },
-                      ]}
-                      numberOfLines={1}
+              isFreshNature ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingTop: 6, paddingBottom: 4, paddingHorizontal: 2 }}>
+                  {/* Left: Glowing Sun + Big Temp + Condition stacked */}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+                    <View
+                      style={{
+                        width: 46,
+                        height: 46,
+                        borderRadius: 23,
+                        backgroundColor: data.isDay && data.weatherCode <= 1 ? 'rgba(250, 204, 21, 0.28)' : 'rgba(56, 189, 248, 0.22)',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderWidth: 1.5,
+                        borderColor: data.isDay && data.weatherCode <= 1 ? 'rgba(250, 204, 21, 0.65)' : 'rgba(56, 189, 248, 0.45)',
+                      }}
                     >
-                      {!data.isDay && data.isSpraySafe
-                        ? 'Night · Spray Tomorrow'
-                        : data.isSpraySafe
-                          ? t('spraySafe', 'Spray Safe')
-                          : t('sprayUnsafe', 'Avoid Spray')}
+                      <Ionicons
+                        name={data.isDay && data.weatherCode <= 1 ? 'sunny' : data.conditionIcon}
+                        size={28}
+                        color={data.isDay && data.weatherCode <= 1 ? '#f59e0b' : isDark ? '#7dd3fc' : '#0284c7'}
+                      />
+                    </View>
+                    <View style={{ minWidth: 0 }}>
+                      <Text style={{ fontSize: 28, fontFamily: FONT.extraBold, color: isDark ? '#ffffff' : '#0f172a', lineHeight: 30 }}>
+                        {data.temp}°C
+                      </Text>
+                      <Text
+                        style={{ fontSize: 11.5, fontFamily: FONT.bold, color: isDark ? '#bbf7d0' : '#14532d', marginTop: 1 }}
+                        numberOfLines={1}
+                      >
+                        {getLocalizedCondition(data.weatherCode, data.conditionText)}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* Center: Stacked Humidity & Wind */}
+                  <View style={{ gap: 3, alignItems: 'flex-start' }}>
+                    <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: isDark ? '#e2e8f0' : '#0f172a' }}>
+                      💧 {data.humidity}%
+                    </Text>
+                    <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: isDark ? '#e2e8f0' : '#0f172a' }}>
+                      💨 {data.windSpeed} km/h
+                    </Text>
+                  </View>
+
+                  {/* Right: Warm 2-Line Spray Pill */}
+                  <View
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      borderRadius: 14,
+                      borderWidth: 1.5,
+                      borderColor: !data.isDay && data.isSpraySafe ? '#f59e0b' : data.isSpraySafe ? '#16a34a' : '#ef4444',
+                      backgroundColor: !data.isDay && data.isSpraySafe ? '#fef3c7' : data.isSpraySafe ? '#dcfce7' : '#fee2e2',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                      <Ionicons
+                        name={!data.isDay && data.isSpraySafe ? 'moon' : data.isSpraySafe ? 'checkmark-circle' : 'warning'}
+                        size={11}
+                        color={!data.isDay && data.isSpraySafe ? '#92400e' : data.isSpraySafe ? '#166534' : '#991b1b'}
+                      />
+                      <Text
+                        style={{
+                          fontSize: 10.5,
+                          fontFamily: FONT.extraBold,
+                          color: !data.isDay && data.isSpraySafe ? '#78350f' : data.isSpraySafe ? '#166534' : '#991b1b',
+                        }}
+                      >
+                        {!data.isDay && data.isSpraySafe ? 'Night' : data.isSpraySafe ? 'Spray Safe' : 'Avoid'}
+                      </Text>
+                    </View>
+                    <Text
+                      style={{
+                        fontSize: 9.5,
+                        fontFamily: FONT.bold,
+                        color: !data.isDay && data.isSpraySafe ? '#92400e' : data.isSpraySafe ? '#15803d' : '#b91c1c',
+                        marginTop: 1,
+                      }}
+                    >
+                      {!data.isDay && data.isSpraySafe ? 'Spray Tomorrow' : data.isSpraySafe ? 'Good Conditions' : 'Avoid Spray'}
                     </Text>
                   </View>
                 </View>
-              </View>
+              ) : (
+                <View
+                  style={[
+                    styles.compactBar,
+                    {
+                      backgroundColor: colors.isDark ? '#1e293b' : '#f8fafc',
+                      borderColor: colors.isDark ? '#334155' : '#cbd5e1',
+                    },
+                  ]}
+                >
+                  <View style={styles.compactBarLeft}>
+                    <Ionicons name={data.conditionIcon} size={22} color={colors.isDark ? colors.primary : '#0284c7'} />
+                    <Text style={[styles.compactTempText, { color: colors.isDark ? '#ffffff' : '#0f172a' }]}>
+                      {data.temp}°C
+                    </Text>
+                    <Text
+                      style={[styles.compactConditionText, { color: colors.isDark ? colors.primary : '#0369a1' }]}
+                      numberOfLines={1}
+                    >
+                      {getLocalizedCondition(data.weatherCode, data.conditionText)}
+                    </Text>
+                  </View>
+
+                  <View style={styles.compactBarRight}>
+                    <Text
+                      style={[styles.compactMetricsText, { color: colors.isDark ? '#cbd5e1' : '#1e293b' }]}
+                      numberOfLines={1}
+                    >
+                      💧 {data.humidity}% · 💨 {data.windSpeed}km/h
+                    </Text>
+
+                    <View
+                      style={[
+                        styles.sprayPill,
+                        {
+                          backgroundColor: !data.isDay && data.isSpraySafe
+                            ? '#fef3c7'
+                            : data.isSpraySafe
+                              ? '#dcfce7'
+                              : '#fee2e2',
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name={!data.isDay && data.isSpraySafe ? 'moon' : data.isSpraySafe ? 'checkmark-circle' : 'warning'}
+                        size={12}
+                        color={!data.isDay && data.isSpraySafe ? '#b45309' : data.isSpraySafe ? '#15803d' : '#dc2626'}
+                      />
+                      <Text
+                        style={[
+                          styles.sprayPillText,
+                          { color: !data.isDay && data.isSpraySafe ? '#92400e' : data.isSpraySafe ? '#166534' : '#991b1b' },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {!data.isDay && data.isSpraySafe
+                          ? 'Night · Spray Tomorrow'
+                          : data.isSpraySafe
+                            ? t('spraySafe', 'Spray Safe')
+                            : t('sprayUnsafe', 'Avoid Spray')}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+              )
             )}
 
           {/* Expanded Executive Details View */}

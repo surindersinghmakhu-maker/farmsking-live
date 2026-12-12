@@ -347,8 +347,8 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
         <LinearGradient
           colors={
             isDark
-              ? ['rgba(7, 24, 15, 0.88)', 'rgba(10, 32, 20, 0.72)', 'rgba(12, 36, 22, 0.56)']
-              : ['rgba(255, 255, 255, 0.88)', 'rgba(240, 253, 244, 0.58)', 'rgba(255, 255, 255, 0.14)']
+              ? ['rgba(7, 24, 15, 0.78)', 'rgba(10, 32, 20, 0.58)', 'rgba(12, 36, 22, 0.36)']
+              : ['rgba(255, 255, 255, 0.52)', 'rgba(240, 253, 244, 0.22)', 'rgba(255, 255, 255, 0.0)']
           }
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}

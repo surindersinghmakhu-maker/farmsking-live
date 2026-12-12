@@ -319,6 +319,7 @@ export function AnimatedPurpleBottomBar({
               key={route.key}
               isFocused={isFocused}
               isDark={isDark}
+              isFreshNature={isFreshNature}
               tabMeta={tabMeta}
               routeName={route.name}
               options={options}
@@ -336,6 +337,7 @@ export function AnimatedPurpleBottomBar({
 function TabItemButton({
   isFocused,
   isDark,
+  isFreshNature,
   tabMeta,
   routeName,
   options,
@@ -345,6 +347,7 @@ function TabItemButton({
 }: {
   isFocused: boolean;
   isDark: boolean;
+  isFreshNature: boolean;
   tabMeta?: RoleTabItem;
   routeName: string;
   options: any;
@@ -379,6 +382,7 @@ function TabItemButton({
   });
 
   const getActiveTabColor = () => {
+    if (isFreshNature) return isDark ? '#4ade80' : '#15803d';
     if (isDark) return tabMeta?.color || '#00ff87';
     switch (routeName) {
       case 'index':
@@ -397,7 +401,13 @@ function TabItemButton({
   };
 
   const activeColor = getActiveTabColor();
-  const inactiveColor = isDark ? '#94a3b8' : '#0f172a';
+  const inactiveColor = isFreshNature
+    ? isDark
+      ? '#9bb5a7'
+      : '#334155'
+    : isDark
+    ? '#94a3b8'
+    : '#0f172a';
 
   return (
     <Pressable

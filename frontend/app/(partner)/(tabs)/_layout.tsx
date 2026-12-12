@@ -128,7 +128,7 @@ export default function TabLayout() {
   const { role } = useRole();
   const { t, language, setLanguage } = useLanguage();
   const { user } = useAuth();
-  const { colors, toggleThemeMode, isDark } = useExecutiveTheme();
+  const { colors, toggleThemeMode, isDark, isFreshNature } = useExecutiveTheme();
   const config = ROLE_TABS[role] || ROLE_TABS.FARMER;
   const visible = new Set(config ? config.tabs : ['index', 'farm', 'records', 'shop', 'more']);
 
@@ -305,30 +305,73 @@ export default function TabLayout() {
                       left: slideAnim,
                       width: widthAnim,
                       opacity: pillOpacity,
-                      borderColor: currentTab?.border || '#00ff87',
-                      shadowColor: currentTab?.shadow || '#00ff87',
+                      borderRadius: isFreshNature ? 14 : desktopStyles.desktopGlidingPill.borderRadius,
+                      borderWidth: isFreshNature ? 0 : 1,
+                      backgroundColor: isFreshNature
+                        ? isDark
+                          ? 'rgba(74, 222, 128, 0.20)'
+                          : '#e3f6e6'
+                        : undefined,
+                      borderColor: isFreshNature ? 'transparent' : currentTab?.border || '#00ff87',
+                      shadowColor: isFreshNature ? 'transparent' : currentTab?.shadow || '#00ff87',
+                      shadowOpacity: isFreshNature ? 0 : 0.45,
+                      elevation: isFreshNature ? 0 : 4,
                     },
                   ]}
                   pointerEvents="none"
                 >
-                  <LinearGradient
-                    colors={currentTab?.glow as [string, string, ...string[]]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 0, y: 1 }}
-                    style={StyleSheet.absoluteFill}
-                  />
-                  <LinearGradient
-                    colors={currentTab?.laser as [string, string, ...string[]]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={desktopStyles.desktopLaserBar}
-                  />
+                  {isFreshNature ? (
+                    <View
+                      style={{
+                        position: 'absolute',
+                        bottom: 0,
+                        left: 10,
+                        right: 10,
+                        height: 3,
+                        borderRadius: 99,
+                        backgroundColor: isDark ? '#4ade80' : '#15803d',
+                      }}
+                    />
+                  ) : (
+                    <>
+                      <LinearGradient
+                        colors={currentTab?.glow as [string, string, ...string[]]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 0, y: 1 }}
+                        style={StyleSheet.absoluteFill}
+                      />
+                      <LinearGradient
+                        colors={currentTab?.laser as [string, string, ...string[]]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                        style={desktopStyles.desktopLaserBar}
+                      />
+                    </>
+                  )}
                 </Animated.View>
               )}
 
               {roleTabs.map((tab, idx) => {
                 const isActive = tab.tabName === activeTabKey || idx === activeIndex;
-                const tabColor = getTabColor(tab, isActive);
+                const tabColor = isFreshNature
+                  ? isActive
+                    ? isDark
+                      ? '#4ade80'
+                      : '#15803d'
+                    : isDark
+                    ? '#cbd5e1'
+                    : '#334155'
+                  : getTabColor(tab, isActive);
+                const freshEmoji =
+                  tab.tabName === 'index'
+                    ? '🏠'
+                    : tab.tabName === 'farm' || tab.tabName === 'farmers'
+                    ? '🌿'
+                    : tab.tabName === 'records'
+                    ? '📊'
+                    : tab.tabName === 'shop'
+                    ? '🏪'
+                    : null;
 
                 return (
                   <TouchableOpacity
@@ -341,11 +384,15 @@ export default function TabLayout() {
                     onPress={() => handleTabPress(tab)}
                     activeOpacity={0.8}
                   >
-                    <Ionicons
-                      name={isActive ? tab.icon : tab.iconOutline}
-                      size={17}
-                      color={tabColor}
-                    />
+                    {isFreshNature && freshEmoji ? (
+                      <Text style={{ fontSize: 16, lineHeight: 19 }}>{freshEmoji}</Text>
+                    ) : (
+                      <Ionicons
+                        name={isActive ? tab.icon : tab.iconOutline}
+                        size={17}
+                        color={tabColor}
+                      />
+                    )}
                     <Text
                       style={[
                         desktopStyles.navMenuItemText,

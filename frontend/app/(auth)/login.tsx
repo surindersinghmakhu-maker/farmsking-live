@@ -1151,7 +1151,7 @@ export default function LoginScreen() {
                     onPress={() => router.replace('/')}
                     activeOpacity={0.8}
                   >
-                    <BrandLogo size={42} round useGoldRing useHdQuality />
+                    <BrandLogo size={42} emblem round useGoldRing useHdQuality />
                     <View style={{ marginLeft: 12 }}>
                       <Text style={styles.showcaseBrandName}>FarmsKing</Text>
                       <Text
@@ -1249,7 +1249,7 @@ export default function LoginScreen() {
             {/* Top Centered Brand Logo */}
             {!isDesktop ? (
               <View style={{ width: '100%', alignItems: 'center', justifyContent: 'center', paddingTop: 4, paddingBottom: 8 }}>
-                <BrandLogo width={185} height={54} resizeMode="contain" dark useHdQuality />
+                <BrandLogo width={208} height={60} resizeMode="contain" dark useHdQuality />
               </View>
             ) : null}
 

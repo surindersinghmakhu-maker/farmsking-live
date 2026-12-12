@@ -395,12 +395,12 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
               {t('quickActions', 'Quick Actions')}
             </Text>
           </View>
-          <View style={styles.quickAccountsGrid}>
+          <View style={[styles.quickAccountsGrid, { gap: isDesktop ? 10 : 8 }]}>
             {isFreshNature ? (
               <>
                 <TouchableOpacity
                   activeOpacity={0.88}
-                  style={{ width: isDesktop ? '23.8%' : '48.5%' }}
+                  style={{ flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '48.6%', minWidth: 0 }}
                   onPress={() => {
                     tap();
                     router.push({ pathname: '/(user)/(tabs)/records' as any, params: { action: 'NEW_SALE', t: Date.now() } });
@@ -410,17 +410,17 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                     colors={['#34d058', '#15803d', '#0f6b30']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 0, y: 1 }}
-                    style={styles.freshQuickBtn}
+                    style={[styles.freshQuickBtn, isDesktop && styles.freshQuickBtnDesktop]}
                   >
                     <Text style={styles.freshQuickEmoji}>🛒</Text>
-                    <Text style={styles.freshQuickBtnText} numberOfLines={1}>{t('addSaleBtn', 'Add Sale')}</Text>
-                    <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />
+                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: 0 }]} numberOfLines={1}>+ Sale</Text>
+                    {!isDesktop && <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />}
                   </LinearGradient>
                 </TouchableOpacity>
 
                 <TouchableOpacity
                   activeOpacity={0.88}
-                  style={{ width: isDesktop ? '23.8%' : '48.5%' }}
+                  style={{ flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '48.6%', minWidth: 0 }}
                   onPress={() => {
                     tap();
                     router.push({ pathname: '/(user)/(tabs)/records' as any, params: { action: 'NEW_EXPENSE', t: Date.now() } });
@@ -430,17 +430,17 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                     colors={['#ffb020', '#f97316', '#c2410c']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 0, y: 1 }}
-                    style={styles.freshQuickBtn}
+                    style={[styles.freshQuickBtn, isDesktop && styles.freshQuickBtnDesktop]}
                   >
                     <Text style={styles.freshQuickEmoji}>💼</Text>
-                    <Text style={styles.freshQuickBtnText} numberOfLines={1}>{t('addExpenseBtn', 'Add Expense')}</Text>
-                    <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />
+                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: 0 }]} numberOfLines={1}>+ Expense</Text>
+                    {!isDesktop && <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />}
                   </LinearGradient>
                 </TouchableOpacity>
 
                 <TouchableOpacity
                   activeOpacity={0.88}
-                  style={{ width: isDesktop ? '23.8%' : '48.5%' }}
+                  style={{ flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '48.6%', minWidth: 0 }}
                   onPress={() => {
                     tap();
                     setVoucherInitialType('RECEIPT_IN');
@@ -451,17 +451,17 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                     colors={['#4f9cf9', '#2563eb', '#1e40af']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 0, y: 1 }}
-                    style={styles.freshQuickBtn}
+                    style={[styles.freshQuickBtn, isDesktop && styles.freshQuickBtnDesktop]}
                   >
                     <Text style={styles.freshQuickEmoji}>💰</Text>
-                    <Text style={styles.freshQuickBtnText} numberOfLines={1}>{t('receivable', 'Receivable')}</Text>
-                    <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />
+                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: 0 }]} numberOfLines={1}>Receive</Text>
+                    {!isDesktop && <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />}
                   </LinearGradient>
                 </TouchableOpacity>
 
                 <TouchableOpacity
                   activeOpacity={0.88}
-                  style={{ width: isDesktop ? '23.8%' : '48.5%' }}
+                  style={{ flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '48.6%', minWidth: 0 }}
                   onPress={() => {
                     tap();
                     setVoucherInitialType('PAYMENT_OUT');
@@ -472,19 +472,19 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                     colors={['#a78bfa', '#7c3aed', '#5b21b6']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 0, y: 1 }}
-                    style={styles.freshQuickBtn}
+                    style={[styles.freshQuickBtn, isDesktop && styles.freshQuickBtnDesktop]}
                   >
                     <Text style={styles.freshQuickEmoji}>🤝</Text>
-                    <Text style={styles.freshQuickBtnText} numberOfLines={1}>{t('payable', 'Payable')}</Text>
-                    <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />
+                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: 0 }]} numberOfLines={1}>Pay</Text>
+                    {!isDesktop && <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />}
                   </LinearGradient>
                 </TouchableOpacity>
               </>
             ) : (
               <>
-                {/* Button 1: + Add Sale */}
+                {/* Button 1: + Sale */}
                 <TouchableOpacity
-                  style={[styles.quickAccountsBtn, { width: isDesktop ? '23.8%' : '48.5%', backgroundColor: '#16a34a' }]}
+                  style={[styles.quickAccountsBtn, { flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '48.5%', backgroundColor: '#16a34a' }]}
                   activeOpacity={0.85}
                   onPress={() => {
                     tap();
@@ -492,12 +492,12 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                   }}
                 >
                   <Ionicons name="add-circle" size={15} color="#ffffff" />
-                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>{t('addSaleBtn', '+ Add Sale')}</Text>
+                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>+ Sale</Text>
                 </TouchableOpacity>
 
-                {/* Button 2: + Add Expense */}
+                {/* Button 2: + Expense */}
                 <TouchableOpacity
-                  style={[styles.quickAccountsBtn, { width: isDesktop ? '23.8%' : '48.5%', backgroundColor: '#dc2626' }]}
+                  style={[styles.quickAccountsBtn, { flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '48.5%', backgroundColor: '#dc2626' }]}
                   activeOpacity={0.85}
                   onPress={() => {
                     tap();
@@ -505,12 +505,12 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                   }}
                 >
                   <Ionicons name="remove-circle" size={15} color="#ffffff" />
-                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>{t('addExpenseBtn', '+ Add Expense')}</Text>
+                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>+ Expense</Text>
                 </TouchableOpacity>
 
-                {/* Button 3: Payment In */}
+                {/* Button 3: Receive */}
                 <TouchableOpacity
-                  style={[styles.quickAccountsBtn, { width: isDesktop ? '23.8%' : '48.5%', backgroundColor: '#0284c7' }]}
+                  style={[styles.quickAccountsBtn, { flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '48.5%', backgroundColor: '#0284c7' }]}
                   activeOpacity={0.85}
                   onPress={() => {
                     tap();
@@ -519,12 +519,12 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                   }}
                 >
                   <Ionicons name="arrow-down-circle" size={15} color="#ffffff" />
-                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>{t('receivable', 'Payment In')}</Text>
+                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>Receive</Text>
                 </TouchableOpacity>
 
-                {/* Button 4: Payment Out */}
+                {/* Button 4: Pay */}
                 <TouchableOpacity
-                  style={[styles.quickAccountsBtn, { width: isDesktop ? '23.8%' : '48.5%', backgroundColor: '#ea580c' }]}
+                  style={[styles.quickAccountsBtn, { flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '48.5%', backgroundColor: '#ea580c' }]}
                   activeOpacity={0.85}
                   onPress={() => {
                     tap();
@@ -533,7 +533,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                   }}
                 >
                   <Ionicons name="arrow-up-circle" size={15} color="#ffffff" />
-                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>{t('payable', 'Payment Out')}</Text>
+                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>Pay</Text>
                 </TouchableOpacity>
               </>
             )}
@@ -792,18 +792,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 5,
-    minHeight: 48,
-    paddingHorizontal: 10,
+    gap: 6,
+    minHeight: 46,
+    paddingHorizontal: 12,
     paddingVertical: 11,
-    borderRadius: 16,
+    borderRadius: 14,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.45)',
     shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.22,
-    shadowRadius: 9,
-    elevation: 5,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.20,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  freshQuickBtnDesktop: {
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    minHeight: 44,
   },
   freshQuickEmoji: {
     fontSize: 14,

@@ -121,10 +121,10 @@ export function BrandLogo({
     ? (typeof finalHeight === 'number' ? Math.round(finalHeight * 0.22) : 8)
     : 0;
 
-  // Theme-adaptive contrast filter
+  // Clean, crisp shadow without muddy colored halos
   const adaptiveFilter = isDarkMode
-    ? 'drop-shadow(0 2px 8px rgba(34, 197, 94, 0.28)) drop-shadow(0 1px 4px rgba(249, 115, 22, 0.35))'
-    : 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.08))';
+    ? 'drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35))'
+    : 'none';
 
   return (
     <Image
@@ -136,11 +136,9 @@ export function BrandLogo({
           backgroundColor: 'transparent',
           borderRadius: finalBorderRadius,
           ...(Platform.OS === 'web' ? ({
-            imageRendering: '-webkit-optimize-contrast',
+            imageRendering: 'auto',
             WebkitBackfaceVisibility: 'hidden',
-            transform: 'translateZ(0)',
             filter: adaptiveFilter,
-            transition: 'filter 0.3s ease',
           } as any) : {}),
         }, 
         style as StyleProp<ImageStyle>

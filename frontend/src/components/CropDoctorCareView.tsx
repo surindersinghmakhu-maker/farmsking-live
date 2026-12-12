@@ -60,7 +60,15 @@ const FALLBACK_ADVISOR = {
   avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150',
 };
 
-export function CropDoctorCareView({ headerComponent }: { headerComponent?: React.ReactNode } = {}) {
+export function CropDoctorCareView({
+  headerComponent,
+  controlledCareSubTab,
+  onCareSubTabChange,
+}: {
+  headerComponent?: React.ReactNode;
+  controlledCareSubTab?: 'DOCTOR' | 'CROPS';
+  onCareSubTabChange?: (tab: 'DOCTOR' | 'CROPS') => void;
+} = {}) {
   const router = useRouter();
   const { user } = useAuth();
   const { colors, isDark } = useExecutiveTheme();
@@ -97,7 +105,12 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
   const [isCropCareModalOpen, setIsCropCareModalOpen] = useState(false);
   const [preselectedCropId, setPreselectedCropId] = useState<string | null>(null);
   const [isReviewSectionExpanded, setIsReviewSectionExpanded] = useState(true);
-  const [careSubTab, setCareSubTab] = useState<'DOCTOR' | 'CROPS'>('DOCTOR');
+  const [internalCareSubTab, setInternalCareSubTab] = useState<'DOCTOR' | 'CROPS'>('DOCTOR');
+  const careSubTab = controlledCareSubTab ?? internalCareSubTab;
+  const setCareSubTab = (tab: 'DOCTOR' | 'CROPS') => {
+    setInternalCareSubTab(tab);
+    onCareSubTabChange?.(tab);
+  };
   const [adoptionTargetCrop, setAdoptionTargetCrop] = useState<any | null>(null);
   const [lockedCareType, setLockedCareType] = useState<'MONTHLY_SUBSCRIPTION' | 'PER_CROP' | 'PAY_PER_CONSULTATION' | null>(null);
   const [isSecondOpinionMode, setIsSecondOpinionMode] = useState(false);
@@ -115,7 +128,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
     }
   };
 
-  const { plan, limits } = useFarmerPlan();
+  const { plan, limits, endDate: farmerPlanEndDate } = useFarmerPlan();
   const advisorIncluded = limits?.advisorIncluded ?? (plan === 'SILVER' || plan === 'GOLD' || plan === 'ROYAL');
 
   const hasActiveCropAdvisor = useMemo(() => {
@@ -473,8 +486,84 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
 
   const chooseAdvisor = useChooseAdvisor();
   const { data: availableAdvisors, isLoading: isLoadingAvailableAdvisors } = useAvailableAdvisors(
-    !isLoadingSubscription && hireStatus === 'NONE' && advisorIncluded,
+    careSubTab === 'DOCTOR' || (!isLoadingSubscription && hireStatus === 'NONE' && advisorIncluded),
   );
+
+  // Filter non-hired FarmsKing doctors related to the farmer's active crops & collect matching crop categories
+  const recommendedUnhiredAdvisors = useMemo(() => {
+    const all = Array.isArray(availableAdvisors) ? availableAdvisors : [];
+    const hiredIds = new Set(activeAdvisors.map((a) => a.id));
+    const unhired = all.filter((a: any) => !hiredIds.has(a.id));
+    if (unhired.length === 0) return [];
+
+    // Unique farmer crop names & categories (preserving display case)
+    const farmerCropLabels: string[] = [];
+    const seenFarmer = new Set<string>();
+    (myCrops || []).forEach((c: any) => {
+      [c.cropName, c.category].forEach((val: any) => {
+        const clean = String(val || '').trim();
+        const key = clean.toLowerCase();
+        if (clean && !seenFarmer.has(key)) {
+          seenFarmer.add(key);
+          farmerCropLabels.push(clean);
+        }
+      });
+    });
+
+    if (farmerCropLabels.length === 0) {
+      return unhired.map((adv: any) => ({ ...adv, matchedCrops: [] as string[] }));
+    }
+
+    const withMatches = unhired.map((adv: any) => {
+      if (adv.allCropsSelected) {
+        return { ...adv, matchedCrops: farmerCropLabels.slice(0, 4) };
+      }
+      const docItems: string[] = [
+        ...(Array.isArray(adv.specializedCrops) ? adv.specializedCrops : []),
+        ...(Array.isArray(adv.specializedCategories) ? adv.specializedCategories : []),
+      ]
+        .map((x) => String(x || '').trim())
+        .filter(Boolean);
+
+      const matched: string[] = [];
+      const seenMatch = new Set<string>();
+      farmerCropLabels.forEach((fLabel) => {
+        const fKey = fLabel.toLowerCase();
+        const isHit = docItems.some((dItem) => {
+          const dKey = dItem.toLowerCase();
+          return dKey === fKey || dKey.includes(fKey) || fKey.includes(dKey);
+        });
+        if (isHit && !seenMatch.has(fKey)) {
+          seenMatch.add(fKey);
+          matched.push(fLabel);
+        }
+      });
+
+      return { ...adv, matchedCrops: matched };
+    });
+
+    const strictlyMatched = withMatches.filter((a: any) => a.matchedCrops.length > 0);
+    return strictlyMatched.length > 0 ? strictlyMatched : withMatches;
+  }, [availableAdvisors, activeAdvisors, myCrops]);
+
+  const activePlanEndDateLabel = useMemo(() => {
+    const raw =
+      subscription?.endDate ||
+      farmerPlanEndDate ||
+      (myAdvisor as any)?.endDate ||
+      (myAdvisor as any)?.expiresAt ||
+      (myAdvisor as any)?.validUntil ||
+      (myAdvisor as any)?.planEndDate ||
+      (myAdvisor as any)?.subscription?.endDate ||
+      null;
+    if (!raw) return null;
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return null;
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = d.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+  }, [subscription?.endDate, farmerPlanEndDate, myAdvisor]);
 
   const handleHire = () => {
     tap();
@@ -1313,6 +1402,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
         <ScrollView style={styles.activeScroll} contentContainerStyle={[styles.activeContent, { paddingBottom: 160, paddingHorizontal: 0, paddingTop: 0 }]} showsVerticalScrollIndicator={false}>
           {headerComponent}
           <View style={{ paddingHorizontal: SPACING.lg, gap: SPACING.md }}>
+            {careSubTab === 'DOCTOR' && (
             <View style={{ marginTop: 4, marginBottom: 2 }}>
               <TouchableOpacity
                 activeOpacity={0.85}
@@ -1356,8 +1446,10 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                 </Text>
               </TouchableOpacity>
             </View>
+            )}
 
-            {/* EASY 3-TAB SEGMENTED CONTROL TO DECLUTTER CROP DOCTOR CARE */}
+            {/* INNER SWITCHER (hidden when parent controls tabs via top Crop Care / Doctors buttons) */}
+            {!controlledCareSubTab && (
             <View
               style={{
                 flexDirection: 'row',
@@ -1418,6 +1510,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                 );
               })}
             </View>
+            )}
 
             {/* TAB 1: MY DOCTOR */}
             {careSubTab === 'DOCTOR' && (activeAdvisors.length > 0 ? (
@@ -1426,51 +1519,150 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                   key={adv.id}
                   style={[
                     styles.advisorCard,
-                    { backgroundColor: colors.cardBg, borderColor: colors.cardBorder },
-                    premiumShadow(colors.shadowColor, 'sm'),
+                    {
+                      backgroundColor: isDark ? '#07150e' : '#ffffff',
+                      borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0',
+                      borderLeftColor: '#0284c7',
+                      borderLeftWidth: 4,
+                      borderRadius: 14,
+                      padding: 0,
+                      overflow: 'hidden',
+                    },
+                    premiumShadow('#0284c7', 'sm'),
                   ]}
                 >
-                  <View style={styles.advisorHeaderRow}>
-                    <View style={{ alignItems: 'center', gap: 4 }}>
-                      <View style={{ position: 'relative' }}>
-                        <View style={[styles.advisorAvatarRing, { borderColor: isDark ? 'rgba(0, 255, 135, 0.4)' : colors.cardBorder }]}>
-                          <Image source={{ uri: adv.photoUrl }} style={styles.advisorAvatar} />
-                        </View>
-                        <View style={{ position: 'absolute', bottom: -1, right: -1, backgroundColor: colors.cardBg, borderRadius: 9, padding: 1 }}>
-                          <Ionicons name="checkmark-circle" size={17} color="#10b981" />
-                        </View>
+                  {/* Premium Compact Teal-Blue Doctor Header Strip */}
+                  <LinearGradient
+                    colors={['#0f766e', '#0369a1']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 10,
+                      paddingHorizontal: 12,
+                      paddingVertical: 10,
+                    }}
+                  >
+                    <View style={{ position: 'relative', flexShrink: 0 }}>
+                      <View
+                        style={{
+                          width: 46,
+                          height: 46,
+                          borderRadius: 23,
+                          borderWidth: 2,
+                          borderColor: 'rgba(255, 255, 255, 0.85)',
+                          overflow: 'hidden',
+                          backgroundColor: '#e2e8f0',
+                        }}
+                      >
+                        <Image source={{ uri: adv.photoUrl }} style={{ width: '100%', height: '100%' }} />
                       </View>
-                      <View style={[styles.advisorRoleBadge, { backgroundColor: colors.primaryLight, borderColor: colors.cardBorder, borderWidth: 1, marginTop: 0, paddingHorizontal: 6, paddingVertical: 2, gap: 3, alignSelf: 'center' }]}>
-                        <Ionicons name="school-outline" size={10} color={colors.primary} />
-                        <Text style={[styles.advisorRoleBadgeText, { color: colors.primary, fontSize: 10.5 }]} numberOfLines={1}>{adv.specialization}</Text>
+                      <View
+                        style={{
+                          position: 'absolute',
+                          bottom: -1,
+                          right: -1,
+                          backgroundColor: '#ffffff',
+                          borderRadius: 9,
+                          padding: 0.5,
+                        }}
+                      >
+                        <Ionicons name="checkmark-circle" size={14} color="#10b981" />
                       </View>
                     </View>
 
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <View style={[styles.advisorNameRow, { flexWrap: 'wrap' }]}>
-                        <Text style={[styles.advisorName, { color: colors.text, flexShrink: 1 }]} numberOfLines={2}>{adv.name}</Text>
-                        <View style={styles.onlineDot} />
+                    <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Text
+                          style={{ fontSize: 14.5, fontFamily: FONT.extraBold, color: '#ffffff', flexShrink: 1 }}
+                          numberOfLines={1}
+                        >
+                          {adv.name}
+                        </Text>
+                        <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: '#4ade80', borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)', flexShrink: 0 }} />
                       </View>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: isDark ? 'rgba(234, 179, 8, 0.15)' : '#fef9c3', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(234, 179, 8, 0.3)' : '#fde047' }}>
-                          <Ionicons name="star" size={11} color="#eab308" />
-                          <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: isDark ? '#fef08a' : '#854d0e' }}>
+
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        {adv.specialization ? (
+                          <View
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              gap: 3,
+                              backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                              paddingHorizontal: 7,
+                              paddingVertical: 2,
+                              borderRadius: 6,
+                              borderWidth: 1,
+                              borderColor: 'rgba(255, 255, 255, 0.3)',
+                              maxWidth: '100%',
+                            }}
+                          >
+                            <Ionicons name="school-outline" size={10} color="#ffffff" />
+                            <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#ffffff' }} numberOfLines={1}>
+                              {adv.specialization}
+                            </Text>
+                          </View>
+                        ) : null}
+
+                        <View
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 3,
+                            backgroundColor: 'rgba(254, 240, 138, 0.22)',
+                            paddingHorizontal: 6,
+                            paddingVertical: 2,
+                            borderRadius: 6,
+                            borderWidth: 1,
+                            borderColor: 'rgba(254, 240, 138, 0.45)',
+                          }}
+                        >
+                          <Ionicons name="star" size={10} color="#fde047" />
+                          <Text style={{ fontSize: 10, fontFamily: FONT.extraBold, color: '#fef9c3' }}>
                             {adv.ratingLabel || (adv.rating ? `${adv.rating} ★` : 'New')}
                           </Text>
                         </View>
                       </View>
                     </View>
-                  </View>
+                  </LinearGradient>
 
-                  {/* Plan Quota Details */}
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8, paddingTop: 6, borderTopWidth: 1, borderTopColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#f1f5f9', flexWrap: 'wrap', gap: 6 }}>
+                  {/* Compact Body */}
+                  <View style={{ padding: 10, gap: 8 }}>
+                  {/* Plan Quota & Validity Details */}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
                     <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: colors.textMuted }}>
                       Quota:{' '}
                       <Text style={{ fontFamily: FONT.bold, color: colors.text }}>
                         {adv.supervisedCrops.length}/{adv.monthlyIncludedCrops || 3} Crops
                       </Text>
                     </Text>
-                    {(adv.freeSlotsRemaining ?? 0) > 0 ? (
+
+                    {activePlanEndDateLabel ? (
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 4,
+                          backgroundColor: isExpired
+                            ? (isDark ? 'rgba(220,38,38,0.16)' : '#fef2f2')
+                            : (isDark ? 'rgba(22, 163, 74, 0.15)' : '#dcfce7'),
+                          paddingHorizontal: 8,
+                          paddingVertical: 2.5,
+                          borderRadius: RADIUS.pill,
+                          borderWidth: 1,
+                          borderColor: isExpired
+                            ? (isDark ? 'rgba(248,113,113,0.35)' : '#fecaca')
+                            : (isDark ? 'rgba(74, 222, 128, 0.3)' : '#86efac'),
+                        }}
+                      >
+                        <Ionicons name="calendar-outline" size={10} color={isExpired ? '#dc2626' : '#16a34a'} />
+                        <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isExpired ? (isDark ? '#fca5a5' : '#b91c1c') : '#16a34a' }}>
+                          {isExpired ? `Expired: ${activePlanEndDateLabel}` : `Active until: ${activePlanEndDateLabel}`}
+                        </Text>
+                      </View>
+                    ) : (adv.freeSlotsRemaining ?? 0) > 0 ? (
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: isDark ? 'rgba(22, 163, 74, 0.15)' : '#dcfce7', paddingHorizontal: 7, paddingVertical: 2, borderRadius: RADIUS.pill, borderWidth: 1, borderColor: isDark ? 'rgba(74, 222, 128, 0.3)' : '#86efac' }}>
                         <Ionicons name="sparkles" size={10} color="#16a34a" />
                         <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#16a34a' }}>
@@ -1551,7 +1743,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                     </View>
                   )}
 
-                  <View style={[styles.advisorDivider, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : colors.cardBorder }]} />
+                  <View style={[styles.advisorDivider, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : colors.cardBorder, marginVertical: 0 }]} />
 
                   {/* Advisor Direct Contact Action Bar (Themed) */}
                   {isExpired ? (
@@ -1739,17 +1931,253 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                       </TouchableOpacity>
                     </View>
                   ) : null}
+                  </View>
                 </View>
               ))
             ) : (
-              <View style={[styles.advisorCard, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, padding: 18, alignItems: 'center', gap: 6 }]}>
-                <Ionicons name="alert-circle-outline" size={24} color={colors.textMuted} />
-                <Text style={{ fontSize: 13.5, fontFamily: FONT.bold, color: colors.text }}>No Active Plan</Text>
-                <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: colors.textMuted, textAlign: 'center' }}>
-                  Select a care mode above to hire a doctor.
+              <View style={[styles.advisorCard, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, padding: 14, alignItems: 'center', gap: 4 }]}>
+                <Ionicons name="medkit-outline" size={22} color={colors.textMuted} />
+                <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: colors.text }}>No Doctor Hired Yet</Text>
+                <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: colors.textMuted, textAlign: 'center' }}>
+                  Pick a verified FarmsKing doctor below for your crops.
                 </Text>
               </View>
             ))}
+
+            {/* ALL OTHER FARMSKING DOCTORS RELATED TO FARMER'S CROPS */}
+            {careSubTab === 'DOCTOR' && (
+              <View style={{ gap: 8, marginTop: 4 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 }}>
+                  <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: colors.text }}>
+                    Available Crop Doctors ({recommendedUnhiredAdvisors.length})
+                  </Text>
+                  {isLoadingAvailableAdvisors ? <ActivityIndicator size="small" color={colors.primary} /> : null}
+                </View>
+
+                {recommendedUnhiredAdvisors.map((doc: any) => {
+                  const docPhoto = resolveMediaUrl(doc.photoUrl) || FALLBACK_ADVISOR.avatarUrl;
+                  return (
+                    <View
+                      key={doc.id}
+                      style={[
+                        styles.advisorCard,
+                        {
+                          backgroundColor: isDark ? '#07150e' : '#ffffff',
+                          borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0',
+                          borderLeftColor: '#475569',
+                          borderLeftWidth: 4,
+                          borderRadius: 14,
+                          padding: 0,
+                          overflow: 'hidden',
+                        },
+                        premiumShadow(colors.shadowColor, 'xs'),
+                      ]}
+                    >
+                      <LinearGradient
+                        colors={['#334155', '#0f766e']}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 10,
+                          paddingHorizontal: 12,
+                          paddingVertical: 9,
+                        }}
+                      >
+                        <View style={{ position: 'relative', flexShrink: 0 }}>
+                          <View
+                            style={{
+                              width: 44,
+                              height: 44,
+                              borderRadius: 22,
+                              borderWidth: 2,
+                              borderColor: 'rgba(255, 255, 255, 0.8)',
+                              overflow: 'hidden',
+                              backgroundColor: '#e2e8f0',
+                            }}
+                          >
+                            <Image source={{ uri: docPhoto }} style={{ width: '100%', height: '100%' }} />
+                          </View>
+                          <View style={{ position: 'absolute', bottom: -1, right: -1, backgroundColor: '#ffffff', borderRadius: 9, padding: 0.5 }}>
+                            <Ionicons name="checkmark-circle" size={13} color="#10b981" />
+                          </View>
+                        </View>
+
+                        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                          <Text style={{ fontSize: 14, fontFamily: FONT.extraBold, color: '#ffffff' }} numberOfLines={1}>
+                            {doc.name}
+                          </Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            {doc.specialization ? (
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }}>
+                                <Ionicons name="school-outline" size={10} color="#ffffff" />
+                                <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#ffffff' }} numberOfLines={1}>
+                                  {doc.specialization}
+                                </Text>
+                              </View>
+                            ) : null}
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(254, 240, 138, 0.22)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(254, 240, 138, 0.45)' }}>
+                              <Ionicons name="star" size={10} color="#fde047" />
+                              <Text style={{ fontSize: 10, fontFamily: FONT.extraBold, color: '#fef9c3' }}>
+                                {doc.ratingLabel || (doc.rating ? `${doc.rating} ★` : 'New')}
+                              </Text>
+                            </View>
+                          </View>
+                        </View>
+                      </LinearGradient>
+
+                      <View style={{ padding: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                        <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 5 }}>
+                          {Array.isArray(doc.matchedCrops) && doc.matchedCrops.length > 0 ? (
+                            doc.matchedCrops.map((cropLabel: string) => (
+                              <View
+                                key={cropLabel}
+                                style={{
+                                  backgroundColor: isDark ? 'rgba(16, 185, 129, 0.16)' : '#f0fdf4',
+                                  borderColor: isDark ? 'rgba(16, 185, 129, 0.35)' : '#bbf7d0',
+                                  borderWidth: 1,
+                                  paddingHorizontal: 7,
+                                  paddingVertical: 2.5,
+                                  borderRadius: 6,
+                                }}
+                              >
+                                <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#34d399' : '#15803d' }} numberOfLines={1}>
+                                  🌾 {cropLabel}
+                                </Text>
+                              </View>
+                            ))
+                          ) : doc.allCropsSelected ? (
+                            <View
+                              style={{
+                                backgroundColor: isDark ? 'rgba(16, 185, 129, 0.16)' : '#f0fdf4',
+                                borderColor: isDark ? 'rgba(16, 185, 129, 0.35)' : '#bbf7d0',
+                                borderWidth: 1,
+                                paddingHorizontal: 7,
+                                paddingVertical: 2.5,
+                                borderRadius: 6,
+                              }}
+                            >
+                              <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#34d399' : '#15803d' }} numberOfLines={1}>
+                                🌾 All Crops
+                              </Text>
+                            </View>
+                          ) : (
+                            <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: colors.textMuted }} numberOfLines={1}>
+                              {Array.isArray(doc.specializedCategories) && doc.specializedCategories.length > 0
+                                ? doc.specializedCategories.slice(0, 2).join(', ')
+                                : 'All Crops'}
+                            </Text>
+                          )}
+                        </View>
+                        <TouchableOpacity
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 5,
+                            backgroundColor: '#16a34a',
+                            paddingHorizontal: 14,
+                            minHeight: 34,
+                            borderRadius: 9,
+                            flexShrink: 0,
+                          }}
+                          activeOpacity={0.85}
+                          onPress={() => {
+                            tap();
+                            setPreselectedCropId(null);
+                            setIsCropCareModalOpen(true);
+                          }}
+                        >
+                          <Ionicons name="person-add" size={13} color="#ffffff" />
+                          <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#ffffff' }} numberOfLines={1}>
+                            Hire Doctor
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+
+                      {/* Active Plans & Min–Max Fee Range Line */}
+                      {(() => {
+                        const plans: string[] = [];
+                        const fees: number[] = [];
+                        const pushFee = (val: any) => {
+                          const n = Number(val);
+                          if (Number.isFinite(n) && n > 0) fees.push(n);
+                        };
+                        const hasSingle = Boolean(doc.singleConsultationPlanEnabled ?? doc.availablePlans?.singleConsultation);
+                        const hasMonthly = Boolean(doc.monthlyPlanEnabled ?? doc.availablePlans?.monthly);
+                        const hasSeasonal = Boolean(doc.cropSeasonPlanEnabled ?? doc.availablePlans?.perCrop);
+                        if (hasSingle) {
+                          plans.push('Single Consult');
+                          pushFee(doc.feePerConsultation ?? doc.doctorConsultationFee);
+                        }
+                        if (hasMonthly) {
+                          plans.push('Monthly');
+                          pushFee(doc.feeVipMonthly);
+                          if (Array.isArray(doc.monthlySubPlans)) {
+                            doc.monthlySubPlans.forEach((p: any) => pushFee(p?.fee));
+                          }
+                        }
+                        if (hasSeasonal) {
+                          plans.push('Seasonal Crop');
+                          pushFee(doc.feePerCropSeason);
+                        }
+                        if (plans.length === 0) {
+                          // Fallback: detect by non-zero fees if enable flags weren't returned
+                          const s = Number(doc.feePerConsultation ?? doc.doctorConsultationFee);
+                          const m = Number(doc.feeVipMonthly);
+                          const c = Number(doc.feePerCropSeason);
+                          if (Number.isFinite(s) && s > 0) { plans.push('Single Consult'); fees.push(s); }
+                          if (Number.isFinite(m) && m > 0) { plans.push('Monthly'); fees.push(m); }
+                          if (Number.isFinite(c) && c > 0) { plans.push('Seasonal Crop'); fees.push(c); }
+                        }
+                        const minFee = fees.length > 0 ? Math.min(...fees) : null;
+                        const maxFee = fees.length > 0 ? Math.max(...fees) : null;
+                        const priceText = minFee !== null && maxFee !== null
+                          ? (maxFee > minFee
+                              ? `₹${minFee.toLocaleString('en-IN')} – ₹${maxFee.toLocaleString('en-IN')}`
+                              : `₹${minFee.toLocaleString('en-IN')}`)
+                          : null;
+
+                        if (plans.length === 0 && !priceText) return null;
+
+                        return (
+                          <View
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              flexWrap: 'wrap',
+                              gap: 6,
+                              paddingHorizontal: 10,
+                              paddingVertical: 7,
+                              borderTopWidth: 1,
+                              borderTopColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0',
+                              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc',
+                            }}
+                          >
+                            <Text
+                              style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: colors.textMuted, flex: 1, minWidth: 140 }}
+                              numberOfLines={1}
+                            >
+                              {plans.length > 0 ? plans.join(' · ') : 'Plans Available'}
+                            </Text>
+                            {priceText ? (
+                              <Text
+                                style={{ fontSize: 11, fontFamily: FONT.extraBold, color: isDark ? '#34d399' : '#15803d', flexShrink: 0 }}
+                                numberOfLines={1}
+                              >
+                                {priceText}
+                              </Text>
+                            ) : null}
+                          </View>
+                        );
+                      })()}
+                    </View>
+                  );
+                })}
+              </View>
+            )}
 
             {callRequestError ? <Text style={styles.callRequestError}>{callRequestError}</Text> : null}
 
@@ -1807,45 +2235,109 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                   acceptedRealCrops.map((crop) => {
                     const isExpanded = Boolean(expandedCropIds[crop.id]);
                     const displayCropId = crop.cropId || (crop.id?.startsWith('CR-') ? crop.id : `CR-${crop.id?.slice(0, 6).toUpperCase()}`);
+                    const stageAccent = '#16a34a';
+                    const titleBarGradient: [string, string] = ['#16a34a', '#059669'];
+                    const formattedSown = crop.sowingDate
+                      ? (() => {
+                          const d = new Date(crop.sowingDate);
+                          if (Number.isNaN(d.getTime())) return String(crop.sowingDate);
+                          const dd = String(d.getDate()).padStart(2, '0');
+                          const mm = String(d.getMonth() + 1).padStart(2, '0');
+                          const yyyy = d.getFullYear();
+                          return `${dd}/${mm}/${yyyy}`;
+                        })()
+                      : '';
                     return (
-                      <View key={crop.id} style={[styles.acceptedPlotCard, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc', borderColor: colors.cardBorder, paddingVertical: 10, paddingHorizontal: 12 }]}>
+                      <View
+                        key={crop.id}
+                        style={[
+                          styles.acceptedPlotCard,
+                          {
+                            backgroundColor: isDark ? '#07150e' : '#ffffff',
+                            borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0',
+                            borderLeftColor: stageAccent,
+                            borderLeftWidth: 4,
+                            borderRadius: 14,
+                            padding: 0,
+                            paddingVertical: 0,
+                            paddingHorizontal: 0,
+                            overflow: 'hidden',
+                            marginBottom: 8,
+                          },
+                          premiumShadow(stageAccent, 'sm'),
+                        ]}
+                      >
                         <TouchableOpacity
-                          activeOpacity={0.8}
+                          activeOpacity={0.85}
                           onPress={() => {
                             tap();
                             setExpandedCropIds((prev) => ({ ...prev, [crop.id]: !prev[crop.id] }));
                           }}
-                          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}
                         >
-                          <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                            <Text style={[styles.acceptedPlotTitle, { color: colors.text }]} numberOfLines={1}>
-                              📍 {crop.plot.name}
-                            </Text>
-                            <View style={[styles.cropBadgeMini, { backgroundColor: colors.primaryLight, borderColor: colors.cardBorder }]}>
-                              <Text style={[styles.cropBadgeMiniText, { color: colors.primary }]}>🌾 {crop.cropName}</Text>
+                          <LinearGradient
+                            colors={titleBarGradient}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 0 }}
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              flexWrap: 'nowrap',
+                              gap: 8,
+                              paddingHorizontal: 12,
+                              paddingVertical: 9,
+                            }}
+                          >
+                            <View
+                              style={{
+                                flex: 1,
+                                minWidth: 0,
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                flexWrap: 'wrap',
+                                columnGap: 6,
+                                rowGap: 3,
+                              }}
+                            >
+                              <View
+                                style={{
+                                  backgroundColor: 'rgba(255, 255, 255, 0.22)',
+                                  paddingHorizontal: 6,
+                                  paddingVertical: 2,
+                                  borderRadius: 6,
+                                  borderWidth: 1,
+                                  borderColor: 'rgba(255, 255, 255, 0.35)',
+                                  flexShrink: 0,
+                                }}
+                              >
+                                <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: '#ffffff' }} numberOfLines={1}>
+                                  ({displayCropId})
+                                </Text>
+                              </View>
+                              <Text style={{ fontSize: 14, fontFamily: FONT.extraBold, color: '#ffffff', flexShrink: 1 }} numberOfLines={1}>
+                                📍 {crop.plot.name}
+                              </Text>
+                              {(crop.variety || crop.cropName) ? (
+                                <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: 'rgba(255, 255, 255, 0.92)', flexShrink: 1 }} numberOfLines={1}>
+                                  · {crop.variety || crop.cropName}
+                                </Text>
+                              ) : null}
                             </View>
-                            <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: colors.textMuted }}>
-                              ID: {displayCropId}
-                            </Text>
-                          </View>
+                          </LinearGradient>
 
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                            <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: colors.primary }}>
-                              {isExpanded ? 'Hide' : 'Show More'}
-                            </Text>
-                            <Ionicons name={isExpanded ? 'chevron-up' : 'chevron-down'} size={15} color={colors.primary} />
-                          </View>
+                          {crop.area ? (
+                            <View style={{ paddingHorizontal: 12, paddingTop: 10, paddingBottom: isExpanded ? 8 : 10, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                              <View style={{ backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#f8fafc', paddingHorizontal: 8, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#e2e8f0' }}>
+                                <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: isDark ? '#e2e8f0' : '#334155' }} numberOfLines={1}>
+                                  📐 {crop.area}
+                                </Text>
+                              </View>
+                            </View>
+                          ) : null}
                         </TouchableOpacity>
 
                         {isExpanded && (
-                        <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.cardBorder, gap: 8 }}>
-                          {(crop.area || crop.sowingDate || crop.variety) ? (
-                            <Text style={[styles.acceptedPlotSub, { color: colors.textMuted }]}>
-                              {crop.area ? `📏 ${crop.area}` : ''}{crop.area && crop.sowingDate ? ' · ' : ''}
-                              {crop.sowingDate ? `📅 Sown: ${new Date(crop.sowingDate).toLocaleDateString('en-IN')}` : ''}
-                              {crop.variety ? ` · 🌱 ${crop.variety}` : ''}
-                            </Text>
-                          ) : null}
+                        <View style={{ paddingHorizontal: 12, paddingBottom: 12, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.cardBorder, gap: 8 }}>
 
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                             {(() => {
@@ -2006,8 +2498,8 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
               </View>
               )}
 
-              {/* SEND CROPS TO DOCTOR (SHOWN BELOW DOCTOR CARD IN MY DOCTOR TAB) */}
-              {careSubTab === 'DOCTOR' && (
+              {/* SEND CROPS TO DOCTOR (SHOWN BELOW ACTIVE ADVISORY CROPS IN CROP CARE TAB) */}
+              {careSubTab === 'CROPS' && (
               <View style={[styles.progressCard, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, borderWidth: 1 }, premiumShadow(colors.shadowColor, 'sm')]}>
                 <TouchableOpacity
                   activeOpacity={0.7}
@@ -2030,10 +2522,6 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
 
                 {isReviewSectionExpanded && (
                   <View style={{ marginTop: 10 }}>
-                    <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: colors.textMuted, marginBottom: 10 }}>
-                      Send a crop to Dr. {advisorName} for review &amp; 1st dose.
-                    </Text>
-
                     {shareableCrops.length === 0 ? (
                       <View style={{ padding: 12, backgroundColor: colors.primaryLight, borderRadius: RADIUS.md, borderWidth: 1, borderColor: colors.cardBorder, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
@@ -2045,6 +2533,21 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                       shareableCrops.map((crop) => {
                         const advStatus = crop.advisorReviewStatus || 'NONE';
                         const label = `${crop.plot.name} (${crop.cropName})`;
+                        const displayCropId = crop.cropId || (crop.id?.startsWith('CR-') ? crop.id : `CR-${crop.id?.slice(0, 6).toUpperCase()}`);
+                        const formattedSown = crop.sowingDate
+                          ? (() => {
+                              const cleaned = crop.sowingDate.replace(/\s*\([^)]*\)/g, '').trim();
+                              if (/^\d{2}\/\d{2}\/\d{4}$/.test(cleaned)) return cleaned;
+                              const isoMatch = cleaned.match(/^(\d{4})-(\d{2})-(\d{2})/);
+                              if (isoMatch) return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+                              const d = new Date(cleaned);
+                              if (Number.isNaN(d.getTime())) return cleaned;
+                              const dd = String(d.getDate()).padStart(2, '0');
+                              const mm = String(d.getMonth() + 1).padStart(2, '0');
+                              const yyyy = d.getFullYear();
+                              return `${dd}/${mm}/${yyyy}`;
+                            })()
+                          : '';
 
                         return (
                           <View
@@ -2052,26 +2555,72 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                             style={[
                               styles.cropShareItem,
                               {
-                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc',
-                                borderColor: colors.cardBorder,
-                                flexDirection: isCompact ? 'column' : 'row',
-                                alignItems: isCompact ? 'stretch' : 'center',
+                                backgroundColor: isDark ? '#07150e' : '#ffffff',
+                                borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0',
+                                borderLeftColor: '#dc2626',
+                                borderLeftWidth: 4,
+                                borderRadius: 14,
+                                padding: 0,
+                                paddingVertical: 0,
+                                paddingHorizontal: 0,
+                                overflow: 'hidden',
+                                flexDirection: 'column',
+                                alignItems: 'stretch',
+                                marginBottom: 8,
                               },
+                              premiumShadow('#dc2626', 'sm'),
                             ]}
                           >
-                            <View style={{ flex: isCompact ? undefined : 1, minWidth: 0 }}>
-                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                                <Text style={[styles.cropSharePlot, { color: colors.text }]}>
-                                  📍 {crop.plot.name} <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: colors.textMuted }}>(ID: {crop.cropId || (crop.id?.startsWith('CR-') ? crop.id : `CR-${crop.id?.slice(0, 6).toUpperCase()}`)})</Text>
+                            {/* Full-Width Red Gradient Title Bar */}
+                            <LinearGradient
+                              colors={['#dc2626', '#b91c1c']}
+                              start={{ x: 0, y: 0 }}
+                              end={{ x: 1, y: 0 }}
+                              style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                flexWrap: 'wrap',
+                                columnGap: 6,
+                                rowGap: 3,
+                                paddingHorizontal: 12,
+                                paddingVertical: 9,
+                              }}
+                            >
+                              <View
+                                style={{
+                                  backgroundColor: 'rgba(255, 255, 255, 0.22)',
+                                  paddingHorizontal: 6,
+                                  paddingVertical: 2,
+                                  borderRadius: 6,
+                                  borderWidth: 1,
+                                  borderColor: 'rgba(255, 255, 255, 0.35)',
+                                  flexShrink: 0,
+                                }}
+                              >
+                                <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: '#ffffff' }} numberOfLines={1}>
+                                  ({displayCropId})
                                 </Text>
-                                <Text style={[styles.cropShareName, { color: colors.primary }]}>🌾 {crop.cropName}</Text>
                               </View>
-                              {crop.area || crop.sowingDate ? (
-                                <Text style={[styles.cropShareMeta, { color: colors.textMuted }]}>
-                                  {crop.area ? `📏 ${crop.area}` : ''}{crop.area && crop.sowingDate ? ' · ' : ''}{crop.sowingDate ? `📅 Sown: ${crop.sowingDate.replace(/\s*\([^)]*\)/g, '').trim()}` : ''}
+                              <Text style={{ fontSize: 14, fontFamily: FONT.extraBold, color: '#ffffff', flexShrink: 1 }} numberOfLines={1}>
+                                📍 {crop.plot.name}
+                              </Text>
+                              {(crop.variety || crop.cropName) ? (
+                                <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: 'rgba(255, 255, 255, 0.92)', flexShrink: 1 }} numberOfLines={1}>
+                                  · {crop.variety || crop.cropName}
                                 </Text>
                               ) : null}
-                            </View>
+                            </LinearGradient>
+
+                            <View style={{ padding: 12, gap: 8 }}>
+                              {crop.area ? (
+                                <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                                  <View style={{ backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#f8fafc', paddingHorizontal: 8, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#e2e8f0' }}>
+                                    <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: isDark ? '#e2e8f0' : '#334155' }} numberOfLines={1}>
+                                      📐 {crop.area}
+                                    </Text>
+                                  </View>
+                                </View>
+                              ) : null}
 
                             {advStatus === 'NONE' && !crop.notes?.includes('[ADMIN_DECLINE_REVIEW:') && (
                               <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
@@ -2272,6 +2821,7 @@ export function CropDoctorCareView({ headerComponent }: { headerComponent?: Reac
                                 )}
                               </View>
                             )}
+                            </View>
                           </View>
                         );
                       })

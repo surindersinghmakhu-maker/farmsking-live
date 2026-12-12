@@ -445,6 +445,28 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
           </View>
 
           <View style={styles.headerRight}>
+            {isFreshNature && !expanded && data ? (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  paddingHorizontal: 8,
+                  paddingVertical: 4,
+                  borderRadius: 999,
+                  backgroundColor: isDark ? 'rgba(15, 35, 25, 0.78)' : 'rgba(255, 255, 255, 0.88)',
+                  borderWidth: 1,
+                  borderColor: isDark ? 'rgba(114, 203, 138, 0.30)' : 'rgba(255, 255, 255, 0.96)',
+                }}
+              >
+                <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#e2e8f0' : '#0f172a' }} numberOfLines={1}>
+                  💧 {data.humidity}%
+                </Text>
+                <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#e2e8f0' : '#0f172a' }} numberOfLines={1}>
+                  💨 {data.windSpeed} km/h
+                </Text>
+              </View>
+            ) : null}
             <TouchableOpacity
               style={[
                 styles.refreshBtn,
@@ -522,16 +544,6 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
                         {getLocalizedCondition(data.weatherCode, data.conditionText)}
                       </Text>
                     </View>
-                  </View>
-
-                  {/* Center: Stacked Humidity & Wind */}
-                  <View style={{ gap: 3, alignItems: 'flex-start' }}>
-                    <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: isDark ? '#e2e8f0' : '#0f172a' }}>
-                      💧 {data.humidity}%
-                    </Text>
-                    <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: isDark ? '#e2e8f0' : '#0f172a' }}>
-                      💨 {data.windSpeed} km/h
-                    </Text>
                   </View>
 
                   {/* Right: Premium Night / Spray Pill */}

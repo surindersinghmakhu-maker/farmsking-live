@@ -1246,31 +1246,12 @@ export default function LoginScreen() {
               />
             )}
 
-            {/* Top Navigation Strip */}
-            <View style={styles.topNavRow}>
-              <TouchableOpacity
-                style={styles.backHomeBtn}
-                onPress={handleBackHome}
-                accessibilityRole="link"
-                {...(Platform.OS === 'web' ? { href: '/' } : {})}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="arrow-back" size={14} color="#94a3b8" />
-                <Text style={styles.backHomeText}>Back to Home</Text>
-              </TouchableOpacity>
-
-              {!isDesktop ? (
-                <TouchableOpacity
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
-                  onPress={handleBackHome}
-                  accessibilityRole="link"
-                  {...(Platform.OS === 'web' ? { href: '/' } : {})}
-                  activeOpacity={0.8}
-                >
-                  <BrandLogo size={42} round useGoldRing useHdQuality />
-                </TouchableOpacity>
-              ) : null}
-            </View>
+            {/* Top Centered Brand Logo */}
+            {!isDesktop ? (
+              <View style={{ width: '100%', alignItems: 'center', justifyContent: 'center', paddingTop: 4, paddingBottom: 8 }}>
+                <BrandLogo width={185} height={54} resizeMode="contain" dark useHdQuality />
+              </View>
+            ) : null}
 
             {/* Already Signed In Banner */}
             {user && (
@@ -1585,40 +1566,6 @@ export default function LoginScreen() {
                 {portalMode === 'CLIENT' && clientAuthMethod === 'PASSWORD' ? (
                   /* ── CLIENT SECURE LOGIN VIEW ── */
                   <View style={{ gap: 12, marginBottom: 12 }}>
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 9,
-                        paddingHorizontal: 11,
-                        paddingVertical: 8,
-                        borderRadius: 11,
-                        backgroundColor: 'rgba(16, 185, 129, 0.10)',
-                        borderWidth: 1,
-                        borderColor: 'rgba(16, 185, 129, 0.35)',
-                      }}
-                    >
-                      <View
-                        style={{
-                          width: 28,
-                          height: 28,
-                          borderRadius: 8,
-                          backgroundColor: 'rgba(16, 185, 129, 0.18)',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        <Ionicons name="shield-checkmark" size={16} color="#10b981" />
-                      </View>
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#34d399' }}>
-                          256-Bit Encrypted Secure Login
-                        </Text>
-                        <Text style={{ fontSize: 10, fontFamily: FONT.medium, color: '#cbd5e1' }}>
-                          Protected with end-to-end TLS &amp; verified account lock
-                        </Text>
-                      </View>
-                    </View>
                     <View>
                       <Text style={styles.fieldLabel}>Your Registered Mobile Number</Text>
                       <View
@@ -1718,10 +1665,6 @@ export default function LoginScreen() {
                         )}
                       </LinearGradient>
                     </TouchableOpacity>
-
-                    <Text style={{ fontSize: 11, color: '#94a3b8', textAlign: 'center', lineHeight: 16 }}>
-                      New here? Your default 8-digit password was dispatched via SMS upon signup, or switch to "Mobile OTP" above.
-                    </Text>
                   </View>
                 ) : (
                   <>
@@ -1985,10 +1928,10 @@ export default function LoginScreen() {
             </View>
 
             {/* Statutory Corporate Identity Footer */}
-            <View style={styles.statutoryFooter}>
+            <View style={[styles.statutoryFooter, { justifyContent: 'center' }]}>
               <Ionicons name="shield-checkmark" size={13} color="#10b981" />
               <Text style={styles.statutoryFooterText}>
-                FARMSKING TECHNOLOGIES PRIVATE LIMITED · CIN: U62013PB2026PTC070389 · DPIIT: DIPP296177
+                FARMSKING TECHNOLOGIES PRIVATE LIMITED
               </Text>
             </View>
           </View>

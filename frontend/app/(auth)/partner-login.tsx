@@ -1268,10 +1268,10 @@ export default function PartnerLoginScreen() {
               </View>
 
               {/* Statutory Corporate Identity Footer */}
-              <View style={styles.statutoryFooter}>
+              <View style={[styles.statutoryFooter, { justifyContent: 'center' }]}>
                 <Ionicons name="shield-checkmark" size={13} color="#fbbf24" />
                 <Text style={styles.statutoryFooterText}>
-                  FARMSKING TECHNOLOGIES PRIVATE LIMITED · CIN: U62013PB2026PTC070389
+                  FARMSKING TECHNOLOGIES PRIVATE LIMITED
                 </Text>
               </View>
             </View>

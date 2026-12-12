@@ -737,6 +737,7 @@ export class FarmerPlansService implements OnModuleInit {
     // 0b. Lower-tier plan purchase while higher tier active — safely extend subscription without crashing
     else if (!isAdvisorBooking && isCurrentActive && targetRank < currentRank) {
       const baseDate = currentEndDate > now ? currentEndDate : now;
+      extended = true;
       const newEndDate = new Date(baseDate.getTime() + daysGranted * DAY_MS);
 
       updatedPlan = await this.prisma.farmerPlan.update({

@@ -568,7 +568,7 @@ export default function UniversalMembershipPass({
                           onPress={() => setIsFarmerPlanModalOpen(true)}
                         >
                           <Text style={styles.upgradeBtnText}>
-                            {isLiteCurrent ? 'Renew Farmer Basic (+180 Days) ⚡' : isLiteUpgrade ? 'Upgrade to Farmer Basic ⚡' : 'Get Farmer Basic ⚡'}
+                            {isLiteCurrent ? 'Renew Farmer Basic (+365 Days) ⚡' : isLiteUpgrade ? 'Upgrade to Farmer Basic ⚡' : 'Get Farmer Basic ⚡'}
                           </Text>
                         </TouchableOpacity>
                       )}

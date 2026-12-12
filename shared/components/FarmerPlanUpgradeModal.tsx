@@ -185,7 +185,7 @@ export function FarmerPlanUpgradeModal({
       .sort((a: FarmerPlanPricing, b: FarmerPlanPricing) => Number(a?.billingPeriodDays || 0) - Number(b?.billingPeriodDays || 0));
   }, [pricingList, pickedPlan]);
 
-  const selectedDays = selectedDaysMap[pickedPlan] || (activeVariants || [])[0]?.billingPeriodDays || 365;
+  const selectedDays = 365;
   const { data: upgradeQuote } = useUpgradeQuote(pickedPlan, selectedDays, visible && pickedPlan !== 'FREE');
 
   // Dynamic tier configuration from Admin
@@ -279,7 +279,7 @@ export function FarmerPlanUpgradeModal({
     setError(null);
     setIsPaying(true);
     try {
-      const days = selectedDaysMap[pickedPlan] || activeVariants[0]?.billingPeriodDays || 365;
+      const days = 365;
 
       const res: any = await initiate.mutateAsync({
         targetPlan: pickedPlan,

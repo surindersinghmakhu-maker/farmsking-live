@@ -75,9 +75,10 @@ export class FarmerPlanPaymentsService {
     // Any plan payment is allowed without throwing downgrade blocking errors.
     // Paying customers or testers can select any tier, renew, or switch smoothly.
 
-    let pricing = dto.billingPeriodDays
+    const requestedDays = !isAdvisorBooking ? 365 : (dto.billingPeriodDays ? Number(dto.billingPeriodDays) : undefined);
+    let pricing = requestedDays
       ? await this.prisma.farmerPlanPricing.findFirst({
-          where: { plan: dto.targetPlan, billingPeriodDays: Number(dto.billingPeriodDays) },
+          where: { plan: dto.targetPlan, billingPeriodDays: requestedDays },
         })
       : null;
 
@@ -89,7 +90,9 @@ export class FarmerPlanPaymentsService {
     }
 
     const appSettings = await this.appSettingsService.get();
-    const daysGranted = dto.billingPeriodDays ?? pricing?.billingPeriodDays ?? 30;
+    const daysGranted = !isAdvisorBooking
+      ? 365
+      : (dto.billingPeriodDays ?? pricing?.billingPeriodDays ?? 365);
 
     // Server-side authoritative pricing calculation (NEVER trust client customAmount)
     let baseAmount = 0;

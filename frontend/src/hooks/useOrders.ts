@@ -68,6 +68,7 @@ export function useCreateOrder() {
       });
       queryClient.invalidateQueries({ queryKey: ['orders'] });
       queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['wallet'] });
     },
   });
 }

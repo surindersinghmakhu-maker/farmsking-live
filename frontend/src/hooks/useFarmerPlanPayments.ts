@@ -83,6 +83,7 @@ export function useConfirmFarmerPlanPayment() {
       queryClient.invalidateQueries({ queryKey: ['farmerPlan'] });
       queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
       queryClient.invalidateQueries({ queryKey: ['advisor-assignments'] });
+      queryClient.invalidateQueries({ queryKey: ['wallet'] });
     },
   });
 }

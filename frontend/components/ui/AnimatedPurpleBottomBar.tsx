@@ -28,7 +28,7 @@ export function AnimatedPurpleBottomBar({
   allowedTabs,
   onTabPressTrigger,
 }: any) {
-  const { isDark } = useExecutiveTheme();
+  const { isDark, isFreshNature, colors } = useExecutiveTheme();
   const { t } = useLanguage();
   const { role } = useRole();
   const roleTabs = getTabsForRole(role);
@@ -174,12 +174,39 @@ export function AnimatedPurpleBottomBar({
         );
 
   return (
-    <View style={[styles.barOuterWrapper, { backgroundColor: isDark ? '#060e20' : '#ffffff' }]}>
+    <View
+      style={[
+        styles.barOuterWrapper,
+        {
+          backgroundColor: isFreshNature
+            ? isDark
+              ? 'rgba(16, 41, 29, 0.92)'
+              : '#eef7ef'
+            : isDark
+            ? '#060e20'
+            : '#ffffff',
+        },
+        isFreshNature && { paddingHorizontal: 10, paddingTop: 4, paddingBottom: Math.max(bottomInset, 8) },
+      ]}
+    >
       <View
         style={[
           styles.barContainer,
           isDark ? styles.barContainerDark : styles.barContainerLight,
-          { height: 58 + bottomInset, paddingBottom: bottomInset },
+          isFreshNature && {
+            borderRadius: 24,
+            borderWidth: 1,
+            borderColor: isDark ? 'rgba(114,203,138,0.28)' : 'rgba(22,163,74,0.22)',
+            backgroundColor: isDark ? '#143022' : '#ffffff',
+            height: 58,
+            paddingBottom: 0,
+            shadowColor: isDark ? '#000000' : '#15803d',
+            shadowOffset: { width: 0, height: 6 },
+            shadowOpacity: isDark ? 0.35 : 0.16,
+            shadowRadius: 14,
+            elevation: 8,
+          },
+          !isFreshNature && { height: 58 + bottomInset, paddingBottom: bottomInset },
         ]}
       >
         {/* Continuous 4D Smooth Gliding Pill placed with 100% pixel precision on EXACT active tab */}

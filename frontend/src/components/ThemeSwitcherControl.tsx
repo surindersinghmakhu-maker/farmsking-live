@@ -25,6 +25,10 @@ export function ThemeSwitcherControl({ compact = false }: ThemeSwitcherControlPr
   const {
     executiveTheme,
     setExecutiveTheme,
+    designStyle,
+    setDesignStyle,
+    toggleDesignStyle,
+    isFreshNature,
     cycleNextTheme,
     resetToDefaultTheme,
     colors,
@@ -112,6 +116,34 @@ export function ThemeSwitcherControl({ compact = false }: ThemeSwitcherControlPr
         )}
       </TouchableOpacity>
 
+      {/* One-Tap Design Switch Button (Right next to Dark/Light button) */}
+      <TouchableOpacity
+        activeOpacity={0.8}
+        onPress={toggleDesignStyle}
+        accessibilityRole="button"
+        accessibilityLabel={`Switch design style (Current: ${isFreshNature ? 'Fresh Nature' : 'Classic'})`}
+        style={[
+          styles.previewIconBtn,
+          compact && styles.previewIconBtnCompact,
+          {
+            backgroundColor: isFreshNature
+              ? isDark
+                ? 'rgba(34,197,94,0.22)'
+                : '#e6f7ea'
+              : isDark
+              ? 'rgba(255,255,255,0.08)'
+              : colors.tokens.surfaceSecondary,
+            borderColor: isFreshNature ? '#16a34a' : colors.cardBorder,
+          },
+        ]}
+      >
+        <Ionicons
+          name={isFreshNature ? 'leaf' : 'grid-outline'}
+          size={15}
+          color={isFreshNature ? (isDark ? '#4ade80' : '#15803d') : colors.primary}
+        />
+      </TouchableOpacity>
+
       {/* Live Preview Panel Trigger */}
       <TouchableOpacity
         activeOpacity={0.8}
@@ -170,7 +202,64 @@ export function ThemeSwitcherControl({ compact = false }: ThemeSwitcherControlPr
               contentContainerStyle={styles.scrollContent}
               showsVerticalScrollIndicator={false}
             >
-              <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+              {/* Global Design Style Switch */}
+              <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>APP DESIGN STYLE</Text>
+              <View
+                style={[
+                  styles.designSwitchRow,
+                  {
+                    backgroundColor: colors.tokens.surfaceSecondary,
+                    borderColor: colors.cardBorder,
+                  },
+                ]}
+              >
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={() => setDesignStyle('FRESH_NATURE', { showFeedback: true })}
+                  style={[
+                    styles.designSwitchBtn,
+                    designStyle === 'FRESH_NATURE' && { backgroundColor: colors.primary },
+                  ]}
+                >
+                  <Ionicons
+                    name="leaf"
+                    size={14}
+                    color={designStyle === 'FRESH_NATURE' ? colors.btnText : colors.textMuted}
+                  />
+                  <Text
+                    style={[
+                      styles.designSwitchText,
+                      { color: designStyle === 'FRESH_NATURE' ? colors.btnText : colors.text },
+                    ]}
+                  >
+                    Fresh Nature (New)
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={() => setDesignStyle('CLASSIC', { showFeedback: true })}
+                  style={[
+                    styles.designSwitchBtn,
+                    designStyle === 'CLASSIC' && { backgroundColor: colors.primary },
+                  ]}
+                >
+                  <Ionicons
+                    name="grid-outline"
+                    size={14}
+                    color={designStyle === 'CLASSIC' ? colors.btnText : colors.textMuted}
+                  />
+                  <Text
+                    style={[
+                      styles.designSwitchText,
+                      { color: designStyle === 'CLASSIC' ? colors.btnText : colors.text },
+                    ]}
+                  >
+                    Classic (Old)
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              <Text style={[styles.sectionLabel, { color: colors.textMuted, marginTop: 12 }]}>
                 LIGHT THEMES ({lightThemes.length})
               </Text>
               <View style={styles.grid}>{lightThemes.map(renderThemeTile)}</View>
@@ -306,6 +395,27 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.6,
     marginBottom: 8,
+  },
+  designSwitchRow: {
+    flexDirection: 'row',
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 4,
+    gap: 4,
+  },
+  designSwitchBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 36,
+    borderRadius: 9,
+    paddingHorizontal: 8,
+  },
+  designSwitchText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   grid: {
     flexDirection: 'row',

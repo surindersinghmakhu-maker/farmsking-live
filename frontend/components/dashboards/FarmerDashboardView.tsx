@@ -128,7 +128,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
   const router = useRouter();
   const { user } = useAuth();
   const { t } = useLanguage();
-  const { executiveTheme, setExecutiveTheme, colors } = useExecutiveTheme();
+  const { executiveTheme, setExecutiveTheme, colors, isFreshNature, isDark } = useExecutiveTheme();
   const theme = {
     ...RoleThemes.FARMER,
     primary: colors.primary,
@@ -234,16 +234,28 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
             <TouchableOpacity
               style={[
                 styles.combinedMembershipCard,
-                !colors.isDark && {
-                  backgroundColor: '#ffffff',
-                  borderWidth: 1.5,
-                  borderColor: '#cbd5e1',
-                  shadowColor: 'rgba(0, 0, 0, 0.08)',
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: 1,
-                  shadowRadius: 4,
-                  elevation: 2,
-                },
+                isFreshNature
+                  ? {
+                      backgroundColor: isDark ? 'rgba(66, 46, 12, 0.88)' : '#fef7d6',
+                      borderWidth: 1.5,
+                      borderColor: isDark ? 'rgba(250, 204, 21, 0.55)' : 'rgba(217, 119, 6, 0.50)',
+                      borderRadius: 16,
+                      shadowColor: isDark ? '#000000' : 'rgba(146, 64, 14, 0.18)',
+                      shadowOffset: { width: 0, height: 4 },
+                      shadowOpacity: 1,
+                      shadowRadius: 8,
+                      elevation: 3,
+                    }
+                  : !colors.isDark && {
+                      backgroundColor: '#ffffff',
+                      borderWidth: 1.5,
+                      borderColor: '#cbd5e1',
+                      shadowColor: 'rgba(0, 0, 0, 0.08)',
+                      shadowOffset: { width: 0, height: 2 },
+                      shadowOpacity: 1,
+                      shadowRadius: 4,
+                      elevation: 2,
+                    },
               ]}
               activeOpacity={0.88}
               onPress={() => {
@@ -360,62 +372,183 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
         <OpenMeteoWeatherCard onPressLocation={() => setShowLocationProfileModal(true)} />
 
         {/* Quick Accounts & Payments Action Grid */}
-        <View style={[styles.quickAccountsCard, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }]}>
-          <Text style={[styles.quickAccountsTitle, { color: colors.text }]}>📊 {t('quickActions', 'Quick Actions')}</Text>
+        <View
+          style={[
+            styles.quickAccountsCard,
+            {
+              backgroundColor: colors.cardBg,
+              borderColor: isFreshNature
+                ? isDark
+                  ? 'rgba(114,203,138,0.24)'
+                  : '#d4e8d7'
+                : colors.cardBorder,
+              borderRadius: isFreshNature ? 20 : styles.quickAccountsCard.borderRadius,
+            },
+          ]}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+            <Text style={[styles.quickAccountsTitle, { color: colors.text, marginBottom: 0 }]}>
+              {isFreshNature ? '⚡ ' : '📊 '}
+              {t('quickActions', 'Quick Actions')}
+            </Text>
+            {isFreshNature ? (
+              <TouchableOpacity activeOpacity={0.75} onPress={() => router.push('/(user)/(tabs)/records' as any)}>
+                <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isDark ? '#72cb8a' : '#15803d' }}>
+                  View All →
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
           <View style={styles.quickAccountsGrid}>
-            {/* Button 1: + Add Sale */}
-            <TouchableOpacity
-              style={[styles.quickAccountsBtn, { width: isDesktop ? '23.8%' : '48.5%', backgroundColor: '#16a34a' }]}
-              activeOpacity={0.85}
-              onPress={() => {
-                tap();
-                router.push({ pathname: '/(user)/(tabs)/records' as any, params: { action: 'NEW_SALE', t: Date.now() } });
-              }}
-            >
-              <Ionicons name="add-circle" size={15} color="#ffffff" />
-              <Text style={styles.quickAccountsBtnText} numberOfLines={1}>{t('addSaleBtn', '+ Add Sale')}</Text>
-            </TouchableOpacity>
+            {isFreshNature ? (
+              <>
+                <TouchableOpacity
+                  activeOpacity={0.88}
+                  style={{ width: isDesktop ? '23.8%' : '48.5%' }}
+                  onPress={() => {
+                    tap();
+                    router.push({ pathname: '/(user)/(tabs)/records' as any, params: { action: 'NEW_SALE', t: Date.now() } });
+                  }}
+                >
+                  <LinearGradient
+                    colors={['#22c55e', '#15803d', '#0f6b30']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 0, y: 1 }}
+                    style={styles.freshQuickBtn}
+                  >
+                    <View style={styles.freshQuickIconCircle}>
+                      <Ionicons name="add" size={14} color="#15803d" />
+                    </View>
+                    <Text style={styles.freshQuickBtnText} numberOfLines={1}>{t('addSaleBtn', 'Add Sale')}</Text>
+                    <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.85)" />
+                  </LinearGradient>
+                </TouchableOpacity>
 
-            {/* Button 2: + Add Expense */}
-            <TouchableOpacity
-              style={[styles.quickAccountsBtn, { width: isDesktop ? '23.8%' : '48.5%', backgroundColor: '#dc2626' }]}
-              activeOpacity={0.85}
-              onPress={() => {
-                tap();
-                router.push({ pathname: '/(user)/(tabs)/records' as any, params: { action: 'NEW_EXPENSE', t: Date.now() } });
-              }}
-            >
-              <Ionicons name="remove-circle" size={15} color="#ffffff" />
-              <Text style={styles.quickAccountsBtnText} numberOfLines={1}>{t('addExpenseBtn', '+ Add Expense')}</Text>
-            </TouchableOpacity>
+                <TouchableOpacity
+                  activeOpacity={0.88}
+                  style={{ width: isDesktop ? '23.8%' : '48.5%' }}
+                  onPress={() => {
+                    tap();
+                    router.push({ pathname: '/(user)/(tabs)/records' as any, params: { action: 'NEW_EXPENSE', t: Date.now() } });
+                  }}
+                >
+                  <LinearGradient
+                    colors={['#fb923c', '#f97316', '#c2410c']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 0, y: 1 }}
+                    style={styles.freshQuickBtn}
+                  >
+                    <View style={styles.freshQuickIconCircle}>
+                      <Ionicons name="remove" size={14} color="#ea580c" />
+                    </View>
+                    <Text style={styles.freshQuickBtnText} numberOfLines={1}>{t('addExpenseBtn', 'Add Expense')}</Text>
+                    <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.85)" />
+                  </LinearGradient>
+                </TouchableOpacity>
 
-            {/* Button 3: Payment In */}
-            <TouchableOpacity
-              style={[styles.quickAccountsBtn, { width: isDesktop ? '23.8%' : '48.5%', backgroundColor: '#0284c7' }]}
-              activeOpacity={0.85}
-              onPress={() => {
-                tap();
-                setVoucherInitialType('RECEIPT_IN');
-                setShowPaymentVoucherModal(true);
-              }}
-            >
-              <Ionicons name="arrow-down-circle" size={15} color="#ffffff" />
-              <Text style={styles.quickAccountsBtnText} numberOfLines={1}>{t('receivable', 'Payment In')}</Text>
-            </TouchableOpacity>
+                <TouchableOpacity
+                  activeOpacity={0.88}
+                  style={{ width: isDesktop ? '23.8%' : '48.5%' }}
+                  onPress={() => {
+                    tap();
+                    setVoucherInitialType('RECEIPT_IN');
+                    setShowPaymentVoucherModal(true);
+                  }}
+                >
+                  <LinearGradient
+                    colors={['#3b82f6', '#2563eb', '#1e40af']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 0, y: 1 }}
+                    style={styles.freshQuickBtn}
+                  >
+                    <View style={styles.freshQuickIconCircle}>
+                      <Ionicons name="arrow-down" size={13} color="#1d4ed8" />
+                    </View>
+                    <Text style={styles.freshQuickBtnText} numberOfLines={1}>{t('receivable', 'Receivable')}</Text>
+                    <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.85)" />
+                  </LinearGradient>
+                </TouchableOpacity>
 
-            {/* Button 4: Payment Out */}
-            <TouchableOpacity
-              style={[styles.quickAccountsBtn, { width: isDesktop ? '23.8%' : '48.5%', backgroundColor: '#ea580c' }]}
-              activeOpacity={0.85}
-              onPress={() => {
-                tap();
-                setVoucherInitialType('PAYMENT_OUT');
-                setShowPaymentVoucherModal(true);
-              }}
-            >
-              <Ionicons name="arrow-up-circle" size={15} color="#ffffff" />
-              <Text style={styles.quickAccountsBtnText} numberOfLines={1}>{t('payable', 'Payment Out')}</Text>
-            </TouchableOpacity>
+                <TouchableOpacity
+                  activeOpacity={0.88}
+                  style={{ width: isDesktop ? '23.8%' : '48.5%' }}
+                  onPress={() => {
+                    tap();
+                    setVoucherInitialType('PAYMENT_OUT');
+                    setShowPaymentVoucherModal(true);
+                  }}
+                >
+                  <LinearGradient
+                    colors={['#a855f7', '#7c3aed', '#5b21b6']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 0, y: 1 }}
+                    style={styles.freshQuickBtn}
+                  >
+                    <View style={styles.freshQuickIconCircle}>
+                      <Ionicons name="arrow-up" size={13} color="#6d28d9" />
+                    </View>
+                    <Text style={styles.freshQuickBtnText} numberOfLines={1}>{t('payable', 'Payable')}</Text>
+                    <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.85)" />
+                  </LinearGradient>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <>
+                {/* Button 1: + Add Sale */}
+                <TouchableOpacity
+                  style={[styles.quickAccountsBtn, { width: isDesktop ? '23.8%' : '48.5%', backgroundColor: '#16a34a' }]}
+                  activeOpacity={0.85}
+                  onPress={() => {
+                    tap();
+                    router.push({ pathname: '/(user)/(tabs)/records' as any, params: { action: 'NEW_SALE', t: Date.now() } });
+                  }}
+                >
+                  <Ionicons name="add-circle" size={15} color="#ffffff" />
+                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>{t('addSaleBtn', '+ Add Sale')}</Text>
+                </TouchableOpacity>
+
+                {/* Button 2: + Add Expense */}
+                <TouchableOpacity
+                  style={[styles.quickAccountsBtn, { width: isDesktop ? '23.8%' : '48.5%', backgroundColor: '#dc2626' }]}
+                  activeOpacity={0.85}
+                  onPress={() => {
+                    tap();
+                    router.push({ pathname: '/(user)/(tabs)/records' as any, params: { action: 'NEW_EXPENSE', t: Date.now() } });
+                  }}
+                >
+                  <Ionicons name="remove-circle" size={15} color="#ffffff" />
+                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>{t('addExpenseBtn', '+ Add Expense')}</Text>
+                </TouchableOpacity>
+
+                {/* Button 3: Payment In */}
+                <TouchableOpacity
+                  style={[styles.quickAccountsBtn, { width: isDesktop ? '23.8%' : '48.5%', backgroundColor: '#0284c7' }]}
+                  activeOpacity={0.85}
+                  onPress={() => {
+                    tap();
+                    setVoucherInitialType('RECEIPT_IN');
+                    setShowPaymentVoucherModal(true);
+                  }}
+                >
+                  <Ionicons name="arrow-down-circle" size={15} color="#ffffff" />
+                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>{t('receivable', 'Payment In')}</Text>
+                </TouchableOpacity>
+
+                {/* Button 4: Payment Out */}
+                <TouchableOpacity
+                  style={[styles.quickAccountsBtn, { width: isDesktop ? '23.8%' : '48.5%', backgroundColor: '#ea580c' }]}
+                  activeOpacity={0.85}
+                  onPress={() => {
+                    tap();
+                    setVoucherInitialType('PAYMENT_OUT');
+                    setShowPaymentVoucherModal(true);
+                  }}
+                >
+                  <Ionicons name="arrow-up-circle" size={15} color="#ffffff" />
+                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>{t('payable', 'Payment Out')}</Text>
+                </TouchableOpacity>
+              </>
+            )}
           </View>
         </View>
 
@@ -666,6 +799,35 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 13,
     fontFamily: FONT.bold,
+  },
+  freshQuickBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+    minHeight: 46,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    borderRadius: 16,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  freshQuickIconCircle: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  freshQuickBtnText: {
+    flex: 1,
+    fontSize: 12,
+    fontFamily: FONT.extraBold,
+    color: '#ffffff',
   },
   actionGrid: {
     flexDirection: 'row',

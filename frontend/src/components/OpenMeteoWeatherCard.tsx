@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Modal, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Modal, ScrollView, ImageBackground } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useAuth } from '@/src/store/auth-context';
@@ -184,7 +185,7 @@ async function getCoordsForPincode(
 
 export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: () => void } = {}) {
   const { user } = useAuth();
-  const { colors } = useExecutiveTheme();
+  const { colors, isFreshNature, isDark } = useExecutiveTheme();
   const { t } = useLanguage();
   const [data, setData] = useState<WeatherData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -337,8 +338,39 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
       <TouchableOpacity
         activeOpacity={0.92}
         onPress={() => setExpanded(!expanded)}
-        style={[styles.card, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }, premiumShadow(colors.shadowColor, 'sm')]}
+        style={[
+          styles.card,
+          {
+            backgroundColor: colors.cardBg,
+            borderColor: isFreshNature
+              ? isDark
+                ? 'rgba(114,203,138,0.30)'
+                : 'rgba(255,255,255,0.95)'
+              : colors.cardBorder,
+            borderRadius: isFreshNature ? 20 : styles.card.borderRadius,
+            overflow: 'hidden',
+          },
+          premiumShadow(isFreshNature ? (isDark ? '#000000' : 'rgba(2,132,199,0.16)') : colors.shadowColor, isFreshNature ? 'md' : 'sm'),
+        ]}
       >
+        {isFreshNature ? (
+          <ImageBackground
+            source={require('@/assets/images/weather_field_bg.jpg')}
+            resizeMode="cover"
+            style={StyleSheet.absoluteFill}
+          >
+            <LinearGradient
+              colors={
+                isDark
+                  ? ['rgba(8, 26, 20, 0.88)', 'rgba(10, 34, 26, 0.78)', 'rgba(12, 38, 28, 0.62)']
+                  : ['rgba(244, 251, 255, 0.90)', 'rgba(232, 248, 255, 0.74)', 'rgba(255, 255, 255, 0.16)']
+              }
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={StyleSheet.absoluteFill}
+            />
+          </ImageBackground>
+        ) : null}
         {/* Compact Header Bar */}
         <View style={styles.headerRow}>
           <View style={styles.headerLeft}>

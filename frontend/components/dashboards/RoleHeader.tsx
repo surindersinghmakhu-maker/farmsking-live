@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, Platform, useWindowDimensions, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image, ImageBackground, Platform, useWindowDimensions, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -67,7 +67,7 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
   const { data: chatUnreadData } = useChatUnreadCount(isDoctorRole);
   const chatUnreadCount = chatUnreadData?.count ?? 0;
   const theme = RoleThemes[currentRole] || RoleThemes.FARM_ADVISOR || RoleThemes.FARMER;
-  const { colors, toggleThemeMode, isDark } = useExecutiveTheme();
+  const { colors, toggleThemeMode, isDark, isFreshNature } = useExecutiveTheme();
   const { t } = useLanguage();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 768;
@@ -106,10 +106,124 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
     subtitle.trim().toLowerCase() === `${roleMeta.label.toLowerCase()} profile` ||
     subtitle.trim().toLowerCase() === roleMeta.label.toLowerCase();
 
-  return (
-    <LinearGradient colors={colors.headerGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.headerContainer, isDesktop && styles.headerContainerDesktop, { borderColor: colors.cardBorder, borderWidth: isDesktop ? 1 : 0 }]}>
-      {/* User Header Block */}
-      <View style={[styles.userHeaderBlock, isDesktop && styles.userHeaderBlockDesktop]}>
+  const innerContent = (
+    <View style={[styles.userHeaderBlock, isDesktop && styles.userHeaderBlockDesktop]}>
+      {isFreshNature ? (
+        <View style={[styles.mainUserRow, { gap: 10, alignItems: 'center' }]}>
+          {/* Premium Profile Capsule with Left Avatar (No Icon) */}
+          <TouchableOpacity
+            activeOpacity={currentRole === 'ADMIN' ? 1 : 0.85}
+            disabled={currentRole === 'ADMIN'}
+            onPress={onAvatarPress || (() => router.push('/profile'))}
+            style={[
+              styles.freshProfilePill,
+              {
+                backgroundColor: isDark
+                  ? 'rgba(13, 35, 24, 0.82)'
+                  : 'rgba(255, 255, 255, 0.90)',
+                borderColor: isDark
+                  ? 'rgba(114, 203, 138, 0.35)'
+                  : 'rgba(255, 255, 255, 0.98)',
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.freshAvatarOuterRing,
+                {
+                  borderColor: isDark ? '#4ade80' : '#16a34a',
+                  backgroundColor: isDark ? '#0f291c' : '#ffffff',
+                },
+              ]}
+            >
+              <Avatar uri={avatarUrl} size={isDesktop ? 46 : 42} />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text
+                style={[
+                  styles.freshGreetingText,
+                  { color: isDark ? '#86efac' : '#15803d' },
+                ]}
+                numberOfLines={1}
+              >
+                {greeting}
+              </Text>
+              <Text
+                style={[
+                  styles.freshNameText,
+                  { color: isDark ? '#f1f7f3' : '#0d2216' },
+                ]}
+                numberOfLines={1}
+              >
+                {profileName}
+              </Text>
+              {currentRole !== 'FARMER' ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+                  <View
+                    style={[
+                      styles.roleTagPill,
+                      {
+                        backgroundColor: isDark ? 'rgba(74,222,128,0.18)' : '#dcfce7',
+                        borderColor: isDark ? 'rgba(74,222,128,0.35)' : '#86efac',
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.roleTagText,
+                        { color: isDark ? '#bbf7d0' : '#14532d' },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {roleMeta.icon} {getRoleLabel(currentRole)}
+                    </Text>
+                  </View>
+                </View>
+              ) : null}
+            </View>
+          </TouchableOpacity>
+
+          {/* Right Block: Messenger / Secondary Avatar / Plan Card */}
+          <View style={styles.headerRightActions}>
+            {isDoctorRole && (
+              <TouchableOpacity
+                style={[styles.headerMessengerBtn, premiumShadow('#10b981', 'sm')]}
+                activeOpacity={0.85}
+                onPress={onMessengerPress ? onMessengerPress : () => router.push('/(partner)/(tabs)/chat' as never)}
+              >
+                <View style={styles.messengerIconBox}>
+                  <Ionicons name="chatbubbles" size={16} color="#ffffff" />
+                  {chatUnreadCount > 0 && (
+                    <View style={styles.messengerDot}>
+                      <Text style={styles.messengerDotText}>{chatUnreadCount > 9 ? '9+' : chatUnreadCount}</Text>
+                    </View>
+                  )}
+                </View>
+                <Text style={styles.headerMessengerBtnText} numberOfLines={1}>Messenger</Text>
+              </TouchableOpacity>
+            )}
+            {secondaryAvatarUrl !== undefined || secondaryName ? (
+              <View style={styles.secondaryAvatarBlock}>
+                <TouchableOpacity
+                  style={styles.secondaryAvatarRing}
+                  activeOpacity={0.85}
+                  onPress={onSecondaryAvatarPress}
+                >
+                  <Avatar uri={secondaryAvatarUrl} size={46} />
+                  <View style={styles.farmerCropBadge}>
+                    <Text style={{ fontSize: 8 }}>🌾</Text>
+                  </View>
+                </TouchableOpacity>
+                <Text style={[styles.secondaryAvatarName, { color: isDark ? '#ffffff' : '#0f172a' }]} numberOfLines={1}>
+                  {secondaryName || 'Farmer'}
+                </Text>
+              </View>
+            ) : planBadge ? (
+              <View style={styles.planRightBlock}>{planBadge}</View>
+            ) : null}
+          </View>
+        </View>
+      ) : (
         <View style={styles.mainUserRow}>
           {/* Left Block: Greeting + Name + Assigned Role Tag + Subtitle */}
           <View style={styles.userInfoLeftBlock}>
@@ -213,7 +327,41 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
             ) : null}
           </View>
         </View>
-      </View>
+      )}
+    </View>
+  );
+
+  if (isFreshNature) {
+    return (
+      <ImageBackground
+        source={require('@/assets/images/hero_farm_bg.jpg')}
+        resizeMode="cover"
+        style={[
+          styles.headerContainer,
+          styles.freshHeaderContainer,
+          isDesktop && styles.headerContainerDesktop,
+          { borderColor: isDark ? 'rgba(114,203,138,0.28)' : 'rgba(22,163,74,0.20)', borderWidth: isDesktop ? 1 : 0 },
+        ]}
+        imageStyle={{ borderBottomLeftRadius: 22, borderBottomRightRadius: 22 }}
+      >
+        <LinearGradient
+          colors={
+            isDark
+              ? ['rgba(7, 24, 15, 0.88)', 'rgba(10, 32, 20, 0.72)', 'rgba(12, 36, 22, 0.56)']
+              : ['rgba(255, 255, 255, 0.88)', 'rgba(240, 253, 244, 0.58)', 'rgba(255, 255, 255, 0.14)']
+          }
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={StyleSheet.absoluteFill}
+        />
+        {innerContent}
+      </ImageBackground>
+    );
+  }
+
+  return (
+    <LinearGradient colors={colors.headerGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.headerContainer, isDesktop && styles.headerContainerDesktop, { borderColor: colors.cardBorder, borderWidth: isDesktop ? 1 : 0 }]}>
+      {innerContent}
     </LinearGradient>
   );
 };
@@ -227,6 +375,46 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: RADIUS.lg,
     overflow: 'hidden',
     position: 'relative',
+  },
+  freshHeaderContainer: {
+    paddingTop: 10,
+    paddingBottom: 14,
+    borderBottomLeftRadius: 22,
+    borderBottomRightRadius: 22,
+  },
+  freshProfilePill: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 5,
+    paddingLeft: 5,
+    paddingRight: 14,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    shadowColor: 'rgba(15, 81, 50, 0.20)',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 1,
+    shadowRadius: 10,
+    elevation: 4,
+  },
+  freshAvatarOuterRing: {
+    borderRadius: 999,
+    borderWidth: 2,
+    padding: 2,
+    overflow: 'hidden',
+  },
+  freshGreetingText: {
+    fontSize: 10.5,
+    fontFamily: FONT.bold,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+  },
+  freshNameText: {
+    fontSize: 15,
+    fontFamily: FONT.extraBold,
+    marginTop: 1,
   },
   headerContainerDesktop: {
     paddingTop: 14,

@@ -24,6 +24,7 @@ export type ExecutiveTheme =
   | 'DARK_GRAPHITE';
 
 export type AdminThemeMode = 'LIGHT' | 'DARK';
+export type AppDesignStyle = 'FRESH_NATURE' | 'CLASSIC';
 
 export interface SemanticThemeTokens {
   surfaceSecondary: string;
@@ -761,9 +762,12 @@ export const THEME_ORDER: ExecutiveTheme[] = [
 ];
 
 export const DEFAULT_THEME: ExecutiveTheme = 'PREMIUM_WHITE';
+export const DEFAULT_DESIGN_STYLE: AppDesignStyle = 'FRESH_NATURE';
 
 const THEME_STORAGE_KEY = 'farmsking_executive_theme_setting';
 const USER_THEME_KEY_PREFIX = 'farmsking_executive_theme_user_';
+const DESIGN_STYLE_STORAGE_KEY = 'farmsking_design_style_setting';
+const USER_DESIGN_STYLE_KEY_PREFIX = 'farmsking_design_style_user_';
 
 const LEGACY_THEME_MAP: Record<string, ExecutiveTheme> = {
   MEDIUM: 'EMERALD',
@@ -838,6 +842,10 @@ export interface ExecutiveThemeContextValue {
   setThemeMode: (mode: AdminThemeMode) => void;
   executiveTheme: ExecutiveTheme;
   setExecutiveTheme: (theme: ExecutiveTheme, opts?: { showFeedback?: boolean }) => void;
+  designStyle: AppDesignStyle;
+  setDesignStyle: (style: AppDesignStyle, opts?: { showFeedback?: boolean }) => void;
+  toggleDesignStyle: () => void;
+  isFreshNature: boolean;
   cycleNextTheme: () => ExecutiveTheme;
   resetToDefaultTheme: () => void;
   themeOrder: ExecutiveTheme[];
@@ -867,21 +875,40 @@ const getInitialTheme = (): ExecutiveTheme => {
   return DEFAULT_THEME;
 };
 
+const getInitialDesignStyle = (): AppDesignStyle => {
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = window.localStorage.getItem(DESIGN_STYLE_STORAGE_KEY);
+      if (raw === 'CLASSIC' || raw === 'FRESH_NATURE') return raw;
+    } catch {}
+  }
+  return DEFAULT_DESIGN_STYLE;
+};
+
 export function ExecutiveThemeProvider({ children }: { children: ReactNode }) {
   const [executiveTheme, setExecutiveThemeState] = useState<ExecutiveTheme>(getInitialTheme);
+  const [designStyle, setDesignStyleState] = useState<AppDesignStyle>(getInitialDesignStyle);
   const [activeUserId, setActiveUserIdState] = useState<string | null>(null);
 
   const loadThemeForUser = useCallback(async (userId: string | null) => {
     const userKey = getStorageKeyForUser(userId);
+    const userDesignKey = userId ? `${USER_DESIGN_STYLE_KEY_PREFIX}${userId}` : DESIGN_STYLE_STORAGE_KEY;
     let resolved: ExecutiveTheme | null = null;
+    let resolvedDesign: AppDesignStyle | null = null;
 
     if (typeof window !== 'undefined') {
       try {
         resolved = normalizeThemeKey(window.localStorage.getItem(userKey));
+        const rawDesign = window.localStorage.getItem(userDesignKey);
+        if (rawDesign === 'CLASSIC' || rawDesign === 'FRESH_NATURE') resolvedDesign = rawDesign;
       } catch {}
     }
     if (!resolved) {
       resolved = normalizeThemeKey(await AppStorage.getItemAsync(userKey));
+    }
+    if (!resolvedDesign) {
+      const storedDesign = await AppStorage.getItemAsync(userDesignKey);
+      if (storedDesign === 'CLASSIC' || storedDesign === 'FRESH_NATURE') resolvedDesign = storedDesign;
     }
     // Existing users migrating to per-user keys keep their previously saved global theme
     if (!resolved && userId) {
@@ -899,6 +926,12 @@ export function ExecutiveThemeProvider({ children }: { children: ReactNode }) {
       setExecutiveThemeState(resolved);
     } else if (!userId) {
       setExecutiveThemeState(DEFAULT_THEME);
+    }
+
+    if (resolvedDesign) {
+      setDesignStyleState(resolvedDesign);
+    } else if (!userId) {
+      setDesignStyleState(DEFAULT_DESIGN_STYLE);
     }
   }, []);
 
@@ -987,12 +1020,49 @@ export function ExecutiveThemeProvider({ children }: { children: ReactNode }) {
   const subTextColor = colors.textMuted;
   const innerBg = colors.tokens.surfaceSecondary;
 
+  const setDesignStyle = useCallback(
+    (next: AppDesignStyle, opts?: { showFeedback?: boolean }) => {
+      setDesignStyleState(next);
+      const userDesignKey = activeUserId ? `${USER_DESIGN_STYLE_KEY_PREFIX}${activeUserId}` : DESIGN_STYLE_STORAGE_KEY;
+      AppStorage.setItemAsync(userDesignKey, next);
+      AppStorage.setItemAsync(DESIGN_STYLE_STORAGE_KEY, next);
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(userDesignKey, next);
+          window.localStorage.setItem(DESIGN_STYLE_STORAGE_KEY, next);
+          document.documentElement?.setAttribute('data-design-style', next);
+        } catch {}
+      }
+      if (opts?.showFeedback) {
+        showAppToast(next === 'FRESH_NATURE' ? 'Design: Fresh Nature (New)' : 'Design: Classic (Old)', 'info');
+      }
+    },
+    [activeUserId],
+  );
+
+  const toggleDesignStyle = useCallback(() => {
+    const next: AppDesignStyle = designStyle === 'FRESH_NATURE' ? 'CLASSIC' : 'FRESH_NATURE';
+    setDesignStyle(next, { showFeedback: true });
+  }, [designStyle, setDesignStyle]);
+
+  const isFreshNature = designStyle === 'FRESH_NATURE';
+
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.setAttribute('data-design-style', designStyle);
+    }
+  }, [designStyle]);
+
   const value = useMemo(
     () => ({
       themeMode,
       setThemeMode,
       executiveTheme,
       setExecutiveTheme,
+      designStyle,
+      setDesignStyle,
+      toggleDesignStyle,
+      isFreshNature,
       cycleNextTheme,
       resetToDefaultTheme,
       themeOrder: THEME_ORDER,
@@ -1014,6 +1084,10 @@ export function ExecutiveThemeProvider({ children }: { children: ReactNode }) {
       setThemeMode,
       executiveTheme,
       setExecutiveTheme,
+      designStyle,
+      setDesignStyle,
+      toggleDesignStyle,
+      isFreshNature,
       cycleNextTheme,
       resetToDefaultTheme,
       setActiveUserId,

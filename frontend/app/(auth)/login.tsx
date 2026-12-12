@@ -1287,8 +1287,8 @@ export default function LoginScreen() {
             )}
 
             {/* Portal Badge */}
-            <View style={styles.headingBox}>
-              <View style={styles.userBadge}>
+            <View style={[styles.headingBox, { alignItems: 'center', width: '100%' }]}>
+              <View style={[styles.userBadge, { alignSelf: 'center' }]}>
                 <Ionicons name="leaf" size={11} color="#34d399" />
                 <Text style={styles.userBadgeText}>FARMER &amp; USER LOGIN</Text>
               </View>
@@ -1891,30 +1891,6 @@ export default function LoginScreen() {
                 </TouchableOpacity>
               </View>
             )}
-
-            {/* Alternative Divider */}
-            <View style={styles.dividerBox}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>OR</Text>
-              <View style={styles.dividerLine} />
-            </View>
-
-            {/* Google Sign-In Button */}
-            <TouchableOpacity
-              style={[styles.googleIconBtn, (!request || googleLoading) && styles.googleBtnDisabled]}
-              onPress={handleGoogleSignIn}
-              disabled={!request || googleLoading || isSubmitting}
-              activeOpacity={0.88}
-            >
-              {googleLoading ? (
-                <ActivityIndicator color="#4285F4" size="small" />
-              ) : (
-                <>
-                  <Ionicons name="logo-google" size={17} color="#4285F4" />
-                  <Text style={styles.googleText}>Continue with Google</Text>
-                </>
-              )}
-            </TouchableOpacity>
 
             {/* Compact Partner Login Button */}
             <View style={[styles.smallPartnerBottomCard, { justifyContent: 'center', alignItems: 'center' }]}>

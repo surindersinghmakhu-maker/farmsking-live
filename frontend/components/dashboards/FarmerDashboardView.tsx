@@ -266,19 +266,32 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
               </View>
 
               {plan !== 'FREE' && !isExpired && (daysUntilExpiry !== null || formattedExpiry) ? (
-                <View style={styles.combinedCardValidRow}>
-                  <Ionicons name="time-outline" size={11} color={colors.isDark ? '#fef08a' : '#d97706'} />
-                  <Text
-                    style={[
-                      styles.combinedCardValidText,
-                      { color: colors.isDark ? '#fef08a' : '#b45309' },
-                    ]}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                  >
-                    {daysUntilExpiry !== null ? `${daysUntilExpiry}d left` : ''}
-                    {formattedExpiry ? ` (Till: ${formattedExpiry})` : ''}
-                  </Text>
+                <View style={{ alignItems: 'center', gap: 1, marginTop: 2 }}>
+                  {daysUntilExpiry !== null ? (
+                    <View style={styles.combinedCardValidRow}>
+                      <Ionicons name="time-outline" size={11} color={colors.isDark ? '#fef08a' : '#d97706'} />
+                      <Text
+                        style={[
+                          styles.combinedCardValidText,
+                          { color: colors.isDark ? '#fef08a' : '#b45309' },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {daysUntilExpiry}d left
+                      </Text>
+                    </View>
+                  ) : null}
+                  {formattedExpiry ? (
+                    <Text
+                      style={[
+                        styles.combinedCardValidText,
+                        { color: colors.isDark ? '#fde68a' : '#92400e', fontSize: 9.5, opacity: 0.9 },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      Till: {formattedExpiry}
+                    </Text>
+                  ) : null}
                 </View>
               ) : (
                 <View style={styles.combinedCardValidRow}>

@@ -1097,7 +1097,7 @@ export default function FarmListScreen() {
                   ) : null}
                 </View>
 
-                {/* ── Block 1B: Structured Metadata Pills (Crop, Plantation Date, Stage, Doctor Status) ── */}
+                {/* ── Block 1B: Structured Metadata Pills (Crop + Area, Sown Date + Stage, Doctor Status) ── */}
                 <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
                   <View style={{ backgroundColor: isDark ? 'rgba(16, 185, 129, 0.16)' : '#f0fdf4', paddingHorizontal: 8, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(16, 185, 129, 0.32)' : '#bbf7d0', flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
                     <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#34d399' : '#15803d' }} numberOfLines={1}>
@@ -1105,15 +1105,23 @@ export default function FarmListScreen() {
                     </Text>
                   </View>
 
-                  {item.sowingDate ? (
-                    <View style={{ backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : '#f0f9ff', paddingHorizontal: 8, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(56, 189, 248, 0.25)' : '#bae6fd' }}>
-                      <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: isDark ? '#7dd3fc' : '#0369a1' }} numberOfLines={1}>
-                        📅 Plantation: {item.sowingDate.replace(/\s*\([^)]*\)/g, '').trim()}
+                  {item.area ? (
+                    <View style={{ backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#f8fafc', paddingHorizontal: 8, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#e2e8f0' }}>
+                      <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: isDark ? '#e2e8f0' : '#334155' }} numberOfLines={1}>
+                        📐 {item.area}
                       </Text>
                     </View>
                   ) : null}
 
-                  {/* Stage Badge (tap to update) — right side of Plantation */}
+                  {item.sowingDate ? (
+                    <View style={{ backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : '#f0f9ff', paddingHorizontal: 8, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(56, 189, 248, 0.25)' : '#bae6fd' }}>
+                      <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: isDark ? '#7dd3fc' : '#0369a1' }} numberOfLines={1}>
+                        📅 Sown: {item.sowingDate.replace(/\s*\([^)]*\)/g, '').trim()}
+                      </Text>
+                    </View>
+                  ) : null}
+
+                  {/* Stage Badge (tap to update) — right side of Sown Date */}
                   {(() => {
                     const st = STAGE_META[item.stage] || { color: '#16a34a', label: 'Active' };
                     const canUpdate = item.stage !== 'COMPLETED';
@@ -1159,37 +1167,9 @@ export default function FarmListScreen() {
                     );
                   })()}
 
-                  {isAdvisorHired ? (
-                    <TouchableOpacity
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 4,
-                        backgroundColor: isDark ? 'rgba(16, 185, 129, 0.18)' : '#ecfdf5',
-                        paddingHorizontal: 8,
-                        paddingVertical: 3.5,
-                        borderRadius: 8,
-                        borderWidth: 1,
-                        borderColor: isDark ? 'rgba(16, 185, 129, 0.4)' : '#a7f3d0',
-                      }}
-                      activeOpacity={0.8}
-                      onPress={() => handleOpenDoctorDialog(item, advisorName)}
-                    >
-                      <Ionicons name="medical" size={11} color={isDark ? '#34d399' : '#15803d'} />
-                      <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#34d399' : '#15803d' }} numberOfLines={1}>
-                        {advisorName ? `Dr. ${advisorName}` : 'Doctor Hired'}
-                      </Text>
-                    </TouchableOpacity>
-                  ) : (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#f8fafc', paddingHorizontal: 8, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0' }}>
-                      <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: isDark ? '#94a3b8' : '#64748b' }} numberOfLines={1}>
-                        🩺 Self-Managed
-                      </Text>
-                    </View>
-                  )}
                 </View>
 
-                {/* ── Block 2: Telemetry Integrated Strip ── */}
+                {/* ── Block 2: Telemetry Integrated Strip (Plants + Doctor Status + Activities) ── */}
                 <View
                   style={{
                     backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc',
@@ -1205,18 +1185,43 @@ export default function FarmListScreen() {
                     flexWrap: 'wrap',
                   }}
                 >
-                  {/* Left: Area & Plants */}
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    {item.area ? (
-                      <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: isDark ? '#cbd5e1' : '#475569' }}>
-                        📐 {item.area}
-                      </Text>
-                    ) : null}
+                  {/* Left: Plants + Doctor / Self-Managed */}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, flex: 1, minWidth: 0 }}>
                     {item.plantCount ? (
                       <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: isDark ? '#cbd5e1' : '#475569' }}>
                         🌱 {item.plantCount} Plants
                       </Text>
                     ) : null}
+
+                    {isAdvisorHired ? (
+                      <TouchableOpacity
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 4,
+                          backgroundColor: isDark ? 'rgba(16, 185, 129, 0.18)' : '#ecfdf5',
+                          paddingHorizontal: 8,
+                          paddingVertical: 3.5,
+                          borderRadius: 8,
+                          borderWidth: 1,
+                          borderColor: isDark ? 'rgba(16, 185, 129, 0.4)' : '#a7f3d0',
+                          flexShrink: 1,
+                        }}
+                        activeOpacity={0.8}
+                        onPress={() => handleOpenDoctorDialog(item, advisorName)}
+                      >
+                        <Ionicons name="medical" size={11} color={isDark ? '#34d399' : '#15803d'} />
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#34d399' : '#15803d' }} numberOfLines={1}>
+                          {advisorName ? `Dr. ${advisorName}` : 'Doctor Hired'}
+                        </Text>
+                      </TouchableOpacity>
+                    ) : (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#ffffff', paddingHorizontal: 8, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0' }}>
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: isDark ? '#94a3b8' : '#64748b' }} numberOfLines={1}>
+                          🩺 Self-Managed
+                        </Text>
+                      </View>
+                    )}
                   </View>
 
                   {/* Right: Activities shortcut */}

@@ -116,18 +116,20 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
             <Text style={[styles.greetingText, { color: colors.isDark ? 'rgba(255,255,255,0.85)' : '#0f172a' }]} numberOfLines={1}>{greeting}</Text>
             <Text style={[styles.nameText, { color: colors.isDark ? '#ffffff' : '#0f172a' }]} numberOfLines={1}>{profileName}</Text>
             
-            {/* Role Tag Badge */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginVertical: 3, flexWrap: 'wrap' }}>
-              <View style={[
-                styles.roleTagPill,
-                {
-                  backgroundColor: colors.isDark ? 'rgba(255, 255, 255, 0.22)' : '#dcfce7',
-                  borderColor: colors.isDark ? 'rgba(255, 255, 255, 0.35)' : '#86efac',
-                }
-              ]}>
-                <Text style={[styles.roleTagText, { color: colors.isDark ? '#ffffff' : '#14532d' }]} numberOfLines={1}>{roleMeta.icon} {getRoleLabel(currentRole)}</Text>
+            {/* Role Tag Badge (hidden on Farmer profile card for cleaner header) */}
+            {currentRole !== 'FARMER' ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginVertical: 3, flexWrap: 'wrap' }}>
+                <View style={[
+                  styles.roleTagPill,
+                  {
+                    backgroundColor: colors.isDark ? 'rgba(255, 255, 255, 0.22)' : '#dcfce7',
+                    borderColor: colors.isDark ? 'rgba(255, 255, 255, 0.35)' : '#86efac',
+                  }
+                ]}>
+                  <Text style={[styles.roleTagText, { color: colors.isDark ? '#ffffff' : '#14532d' }]} numberOfLines={1}>{roleMeta.icon} {getRoleLabel(currentRole)}</Text>
+                </View>
               </View>
-            </View>
+            ) : null}
 
             {!isRedundantSubtitle && currentRole !== 'FARMER' && !isDoctorRole ? (
               <Text style={[styles.subtitleText, { color: colors.isDark ? 'rgba(255,255,255,0.95)' : '#0f172a' }]} numberOfLines={1}>{subtitle}</Text>

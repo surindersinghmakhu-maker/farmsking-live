@@ -2508,9 +2508,20 @@ export default function RecordsScreen() {
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
       {/* Header */}
       <LinearGradient colors={colors.headerGradient} style={styles.hero}>
-        {/* Tab Switcher */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={[styles.subTabBar, { backgroundColor: isDark ? "rgba(0, 0, 0, 0.45)" : "#f1f5f9", borderColor: isDark ? colors.cardBorder : "#cbd5e1", borderWidth: 1 }]}>
+        {/* Unified Premium Pill Tab Switcher (matches Crops tab design) */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 2 }}>
+          <View
+            style={[
+              styles.subTabBar,
+              {
+                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.58)' : 'rgba(226, 232, 240, 0.85)',
+                borderColor: isDark ? 'rgba(52, 211, 153, 0.25)' : 'rgba(203, 213, 225, 0.9)',
+                borderWidth: 1,
+                borderRadius: 14,
+                padding: 4,
+              },
+            ]}
+          >
             <Animated.View
               style={{
                 position: 'absolute',
@@ -2518,82 +2529,80 @@ export default function RecordsScreen() {
                 bottom: 4,
                 left: tabSlideAnim,
                 width: tabWidthAnim,
-                backgroundColor: isDark ? '#04160c' : '#ffffff',
-                borderRadius: 6,
-                borderWidth: 1,
-                borderColor: isDark ? '#00ff87' : '#cbd5e1',
-                ...premiumShadow('rgba(0,0,0,0.18)', 'xs'),
+                backgroundColor: isDark ? '#10b981' : '#15803d',
+                borderRadius: 10,
+                ...premiumShadow(isDark ? '#10b981' : '#15803d', 'sm'),
               }}
             />
             {(!isSupervisor || !user?.employerFarmerId) && (
               <TouchableOpacity
                 onLayout={(e) => handleTabLayout('OVERVIEW', e.nativeEvent.layout)}
-                style={styles.subTabItem}
+                style={[styles.subTabItem, { minHeight: 38, borderRadius: 10, paddingHorizontal: 12 }]}
                 activeOpacity={0.8}
                 onPress={() => { tap(); setRecordType('OVERVIEW'); }}
               >
-                <Ionicons name="bar-chart" size={14} color={recordType === 'OVERVIEW' ? (isDark ? '#00ff87' : '#15803d') : (isDark ? '#ffffff' : '#0f172a')} />
-                <Text style={[styles.subTabText, { color: isDark ? '#ffffff' : '#0f172a' }, recordType === 'OVERVIEW' && (isDark ? { color: '#00ff87', fontFamily: FONT.extraBold } : { color: '#15803d', fontFamily: FONT.extraBold })]}>Overview</Text>
+                <Ionicons name="bar-chart" size={14} color={recordType === 'OVERVIEW' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155')} />
+                <Text style={[styles.subTabText, { color: recordType === 'OVERVIEW' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155'), fontFamily: recordType === 'OVERVIEW' ? FONT.extraBold : FONT.semiBold }]}>Overview</Text>
               </TouchableOpacity>
             )}
 
             {canViewSales && (
               <TouchableOpacity
                 onLayout={(e) => handleTabLayout('SALES', e.nativeEvent.layout)}
-                style={styles.subTabItem}
+                style={[styles.subTabItem, { minHeight: 38, borderRadius: 10, paddingHorizontal: 12 }]}
                 activeOpacity={0.8}
                 onPress={() => { tap(); setRecordType('SALES'); }}
               >
-                <Ionicons name="trending-up" size={14} color={recordType === 'SALES' ? (isDark ? '#00ff87' : '#15803d') : (isDark ? '#ffffff' : '#0f172a')} />
-                <Text style={[styles.subTabText, { color: isDark ? '#ffffff' : '#0f172a' }, recordType === 'SALES' && (isDark ? { color: '#00ff87', fontFamily: FONT.extraBold } : { color: '#15803d', fontFamily: FONT.extraBold })]}>Sales</Text>
+                <Ionicons name="trending-up" size={14} color={recordType === 'SALES' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155')} />
+                <Text style={[styles.subTabText, { color: recordType === 'SALES' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155'), fontFamily: recordType === 'SALES' ? FONT.extraBold : FONT.semiBold }]}>Sales</Text>
               </TouchableOpacity>
             )}
 
             {canViewExpenses && (
               <TouchableOpacity
                 onLayout={(e) => handleTabLayout('EXPENSES', e.nativeEvent.layout)}
-                style={styles.subTabItem}
+                style={[styles.subTabItem, { minHeight: 38, borderRadius: 10, paddingHorizontal: 12 }]}
                 activeOpacity={0.8}
                 onPress={() => { tap(); setRecordType('EXPENSES'); }}
               >
-                <Ionicons name="receipt" size={14} color={recordType === 'EXPENSES' ? (isDark ? '#00ff87' : '#15803d') : (isDark ? '#ffffff' : '#0f172a')} />
-                <Text style={[styles.subTabText, { color: isDark ? '#ffffff' : '#0f172a' }, recordType === 'EXPENSES' && (isDark ? { color: '#00ff87', fontFamily: FONT.extraBold } : { color: '#15803d', fontFamily: FONT.extraBold })]}>Expenses</Text>
+                <Ionicons name="receipt" size={14} color={recordType === 'EXPENSES' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155')} />
+                <Text style={[styles.subTabText, { color: recordType === 'EXPENSES' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155'), fontFamily: recordType === 'EXPENSES' ? FONT.extraBold : FONT.semiBold }]}>Expenses</Text>
               </TouchableOpacity>
             )}
 
             {(canViewSales || canViewExpenses) && (
               <TouchableOpacity
                 onLayout={(e) => handleTabLayout('ANALYSIS', e.nativeEvent.layout)}
-                style={styles.subTabItem}
+                style={[styles.subTabItem, { minHeight: 38, borderRadius: 10, paddingHorizontal: 12 }]}
                 activeOpacity={0.8}
                 onPress={() => { tap(); setRecordType('ANALYSIS'); }}
               >
-                <Ionicons name="stats-chart" size={14} color={recordType === 'ANALYSIS' ? (isDark ? '#00ff87' : '#15803d') : (isDark ? '#ffffff' : '#0f172a')} />
-                <Text style={[styles.subTabText, { color: isDark ? '#ffffff' : '#0f172a' }, recordType === 'ANALYSIS' && (isDark ? { color: '#00ff87', fontFamily: FONT.extraBold } : { color: '#15803d', fontFamily: FONT.extraBold })]}>Payments</Text>
+                <Ionicons name="stats-chart" size={14} color={recordType === 'ANALYSIS' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155')} />
+                <Text style={[styles.subTabText, { color: recordType === 'ANALYSIS' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155'), fontFamily: recordType === 'ANALYSIS' ? FONT.extraBold : FONT.semiBold }]}>Payments</Text>
               </TouchableOpacity>
             )}
 
             {canViewLabour && (
               <TouchableOpacity
                 onLayout={(e) => handleTabLayout('LABOUR', e.nativeEvent.layout)}
-                style={styles.subTabItem}
+                style={[styles.subTabItem, { minHeight: 38, borderRadius: 10, paddingHorizontal: 12 }]}
                 activeOpacity={0.8}
                 onPress={() => { tap(); setRecordType('LABOUR'); }}
               >
-                <Ionicons name="people" size={14} color={recordType === 'LABOUR' ? (isDark ? '#00ff87' : '#15803d') : (isDark ? '#ffffff' : '#0f172a')} />
-                <Text style={[styles.subTabText, { color: isDark ? '#ffffff' : '#0f172a' }, recordType === 'LABOUR' && (isDark ? { color: '#00ff87', fontFamily: FONT.extraBold } : { color: '#15803d', fontFamily: FONT.extraBold })]}>Labour</Text>
+                <Ionicons name="people" size={14} color={recordType === 'LABOUR' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155')} />
+                <Text style={[styles.subTabText, { color: recordType === 'LABOUR' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155'), fontFamily: recordType === 'LABOUR' ? FONT.extraBold : FONT.semiBold }]}>Labour</Text>
               </TouchableOpacity>
             )}
 
             {canViewParties && (
               <TouchableOpacity
                 onLayout={(e) => handleTabLayout('PARTIES', e.nativeEvent.layout)}
-                style={styles.subTabItem}
+                style={[styles.subTabItem, { minHeight: 38, borderRadius: 10, paddingHorizontal: 12 }]}
                 activeOpacity={0.8}
                 onPress={() => { tap(); setRecordType('PARTIES'); }}
               >
-                <Ionicons name="people-circle-outline" size={14} color={recordType === 'PARTIES' ? (isDark ? '#00ff87' : '#15803d') : (isDark ? '#ffffff' : '#0f172a')} />
-                <Text style={[styles.subTabText, { color: isDark ? '#ffffff' : '#0f172a' }, recordType === 'PARTIES' && (isDark ? { color: '#00ff87', fontFamily: FONT.extraBold } : { color: '#15803d', fontFamily: FONT.extraBold })]}>Parties</Text>
+                <Ionicons name="people-circle-outline" size={14} color={recordType === 'PARTIES' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155')} />
+                <Text style={[styles.subTabText, { color: recordType === 'PARTIES' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155'), fontFamily: recordType === 'PARTIES' ? FONT.extraBold : FONT.semiBold }]}>Parties</Text>
               </TouchableOpacity>
             )}
           </View>

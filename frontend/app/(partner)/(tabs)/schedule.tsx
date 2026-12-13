@@ -26,6 +26,9 @@ import { ItemTemplatesSection } from '@/src/components/ItemTemplatesSection';
 import { QuickAddDoseItemModal } from '@/src/components/QuickAddDoseItemModal';
 import { useMySprayItemTemplates } from '@/src/hooks/useSprayItemTemplates';
 import { useExecutiveTheme } from '@/src/store/theme-context';
+import { useAuth } from '@/src/store/auth-context';
+import { useRole } from '@/src/store/role-context';
+import { RoleHeader } from '@/components/dashboards/RoleHeader';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { showAppToast } from '@/src/components/GlobalToastHost';
 import { showAlert } from '@/src/utils/crossPlatformAlert';
@@ -485,6 +488,8 @@ const formatDateStr = (dateObj: Date): string => {
 export function ScheduleScreen() {
   const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
+  const { user } = useAuth();
+  const { role } = useRole();
   const { colors: tConfig, isLight, cardBg, cardBorder, textColor, subTextColor, innerBg } = useExecutiveTheme();
   const [activeTab, setActiveTab] = useState<ScheduleTab>('SCHEDULE');
 
@@ -854,50 +859,102 @@ export function ScheduleScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: isLight ? '#f1f5f9' : (tConfig.bg || '#020d06') }]}>
-      {/* Top Hero Banner */}
-      <LinearGradient colors={theme.gradient} style={styles.hero}>
-        <Text style={styles.heroTitle}>Advisory Schedules & Templates</Text>
+      {/* Unified Profile Header matching Home & Farmers tabs */}
+      <RoleHeader
+        currentRole={role === 'GARDEN_ADVISOR' ? 'GARDEN_ADVISOR' : 'FARM_ADVISOR'}
+        profileName={user?.name || 'Advisor'}
+        avatarUrl={user?.photoUrl || undefined}
+      />
+
+      {/* Theme-matched Section Title & Sub-Tabs Strip */}
+      <LinearGradient
+        colors={isLight ? ['#ffffff', '#f0fdf4', '#dcfce7'] : ['#061a10', '#0a2e1d', '#03140c']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[
+          styles.hero,
+          {
+            paddingTop: 12,
+            paddingBottom: 12,
+            borderBottomWidth: 1,
+            borderBottomColor: isLight ? '#bbf7d0' : cardBorder,
+          },
+        ]}
+      >
+        <Text style={[styles.heroTitle, { color: isLight ? '#0f172a' : '#f8fafc' }]}>
+          Advisory Schedules &amp; Templates
+        </Text>
 
         {/* 3 Sub-Tabs Row: Schedule | Templates | Dose Items */}
         <View style={styles.tabRow}>
           <TouchableOpacity
-            style={[styles.tabChip, activeTab === 'SCHEDULE' && styles.tabChipActive]}
+            style={[
+              styles.tabChip,
+              {
+                backgroundColor: isLight ? 'rgba(21,128,61,0.08)' : 'rgba(255,255,255,0.08)',
+                borderColor: isLight ? 'rgba(21,128,61,0.25)' : 'rgba(255,255,255,0.18)',
+              },
+              activeTab === 'SCHEDULE' && {
+                backgroundColor: '#15803d',
+                borderColor: '#15803d',
+              },
+            ]}
             activeOpacity={0.8}
             onPress={() => {
               tap();
               setActiveTab('SCHEDULE');
             }}
           >
-            <Ionicons name="calendar-outline" size={13} color={activeTab === 'SCHEDULE' ? '#15803d' : '#ffffff'} />
-            <Text style={[styles.tabChipText, activeTab === 'SCHEDULE' && styles.tabChipTextActive]}>
+            <Ionicons name="calendar-outline" size={13} color={activeTab === 'SCHEDULE' ? '#ffffff' : isLight ? '#15803d' : '#bbf7d0'} />
+            <Text style={[styles.tabChipText, { color: activeTab === 'SCHEDULE' ? '#ffffff' : isLight ? '#15803d' : '#e2e8f0' }]}>
               Schedule ({activeFarms.length})
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.tabChip, activeTab === 'TEMPLATES' && styles.tabChipActive]}
+            style={[
+              styles.tabChip,
+              {
+                backgroundColor: isLight ? 'rgba(21,128,61,0.08)' : 'rgba(255,255,255,0.08)',
+                borderColor: isLight ? 'rgba(21,128,61,0.25)' : 'rgba(255,255,255,0.18)',
+              },
+              activeTab === 'TEMPLATES' && {
+                backgroundColor: '#15803d',
+                borderColor: '#15803d',
+              },
+            ]}
             activeOpacity={0.8}
             onPress={() => {
               tap();
               setActiveTab('TEMPLATES');
             }}
           >
-            <Ionicons name="bookmarks-outline" size={13} color={activeTab === 'TEMPLATES' ? '#15803d' : '#ffffff'} />
-            <Text style={[styles.tabChipText, activeTab === 'TEMPLATES' && styles.tabChipTextActive]}>
+            <Ionicons name="bookmarks-outline" size={13} color={activeTab === 'TEMPLATES' ? '#ffffff' : isLight ? '#15803d' : '#bbf7d0'} />
+            <Text style={[styles.tabChipText, { color: activeTab === 'TEMPLATES' ? '#ffffff' : isLight ? '#15803d' : '#e2e8f0' }]}>
               Templates ({templates.length})
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.tabChip, activeTab === 'DOSE_ITEMS' && styles.tabChipActive]}
+            style={[
+              styles.tabChip,
+              {
+                backgroundColor: isLight ? 'rgba(21,128,61,0.08)' : 'rgba(255,255,255,0.08)',
+                borderColor: isLight ? 'rgba(21,128,61,0.25)' : 'rgba(255,255,255,0.18)',
+              },
+              activeTab === 'DOSE_ITEMS' && {
+                backgroundColor: '#15803d',
+                borderColor: '#15803d',
+              },
+            ]}
             activeOpacity={0.8}
             onPress={() => {
               tap();
               setActiveTab('DOSE_ITEMS');
             }}
           >
-            <Ionicons name="flask-outline" size={13} color={activeTab === 'DOSE_ITEMS' ? '#15803d' : '#ffffff'} />
-            <Text style={[styles.tabChipText, activeTab === 'DOSE_ITEMS' && styles.tabChipTextActive]}>
+            <Ionicons name="flask-outline" size={13} color={activeTab === 'DOSE_ITEMS' ? '#ffffff' : isLight ? '#15803d' : '#bbf7d0'} />
+            <Text style={[styles.tabChipText, { color: activeTab === 'DOSE_ITEMS' ? '#ffffff' : isLight ? '#15803d' : '#e2e8f0' }]}>
               Dose Items
             </Text>
           </TouchableOpacity>

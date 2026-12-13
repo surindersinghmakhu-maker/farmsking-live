@@ -27,6 +27,7 @@ import { useChatUnreadCount, useConversations, useConversationsPresenceSync } fr
 import { apiClient, resolveMediaUrl } from '@/src/api/client';
 import { CropProblem, SprayScheduleItem } from '@/src/types/api';
 import { useExecutiveTheme } from '@/src/store/theme-context';
+import { RoleHeader } from '@/components/dashboards/RoleHeader';
 import { ScheduleScreen } from './schedule';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
@@ -680,9 +681,29 @@ export default function AdvisorFarmsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: isLight ? '#f1f5f9' : (tConfig.bg || '#020d06') }]}>
-      {/* Header */}
-      <LinearGradient colors={theme.gradient} style={styles.hero}>
-        <Text style={styles.heroTitle}>
+      {/* Unified Profile Header matching Home tab */}
+      <RoleHeader
+        currentRole={isGardenAdvisor ? 'GARDEN_ADVISOR' : 'FARM_ADVISOR'}
+        profileName={user?.name || 'Advisor'}
+        avatarUrl={user?.photoUrl || undefined}
+      />
+
+      {/* Theme-matched Section Title Strip */}
+      <LinearGradient
+        colors={isLight ? ['#ffffff', '#f0fdf4', '#dcfce7'] : ['#061a10', '#0a2e1d', '#03140c']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[
+          styles.hero,
+          {
+            paddingTop: 12,
+            paddingBottom: 12,
+            borderBottomWidth: 1,
+            borderBottomColor: isLight ? '#bbf7d0' : cardBorder,
+          },
+        ]}
+      >
+        <Text style={[styles.heroTitle, { color: isLight ? '#0f172a' : '#f8fafc' }]}>
           {isGardenAdvisor ? 'Gardens & Plants' : 'Farms & Crops'}
         </Text>
       </LinearGradient>

@@ -223,6 +223,7 @@ export function SwitchDashboardSection({
     setIsDropdownOpen(false);
     if (nextRole === 'SELLER') {
       await setLoginPortal('PARTNER');
+      setRole('SELLER');
       router.push('/seller-dashboard' as any);
       return;
     }
@@ -242,11 +243,14 @@ export function SwitchDashboardSection({
     }
   };
 
+  // Only show Switch Dashboard & Roles when the user holds more than 1 selectable role
+  if (totalOptionsCount <= 1) {
+    return null;
+  }
+
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>
-        {totalOptionsCount > 1 ? 'SWITCH DASHBOARD & ROLES' : 'ACTIVE WORKSPACE & ROLES'}
-      </Text>
+      <Text style={styles.sectionTitle}>SWITCH DASHBOARD &amp; ROLES</Text>
 
       {/* Dropdown Trigger Button */}
       {totalOptionsCount > 1 ? (

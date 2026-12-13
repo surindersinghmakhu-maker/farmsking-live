@@ -227,7 +227,7 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
       setSavedNotice(true);
       setTimeout(() => setSavedNotice(false), 3000);
       if (Platform.OS === 'web') {
-        // saved
+        showAppToast('Your doctor settings and plans have been updated successfully.', 'success');
       } else {
         showAlert('Settings Saved', 'Your doctor settings and plans have been updated successfully.');
       }
@@ -251,36 +251,7 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      {/* Top Action Bar */}
-      <View style={styles.topBar}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[styles.mainHeading, { color: textColor }]} numberOfLines={1}>
-            Doctor C-Panel
-          </Text>
-          <Text style={[styles.mainSub, { color: subTextColor }]} numberOfLines={1}>
-            Profile, plans & clinic settings
-          </Text>
-        </View>
-
-        <TouchableOpacity
-          style={[styles.saveBtn, updateMutation.isPending && { opacity: 0.7 }]}
-          disabled={updateMutation.isPending}
-          onPress={() => {
-            tap();
-            handleSave();
-          }}
-          activeOpacity={0.85}
-        >
-          {updateMutation.isPending ? (
-            <ActivityIndicator color="#ffffff" size="small" />
-          ) : (
-            <>
-              <Ionicons name={savedNotice ? 'checkmark-circle' : 'save-outline'} size={16} color="#ffffff" />
-              <Text style={styles.saveBtnText}>{savedNotice ? 'Saved' : 'Save'}</Text>
-            </>
-          )}
-        </TouchableOpacity>
-      </View>
+      {/* Top heading and top Save button removed per UI request; bottom Save remains */}
 
       {savedNotice && (
         <View style={styles.successBanner}>

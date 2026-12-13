@@ -887,129 +887,81 @@ export default function FarmListScreen() {
         <View pointerEvents="none" style={{ position: 'absolute', width: 150, height: 150, borderRadius: 75, backgroundColor: isDark ? 'rgba(0,255,135,0.04)' : 'rgba(22,163,74,0.04)', bottom: -40, left: -30 }} />
 
         {/* Row 3: Sub-Tab Switcher (Highlighted 2-Tab Segmented Pill) */}
-        <View style={[styles.subTabBar, { backgroundColor: isDark ? 'rgba(0, 0, 0, 0.48)' : '#f1f5f9', borderColor: isDark ? 'rgba(16, 185, 129, 0.35)' : '#cbd5e1', borderWidth: 1, maxWidth: 560, width: '100%', alignSelf: 'center', marginTop: 4, gap: 6 }]}>
-          <TouchableOpacity
-            style={[
-              styles.subTabItem,
-              activeSubTab === 'CROPS'
-                ? {
-                    backgroundColor: isDark ? '#10b981' : '#15803d',
-                    borderWidth: 1,
-                    borderColor: isDark ? '#34d399' : '#16a34a',
-                    ...premiumShadow(isDark ? '#10b981' : '#15803d', 'sm'),
-                  }
-                : {
-                    backgroundColor: isDark ? 'rgba(16, 185, 129, 0.14)' : '#ecfdf5',
-                    borderWidth: 1,
-                    borderColor: isDark ? 'rgba(16, 185, 129, 0.4)' : '#86efac',
+        <View
+          style={[
+            styles.subTabBar,
+            {
+              backgroundColor: isDark ? 'rgba(15, 23, 42, 0.58)' : 'rgba(226, 232, 240, 0.85)',
+              borderColor: isDark ? 'rgba(52, 211, 153, 0.25)' : 'rgba(203, 213, 225, 0.9)',
+              borderWidth: 1,
+              borderRadius: 14,
+              padding: 4,
+              maxWidth: 560,
+              width: '100%',
+              alignSelf: 'center',
+              marginTop: 6,
+              gap: 4,
+            },
+          ]}
+        >
+          {(
+            [
+              { key: 'CROPS' as const, label: 'Active Crops', icon: 'leaf' as const },
+              { key: 'CROP_CARE' as const, label: 'Crop Care', icon: 'medical' as const },
+              { key: 'DOCTORS' as const, label: 'Doctors', icon: 'medkit' as const },
+            ]
+          ).map((tab) => {
+            const isActive = activeSubTab === tab.key;
+            return (
+              <TouchableOpacity
+                key={tab.key}
+                style={[
+                  styles.subTabItem,
+                  {
+                    flex: 1,
+                    minWidth: 0,
+                    minHeight: 40,
+                    borderRadius: 10,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 5,
+                    paddingHorizontal: 8,
+                    backgroundColor: isActive
+                      ? isDark ? '#10b981' : '#15803d'
+                      : 'transparent',
                   },
-            ]}
-            activeOpacity={0.85}
-            onPress={() => { tap(); setActiveSubTab('CROPS'); }}
-          >
-            <Ionicons
-              name="leaf"
-              size={14}
-              color={activeSubTab === 'CROPS' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#34d399' : '#15803d')}
-            />
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.85}
-              style={[
-                styles.subTabText,
-                { color: isDark ? '#34d399' : '#15803d', fontSize: 12.5, fontFamily: FONT.bold },
-                activeSubTab === 'CROPS' && {
-                  color: isDark ? '#04160c' : '#ffffff',
-                  fontFamily: FONT.extraBold,
-                }
-              ]}
-            >
-              Active Crops
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.subTabItem,
-              activeSubTab === 'CROP_CARE'
-                ? {
-                    backgroundColor: isDark ? '#10b981' : '#15803d',
-                    borderWidth: 1,
-                    borderColor: isDark ? '#34d399' : '#16a34a',
-                    ...premiumShadow(isDark ? '#10b981' : '#15803d', 'sm'),
-                  }
-                : {
-                    backgroundColor: isDark ? 'rgba(16, 185, 129, 0.14)' : '#ecfdf5',
-                    borderWidth: 1,
-                    borderColor: isDark ? 'rgba(16, 185, 129, 0.4)' : '#86efac',
-                  },
-            ]}
-            activeOpacity={0.85}
-            onPress={() => { tap(); setActiveSubTab('CROP_CARE'); }}
-          >
-            <Ionicons
-              name="medical"
-              size={14}
-              color={activeSubTab === 'CROP_CARE' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#34d399' : '#15803d')}
-            />
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.85}
-              style={[
-                styles.subTabText,
-                { color: isDark ? '#34d399' : '#15803d', fontSize: 12.5, fontFamily: FONT.bold },
-                activeSubTab === 'CROP_CARE' && {
-                  color: isDark ? '#04160c' : '#ffffff',
-                  fontFamily: FONT.extraBold,
-                }
-              ]}
-            >
-              Crop Care
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.subTabItem,
-              activeSubTab === 'DOCTORS'
-                ? {
-                    backgroundColor: isDark ? '#10b981' : '#15803d',
-                    borderWidth: 1,
-                    borderColor: isDark ? '#34d399' : '#16a34a',
-                    ...premiumShadow(isDark ? '#10b981' : '#15803d', 'sm'),
-                  }
-                : {
-                    backgroundColor: isDark ? 'rgba(16, 185, 129, 0.14)' : '#ecfdf5',
-                    borderWidth: 1,
-                    borderColor: isDark ? 'rgba(16, 185, 129, 0.4)' : '#86efac',
-                  },
-            ]}
-            activeOpacity={0.85}
-            onPress={() => { tap(); setActiveSubTab('DOCTORS'); }}
-          >
-            <Ionicons
-              name="medkit"
-              size={14}
-              color={activeSubTab === 'DOCTORS' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#34d399' : '#15803d')}
-            />
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.85}
-              style={[
-                styles.subTabText,
-                { color: isDark ? '#34d399' : '#15803d', fontSize: 12.5, fontFamily: FONT.bold },
-                activeSubTab === 'DOCTORS' && {
-                  color: isDark ? '#04160c' : '#ffffff',
-                  fontFamily: FONT.extraBold,
-                }
-              ]}
-            >
-              Doctors
-            </Text>
-          </TouchableOpacity>
+                  isActive && premiumShadow(isDark ? '#10b981' : '#15803d', 'sm'),
+                ]}
+                activeOpacity={0.85}
+                onPress={() => {
+                  tap();
+                  setActiveSubTab(tab.key);
+                }}
+              >
+                <Ionicons
+                  name={tab.icon}
+                  size={14}
+                  color={isActive ? (isDark ? '#04160c' : '#ffffff') : isDark ? '#cbd5e1' : '#334155'}
+                />
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.82}
+                  style={[
+                    styles.subTabText,
+                    {
+                      color: isActive ? (isDark ? '#04160c' : '#ffffff') : isDark ? '#cbd5e1' : '#334155',
+                      fontSize: 12.5,
+                      fontFamily: isActive ? FONT.extraBold : FONT.semiBold,
+                    },
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
       </LinearGradient>
     );

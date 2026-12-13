@@ -178,8 +178,8 @@ export function RoleProvider({ children }: { children: ReactNode }) {
             : null;
 
       setRoleState((prev) => {
-        // If savedRole is valid, respect the user's previously chosen preference
-        if (savedRole && assignedRoles.includes(savedRole) && (!portalAllowed || portalAllowed.includes(savedRole))) {
+        // Respect the user's last explicitly selected role across re-logins whenever it is still assigned
+        if (savedRole && allAssignedRoles.includes(savedRole)) {
           return savedRole;
         }
 

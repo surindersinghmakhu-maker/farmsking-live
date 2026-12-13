@@ -1931,6 +1931,54 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                 </Text>
               </View>
 
+              {/* Multi-Month Duration Selector (1 / 3 / 6 / 12 Months) */}
+              <View style={{ gap: 6 }}>
+                <Text style={[styles.sectionHeading, { color: isDark ? '#ffffff' : '#0f172a' }]}>
+                  Select Plan Duration:
+                </Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {([1, 3, 6, 12] as const).map((months) => {
+                    const isActive = monthlyDuration === months;
+                    return (
+                      <TouchableOpacity
+                        key={months}
+                        activeOpacity={0.8}
+                        onPress={() => {
+                          tap();
+                          setMonthlyDuration(months);
+                        }}
+                        style={{
+                          flex: 1,
+                          minWidth: 72,
+                          minHeight: 38,
+                          paddingHorizontal: 8,
+                          paddingVertical: 7,
+                          borderRadius: RADIUS.sm,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          borderWidth: 1.5,
+                          borderColor: isActive ? '#7c3aed' : isDark ? '#334155' : '#cbd5e1',
+                          backgroundColor: isActive
+                            ? isDark ? 'rgba(124, 58, 237, 0.25)' : '#f5f3ff'
+                            : isDark ? '#1e293b' : '#ffffff',
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 12,
+                            fontFamily: isActive ? FONT.extraBold : FONT.bold,
+                            color: isActive ? (isDark ? '#c4b5fd' : '#6d28d9') : isDark ? '#cbd5e1' : '#334155',
+                          }}
+                          numberOfLines={1}
+                        >
+                          {months === 1 ? '1 Month' : `${months} Months`}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+
               {/* 1. Monthly Sub-Plans */}
               <View style={{ gap: 8 }}>
                 <Text style={[styles.sectionHeading, { color: isDark ? '#ffffff' : '#0f172a' }]}>

@@ -181,7 +181,6 @@ export default function MoreScreen() {
   const accountItems: AccountItem[] = [
     MY_PROFILE_ITEM,
     MY_ADDRESSES_ITEM,
-    ...(hasFarmerRole ? [FARMER_ONLY_ITEM] : []),
     ...(role === 'GARDEN_ADVISOR'
       ? [
           {
@@ -194,12 +193,6 @@ export default function MoreScreen() {
       : []),
     ...(isAdvisorRole
       ? [
-          {
-            key: 'tabAdvisorWallet' as any,
-            label: 'Advisor Wallet & Payouts',
-            icon: 'wallet-outline' as const,
-            href: '/(partner)/(tabs)/wallet',
-          },
           {
             key: 'advisorProfile' as any,
             label: role === 'GARDEN_ADVISOR' ? 'Garden Advisor Profile' : 'Crop Doctor Profile',
@@ -297,29 +290,6 @@ export default function MoreScreen() {
                     </TouchableOpacity>
                   ))}
 
-                  {/* 🛡️ Farm Supervisors Sub-Accounts (VIP Feature — Farmers only) */}
-                  {(role === 'FARMER' || user?.role === 'FARMER' || (Array.isArray(user?.roles) && user.roles.includes('FARMER'))) ? (
-                    <TouchableOpacity
-                      style={[styles.row, dynStyles.row]}
-                      activeOpacity={0.7}
-                      onPress={() => setShowSupervisorModal(true)}
-                    >
-                      <View style={[styles.rowIconBg, { backgroundColor: isLight ? '#eef2ff' : 'rgba(79, 70, 229, 0.2)' }]}>
-                        <Ionicons name="shield-checkmark-outline" size={18} color="#4f46e5" />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                          <Text style={[styles.rowLabel, dynStyles.rowLabel]}>Supervisor Management</Text>
-                          <View style={{ backgroundColor: '#f59e0b', paddingHorizontal: 5, paddingVertical: 1, borderRadius: 3 }}>
-                            <Text style={{ fontSize: 9, fontFamily: FONT.extraBold, color: '#ffffff' }}>VIP</Text>
-                          </View>
-                        </View>
-                        <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>Add & Manage Supervisor Sub-Accounts</Text>
-                      </View>
-                      <Ionicons name="chevron-forward" size={18} color={isLight ? '#cbd5e1' : 'rgba(255,255,255,0.3)'} />
-                    </TouchableOpacity>
-                  ) : null}
-
                   {/* 🏪 DYNAMIC SELLER STORE / REGISTER STORE ITEM (Only for non-advisors) */}
                   {!isAdvisorRole && (() => {
                     const isSellerRole = role === ('SELLER' as any) || user?.role === ('SELLER' as any) || (Array.isArray(user?.roles) && user.roles.includes('SELLER' as any)) || Boolean((user as any)?.isSeller) || Boolean((user as any)?.sellerStore);
@@ -400,7 +370,7 @@ export default function MoreScreen() {
                   <Text style={[styles.sectionTitle, dynStyles.sectionTitle]}>💼 ADVISOR BUSINESS & EARNINGS</Text>
                   <View style={[styles.sectionCard, dynStyles.sectionCard]}>
                     <TouchableOpacity
-                      style={[styles.row, dynStyles.row]}
+                      style={[styles.row, dynStyles.row, { borderBottomWidth: 0 }]}
                       activeOpacity={0.7}
                       onPress={() => router.push('/(partner)/(tabs)/wallet' as any)}
                     >
@@ -408,23 +378,8 @@ export default function MoreScreen() {
                         <Ionicons name="wallet-outline" size={18} color="#d97706" />
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={[styles.rowLabel, dynStyles.rowLabel]}>💳 Advisor Wallet & Payouts</Text>
+                        <Text style={[styles.rowLabel, dynStyles.rowLabel]}>Wallet &amp; Payouts</Text>
                         <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>View Consultation Earnings, Commission & Bank Payouts</Text>
-                      </View>
-                      <Ionicons name="chevron-forward" size={18} color={isLight ? '#cbd5e1' : 'rgba(255,255,255,0.3)'} />
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={[styles.row, dynStyles.row, { borderBottomWidth: 0 }]}
-                      activeOpacity={0.7}
-                      onPress={() => router.push('/advisor-profile' as any)}
-                    >
-                      <View style={[styles.rowIconBg, { backgroundColor: isLight ? '#dcfce7' : 'rgba(22, 163, 74, 0.2)' }]}>
-                        <Ionicons name="briefcase-outline" size={18} color="#16a34a" />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.rowLabel, dynStyles.rowLabel]}>🩺 Advisor Profile & Agronomy Status</Text>
-                        <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>Specialization, Working Hours & Consultation Rate</Text>
                       </View>
                       <Ionicons name="chevron-forward" size={18} color={isLight ? '#cbd5e1' : 'rgba(255,255,255,0.3)'} />
                     </TouchableOpacity>
@@ -432,9 +387,11 @@ export default function MoreScreen() {
                 </View>
               ) : null}
 
-          {/* Developer & Support Section */}
+          {/* Support, Policies & App Section */}
           <View style={styles.section}>
-            <Text style={[styles.sectionTitle, dynStyles.sectionTitle]}>{t('devSupportSection')}</Text>
+            <Text style={[styles.sectionTitle, dynStyles.sectionTitle]}>
+              {isAdvisorRole ? 'SUPPORT, POLICIES & APP' : t('devSupportSection')}
+            </Text>
             <View style={[styles.sectionCard, dynStyles.sectionCard]}>
               {__DEV__ ? (
                 <TouchableOpacity
@@ -462,7 +419,11 @@ export default function MoreScreen() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.rowLabel, dynStyles.rowLabel]}>Privacy Policy</Text>
-                  <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>Data Protection, KYC &amp; DPDPA 2023</Text>
+                  <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>
+                    {isAdvisorRole
+                      ? 'Data protection, KYC & consultation confidentiality'
+                      : 'Data Protection, KYC & DPDPA 2023'}
+                  </Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={isLight ? '#cbd5e1' : 'rgba(255,255,255,0.3)'} />
               </TouchableOpacity>
@@ -477,42 +438,52 @@ export default function MoreScreen() {
                   <Ionicons name="document-text-outline" size={18} color="#7c3aed" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.rowLabel, dynStyles.rowLabel]}>Terms &amp; TDS Compliance</Text>
-                  <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>Sec 194-O / 194-H / 194-J &amp; Sec 79 IT Act</Text>
+                  <Text style={[styles.rowLabel, dynStyles.rowLabel]}>
+                    {isAdvisorRole ? 'Terms & Payout Compliance' : 'Terms & TDS Compliance'}
+                  </Text>
+                  <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>
+                    {isAdvisorRole
+                      ? 'Advisory guidelines, TDS & platform terms'
+                      : 'Sec 194-O / 194-H / 194-J & Sec 79 IT Act'}
+                  </Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={isLight ? '#cbd5e1' : 'rgba(255,255,255,0.3)'} />
               </TouchableOpacity>
 
-              {/* Refund & Shipping Rows */}
-              <TouchableOpacity
-                style={[styles.row, dynStyles.row]}
-                activeOpacity={0.7}
-                onPress={() => router.push('/refund-policy')}
-              >
-                <View style={[styles.rowIconBg, { backgroundColor: isLight ? '#fef3c7' : 'rgba(217, 119, 6, 0.2)' }]}>
-                  <Ionicons name="refresh-circle-outline" size={18} color="#d97706" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.rowLabel, dynStyles.rowLabel]}>Refund &amp; Cancellation Policy</Text>
-                  <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>5-7 Working Days Gateway Refunds</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={isLight ? '#cbd5e1' : 'rgba(255,255,255,0.3)'} />
-              </TouchableOpacity>
+              {/* Refund & Shipping policies — hidden for Doctors (Seller/Store roles only) */}
+              {!isAdvisorRole ? (
+                <>
+                  <TouchableOpacity
+                    style={[styles.row, dynStyles.row]}
+                    activeOpacity={0.7}
+                    onPress={() => router.push('/refund-policy')}
+                  >
+                    <View style={[styles.rowIconBg, { backgroundColor: isLight ? '#fef3c7' : 'rgba(217, 119, 6, 0.2)' }]}>
+                      <Ionicons name="refresh-circle-outline" size={18} color="#d97706" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.rowLabel, dynStyles.rowLabel]}>Refund &amp; Cancellation Policy</Text>
+                      <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>5-7 Working Days Gateway Refunds</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={isLight ? '#cbd5e1' : 'rgba(255,255,255,0.3)'} />
+                  </TouchableOpacity>
 
-              <TouchableOpacity
-                style={[styles.row, dynStyles.row]}
-                activeOpacity={0.7}
-                onPress={() => router.push('/shipping-policy')}
-              >
-                <View style={[styles.rowIconBg, { backgroundColor: isLight ? '#e0f2fe' : 'rgba(2, 132, 199, 0.2)' }]}>
-                  <Ionicons name="cube-outline" size={18} color="#0284c7" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.rowLabel, dynStyles.rowLabel]}>Shipping &amp; Delivery Policy</Text>
-                  <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>Dispatch &amp; Cold-Chain Transit SLAs</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={isLight ? '#cbd5e1' : 'rgba(255,255,255,0.3)'} />
-              </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.row, dynStyles.row]}
+                    activeOpacity={0.7}
+                    onPress={() => router.push('/shipping-policy')}
+                  >
+                    <View style={[styles.rowIconBg, { backgroundColor: isLight ? '#e0f2fe' : 'rgba(2, 132, 199, 0.2)' }]}>
+                      <Ionicons name="cube-outline" size={18} color="#0284c7" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.rowLabel, dynStyles.rowLabel]}>Shipping &amp; Delivery Policy</Text>
+                      <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>Dispatch &amp; Cold-Chain Transit SLAs</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={isLight ? '#cbd5e1' : 'rgba(255,255,255,0.3)'} />
+                  </TouchableOpacity>
+                </>
+              ) : null}
 
 
 
@@ -522,8 +493,12 @@ export default function MoreScreen() {
                   <Ionicons name="notifications-outline" size={18} color="#b45309" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.rowLabel, dynStyles.rowLabel]}>Notification Preferences</Text>
-                  <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>Spray, weather, doctor &amp; mandi alerts</Text>
+                  <Text style={[styles.rowLabel, dynStyles.rowLabel]}>Notification Settings</Text>
+                  <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>
+                    {isAdvisorRole
+                      ? 'Farmer requests, messages & call alerts'
+                      : 'Spray, weather, doctor & mandi alerts'}
+                  </Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={isLight ? '#cbd5e1' : 'rgba(255,255,255,0.3)'} />
               </TouchableOpacity>
@@ -535,7 +510,11 @@ export default function MoreScreen() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.rowLabel, dynStyles.rowLabel]}>Share FarmsKing App</Text>
-                  <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>Invite fellow farmers &amp; friends</Text>
+                  <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>
+                    {isAdvisorRole
+                      ? 'Invite farmers & fellow crop specialists'
+                      : 'Invite fellow farmers & friends'}
+                  </Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={isLight ? '#cbd5e1' : 'rgba(255,255,255,0.3)'} />
               </TouchableOpacity>

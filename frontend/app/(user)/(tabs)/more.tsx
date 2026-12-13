@@ -221,6 +221,7 @@ export default function MoreScreen() {
     MY_PROFILE_ITEM,
     CHANGE_PASSWORD_ITEM,
     MY_ADDRESSES_ITEM,
+    ...(hasFarmerRole ? [FARMER_ONLY_ITEM] : []),
     NOTIFICATIONS_ITEM,
     ...(role === 'FARM_ADVISOR' || role === 'GARDEN_ADVISOR' || role === 'ADVISOR'
       ? [

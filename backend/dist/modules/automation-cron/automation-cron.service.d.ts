@@ -18,6 +18,7 @@ export declare class AutomationCronService {
     handlePayoutHoldRelease(): Promise<void>;
     handleKingConnectExpiry(): Promise<void>;
     handleMediaStoreCleanup(): Promise<void>;
+    handleDailySprayReminders(): Promise<void>;
     handleDailyMorningWeatherPush(): Promise<void>;
     handleDailyLabourEntryAlert(): Promise<void>;
     handleCropHarmfulWeatherAlerts(): Promise<void>;

@@ -16,6 +16,8 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from '@/src/utils/haptics';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/src/store/auth-context';
+import { useLanguage } from '@/src/store/language-context';
+import { ensureNotificationPermissionAndRegister } from '@/src/hooks/useNotifications';
 import { useUpdateMyAddress } from '@/src/hooks/useAdvisorProfile';
 import { lookupPincode, PincodeOffice } from '@/src/api/pincode.api';
 import { RoleThemes } from '@/constants/Colors';
@@ -37,6 +39,7 @@ interface FarmLocationProfileModalProps {
 export const FarmLocationProfileModal: React.FC<FarmLocationProfileModalProps> = ({ visible, onClose }) => {
   const router = useRouter();
   const { user, updateUser, refreshUser } = useAuth();
+  const { language } = useLanguage();
   const updateAddress = useUpdateMyAddress();
   const theme = RoleThemes.FARMER;
 
@@ -209,6 +212,12 @@ export const FarmLocationProfileModal: React.FC<FarmLocationProfileModalProps> =
       } as any);
 
       await refreshUser();
+
+      // Re-prompt notification permission when location is updated if the user had disabled alerts
+      void ensureNotificationPermissionAndRegister({
+        language,
+        promptSettingsIfDenied: true,
+      });
 
       setIsSaved(true);
       // Immediately close modal dialog when Save Location is pressed

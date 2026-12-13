@@ -1,7 +1,7 @@
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { useState, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Modal, Linking, ActivityIndicator, TextInput, Alert, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Modal, Linking, ActivityIndicator, TextInput, Alert, RefreshControl, Share } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -24,6 +24,9 @@ import { SwitchDashboardSection } from '@/src/components/SwitchDashboardSection'
 import { SupervisorManagementModal } from '@/src/components/SupervisorManagementModal';
 import { showToastError } from '@/src/components/GlobalToastHost';
 import { DeleteAccountModal } from '@/src/components/DeleteAccountModal';
+import { ContactUsModal, AboutFarmsKingModal } from '@/src/components/MoreInfoModals';
+import { NotificationPreferencesModal } from '@/src/components/NotificationPreferencesModal';
+import Constants from 'expo-constants';
 import { CaptchaChallenge, CaptchaRef } from '@/src/components/CaptchaChallenge';
 import { useExecutiveTheme, EXECUTIVE_THEME_CONFIG, ExecutiveTheme } from '@/src/store/theme-context';
 import * as Print from 'expo-print';
@@ -119,6 +122,22 @@ export default function MoreScreen() {
   const [deleteCaptchaError, setDeleteCaptchaError] = useState<string | null>(null);
   const [isSecurityVerified, setIsSecurityVerified] = useState(false);
   const [contactModalMode, setContactModalMode] = useState<'SUPPORT' | 'CONTACT' | null>(null);
+  const [showContactUsModal, setShowContactUsModal] = useState(false);
+  const [showAboutFarmsKingModal, setShowAboutFarmsKingModal] = useState(false);
+  const [showNotifPrefsModal, setShowNotifPrefsModal] = useState(false);
+  const appVersion = Constants.expoConfig?.version || '3.0.1';
+
+  const handleShareApp = async () => {
+    try {
+      await Share.share({
+        message: 'Grow smarter with FarmsKing — farm records, crop doctors, live mandi rates & weather alerts. Download or visit: https://farmsking.in',
+      });
+    } catch {}
+  };
+
+  const handleRateApp = () => {
+    Linking.openURL('https://play.google.com/store/apps/details?id=com.farmsking.app').catch(() => {});
+  };
   const [isAccountExpanded, setIsAccountExpanded] = useState(false);
   const [isAppThemesExpanded, setIsAppThemesExpanded] = useState(false);
   const [isSmartToolsExpanded, setIsSmartToolsExpanded] = useState(false);
@@ -725,21 +744,63 @@ export default function MoreScreen() {
                 <Ionicons name="chevron-forward" size={18} color="#64748b" />
               </TouchableOpacity>
 
-              {/* Support Row */}
-              <TouchableOpacity style={[styles.row, { borderBottomColor: colors.cardBorder }]} activeOpacity={0.7} onPress={() => setContactModalMode('SUPPORT')}>
-                <View style={styles.rowIconBg}>
-                  <Ionicons name="help-circle-outline" size={18} color={theme.primary} />
+              {/* Notification Preferences Row */}
+              <TouchableOpacity style={[styles.row, { borderBottomColor: colors.cardBorder }]} activeOpacity={0.7} onPress={() => setShowNotifPrefsModal(true)}>
+                <View style={[styles.rowIconBg, { backgroundColor: '#fef3c7' }]}>
+                  <Ionicons name="notifications-outline" size={18} color="#b45309" />
                 </View>
-                <Text style={[styles.rowLabel, { color: colors.text }]}>Support</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.rowLabel, { color: colors.text }]}>Notification Preferences</Text>
+                  <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Spray, weather, doctor &amp; mandi alerts</Text>
+                </View>
                 <Ionicons name="chevron-forward" size={18} color="#64748b" />
               </TouchableOpacity>
 
-              {/* Contact Us Row (At the very bottom) */}
-              <TouchableOpacity style={[styles.row, { borderBottomWidth: 0 }]} activeOpacity={0.7} onPress={() => setContactModalMode('CONTACT')}>
-                <View style={styles.rowIconBg}>
-                  <Ionicons name="call-outline" size={18} color={theme.primary} />
+              {/* Share FarmsKing App Row */}
+              <TouchableOpacity style={[styles.row, { borderBottomColor: colors.cardBorder }]} activeOpacity={0.7} onPress={handleShareApp}>
+                <View style={[styles.rowIconBg, { backgroundColor: '#e0e7ff' }]}>
+                  <Ionicons name="share-social-outline" size={18} color="#4338ca" />
                 </View>
-                <Text style={[styles.rowLabel, { color: colors.text }]}>Contact Us</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.rowLabel, { color: colors.text }]}>Share FarmsKing App</Text>
+                  <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Invite fellow farmers &amp; friends</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color="#64748b" />
+              </TouchableOpacity>
+
+              {/* Rate Us on Play Store Row */}
+              <TouchableOpacity style={[styles.row, { borderBottomColor: colors.cardBorder }]} activeOpacity={0.7} onPress={handleRateApp}>
+                <View style={[styles.rowIconBg, { backgroundColor: '#fef9c3' }]}>
+                  <Ionicons name="star-outline" size={18} color="#ca8a04" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.rowLabel, { color: colors.text }]}>Rate Us on Play Store</Text>
+                  <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Support FarmsKing with your review</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color="#64748b" />
+              </TouchableOpacity>
+
+              {/* Contact Us Row */}
+              <TouchableOpacity style={[styles.row, { borderBottomColor: colors.cardBorder }]} activeOpacity={0.7} onPress={() => setShowContactUsModal(true)}>
+                <View style={[styles.rowIconBg, { backgroundColor: '#dcfce7' }]}>
+                  <Ionicons name="call-outline" size={18} color="#15803d" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.rowLabel, { color: colors.text }]}>Contact Us</Text>
+                  <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Helpline, WhatsApp, email &amp; office address</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color="#64748b" />
+              </TouchableOpacity>
+
+              {/* About FarmsKing Row (with live app version) */}
+              <TouchableOpacity style={[styles.row, { borderBottomWidth: 0 }]} activeOpacity={0.7} onPress={() => setShowAboutFarmsKingModal(true)}>
+                <View style={[styles.rowIconBg, { backgroundColor: '#e0f2fe' }]}>
+                  <Ionicons name="information-circle-outline" size={18} color="#0284c7" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.rowLabel, { color: colors.text }]}>About</Text>
+                  <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Version {appVersion} · Platform &amp; company info</Text>
+                </View>
                 <Ionicons name="chevron-forward" size={18} color="#64748b" />
               </TouchableOpacity>
             </View>
@@ -761,6 +822,12 @@ export default function MoreScreen() {
       <SupervisorManagementModal visible={showSupervisorModal} onClose={() => setShowSupervisorModal(false)} />
 
       <ContactModal mode={contactModalMode} onClose={() => setContactModalMode(null)} />
+
+      <ContactUsModal visible={showContactUsModal} onClose={() => setShowContactUsModal(false)} />
+
+      <AboutFarmsKingModal visible={showAboutFarmsKingModal} onClose={() => setShowAboutFarmsKingModal(false)} />
+
+      <NotificationPreferencesModal visible={showNotifPrefsModal} onClose={() => setShowNotifPrefsModal(false)} />
 
       {/* ── Privacy Policy Modal ───────────────────────────────── */}
       <Modal visible={showPrivacyModal} transparent animationType="slide" onRequestClose={() => setShowPrivacyModal(false)}>

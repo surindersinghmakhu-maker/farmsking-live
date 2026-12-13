@@ -444,6 +444,103 @@ let AutomationCronService = AutomationCronService_1 = class AutomationCronServic
             return;
         await this.mediaStoreService.cleanupExpiredMedia();
     }
+    async handleDailySprayReminders() {
+        try {
+            const todayStartIst = getTodayStartIst();
+            const todayEndIst = new Date(todayStartIst.getTime() + 24 * 60 * 60 * 1000);
+            const yesterdayStartIst = new Date(todayStartIst.getTime() - 24 * 60 * 60 * 1000);
+            const pendingSprays = await this.prisma.spraySchedule.findMany({
+                where: {
+                    deletedAt: null,
+                    status: 'PENDING',
+                    scheduledDate: {
+                        gte: yesterdayStartIst,
+                        lt: todayEndIst,
+                    },
+                    cropCycle: {
+                        deletedAt: null,
+                        status: { not: client_1.CropStatus.COMPLETED },
+                    },
+                },
+                include: {
+                    cropCycle: {
+                        select: {
+                            id: true,
+                            cropName: true,
+                            plot: {
+                                select: {
+                                    farm: {
+                                        select: {
+                                            ownerId: true,
+                                            owner: {
+                                                select: {
+                                                    id: true,
+                                                    mobile: true,
+                                                    notificationsEnabled: true,
+                                                },
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+                take: 1000,
+            });
+            let todayCount = 0;
+            let delayedCount = 0;
+            for (const spray of pendingSprays) {
+                try {
+                    const owner = spray.cropCycle?.plot?.farm?.owner;
+                    if (!owner || !owner.notificationsEnabled || owner.mobile?.includes('_del_')) {
+                        continue;
+                    }
+                    const isToday = spray.scheduledDate >= todayStartIst;
+                    const kind = isToday ? 'DAILY_TODAY_SPRAY' : 'DAILY_DELAYED_SPRAY';
+                    const alreadySent = await this.prisma.notification.findFirst({
+                        where: {
+                            userId: owner.id,
+                            type: client_1.NotificationType.SPRAY_REMINDER,
+                            createdAt: { gte: todayStartIst },
+                            AND: [
+                                { data: { path: ['kind'], equals: kind } },
+                                { data: { path: ['sprayScheduleId'], equals: spray.id } },
+                            ],
+                        },
+                        select: { id: true },
+                    });
+                    if (alreadySent)
+                        continue;
+                    const cropName = spray.cropCycle?.cropName || 'your crop';
+                    const product = spray.recommendedProduct?.trim() || 'scheduled spray';
+                    const title = isToday ? "Today's Spray Reminder" : 'Missed Spray Reminder';
+                    const body = isToday
+                        ? `${cropName}: ${product} is scheduled for today. Tap to view your spray plan.`
+                        : `Yesterday's spray (${product} for ${cropName}) was skipped. You can complete it today.`;
+                    await this.notificationsService.create(owner.id, client_1.NotificationType.SPRAY_REMINDER, title, body, {
+                        kind,
+                        sprayScheduleId: spray.id,
+                        cropCycleId: spray.cropCycle.id,
+                        route: '/(user)/(tabs)/farm',
+                    });
+                    if (isToday)
+                        todayCount += 1;
+                    else
+                        delayedCount += 1;
+                }
+                catch (sprayErr) {
+                    this.logger.warn(`[Daily Spray Cron] Skipped spray ${spray.id}: ${sprayErr?.message}`);
+                }
+            }
+            if (todayCount > 0 || delayedCount > 0) {
+                this.logger.log(`[Daily Spray Cron] Sent ${todayCount} today reminders and ${delayedCount} missed-spray reminders.`);
+            }
+        }
+        catch (err) {
+            this.logger.warn(`[Daily Spray Cron] Failed: ${err?.message}`);
+        }
+    }
     async handleDailyMorningWeatherPush() {
         if (!this.weatherService)
             return;
@@ -728,6 +825,12 @@ __decorate([
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
 ], AutomationCronService.prototype, "handleMediaStoreCleanup", null);
+__decorate([
+    (0, schedule_1.Cron)('0 6 * * *', { timeZone: 'Asia/Kolkata' }),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", Promise)
+], AutomationCronService.prototype, "handleDailySprayReminders", null);
 __decorate([
     (0, schedule_1.Cron)('30 7 * * *', { timeZone: 'Asia/Kolkata' }),
     __metadata("design:type", Function),

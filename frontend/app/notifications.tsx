@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, FlatList, Platform, StyleSheet, Text, TouchableOpacity, View, RefreshControl } from 'react-native';
+import { NotificationPreferencesModal } from '@/src/components/NotificationPreferencesModal';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
 import { RoleThemes } from '@/constants/Colors';
@@ -36,6 +37,7 @@ export default function NotificationsScreen() {
   const { data: notifications, isLoading } = useMyNotifications();
   const markRead = useMarkNotificationRead();
   const markAllRead = useMarkAllNotificationsRead();
+  const [showPrefsModal, setShowPrefsModal] = useState(false);
 
   const notifList = Array.isArray(notifications) ? notifications : (notifications as any)?.items || (notifications as any)?.notifications || [];
   const hasUnread = notifList.some((n: any) => !n.isRead);
@@ -76,13 +78,21 @@ export default function NotificationsScreen() {
           <Ionicons name="arrow-back" size={18} color="#0f172a" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Notifications</Text>
-        {hasUnread ? (
-          <TouchableOpacity onPress={() => markAllRead.mutate()}>
-            <Text style={styles.markAllText}>Mark all read</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          {hasUnread ? (
+            <TouchableOpacity onPress={() => markAllRead.mutate()}>
+              <Text style={styles.markAllText}>Mark all read</Text>
+            </TouchableOpacity>
+          ) : null}
+          <TouchableOpacity
+            style={styles.backButton}
+            activeOpacity={0.75}
+            onPress={() => setShowPrefsModal(true)}
+            accessibilityLabel="Notification Preferences"
+          >
+            <Ionicons name="settings-outline" size={18} color="#0f172a" />
           </TouchableOpacity>
-        ) : (
-          <View style={{ width: 80 }} />
-        )}
+        </View>
       </View>
 
       {isLoading ? (
@@ -101,6 +111,7 @@ export default function NotificationsScreen() {
           }
         />
       )}
+      <NotificationPreferencesModal visible={showPrefsModal} onClose={() => setShowPrefsModal(false)} />
     </View>
   );
 }

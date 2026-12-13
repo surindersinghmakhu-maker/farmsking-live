@@ -546,13 +546,13 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
                     </View>
                   </View>
 
-                  {/* Right: Premium Night / Spray Pill */}
+                  {/* Right: Translucent dim Night / Day Spray Pill so background photo shows through equally */}
                   {!data.isDay && data.isSpraySafe ? (
                     <LinearGradient
                       colors={
                         isDark
-                          ? ['rgba(30, 41, 59, 0.58)', 'rgba(15, 23, 42, 0.58)']
-                          : ['rgba(30, 43, 69, 0.62)', 'rgba(15, 23, 42, 0.62)']
+                          ? ['rgba(15, 23, 42, 0.42)', 'rgba(30, 41, 59, 0.40)']
+                          : ['rgba(15, 23, 42, 0.42)', 'rgba(30, 41, 59, 0.40)']
                       }
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 1 }}
@@ -564,11 +564,6 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
                         borderColor: 'rgba(253, 230, 138, 0.45)',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        shadowColor: '#0f172a',
-                        shadowOffset: { width: 0, height: 3 },
-                        shadowOpacity: 0.25,
-                        shadowRadius: 6,
-                        elevation: 4,
                       }}
                     >
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -577,7 +572,7 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
                           Night
                         </Text>
                       </View>
-                      <Text style={{ fontSize: 9.5, fontFamily: FONT.semiBold, color: '#cbd5e1', marginTop: 1.5 }}>
+                      <Text style={{ fontSize: 9.5, fontFamily: FONT.semiBold, color: 'rgba(241, 245, 249, 0.92)', marginTop: 1.5 }}>
                         Spray Tomorrow
                       </Text>
                     </LinearGradient>
@@ -585,8 +580,8 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
                     <LinearGradient
                       colors={
                         data.isSpraySafe
-                          ? ['#16a34a', '#15803d']
-                          : ['#ef4444', '#b91c1c']
+                          ? ['rgba(22, 163, 74, 0.42)', 'rgba(21, 128, 61, 0.40)']
+                          : ['rgba(239, 68, 68, 0.42)', 'rgba(185, 28, 28, 0.40)']
                       }
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 1 }}
@@ -595,14 +590,9 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
                         paddingVertical: 7,
                         borderRadius: 14,
                         borderWidth: 1,
-                        borderColor: data.isSpraySafe ? 'rgba(187,247,208,0.5)' : 'rgba(254,202,202,0.5)',
+                        borderColor: data.isSpraySafe ? 'rgba(187, 247, 208, 0.55)' : 'rgba(254, 202, 202, 0.55)',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        shadowColor: data.isSpraySafe ? '#15803d' : '#b91c1c',
-                        shadowOffset: { width: 0, height: 3 },
-                        shadowOpacity: 0.22,
-                        shadowRadius: 6,
-                        elevation: 3,
                       }}
                     >
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
@@ -615,7 +605,7 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
                           {data.isSpraySafe ? 'Spray Safe' : 'Avoid'}
                         </Text>
                       </View>
-                      <Text style={{ fontSize: 9.5, fontFamily: FONT.semiBold, color: 'rgba(255,255,255,0.90)', marginTop: 1.5 }}>
+                      <Text style={{ fontSize: 9.5, fontFamily: FONT.semiBold, color: 'rgba(255,255,255,0.92)', marginTop: 1.5 }}>
                         {data.isSpraySafe ? 'Good Conditions' : 'Avoid Spray'}
                       </Text>
                     </LinearGradient>

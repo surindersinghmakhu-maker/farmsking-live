@@ -39,6 +39,7 @@ import { FirebaseRecaptchaBridge } from '@/src/components/FirebaseRecaptchaBridg
 import { capturePlayInstallReferrerOnce, captureReferralCodeFromUrl } from '@/src/utils/referralTracking';
 import { GlobalToastHost } from '@/src/components/GlobalToastHost';
 import { GlobalPaymentWebViewHost } from '@/src/components/GlobalPaymentWebViewHost';
+import { OfflineBanner } from '@/src/components/OfflineBanner';
 import { AppReactErrorBoundary, GlobalErrorBoundary } from '@/components/GlobalErrorBoundary';
 
 // Auto-canonicalize www.farmsking.in to farmsking.in so Firebase Auth and reCAPTCHA domain matches 100%
@@ -585,6 +586,7 @@ export default function RootLayout() {
                           <WebAppTesterBanner />
                           <FirebaseRecaptchaBridge />
                           <AppForceUpdateGate />
+                          <OfflineBanner />
                           <RootNavigation />
                           <ThemedStatusBar />
                         </MobileAppShell>

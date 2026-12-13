@@ -552,8 +552,8 @@ export function CropDoctorCareView({
     return strictlyMatched.length > 0 ? strictlyMatched : withMatches;
   }, [availableAdvisors, activeAdvisors, myCrops]);
 
-  const activePlanEndDateLabel = useMemo(() => {
-    const raw =
+  const activePlanEndDateRaw = useMemo(() => {
+    return (
       subscription?.endDate ||
       farmerPlanEndDate ||
       (myAdvisor as any)?.endDate ||
@@ -561,15 +561,34 @@ export function CropDoctorCareView({
       (myAdvisor as any)?.validUntil ||
       (myAdvisor as any)?.planEndDate ||
       (myAdvisor as any)?.subscription?.endDate ||
-      null;
-    if (!raw) return null;
-    const d = new Date(raw);
+      null
+    );
+  }, [subscription?.endDate, farmerPlanEndDate, myAdvisor]);
+
+  const activePlanEndDateLabel = useMemo(() => {
+    if (!activePlanEndDateRaw) return null;
+    const d = new Date(activePlanEndDateRaw);
     if (Number.isNaN(d.getTime())) return null;
     const dd = String(d.getDate()).padStart(2, '0');
     const mm = String(d.getMonth() + 1).padStart(2, '0');
     const yyyy = d.getFullYear();
     return `${dd}/${mm}/${yyyy}`;
-  }, [subscription?.endDate, farmerPlanEndDate, myAdvisor]);
+  }, [activePlanEndDateRaw]);
+
+  // 3-tier renewal rule:
+  //  - 0..30 days after expiry  -> Extend Plan (30 Days)
+  //  - 31..60 days after expiry -> Resume Plan (3 Months Required, covers inactive days)
+  //  - >60 days after expiry    -> Reset card to fresh Hire Doctor action
+  const doctorRenewalTier = useMemo<'ACTIVE' | 'EXTEND_30' | 'RESUME_3M' | 'RESET_HIRE'>(() => {
+    if (!activePlanEndDateRaw) return 'ACTIVE';
+    const endMs = new Date(activePlanEndDateRaw).getTime();
+    if (Number.isNaN(endMs)) return 'ACTIVE';
+    const diffDays = Math.floor((Date.now() - endMs) / 86400000);
+    if (diffDays <= 0) return 'ACTIVE';
+    if (diffDays <= 30) return 'EXTEND_30';
+    if (diffDays <= 60) return 'RESUME_3M';
+    return 'RESET_HIRE';
+  }, [activePlanEndDateRaw]);
 
   const handleHire = () => {
     tap();
@@ -1683,6 +1702,73 @@ export function CropDoctorCareView({
                         </Text>
                       </View>
                     )}
+                  </View>
+
+                  {/* 3-Tier Doctor Plan Renewal / Resume Action Strip */}
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: 8,
+                      paddingTop: 4,
+                      borderTopWidth: 1,
+                      borderTopColor: isDark ? 'rgba(255,255,255,0.08)' : '#e2e8f0',
+                    }}
+                  >
+                    <View style={{ flex: 1, minWidth: 140 }}>
+                      <Text style={{ fontSize: 11, fontFamily: FONT.semiBold, color: doctorRenewalTier === 'RESUME_3M' ? '#b45309' : doctorRenewalTier === 'RESET_HIRE' ? '#dc2626' : colors.textMuted }}>
+                        {doctorRenewalTier === 'EXTEND_30'
+                          ? 'Plan expired within 30 days. Renew monthly.'
+                          : doctorRenewalTier === 'RESUME_3M'
+                            ? 'Inactive 31–60 days. 3-month resume required.'
+                            : doctorRenewalTier === 'RESET_HIRE'
+                              ? 'Inactive 60+ days. Hire doctor again to restart.'
+                              : 'Keep your doctor advisory uninterrupted.'}
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 5,
+                        paddingHorizontal: 12,
+                        paddingVertical: 8,
+                        minHeight: 36,
+                        borderRadius: RADIUS.sm,
+                        backgroundColor:
+                          doctorRenewalTier === 'RESUME_3M'
+                            ? '#d97706'
+                            : doctorRenewalTier === 'RESET_HIRE'
+                              ? '#0284c7'
+                              : '#15803d',
+                      }}
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        tap();
+                        if (doctorRenewalTier === 'RESET_HIRE') {
+                          setIsCropCareModalOpen(true);
+                        } else {
+                          setIsRenewModalOpen(true);
+                        }
+                      }}
+                    >
+                      <Ionicons
+                        name={doctorRenewalTier === 'RESET_HIRE' ? 'person-add-outline' : 'refresh-outline'}
+                        size={13}
+                        color="#ffffff"
+                      />
+                      <Text style={{ color: '#ffffff', fontSize: 11.5, fontFamily: FONT.bold }}>
+                        {doctorRenewalTier === 'EXTEND_30'
+                          ? 'Extend Plan (30 Days)'
+                          : doctorRenewalTier === 'RESUME_3M'
+                            ? 'Resume Plan (3M)'
+                            : doctorRenewalTier === 'RESET_HIRE'
+                              ? 'Hire Doctor'
+                              : 'Extend Plan'}
+                      </Text>
+                    </TouchableOpacity>
                   </View>
 
                   {/* Quota Full Upgrade Recommendation Strip */}

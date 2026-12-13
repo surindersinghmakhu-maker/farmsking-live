@@ -70,7 +70,7 @@ export default function AdvisorsMarketplaceScreen() {
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
             <Ionicons name="arrow-back" size={24} color="#0f172a" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Garden Advisors</Text>
+          <Text style={styles.headerTitle}>Advisors</Text>
           <View style={{ width: 24 }} />
         </View>
         <Text style={styles.headerSubtitle}>

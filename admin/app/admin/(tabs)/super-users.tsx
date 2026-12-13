@@ -6,6 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
+import { resolveMediaUrl } from '@/src/api/client';
 import {
   useAdminUpdateUser,
   useCreateAdmin,
@@ -2503,8 +2504,8 @@ function UserRow({
             { borderColor: isDeactivated ? '#ef4444' : (isLight ? getRoleTheme(user.role).border : getRoleTheme(user.role).darkBorder) },
             isDeactivated && styles.userAvatarDeactivated,
           ]}>
-            {user.photoUrl ? (
-              <Image source={{ uri: user.photoUrl }} style={styles.userAvatarImageCompact} resizeMode="cover" />
+            {resolveMediaUrl(user.photoUrl) ? (
+              <Image source={{ uri: resolveMediaUrl(user.photoUrl) }} style={styles.userAvatarImageCompact} resizeMode="cover" />
             ) : (
               <Text style={[
                 styles.userAvatarTextCompact,

@@ -22,7 +22,7 @@ export type TabName =
 
 export const ROLE_TABS: Record<string, { tabs: TabName[] }> = {
   FARMER: { tabs: ['index', 'farm', 'records', 'shop', 'more'] },
-  GARDENER: { tabs: ['index', 'shop', 'garden', 'records', 'more'] },
+  GARDENER: { tabs: ['index', 'garden', 'shop', 'more'] },
   CUSTOMER: { tabs: ['shop', 'cart', 'wallet', 'more'] },
   TRADER: { tabs: ['shop', 'cart', 'orders', 'wallet', 'more'] },
   SELLER: { tabs: ['shop', 'cart', 'wallet', 'more'] },
@@ -135,7 +135,7 @@ export function getTabsForRole(role?: string | null): RoleTabItem[] {
         return {
           key: 'garden',
           tabName: 'garden',
-          label: 'Gardens',
+          label: 'Planting',
           icon: 'flower',
           iconOutline: 'flower-outline',
           path: '/(user)/(tabs)/garden',

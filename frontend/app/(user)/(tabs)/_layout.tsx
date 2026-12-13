@@ -93,7 +93,7 @@ const TAB_META: Record<Exclude<TabName, 'index' | 'more'>, { key: TranslationKey
   shop: { key: 'tabCustomerHome', title: 'Store', icon: 'storefront-outline', iconFilled: 'storefront' },
   'ai-doctor': { key: 'tabMyAdvisor' as any, title: 'AI Doctor', icon: 'sparkles-outline', iconFilled: 'sparkles' },
   farm: { key: 'tabCrops', title: 'Crops', icon: 'leaf-outline', iconFilled: 'leaf' },
-  garden: { key: 'tabGardens' as any, title: 'Gardens', icon: 'flower-outline', iconFilled: 'flower' },
+  garden: { key: 'tabGardens' as any, title: 'Planting', icon: 'flower-outline', iconFilled: 'flower' },
   records: { key: 'tabRecords', title: 'Accounts', icon: 'document-text-outline', iconFilled: 'document-text' },
   categories: { key: 'tabCategories', title: 'Categories', icon: 'grid-outline', iconFilled: 'grid' },
   market: { key: 'tabMarket' as any, title: 'Market', icon: 'cart-outline', iconFilled: 'cart' },
@@ -287,6 +287,7 @@ export default function TabLayout() {
     if (name === 'more') return t('tabMore', 'More');
     if (name === 'farmers') return role === 'GARDEN_ADVISOR' ? t('tabGardens', 'Gardens') : t('tabFarmers', 'Farmers');
     if (name === 'farm') return t('tabCrops', 'Crops');
+    if (name === 'garden') return 'Planting';
     if (name === 'records') return t('tabRecords', 'Accounts');
     if (name === 'shop') return t('tabStore', 'Store');
     if (name === 'ai-doctor') return t('cropDoctor', 'AI Doctor');

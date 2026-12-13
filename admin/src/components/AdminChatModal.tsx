@@ -16,6 +16,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { useMyAdminChatMessages, useAdminFarmerThread, useSendAdminChatMessage } from '../hooks/useAdminChat';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
+import { useAdminTheme } from '@/src/constants/adminTheme';
 
 interface AdminChatModalProps {
   visible: boolean;
@@ -32,6 +33,7 @@ const QUICK_CHIPS = [
 ];
 
 export function AdminChatModal({ visible, onClose, farmerId, farmerName }: AdminChatModalProps) {
+  const adminTheme = useAdminTheme();
   const isAdminReplyMode = !!farmerId;
 
   const farmerChatQuery = useMyAdminChatMessages();
@@ -76,23 +78,23 @@ export function AdminChatModal({ visible, onClose, farmerId, farmerName }: Admin
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={styles.modalOverlay}>
-        <View style={styles.modalCard}>
+        <View style={[styles.modalCard, { backgroundColor: adminTheme.cardBg, borderColor: adminTheme.cardBorder, borderWidth: 1 }]}>
           {/* Header */}
-          <LinearGradient colors={['#15803d', '#166534']} style={styles.header}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <LinearGradient colors={adminTheme.headerGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.header}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
               <View style={styles.avatarWrap}>
-                <Ionicons name={isAdminReplyMode ? 'person' : 'chatbubbles'} size={20} color="#15803d" />
+                <Ionicons name={isAdminReplyMode ? 'person' : 'chatbubbles'} size={20} color={adminTheme.primary} />
                 <View style={styles.onlineDot} />
               </View>
-              <View>
-                <Text style={styles.headerTitle}>{displayName}</Text>
-                <Text style={styles.headerSub}>
-                  {isAdminReplyMode ? '🛡️ Admin Live Reply Mode' : '🟢 Admin support available (Online)'}
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.headerTitle} numberOfLines={1}>{displayName}</Text>
+                <Text style={styles.headerSub} numberOfLines={1}>
+                  {isAdminReplyMode ? 'Admin Live Reply' : 'Admin Support Online'}
                 </Text>
               </View>
             </View>
 
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+            <TouchableOpacity onPress={onClose} style={[styles.closeBtn, { flexShrink: 0 }]}>
               <Ionicons name="close" size={22} color="#ffffff" />
             </TouchableOpacity>
           </LinearGradient>

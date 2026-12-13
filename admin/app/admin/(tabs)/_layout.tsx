@@ -11,15 +11,12 @@ import { FONT, RADIUS, THEME_4D, neonGlow, premiumShadow } from '@/constants/the
 import { useRole } from '@/src/store/role-context';
 import { useAuth } from '@/src/store/auth-context';
 import { useLanguage } from '@/src/store/language-context';
-import { useMyAdvisor } from '@/src/hooks/useAdvisorAssignments';
-import { useFarmerProfileStatus } from '@/src/hooks/useFarmerProfile';
 import { useChatUnreadCount, useGlobalChatUnreadSync } from '@/src/hooks/useChat';
 import { useAdminConversations } from '@/src/hooks/useAdminChat';
 import { TranslationKey } from '@/src/constants/translations';
 import { useCart } from '@/src/store/cart-context';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { useExecutiveTheme } from '@/src/store/theme-context';
-import { FloatingAgriAiChatbot } from '@/src/components/FloatingAgriAiChatbot';
 import { GlobalCommandSearchModal } from '@/components/GlobalCommandSearchModal';
 import { AdminLiveToastNotification, showAdminToast } from '@/components/AdminLiveToastNotification';
 import { AdminHealthRadarModal } from '@/components/AdminHealthRadarModal';

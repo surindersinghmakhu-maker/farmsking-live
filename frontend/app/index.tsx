@@ -5256,12 +5256,14 @@ const S = StyleSheet.create({
   // Hero Section
   heroSection: {
     position: 'relative',
-    paddingHorizontal: '5%',
+    paddingHorizontal: '4%',
     paddingTop: 4,
     paddingBottom: 10,
     maxWidth: 1360,
     alignSelf: 'center',
     width: '100%',
+    minWidth: 0,
+    overflow: 'hidden',
   },
   heroDesktop: {
     flexDirection: 'row',

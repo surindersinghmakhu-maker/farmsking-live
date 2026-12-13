@@ -21,6 +21,7 @@ import {
   useSendAdminChatMessage,
   useResolveAdminFarmerThread,
 } from '../hooks/useAdminChat';
+import { useAdminTheme } from '@/src/constants/adminTheme';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 
 interface AdminSupportModalProps {
@@ -36,6 +37,7 @@ export function AdminSupportModal({
   initialFarmerId,
   initialFarmerName,
 }: AdminSupportModalProps) {
+  const adminTheme = useAdminTheme();
   const [selectedFarmer, setSelectedFarmer] = useState<{ farmerId: string; farmerName: string } | null>(
     initialFarmerId ? { farmerId: initialFarmerId, farmerName: initialFarmerName || 'Farmer' } : null
   );
@@ -114,10 +116,10 @@ export function AdminSupportModal({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={styles.modalOverlay}>
-        <View style={styles.modalCard}>
+        <View style={[styles.modalCard, { backgroundColor: adminTheme.cardBg, borderColor: adminTheme.cardBorder, borderWidth: 1 }]}>
           {/* Header */}
-          <LinearGradient colors={['#15803d', '#166534']} style={styles.header}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+          <LinearGradient colors={adminTheme.headerGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.header}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
               {selectedFarmer ? (
                 <TouchableOpacity
                   style={styles.backBtn}
@@ -127,7 +129,7 @@ export function AdminSupportModal({
                 </TouchableOpacity>
               ) : (
                 <View style={styles.avatarWrap}>
-                  <Ionicons name="chatbubbles" size={20} color="#15803d" />
+                  <Ionicons name="chatbubbles" size={20} color={adminTheme.primary} />
                   <View style={styles.onlineDot} />
                 </View>
               )}

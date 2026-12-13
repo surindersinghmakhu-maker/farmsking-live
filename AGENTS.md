@@ -74,3 +74,7 @@
 ## 17. Team-Grade Documentation, Comments & Professional Standards
 - Write clear, concise English comments explaining **why** non-obvious business rules, security checks, and state transitions exist so any future team member can onboard quickly.
 - Keep code strictly typed (`tsc --noEmit` / `nest build`), zero hardcoded secrets/bypass accounts, zero dead code, and consistent error/loading/empty states across Web Mobile, Desktop Web, and Native Mobile.
+
+## 18. Public vs Role-Scoped Legal Pages (Terms & Privacy Policy)
+- **Logged-Out / Public Website (`!user`):** Show only general open-user Terms & Conditions and Privacy Policy with public navigation (`PublicHeader` / `PublicBottomNav`).
+- **Logged-In Users (`!!user`):** ALWAYS render Terms, Privacy Policy, Refund Policy, Shipping Policy, Contact Us, and Order Tracking as **in-app scrollable screens with a Back button** (NEVER show the public website menu bar to logged-in users). Tailor legal notices and policy scope strictly to the **active selected role** (`FARMER`, `GARDENER`, `FARM_ADVISOR` / `GARDEN_ADVISOR`, `SELLER`, `CUSTOMER`).

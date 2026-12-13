@@ -106,6 +106,10 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
     subtitle.trim().toLowerCase() === `${roleMeta.label.toLowerCase()} profile` ||
     subtitle.trim().toLowerCase() === roleMeta.label.toLowerCase();
 
+  const isGardener = currentRole === 'GARDENER';
+  const hasRightActions =
+    isDoctorRole || secondaryAvatarUrl !== undefined || Boolean(secondaryName) || Boolean(planBadge);
+
   const innerContent = (
     <View style={[styles.userHeaderBlock, isDesktop && styles.userHeaderBlockDesktop]}>
       {isFreshNature ? (
@@ -153,7 +157,7 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
                   styles.freshNameText,
                   { color: isDark ? '#f1f7f3' : '#0d2216' },
                 ]}
-                numberOfLines={1}
+                numberOfLines={isGardener ? undefined : 1}
               >
                 {profileName}
               </Text>
@@ -188,8 +192,9 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
             </View>
           </TouchableOpacity>
 
-          {/* Right Block: Messenger / Secondary Avatar / Plan Card */}
-          <View style={styles.headerRightActions}>
+          {/* Right Block: Messenger / Secondary Avatar / Plan Card (collapsed when empty so profile card expands) */}
+          {hasRightActions ? (
+            <View style={styles.headerRightActions}>
             {isDoctorRole && (
               <TouchableOpacity
                 style={[styles.headerMessengerBtn, premiumShadow('#10b981', 'sm')]}
@@ -226,14 +231,15 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
             ) : planBadge ? (
               <View style={styles.planRightBlock}>{planBadge}</View>
             ) : null}
-          </View>
+            </View>
+          ) : null}
         </View>
       ) : (
         <View style={styles.mainUserRow}>
           {/* Left Block: Greeting + Name + Assigned Role Tag + Subtitle */}
           <View style={styles.userInfoLeftBlock}>
             <Text style={[styles.greetingText, { color: colors.isDark ? 'rgba(255,255,255,0.85)' : '#0f172a' }]} numberOfLines={1}>{greeting}</Text>
-            <Text style={[styles.nameText, { color: colors.isDark ? '#ffffff' : '#0f172a' }]} numberOfLines={1}>{profileName}</Text>
+            <Text style={[styles.nameText, { color: colors.isDark ? '#ffffff' : '#0f172a' }]} numberOfLines={isGardener ? undefined : 1}>{profileName}</Text>
             
             {/* Role Tag Badge (hidden on Farmer profile card for cleaner header) */}
             {currentRole !== 'FARMER' ? (

@@ -27,6 +27,7 @@ import { DeleteAccountModal } from '@/src/components/DeleteAccountModal';
 import { ContactUsModal, AboutFarmsKingModal } from '@/src/components/MoreInfoModals';
 import { NotificationPreferencesModal } from '@/src/components/NotificationPreferencesModal';
 import { FarmerPlanUpgradeModal } from '@/src/components/FarmerPlanUpgradeModal';
+import { buildReferralShareLinksFooter } from '@/src/utils/referralTracking';
 import Constants from 'expo-constants';
 import { CaptchaChallenge, CaptchaRef } from '@/src/components/CaptchaChallenge';
 import { useExecutiveTheme, EXECUTIVE_THEME_CONFIG, ExecutiveTheme } from '@/src/store/theme-context';
@@ -131,8 +132,13 @@ export default function MoreScreen() {
 
   const handleShareApp = async () => {
     try {
+      const myKingId = user?.kingId || '';
+      const linksBlock = myKingId
+        ? buildReferralShareLinksFooter(myKingId)
+        : 'Download or visit: https://farmsking.in';
+      const inviteLine = myKingId ? `\nMy Invite Code (King ID): ${myKingId}\n` : '\n';
       await Share.share({
-        message: 'Grow smarter with FarmsKing — farm records, crop doctors, live mandi rates & weather alerts. Download or visit: https://farmsking.in',
+        message: `Join me on FarmsKing — farm records, crop doctors, live mandi rates & weather alerts.${inviteLine}${linksBlock}`,
       });
     } catch {}
   };
@@ -664,7 +670,7 @@ export default function MoreScreen() {
               ) : null}
 
 
-              {/* Terms and Conditions Row */}
+              {/* Unified Legal Row 1: Terms & Conditions (includes User Agreement, Refunds, Shipping & Sec 79 IT Act) */}
               <TouchableOpacity style={[styles.row, { borderBottomColor: colors.cardBorder }]}
                 activeOpacity={0.7}
                 onPress={() => router.push('/terms')}
@@ -673,68 +679,23 @@ export default function MoreScreen() {
                   <Ionicons name="document-text-outline" size={18} color="#2563eb" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.rowLabel, { color: colors.text }]}>Terms and Conditions</Text>
-                  <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Official Terms of Service & User Agreement</Text>
+                  <Text style={[styles.rowLabel, { color: colors.text }]}>Terms &amp; Conditions</Text>
+                  <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>User Agreement, Refunds, Shipping &amp; Compliance</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color="#64748b" />
               </TouchableOpacity>
 
-              {/* Privacy Policy Row */}
+              {/* Unified Legal Row 2: Privacy Policy (in-app screen per Rule 18) */}
               <TouchableOpacity style={[styles.row, { borderBottomColor: colors.cardBorder }]}
                 activeOpacity={0.7}
-                onPress={() => setShowPrivacyModal(true)}
+                onPress={() => router.push('/privacy-policy')}
               >
                 <View style={[styles.rowIconBg, { backgroundColor: '#f0fdf4' }]}>
                   <Ionicons name="shield-checkmark-outline" size={18} color="#16a34a" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.rowLabel, { color: colors.text }]}>🛡️ Privacy Policy</Text>
-                  <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Data Protection & Google Play Policy</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color="#64748b" />
-              </TouchableOpacity>
-
-              {/* Refund Policy Row */}
-              <TouchableOpacity style={[styles.row, { borderBottomColor: colors.cardBorder }]}
-                activeOpacity={0.7}
-                onPress={() => router.push('/refund-policy')}
-              >
-                <View style={[styles.rowIconBg, { backgroundColor: '#fef3c7' }]}>
-                  <Ionicons name="refresh-circle-outline" size={18} color="#d97706" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.rowLabel, { color: colors.text }]}>Refund &amp; Return Policy</Text>
-                  <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>100% Genuine, Zero Fake Products Guarantee</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color="#64748b" />
-              </TouchableOpacity>
-
-              {/* Shipping & Delivery Policy Row */}
-              <TouchableOpacity style={[styles.row, { borderBottomColor: colors.cardBorder }]}
-                activeOpacity={0.7}
-                onPress={() => router.push('/shipping-policy')}
-              >
-                <View style={[styles.rowIconBg, { backgroundColor: '#e0f2fe' }]}>
-                  <Ionicons name="cube-outline" size={18} color="#0284c7" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.rowLabel, { color: colors.text }]}>Shipping &amp; Delivery Policy</Text>
-                  <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Dispatch SLAs, Cold-Chain &amp; Freight Tracking</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color="#64748b" />
-              </TouchableOpacity>
-
-              {/* Terms of Service Row */}
-              <TouchableOpacity style={[styles.row, { borderBottomColor: colors.cardBorder }]}
-                activeOpacity={0.7}
-                onPress={() => router.push('/terms')}
-              >
-                <View style={[styles.rowIconBg, { backgroundColor: '#ede9fe' }]}>
-                  <Ionicons name="document-text-outline" size={18} color="#7c3aed" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.rowLabel, { color: colors.text }]}>Terms of Service &amp; Intermediary Notice</Text>
-                  <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Sec 79 IT Act, GST TCS &amp; Income Tax TDS Terms</Text>
+                  <Text style={[styles.rowLabel, { color: colors.text }]}>Privacy Policy</Text>
+                  <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Data Protection, DPDPA 2023 &amp; App Security</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color="#64748b" />
               </TouchableOpacity>

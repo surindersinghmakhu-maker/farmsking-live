@@ -2846,53 +2846,28 @@ export default function AgriStoreScreen({
                             <TouchableOpacity
                               style={[
                                 styles.segmentBtn,
-                                storeLayoutMode === 'GRID' && (isDark ? styles.segmentBtnActiveDark : styles.segmentBtnActive),
+                                isDark ? styles.segmentBtnActiveDark : styles.segmentBtnActive,
+                                { paddingHorizontal: 10, minHeight: 34, gap: 5 },
                               ]}
                               activeOpacity={0.8}
+                              accessibilityLabel={storeLayoutMode === 'GRID' ? 'Switch to List View' : 'Switch to Grid View'}
                               onPress={() => {
                                 tap();
-                                setStoreLayoutMode('GRID');
+                                setStoreLayoutMode(storeLayoutMode === 'GRID' ? 'COMPACT_LIST' : 'GRID');
                               }}
                             >
                               <Ionicons
-                                name="grid"
-                                size={13}
-                                color={storeLayoutMode === 'GRID' ? (isDark ? '#4ade80' : '#15803d') : (isDark ? '#94a3b8' : '#64748b')}
-                              />
-                              <Text
-                                style={[
-                                  styles.segmentBtnText,
-                                  { color: isDark ? '#94a3b8' : '#64748b' },
-                                  storeLayoutMode === 'GRID' && (isDark ? styles.segmentBtnTextActiveDark : styles.segmentBtnTextActive),
-                                ]}
-                              >
-                                Grid
-                              </Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                              style={[
-                                styles.segmentBtn,
-                                storeLayoutMode === 'COMPACT_LIST' && (isDark ? styles.segmentBtnActiveDark : styles.segmentBtnActive),
-                              ]}
-                              activeOpacity={0.8}
-                              onPress={() => {
-                                tap();
-                                setStoreLayoutMode('COMPACT_LIST');
-                              }}
-                            >
-                              <Ionicons
-                                name="list"
+                                name={storeLayoutMode === 'GRID' ? 'list' : 'grid'}
                                 size={14}
-                                color={storeLayoutMode === 'COMPACT_LIST' ? (isDark ? '#4ade80' : '#15803d') : (isDark ? '#94a3b8' : '#64748b')}
+                                color={isDark ? '#4ade80' : '#15803d'}
                               />
                               <Text
                                 style={[
                                   styles.segmentBtnText,
-                                  { color: isDark ? '#94a3b8' : '#64748b' },
-                                  storeLayoutMode === 'COMPACT_LIST' && (isDark ? styles.segmentBtnTextActiveDark : styles.segmentBtnTextActive),
+                                  isDark ? styles.segmentBtnTextActiveDark : styles.segmentBtnTextActive,
                                 ]}
                               >
-                                List
+                                {storeLayoutMode === 'GRID' ? 'List' : 'Grid'}
                               </Text>
                             </TouchableOpacity>
                           </View>
@@ -3043,54 +3018,28 @@ export default function AgriStoreScreen({
                           <TouchableOpacity
                             style={[
                               styles.segmentBtn,
-                              storeLayoutMode === 'GRID' && (isDark ? styles.segmentBtnActiveDark : styles.segmentBtnActive),
+                              isDark ? styles.segmentBtnActiveDark : styles.segmentBtnActive,
+                              { paddingHorizontal: 10, minHeight: 34, gap: 5 },
                             ]}
                             activeOpacity={0.8}
+                            accessibilityLabel={storeLayoutMode === 'GRID' ? 'Switch to List View' : 'Switch to Grid View'}
                             onPress={() => {
                               tap();
-                              setStoreLayoutMode('GRID');
+                              setStoreLayoutMode(storeLayoutMode === 'GRID' ? 'COMPACT_LIST' : 'GRID');
                             }}
                           >
                             <Ionicons
-                              name="grid"
-                              size={14}
-                              color={storeLayoutMode === 'GRID' ? (isDark ? '#4ade80' : '#15803d') : (isDark ? '#94a3b8' : '#64748b')}
-                            />
-                            <Text
-                              style={[
-                                styles.segmentBtnText,
-                                { color: isDark ? '#94a3b8' : '#64748b' },
-                                storeLayoutMode === 'GRID' && (isDark ? styles.segmentBtnTextActiveDark : styles.segmentBtnTextActive),
-                              ]}
-                            >
-                              Grid
-                            </Text>
-                          </TouchableOpacity>
-
-                          <TouchableOpacity
-                            style={[
-                              styles.segmentBtn,
-                              storeLayoutMode === 'COMPACT_LIST' && (isDark ? styles.segmentBtnActiveDark : styles.segmentBtnActive),
-                            ]}
-                            activeOpacity={0.8}
-                            onPress={() => {
-                              tap();
-                              setStoreLayoutMode('COMPACT_LIST');
-                            }}
-                          >
-                            <Ionicons
-                              name="list"
+                              name={storeLayoutMode === 'GRID' ? 'list' : 'grid'}
                               size={15}
-                              color={storeLayoutMode === 'COMPACT_LIST' ? (isDark ? '#4ade80' : '#15803d') : (isDark ? '#94a3b8' : '#64748b')}
+                              color={isDark ? '#4ade80' : '#15803d'}
                             />
                             <Text
                               style={[
                                 styles.segmentBtnText,
-                                { color: isDark ? '#94a3b8' : '#64748b' },
-                                storeLayoutMode === 'COMPACT_LIST' && (isDark ? styles.segmentBtnTextActiveDark : styles.segmentBtnTextActive),
+                                isDark ? styles.segmentBtnTextActiveDark : styles.segmentBtnTextActive,
                               ]}
                             >
-                              List
+                              {storeLayoutMode === 'GRID' ? 'List' : 'Grid'}
                             </Text>
                           </TouchableOpacity>
                         </View>

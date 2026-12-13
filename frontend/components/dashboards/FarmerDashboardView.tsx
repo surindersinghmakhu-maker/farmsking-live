@@ -400,7 +400,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                     style={[styles.freshQuickBtn, isDesktop && styles.freshQuickBtnDesktop]}
                   >
                     <Text style={styles.freshQuickEmoji}>🛒</Text>
-                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: 0 }]} numberOfLines={1}>+ Sale</Text>
+                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>+ Sale</Text>
                     {!isDesktop && <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />}
                   </LinearGradient>
                 </TouchableOpacity>
@@ -420,7 +420,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                     style={[styles.freshQuickBtn, isDesktop && styles.freshQuickBtnDesktop]}
                   >
                     <Text style={styles.freshQuickEmoji}>💼</Text>
-                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: 0 }]} numberOfLines={1}>+ Expense</Text>
+                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>+ Expense</Text>
                     {!isDesktop && <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />}
                   </LinearGradient>
                 </TouchableOpacity>
@@ -441,7 +441,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                     style={[styles.freshQuickBtn, isDesktop && styles.freshQuickBtnDesktop]}
                   >
                     <Text style={styles.freshQuickEmoji}>💰</Text>
-                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: 0 }]} numberOfLines={1}>Receive</Text>
+                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>Receive</Text>
                     {!isDesktop && <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />}
                   </LinearGradient>
                 </TouchableOpacity>
@@ -462,7 +462,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                     style={[styles.freshQuickBtn, isDesktop && styles.freshQuickBtnDesktop]}
                   >
                     <Text style={styles.freshQuickEmoji}>🤝</Text>
-                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: 0 }]} numberOfLines={1}>Pay</Text>
+                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>Pay</Text>
                     {!isDesktop && <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />}
                   </LinearGradient>
                 </TouchableOpacity>
@@ -539,7 +539,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
           <View style={styles.toolsSectionHeader}>
             <View style={styles.toolsSectionHeaderLeft}>
               <Ionicons name="apps" size={15} color="#16a34a" />
-              <Text style={[styles.toolsSectionTitle, { color: colors.text }]}>{t('cropIntelligence', 'Crop Tools')}</Text>
+              <Text style={[styles.toolsSectionTitle, { color: colors.text }]}>{t('cropIntelligence', 'App Tools')}</Text>
             </View>
             <View style={[styles.toolsSectionCountBadge, { backgroundColor: colors.isDark ? 'rgba(22, 163, 74, 0.2)' : '#dcfce7' }]}>
               <Text style={styles.toolsSectionCountText}>{SMART_AGRONOMY_TOOLS.length} Tools</Text>
@@ -624,23 +624,6 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                       >
                         {t((tool as any).titleKey || tool.id, tool.title)}
                       </Text>
-                    </View>
-
-                    {/* Right Forward Chevron Pill */}
-                    <View
-                      style={[
-                        styles.chevronPill4D,
-                        {
-                          backgroundColor: colors.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.07)',
-                          borderColor: colors.isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.16)',
-                        },
-                      ]}
-                    >
-                      <Ionicons
-                        name="chevron-forward"
-                        size={9}
-                        color={isDisabled ? (colors.isDark ? '#64748b' : '#94a3b8') : tool.accent}
-                      />
                     </View>
                   </LinearGradient>
                 </TouchableOpacity>
@@ -909,14 +892,6 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontFamily: FONT.extraBold,
     letterSpacing: -0.2,
-  },
-  chevronPill4D: {
-    width: 17,
-    height: 17,
-    borderRadius: 8.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
   },
   // Plan badge styles — frosted-glass pills so they read cleanly against the gradient header, in any theme.
   planRow: {

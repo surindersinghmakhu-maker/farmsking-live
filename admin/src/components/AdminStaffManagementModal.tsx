@@ -14,6 +14,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { FONT, RADIUS, premiumShadow } from '../../constants/theme';
+import { useAdminTheme } from '../constants/adminTheme';
 import { apiClient } from '../api/client';
 
 export type AdminStaffRole = 'ADMIN' | 'MANAGER' | 'OPERATOR';
@@ -58,6 +59,7 @@ export function AdminStaffManagementModal({
   visible: boolean;
   onClose: () => void;
 }) {
+  const adminTheme = useAdminTheme();
   const [staffList, setStaffList] = useState<AdminStaffUser[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -146,21 +148,21 @@ export function AdminStaffManagementModal({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <View style={styles.card}>
+        <View style={[styles.card, { backgroundColor: adminTheme.cardBg, borderColor: adminTheme.cardBorder, borderWidth: 1 }]}>
           <LinearGradient
-            colors={['#0f172a', '#1e293b', '#334155']}
+            colors={adminTheme.headerGradient}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.headerBanner}
           >
-            <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <View style={styles.superBadgeRow}>
-                <Ionicons name="key" size={13} color="#38bdf8" />
-                <Text style={styles.superBadgeText}>SUPER ADMIN EXCLUSIVE</Text>
+                <Ionicons name="key" size={13} color="#bbf7d0" />
+                <Text style={styles.superBadgeText}>SUPER ADMIN</Text>
               </View>
-              <Text style={styles.headerTitle}>FarmsKing Admin Staff Portal 👔</Text>
+              <Text style={styles.headerTitle} numberOfLines={1}>Admin Staff Portal</Text>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+            <TouchableOpacity onPress={onClose} style={[styles.closeBtn, { flexShrink: 0 }]}>
               <Ionicons name="close" size={18} color="#ffffff" />
             </TouchableOpacity>
           </LinearGradient>

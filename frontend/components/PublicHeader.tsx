@@ -453,6 +453,82 @@ export default function PublicHeader({
     }
   };
 
+  // When a user is logged in, keep policy/terms/contact/tracking pages feeling like
+  // native in-app screens with a Back button instead of showing the public website navbar.
+  if (Boolean(user)) {
+    const cleanPath = (pathname || '').toLowerCase();
+    const pageTitle = cleanPath.includes('terms')
+      ? 'Terms of Service'
+      : cleanPath.includes('privacy')
+        ? 'Privacy Policy'
+        : cleanPath.includes('refund')
+          ? 'Refund & Cancellation Policy'
+          : cleanPath.includes('shipping')
+            ? 'Shipping & Delivery Policy'
+            : cleanPath.includes('contact')
+              ? 'Contact Us'
+              : cleanPath.includes('order-tracking')
+                ? 'Track Order'
+                : cleanPath.includes('account-deletion')
+                  ? 'Account Deletion'
+                  : 'FarmsKing';
+
+    const handleInAppBack = () => {
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace('/(user)/(tabs)' as any);
+      }
+    };
+
+    return (
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingTop: Math.max(insets.top + 8, 12),
+          paddingBottom: 11,
+          paddingHorizontal: 14,
+          backgroundColor: isDay ? '#ffffff' : '#0f172a',
+          borderBottomWidth: 1,
+          borderBottomColor: isDay ? '#e2e8f0' : 'rgba(255,255,255,0.10)',
+          zIndex: 100,
+        }}
+      >
+        <TouchableOpacity
+          activeOpacity={0.75}
+          onPress={handleInAppBack}
+          accessibilityLabel="Go Back"
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: 18,
+            backgroundColor: isDay ? '#f1f5f9' : 'rgba(255,255,255,0.10)',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Ionicons name="arrow-back" size={19} color={isDay ? '#0f172a' : '#f8fafc'} />
+        </TouchableOpacity>
+        <Text
+          style={{
+            flex: 1,
+            textAlign: 'center',
+            fontSize: 15.5,
+            fontFamily: FONT.extraBold,
+            color: isDay ? '#0f172a' : '#f8fafc',
+            paddingHorizontal: 8,
+          }}
+          numberOfLines={1}
+        >
+          {pageTitle}
+        </Text>
+        <View style={{ width: 36 }} />
+      </View>
+    );
+  }
+
   return (
     <>
       {/* ── Main Floating Capsule Header ── */}

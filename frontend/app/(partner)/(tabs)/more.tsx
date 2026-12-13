@@ -27,6 +27,7 @@ import { DeleteAccountModal } from '@/src/components/DeleteAccountModal';
 import { ContactUsModal, AboutFarmsKingModal } from '@/src/components/MoreInfoModals';
 import { NotificationPreferencesModal } from '@/src/components/NotificationPreferencesModal';
 import { FarmerPlanUpgradeModal } from '@/src/components/FarmerPlanUpgradeModal';
+import { buildReferralShareLinksFooter } from '@/src/utils/referralTracking';
 import Constants from 'expo-constants';
 import { CaptchaChallenge, CaptchaRef } from '@/src/components/CaptchaChallenge';
 import { useExecutiveTheme, EXECUTIVE_THEME_CONFIG, ExecutiveTheme } from '@/src/store/theme-context';
@@ -92,8 +93,13 @@ export default function MoreScreen() {
 
   const handleShareApp = async () => {
     try {
+      const myKingId = user?.kingId || '';
+      const linksBlock = myKingId
+        ? buildReferralShareLinksFooter(myKingId)
+        : 'Download or visit: https://farmsking.in';
+      const inviteLine = myKingId ? `\nMy Invite Code (King ID): ${myKingId}\n` : '\n';
       await Share.share({
-        message: 'Grow smarter with FarmsKing — farm records, crop doctors, live mandi rates & weather alerts. Download or visit: https://farmsking.in',
+        message: `Join me on FarmsKing — farm records, crop doctors, live mandi rates & weather alerts.${inviteLine}${linksBlock}`,
       });
     } catch {}
   };
@@ -408,11 +414,11 @@ export default function MoreScreen() {
               ) : null}
 
 
-              {/* Privacy Policy Row */}
+              {/* Unified Legal Row: Privacy Policy (in-app screen per Rule 18) */}
               <TouchableOpacity
                 style={[styles.row, dynStyles.row]}
                 activeOpacity={0.7}
-                onPress={() => setShowPrivacyModal(true)}
+                onPress={() => router.push('/privacy-policy')}
               >
                 <View style={[styles.rowIconBg, { backgroundColor: isLight ? '#f0fdf4' : 'rgba(22, 163, 74, 0.2)' }]}>
                   <Ionicons name="shield-checkmark-outline" size={18} color="#16a34a" />
@@ -438,52 +444,15 @@ export default function MoreScreen() {
                   <Ionicons name="document-text-outline" size={18} color="#7c3aed" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.rowLabel, dynStyles.rowLabel]}>
-                    {isAdvisorRole ? 'Terms & Payout Compliance' : 'Terms & TDS Compliance'}
-                  </Text>
+                  <Text style={[styles.rowLabel, dynStyles.rowLabel]}>Terms &amp; Conditions</Text>
                   <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>
                     {isAdvisorRole
-                      ? 'Advisory guidelines, TDS & platform terms'
-                      : 'Sec 194-O / 194-H / 194-J & Sec 79 IT Act'}
+                      ? 'Advisory guidelines, TDS, payouts & platform terms'
+                      : 'User Agreement, Refunds, Shipping & Compliance'}
                   </Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={isLight ? '#cbd5e1' : 'rgba(255,255,255,0.3)'} />
               </TouchableOpacity>
-
-              {/* Refund & Shipping policies — hidden for Doctors (Seller/Store roles only) */}
-              {!isAdvisorRole ? (
-                <>
-                  <TouchableOpacity
-                    style={[styles.row, dynStyles.row]}
-                    activeOpacity={0.7}
-                    onPress={() => router.push('/refund-policy')}
-                  >
-                    <View style={[styles.rowIconBg, { backgroundColor: isLight ? '#fef3c7' : 'rgba(217, 119, 6, 0.2)' }]}>
-                      <Ionicons name="refresh-circle-outline" size={18} color="#d97706" />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.rowLabel, dynStyles.rowLabel]}>Refund &amp; Cancellation Policy</Text>
-                      <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>5-7 Working Days Gateway Refunds</Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color={isLight ? '#cbd5e1' : 'rgba(255,255,255,0.3)'} />
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[styles.row, dynStyles.row]}
-                    activeOpacity={0.7}
-                    onPress={() => router.push('/shipping-policy')}
-                  >
-                    <View style={[styles.rowIconBg, { backgroundColor: isLight ? '#e0f2fe' : 'rgba(2, 132, 199, 0.2)' }]}>
-                      <Ionicons name="cube-outline" size={18} color="#0284c7" />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.rowLabel, dynStyles.rowLabel]}>Shipping &amp; Delivery Policy</Text>
-                      <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>Dispatch &amp; Cold-Chain Transit SLAs</Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color={isLight ? '#cbd5e1' : 'rgba(255,255,255,0.3)'} />
-                  </TouchableOpacity>
-                </>
-              ) : null}
 
 
 

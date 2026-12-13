@@ -180,7 +180,7 @@ export const translations = {
     qty: 'Quantity',
 
     // More & Profile
-    royalWallet: 'FarmsKing Royal Wallet',
+    royalWallet: 'FarmsKing Wallet',
     farmerSpecialProfile: 'Farmer Special Profile',
     labourWorkerMgmt: 'Labour & Worker Management',
     appearanceThemes: 'Appearance & Themes',

@@ -382,7 +382,7 @@ export default function WalletScreen() {
           >
             <Ionicons name="wallet-outline" size={15} color="#fef08a" />
             <Text style={styles.royalTitleText} numberOfLines={1} adjustsFontSizeToFit>
-              FARMSKING ROYAL WALLET
+              FARMSKING WALLET
             </Text>
           </LinearGradient>
 

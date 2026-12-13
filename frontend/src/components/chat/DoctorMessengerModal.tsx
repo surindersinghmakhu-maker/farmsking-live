@@ -105,14 +105,14 @@ export const DoctorMessengerModal: React.FC<DoctorMessengerModalProps> = ({
               { borderBottomColor: isLight ? '#f1f5f9' : '#1e293b' },
             ]}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
               <View style={styles.headerIconBox}>
                 <Ionicons name="chatbubbles" size={20} color="#10b981" />
               </View>
-              <View>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Text style={[styles.title, { color: textColor }]}>
-                    Doctor Agronomy Messenger
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <Text style={[styles.title, { color: textColor, flexShrink: 1 }]} numberOfLines={1}>
+                    Doctor Messenger
                   </Text>
                   {unreadTotal > 0 && (
                     <View style={styles.unreadCountPill}>
@@ -120,19 +120,18 @@ export const DoctorMessengerModal: React.FC<DoctorMessengerModalProps> = ({
                     </View>
                   )}
                 </View>
-                <Text style={[styles.subtitle, { color: subTextColor }]}>
-                  Instant 1-on-1 consultations & advisory chat with farmers
-                </Text>
               </View>
             </View>
 
             <TouchableOpacity
               style={[
                 styles.closeBtn,
-                { backgroundColor: isLight ? '#f1f5f9' : 'rgba(255,255,255,0.08)' },
+                { backgroundColor: isLight ? '#f1f5f9' : 'rgba(255,255,255,0.08)', flexShrink: 0 },
               ]}
               onPress={onClose}
               activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityLabel="Close Doctor Messenger"
             >
               <Ionicons name="close" size={20} color={textColor} />
             </TouchableOpacity>

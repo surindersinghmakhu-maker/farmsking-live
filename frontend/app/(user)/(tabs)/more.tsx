@@ -26,6 +26,7 @@ import { showToastError } from '@/src/components/GlobalToastHost';
 import { DeleteAccountModal } from '@/src/components/DeleteAccountModal';
 import { ContactUsModal, AboutFarmsKingModal } from '@/src/components/MoreInfoModals';
 import { NotificationPreferencesModal } from '@/src/components/NotificationPreferencesModal';
+import { FarmerPlanUpgradeModal } from '@/src/components/FarmerPlanUpgradeModal';
 import Constants from 'expo-constants';
 import { CaptchaChallenge, CaptchaRef } from '@/src/components/CaptchaChallenge';
 import { useExecutiveTheme, EXECUTIVE_THEME_CONFIG, ExecutiveTheme } from '@/src/store/theme-context';
@@ -47,7 +48,7 @@ const CHANGE_PASSWORD_ITEM: AccountItem = { key: 'changePassword' as any, label:
 const MY_ADDRESSES_ITEM: AccountItem = { key: 'myAddresses' as any, label: 'My Addresses', icon: 'location-outline', href: '/profile?tab=ADDRESSES' };
 const NOTIFICATIONS_ITEM: AccountItem = { key: 'notifications', label: 'Notification & Weather Preferences', icon: 'notifications-outline', href: '/notification-settings' };
 const FARMER_ONLY_ITEM: AccountItem = { key: 'editFarmProfile', label: 'Farmer Special Profile', icon: 'flask-outline', href: '/farmer-profile-setup' };
-const FARMER_WALLET_ITEM: AccountItem = { key: 'royalWallet' as any, label: 'FarmsKing Royal Wallet', icon: 'wallet-outline', href: '/(user)/(tabs)/wallet' };
+const FARMER_WALLET_ITEM: AccountItem = { key: 'royalWallet' as any, label: 'FarmsKing Wallet', icon: 'wallet-outline', href: '/wallet' };
 const LABOUR_ITEM: AccountItem = { key: 'tabLabour' as any, label: 'Labour & Worker Management', icon: 'people-outline', href: '/(user)/(tabs)/records' };
 const ADVISOR_PROFILE_ITEM: AccountItem = { key: 'advisorProfile', label: 'Advisor Profile', icon: 'briefcase-outline', href: '/advisor-profile' };
 
@@ -125,6 +126,7 @@ export default function MoreScreen() {
   const [showContactUsModal, setShowContactUsModal] = useState(false);
   const [showAboutFarmsKingModal, setShowAboutFarmsKingModal] = useState(false);
   const [showNotifPrefsModal, setShowNotifPrefsModal] = useState(false);
+  const [showFarmerPlansModal, setShowFarmerPlansModal] = useState(false);
   const appVersion = Constants.expoConfig?.version || '3.0.1';
 
   const handleShareApp = async () => {
@@ -505,7 +507,14 @@ export default function MoreScreen() {
                       <TouchableOpacity
                         style={[styles.row, { borderBottomWidth: 0 }]}
                         activeOpacity={0.8}
-                        onPress={() => router.push('/seller-dashboard')}
+                        onPress={() => {
+                          if (isSellerRole) {
+                            router.push('/seller-dashboard');
+                          } else {
+                            // Open seller registration on the website in the browser instead of the in-app form
+                            Linking.openURL('https://farmsking.in/seller-dashboard').catch(() => {});
+                          }
+                        }}
                       >
                         <View style={[styles.rowIconBg, { backgroundColor: isSellerRole ? '#d1fae5' : '#fef3c7' }]}>
                           <Ionicons
@@ -542,26 +551,26 @@ export default function MoreScreen() {
                 </View>
               </View>
 
-              {/* Dedicated App Parts: VIP Pass Scheme for Farmers, Garden Advisor for Gardeners */}
+              {/* Dedicated App Parts: FarmsKing App Plans for Farmers */}
               {hasFarmerRole ? (
                 <View style={styles.section}>
-                  <Text style={[styles.sectionTitle, { color: colors.text }]}>👑 VIP PASS SCHEME & CROPS CARE</Text>
+                  <Text style={[styles.sectionTitle, { color: colors.text }]}>FARMSKING APP PLANS</Text>
                   <View style={[styles.sectionCard, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }]}>
                     <TouchableOpacity style={[styles.row, { borderBottomColor: colors.cardBorder }]}
                       activeOpacity={0.7}
-                      onPress={() => router.push('/(user)/(tabs)/memberships' as any)}
+                      onPress={() => setShowFarmerPlansModal(true)}
                     >
                       <View style={[styles.rowIconBg, { backgroundColor: '#fef3c7' }]}>
                         <Ionicons name="ribbon-outline" size={18} color="#d97706" />
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={[styles.rowLabel, { color: colors.text }]}>👑 FarmsKing VIP Pass Scheme</Text>
-                        <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Farmer App Plans & Specialist Doctor Advisory</Text>
+                        <Text style={[styles.rowLabel, { color: colors.text }]}>FarmsKing App Plans</Text>
+                        <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Compare Farmer Plan features &amp; upgrades</Text>
                       </View>
                       <Ionicons name="chevron-forward" size={18} color="#64748b" />
                     </TouchableOpacity>
 
-                    <TouchableOpacity style={[styles.row, { borderBottomColor: colors.cardBorder }]}
+                    <TouchableOpacity style={[styles.row, { borderBottomWidth: 0 }]}
                       activeOpacity={0.7}
                       onPress={() => router.push('/(user)/(tabs)/crop-disease-scanner' as any)}
                     >
@@ -569,23 +578,8 @@ export default function MoreScreen() {
                         <Ionicons name="scan-outline" size={18} color="#0284c7" />
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={[styles.rowLabel, { color: colors.text }]}>🔬 AI Crop Doctor & Scanner</Text>
+                        <Text style={[styles.rowLabel, { color: colors.text }]}>AI Crop Disease Scanner</Text>
                         <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Scan Leaf Photo for Instant Disease & Dosage</Text>
-                      </View>
-                      <Ionicons name="chevron-forward" size={18} color="#64748b" />
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={[styles.row, { borderBottomWidth: 0 }]}
-                      activeOpacity={0.7}
-                      onPress={() => router.push('/(user)/(tabs)/memberships' as any)}
-                    >
-                      <View style={[styles.rowIconBg, { backgroundColor: '#dcfce7' }]}>
-                        <Ionicons name="medical-outline" size={18} color="#16a34a" />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.rowLabel, { color: colors.text }]}>🩺 Crops Care Plan</Text>
-                        <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Specialist Doctor Advisory & Care Plans</Text>
                       </View>
                       <Ionicons name="chevron-forward" size={18} color="#64748b" />
                     </TouchableOpacity>
@@ -828,6 +822,12 @@ export default function MoreScreen() {
       <AboutFarmsKingModal visible={showAboutFarmsKingModal} onClose={() => setShowAboutFarmsKingModal(false)} />
 
       <NotificationPreferencesModal visible={showNotifPrefsModal} onClose={() => setShowNotifPrefsModal(false)} />
+
+      <FarmerPlanUpgradeModal
+        visible={showFarmerPlansModal}
+        onClose={() => setShowFarmerPlansModal(false)}
+        tiers={['PRO', 'SMART', 'SUPER']}
+      />
 
       {/* ── Privacy Policy Modal ───────────────────────────────── */}
       <Modal visible={showPrivacyModal} transparent animationType="slide" onRequestClose={() => setShowPrivacyModal(false)}>

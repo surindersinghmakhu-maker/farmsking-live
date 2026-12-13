@@ -26,6 +26,7 @@ import { SupervisorManagementModal } from '@/src/components/SupervisorManagement
 import { DeleteAccountModal } from '@/src/components/DeleteAccountModal';
 import { ContactUsModal, AboutFarmsKingModal } from '@/src/components/MoreInfoModals';
 import { NotificationPreferencesModal } from '@/src/components/NotificationPreferencesModal';
+import { FarmerPlanUpgradeModal } from '@/src/components/FarmerPlanUpgradeModal';
 import Constants from 'expo-constants';
 import { CaptchaChallenge, CaptchaRef } from '@/src/components/CaptchaChallenge';
 import { useExecutiveTheme, EXECUTIVE_THEME_CONFIG, ExecutiveTheme } from '@/src/store/theme-context';
@@ -86,6 +87,7 @@ export default function MoreScreen() {
   const [showContactUsModal, setShowContactUsModal] = useState(false);
   const [showAboutFarmsKingModal, setShowAboutFarmsKingModal] = useState(false);
   const [showNotifPrefsModal, setShowNotifPrefsModal] = useState(false);
+  const [showFarmerPlansModal, setShowFarmerPlansModal] = useState(false);
   const appVersion = Constants.expoConfig?.version || '3.0.1';
 
   const handleShareApp = async () => {
@@ -325,7 +327,14 @@ export default function MoreScreen() {
                       <TouchableOpacity
                         style={[styles.row, dynStyles.row, { borderBottomWidth: 0 }]}
                         activeOpacity={0.8}
-                        onPress={() => router.push('/seller-dashboard')}
+                        onPress={() => {
+                          if (isSellerRole) {
+                            router.push('/seller-dashboard');
+                          } else {
+                            // Open seller registration on the website in the browser instead of the in-app form
+                            Linking.openURL('https://farmsking.in/seller-dashboard').catch(() => {});
+                          }
+                        }}
                       >
                         <View style={[styles.rowIconBg, { backgroundColor: isSellerRole ? (isLight ? '#d1fae5' : 'rgba(5, 150, 105, 0.2)') : (isLight ? '#fef3c7' : 'rgba(217, 119, 6, 0.2)') }]}>
                           <Ionicons
@@ -362,37 +371,22 @@ export default function MoreScreen() {
                 </View>
               </View>
 
-              {/* Dedicated App Parts: VIP Pass Scheme & Crops Care */}
+              {/* Dedicated App Parts: FarmsKing App Plans & Crop Care */}
               {role !== 'FARM_ADVISOR' && role !== 'GARDEN_ADVISOR' ? (
                 <View style={styles.section}>
-                  <Text style={[styles.sectionTitle, dynStyles.sectionTitle]}>👑 VIP PASS SCHEME & CROPS CARE</Text>
+                  <Text style={[styles.sectionTitle, dynStyles.sectionTitle]}>FARMSKING APP PLANS</Text>
                   <View style={[styles.sectionCard, dynStyles.sectionCard]}>
                     <TouchableOpacity
-                      style={[styles.row, dynStyles.row]}
+                      style={[styles.row, dynStyles.row, { borderBottomWidth: 0 }]}
                       activeOpacity={0.7}
-                      onPress={() => router.push('/(user)/(tabs)/memberships' as any)}
+                      onPress={() => setShowFarmerPlansModal(true)}
                     >
                       <View style={[styles.rowIconBg, { backgroundColor: isLight ? '#fef3c7' : 'rgba(217, 119, 6, 0.2)' }]}>
                         <Ionicons name="ribbon-outline" size={18} color="#d97706" />
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={[styles.rowLabel, dynStyles.rowLabel]}>👑 FarmsKing VIP Pass Scheme</Text>
-                        <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>Farmer App Plans & Specialist Doctor Advisory</Text>
-                      </View>
-                      <Ionicons name="chevron-forward" size={18} color={isLight ? '#cbd5e1' : 'rgba(255,255,255,0.3)'} />
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={[styles.row, dynStyles.row, { borderBottomWidth: 0 }]}
-                      activeOpacity={0.7}
-                      onPress={() => router.push('/(user)/(tabs)/memberships' as any)}
-                    >
-                      <View style={[styles.rowIconBg, { backgroundColor: isLight ? '#dcfce7' : 'rgba(22, 163, 74, 0.2)' }]}>
-                        <Ionicons name="medical-outline" size={18} color="#16a34a" />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.rowLabel, dynStyles.rowLabel]}>🩺 Crops Care Plan</Text>
-                        <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>Specialist Doctor Advisory & Care Plans</Text>
+                        <Text style={[styles.rowLabel, dynStyles.rowLabel]}>FarmsKing App Plans</Text>
+                        <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>Compare Farmer Plan features &amp; upgrades</Text>
                       </View>
                       <Ionicons name="chevron-forward" size={18} color={isLight ? '#cbd5e1' : 'rgba(255,255,255,0.3)'} />
                     </TouchableOpacity>
@@ -606,6 +600,12 @@ export default function MoreScreen() {
       <AboutFarmsKingModal visible={showAboutFarmsKingModal} onClose={() => setShowAboutFarmsKingModal(false)} />
 
       <NotificationPreferencesModal visible={showNotifPrefsModal} onClose={() => setShowNotifPrefsModal(false)} />
+
+      <FarmerPlanUpgradeModal
+        visible={showFarmerPlansModal}
+        onClose={() => setShowFarmerPlansModal(false)}
+        tiers={['PRO', 'SMART', 'SUPER']}
+      />
 
       {/* ── Privacy Policy Modal ───────────────────────────────── */}
       <Modal visible={showPrivacyModal} transparent animationType="slide" onRequestClose={() => setShowPrivacyModal(false)}>

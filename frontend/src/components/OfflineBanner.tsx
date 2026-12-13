@@ -1,70 +1,31 @@
 import React, { useEffect, useState } from 'react';
-import { AppState, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { FONT } from '@/constants/theme';
 
-const HEALTH_PING_URL = 'https://api.farmsking.in/api/v1/health';
-const PING_INTERVAL_MS = 25000;
-
 /**
- * Slim, non-blocking offline indicator banner.
- * Uses browser online/offline events on web and a lightweight abortable health ping on native
- * so no extra native module (or fresh .aab build) is required.
+ * Slim offline indicator banner.
+ * Uses only the browser's native online/offline events on web so it never produces
+ * false-positive banners from API endpoint timeouts or HTTP status codes on mobile.
  */
 export function OfflineBanner() {
   const [isOffline, setIsOffline] = useState(false);
 
-  const checkConnectivity = async () => {
-    if (Platform.OS === 'web' && typeof navigator !== 'undefined') {
-      if (navigator.onLine === false) {
-        setIsOffline(true);
-        return;
-      }
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') {
       setIsOffline(false);
       return;
     }
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 5000);
-    try {
-      await fetch(HEALTH_PING_URL, {
-        method: 'GET',
-        cache: 'no-store',
-        signal: controller.signal,
-      });
-      setIsOffline(false);
-    } catch {
-      setIsOffline(true);
-    } finally {
-      clearTimeout(timeout);
-    }
-  };
+    const handleOffline = () => setIsOffline(true);
+    const handleOnline = () => setIsOffline(false);
+    setIsOffline(typeof navigator !== 'undefined' && navigator.onLine === false);
 
-  useEffect(() => {
-    if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      const handleOffline = () => setIsOffline(true);
-      const handleOnline = () => setIsOffline(false);
-      setIsOffline(typeof navigator !== 'undefined' && navigator.onLine === false);
-      window.addEventListener('offline', handleOffline);
-      window.addEventListener('online', handleOnline);
-      return () => {
-        window.removeEventListener('offline', handleOffline);
-        window.removeEventListener('online', handleOnline);
-      };
-    }
-
-    void checkConnectivity();
-    const interval = setInterval(() => {
-      void checkConnectivity();
-    }, PING_INTERVAL_MS);
-
-    const appStateSub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void checkConnectivity();
-    });
-
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('online', handleOnline);
     return () => {
-      clearInterval(interval);
-      appStateSub.remove();
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('online', handleOnline);
     };
   }, []);
 
@@ -76,13 +37,6 @@ export function OfflineBanner() {
       <Text style={styles.text} numberOfLines={1}>
         No internet connection. Showing saved data.
       </Text>
-      <TouchableOpacity
-        style={styles.retryBtn}
-        activeOpacity={0.75}
-        onPress={() => void checkConnectivity()}
-      >
-        <Text style={styles.retryText}>Retry</Text>
-      </TouchableOpacity>
     </View>
   );
 }
@@ -105,16 +59,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: FONT.semiBold,
     color: '#78350f',
-  },
-  retryBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: '#d97706',
-  },
-  retryText: {
-    fontSize: 11,
-    fontFamily: FONT.bold,
-    color: '#ffffff',
   },
 });

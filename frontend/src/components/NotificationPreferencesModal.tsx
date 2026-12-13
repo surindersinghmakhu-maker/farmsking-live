@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AppState,
   Modal,
   Platform,
   ScrollView,
@@ -20,17 +21,23 @@ import { ensureNotificationPermissionAndRegister } from '@/src/hooks/useNotifica
 import { showAppToast } from '@/src/components/GlobalToastHost';
 
 export interface NotificationCategoryPrefs {
+  pushEnabled: boolean;
   sprayReminders: boolean;
   weatherAlerts: boolean;
   doctorReplies: boolean;
   mandiPriceAlerts: boolean;
+  orderUpdates: boolean;
+  systemAlerts: boolean;
 }
 
 const DEFAULT_PREFS: NotificationCategoryPrefs = {
+  pushEnabled: true,
   sprayReminders: true,
   weatherAlerts: true,
   doctorReplies: true,
   mandiPriceAlerts: true,
+  orderUpdates: true,
+  systemAlerts: true,
 };
 
 function storageKeyForUser(userId?: string | null): string {
@@ -68,8 +75,28 @@ async function saveNotificationPrefs(userId: string | null | undefined, prefs: N
   }
 }
 
+/** Reads the live OS/browser notification permission status without prompting the user. */
+async function checkSystemNotificationPermission(): Promise<'granted' | 'denied' | 'undetermined'> {
+  try {
+    if (Platform.OS === 'web') {
+      if (typeof window !== 'undefined' && 'Notification' in window) {
+        if (window.Notification.permission === 'granted') return 'granted';
+        if (window.Notification.permission === 'denied') return 'denied';
+      }
+      return 'undetermined';
+    }
+    const Notifications = require('expo-notifications');
+    const res = await Notifications?.getPermissionsAsync?.();
+    if (res?.status === 'granted') return 'granted';
+    if (res?.status === 'denied') return 'denied';
+    return 'undetermined';
+  } catch {
+    return 'undetermined';
+  }
+}
+
 const CATEGORY_ITEMS: {
-  key: keyof NotificationCategoryPrefs;
+  key: Exclude<keyof NotificationCategoryPrefs, 'pushEnabled'>;
   title: string;
   subtitle: string;
   icon: keyof typeof Ionicons.glyphMap;
@@ -79,7 +106,7 @@ const CATEGORY_ITEMS: {
   {
     key: 'sprayReminders',
     title: 'Spray Reminders',
-    subtitle: 'Scheduled crop care, fertilizer & irrigation alerts',
+    subtitle: "Today's spray & missed/delayed spray alerts",
     icon: 'water-outline',
     tint: '#0284c7',
     bg: '#e0f2fe',
@@ -87,7 +114,7 @@ const CATEGORY_ITEMS: {
   {
     key: 'weatherAlerts',
     title: 'Weather Alerts',
-    subtitle: 'Rain warnings, high wind & spray-safe updates',
+    subtitle: 'Rain warnings, high wind & morning spray updates',
     icon: 'rainy-outline',
     tint: '#15803d',
     bg: '#dcfce7',
@@ -108,11 +135,28 @@ const CATEGORY_ITEMS: {
     tint: '#b45309',
     bg: '#fef3c7',
   },
+  {
+    key: 'orderUpdates',
+    title: 'Order & Shop Updates',
+    subtitle: 'Order confirmations, dispatch & delivery alerts',
+    icon: 'cart-outline',
+    tint: '#0f766e',
+    bg: '#ccfbf1',
+  },
+  {
+    key: 'systemAlerts',
+    title: 'Account & System Alerts',
+    subtitle: 'Plan renewals, security alerts & important notices',
+    icon: 'shield-checkmark-outline',
+    tint: '#334155',
+    bg: '#e2e8f0',
+  },
 ];
 
 /**
- * Per-user Notification Preferences modal allowing farmers and partners to toggle
- * alert categories without requiring OS-level revocation.
+ * Unified per-user Notification Preferences modal.
+ * Syncs the master Push Notifications toggle with live OS/browser permission so if the user
+ * blocks notifications in system settings, the toggle automatically flips OFF.
  */
 export function NotificationPreferencesModal({
   visible,
@@ -127,38 +171,71 @@ export function NotificationPreferencesModal({
   const isDark = !isLight;
 
   const [prefs, setPrefs] = useState<NotificationCategoryPrefs>(DEFAULT_PREFS);
-  const [enabling, setEnabling] = useState(false);
+  const [osPermStatus, setOsPermStatus] = useState<'granted' | 'denied' | 'undetermined'>('undetermined');
+  const [isUpdatingMaster, setIsUpdatingMaster] = useState(false);
+
+  const syncWithSystem = async () => {
+    const [loaded, status] = await Promise.all([
+      loadNotificationPrefs(user?.id),
+      checkSystemNotificationPermission(),
+    ]);
+    setOsPermStatus(status);
+    // Automatically turn master toggle OFF if system permission is blocked/not granted
+    const synced: NotificationCategoryPrefs =
+      status === 'granted' ? loaded : { ...loaded, pushEnabled: false };
+    setPrefs(synced);
+    if (status !== 'granted' && loaded.pushEnabled) {
+      await saveNotificationPrefs(user?.id, synced);
+    }
+  };
 
   useEffect(() => {
     if (!visible) return;
-    let active = true;
-    void loadNotificationPrefs(user?.id).then((loaded) => {
-      if (active) setPrefs(loaded);
+    void syncWithSystem();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void syncWithSystem();
     });
     return () => {
-      active = false;
+      sub.remove();
     };
   }, [visible, user?.id]);
 
-  const toggleCategory = async (key: keyof NotificationCategoryPrefs) => {
-    const next = { ...prefs, [key]: !prefs[key] };
-    setPrefs(next);
-    await saveNotificationPrefs(user?.id, next);
-  };
+  const handleToggleMaster = async (nextValue: boolean) => {
+    if (!nextValue) {
+      const next = { ...prefs, pushEnabled: false };
+      setPrefs(next);
+      await saveNotificationPrefs(user?.id, next);
+      showAppToast('Push notifications are now paused.', 'info');
+      return;
+    }
 
-  const handleEnableDeviceAlerts = async () => {
-    setEnabling(true);
+    setIsUpdatingMaster(true);
     try {
       const granted = await ensureNotificationPermissionAndRegister({
         language,
         promptSettingsIfDenied: true,
+        requestIfNotGranted: true,
       });
+      const updatedStatus = await checkSystemNotificationPermission();
+      setOsPermStatus(updatedStatus);
+
+      const next = { ...prefs, pushEnabled: granted };
+      setPrefs(next);
+      await saveNotificationPrefs(user?.id, next);
+
       if (granted) {
-        showAppToast('Notifications are turned on for this device.', 'success');
+        showAppToast('Push notifications are enabled.', 'success');
       }
     } finally {
-      setEnabling(false);
+      setIsUpdatingMaster(false);
     }
+  };
+
+  const toggleCategory = async (key: Exclude<keyof NotificationCategoryPrefs, 'pushEnabled'>) => {
+    if (!prefs.pushEnabled) return;
+    const next = { ...prefs, [key]: !prefs[key] };
+    setPrefs(next);
+    await saveNotificationPrefs(user?.id, next);
   };
 
   const surfaceBg = isDark ? '#0f172a' : '#ffffff';
@@ -166,6 +243,7 @@ export function NotificationPreferencesModal({
   const borderCol = isDark ? 'rgba(255,255,255,0.10)' : '#e2e8f0';
   const textMain = isDark ? '#f8fafc' : '#0f172a';
   const textSub = isDark ? '#94a3b8' : '#64748b';
+  const masterActive = prefs.pushEnabled && osPermStatus === 'granted';
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -178,24 +256,81 @@ export function NotificationPreferencesModal({
             style={styles.header}
           >
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={styles.headerTitle}>Notification Preferences</Text>
-              <Text style={styles.headerSub}>Choose which alerts you want to receive</Text>
+              <Text style={styles.headerTitle}>Notification Settings</Text>
+              <Text style={styles.headerSub}>Control all FarmsKing alerts from one place</Text>
             </View>
             <TouchableOpacity
               onPress={onClose}
               style={styles.closeBtn}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              accessibilityLabel="Close Notification Preferences"
+              accessibilityLabel="Close Notification Settings"
             >
               <Ionicons name="close" size={20} color="#ffffff" />
             </TouchableOpacity>
           </LinearGradient>
 
           <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+            {/* Master Push Notifications Toggle synced with OS permission */}
+            <View
+              style={[
+                styles.masterRow,
+                {
+                  backgroundColor: masterActive
+                    ? isDark ? 'rgba(22,163,74,0.16)' : '#f0fdf4'
+                    : isDark ? 'rgba(239,68,68,0.14)' : '#fef2f2',
+                  borderColor: masterActive ? '#86efac' : '#fecaca',
+                },
+              ]}
+            >
+              <View
+                style={[
+                  styles.iconBox,
+                  { backgroundColor: masterActive ? '#dcfce7' : '#fee2e2' },
+                ]}
+              >
+                <Ionicons
+                  name={masterActive ? 'notifications' : 'notifications-off'}
+                  size={19}
+                  color={masterActive ? '#15803d' : '#dc2626'}
+                />
+              </View>
+              <View style={styles.textWrap}>
+                <Text style={[styles.masterTitle, { color: textMain }]}>Push Notifications</Text>
+                <Text
+                  style={[
+                    styles.rowSub,
+                    { color: masterActive ? (isDark ? '#86efac' : '#166534') : '#b91c1c' },
+                  ]}
+                >
+                  {masterActive
+                    ? 'Allowed by device. Manage alerts below.'
+                    : osPermStatus === 'denied'
+                      ? 'Blocked in device settings. Turn ON to open settings.'
+                      : 'Paused. Turn ON to receive live alerts.'}
+                </Text>
+              </View>
+              <Switch
+                value={masterActive}
+                disabled={isUpdatingMaster}
+                onValueChange={(val) => void handleToggleMaster(val)}
+                trackColor={{ false: '#cbd5e1', true: '#86efac' }}
+                thumbColor={masterActive ? '#15803d' : '#f1f5f9'}
+              />
+            </View>
+
+            <Text style={[styles.groupLabel, { color: textSub }]}>Alert Categories</Text>
+
             {CATEGORY_ITEMS.map((item) => (
               <View
                 key={item.key}
-                style={[styles.row, { backgroundColor: cardBg, borderColor: borderCol }]}
+                style={[
+                  styles.row,
+                  {
+                    backgroundColor: cardBg,
+                    borderColor: borderCol,
+                    opacity: masterActive ? 1 : 0.55,
+                  },
+                ]}
               >
                 <View style={[styles.iconBox, { backgroundColor: item.bg }]}>
                   <Ionicons name={item.icon} size={18} color={item.tint} />
@@ -205,25 +340,14 @@ export function NotificationPreferencesModal({
                   <Text style={[styles.rowSub, { color: textSub }]}>{item.subtitle}</Text>
                 </View>
                 <Switch
-                  value={prefs[item.key]}
+                  value={masterActive && prefs[item.key]}
+                  disabled={!masterActive}
                   onValueChange={() => void toggleCategory(item.key)}
                   trackColor={{ false: '#cbd5e1', true: '#86efac' }}
-                  thumbColor={prefs[item.key] ? '#15803d' : '#f1f5f9'}
+                  thumbColor={masterActive && prefs[item.key] ? '#15803d' : '#f1f5f9'}
                 />
               </View>
             ))}
-
-            <TouchableOpacity
-              style={styles.enableBtn}
-              activeOpacity={0.85}
-              disabled={enabling}
-              onPress={() => void handleEnableDeviceAlerts()}
-            >
-              <Ionicons name="notifications-outline" size={17} color="#ffffff" />
-              <Text style={styles.enableBtnText}>
-                {enabling ? 'Checking Permission...' : 'Verify Device Notification Permission'}
-              </Text>
-            </TouchableOpacity>
 
             <TouchableOpacity
               style={[styles.doneBtn, { borderColor: borderCol }]}
@@ -250,7 +374,7 @@ const styles = StyleSheet.create({
   sheet: {
     width: '100%',
     maxWidth: 460,
-    maxHeight: '86%',
+    maxHeight: '88%',
     borderRadius: 20,
     overflow: 'hidden',
     borderWidth: 1,
@@ -283,14 +407,35 @@ const styles = StyleSheet.create({
   },
   body: {
     padding: 16,
-    gap: 10,
+    gap: 9,
+  },
+  masterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    borderRadius: RADIUS.md,
+    borderWidth: 1.5,
+  },
+  masterTitle: {
+    fontSize: 14.5,
+    fontFamily: FONT.extraBold,
+  },
+  groupLabel: {
+    fontSize: 11,
+    fontFamily: FONT.bold,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+    marginTop: 4,
+    marginBottom: 2,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     paddingHorizontal: 12,
-    paddingVertical: 11,
+    paddingVertical: 10,
     borderRadius: RADIUS.md,
     borderWidth: 1,
   },
@@ -310,25 +455,10 @@ const styles = StyleSheet.create({
     fontFamily: FONT.bold,
   },
   rowSub: {
-    fontSize: 11.5,
+    fontSize: 11,
     fontFamily: FONT.medium,
     marginTop: 1,
     lineHeight: 15,
-  },
-  enableBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    minHeight: 44,
-    borderRadius: RADIUS.md,
-    backgroundColor: '#15803d',
-    marginTop: 4,
-  },
-  enableBtnText: {
-    color: '#ffffff',
-    fontSize: 12.5,
-    fontFamily: FONT.extraBold,
   },
   doneBtn: {
     minHeight: 42,
@@ -336,6 +466,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: 4,
   },
   doneBtnText: {
     fontSize: 13,

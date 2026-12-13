@@ -63,11 +63,6 @@ export function ContactUsModal({
   const textMain = isDark ? '#f8fafc' : '#0f172a';
   const textSub = isDark ? '#94a3b8' : '#64748b';
 
-  const handleOpenContactPage = () => {
-    onClose();
-    router.push('/contact-us' as any);
-  };
-
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
@@ -185,15 +180,6 @@ export function ContactUsModal({
                 CIN: {COMPANY_LEGAL.cin} · PAN: {COMPANY_LEGAL.pan} · TAN: {COMPANY_LEGAL.tan}
               </Text>
             </View>
-
-            <TouchableOpacity
-              style={styles.primaryBtn}
-              activeOpacity={0.85}
-              onPress={handleOpenContactPage}
-            >
-              <Ionicons name="chatbox-ellipses-outline" size={17} color="#ffffff" />
-              <Text style={styles.primaryBtnText}>Send Written Inquiry</Text>
-            </TouchableOpacity>
           </ScrollView>
         </View>
       </View>

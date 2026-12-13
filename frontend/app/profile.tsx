@@ -950,37 +950,7 @@ export default function ProfileScreen() {
         <View style={{ width: 36 }} />
       </LinearGradient>
 
-      {/* Top Tab Navigation: Personal Profile & Addresses */}
-      <View style={styles.tabContainer}>
-        <TouchableOpacity
-          style={[styles.tabBtn, activeTab === 'PROFILE' && styles.activeTabBtn]}
-          activeOpacity={0.8}
-          onPress={() => {
-            tap();
-            setActiveTab('PROFILE');
-          }}
-        >
-          <Ionicons name="person-outline" size={16} color={activeTab === 'PROFILE' ? theme.primary : '#64748b'} />
-          <Text style={[styles.tabText, activeTab === 'PROFILE' && { color: theme.primary, fontFamily: FONT.bold }]}>
-            Personal Profile
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.tabBtn, activeTab === 'ADDRESSES' && styles.activeTabBtn]}
-          activeOpacity={0.8}
-          onPress={() => {
-            tap();
-            setActiveTab('ADDRESSES');
-          }}
-        >
-          <Ionicons name="location-outline" size={16} color={activeTab === 'ADDRESSES' ? theme.primary : '#64748b'} />
-          <Text style={[styles.tabText, activeTab === 'ADDRESSES' && { color: theme.primary, fontFamily: FONT.bold }]}>
-            Addresses
-          </Text>
-        </TouchableOpacity>
-      </View>
-
+      {/* Addresses tab hidden from Personal Profile per UI request; direct ?tab=ADDRESSES deep-links still work */}
       {activeTab === 'ADDRESSES' ? (
         <AddressesTab theme={theme} />
       ) : (
@@ -1368,74 +1338,6 @@ export default function ProfileScreen() {
                   <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: '#64748b', marginTop: 4, lineHeight: 14 }}>
                     Your sale bill QR code is generated directly from this UPI ID for buyers to scan and pay you. If left blank, bills display a blank box.
                   </Text>
-                </View>
-
-                {/* Link/Unlink/Switch Google Account Security Card */}
-                <View style={{ marginTop: 10, padding: 12, borderRadius: RADIUS.md, backgroundColor: user?.googleId ? '#f0fdf4' : '#f8fafc', borderWidth: 1, borderColor: user?.googleId ? '#bbf7d0' : '#e2e8f0', gap: 8 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <Ionicons name="logo-google" size={17} color={user?.googleId ? '#16a34a' : '#64748b'} />
-                      <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: user?.googleId ? '#166534' : '#334155' }}>
-                        {user?.googleId ? 'Google Account Connected' : 'Google Account Not Connected'}
-                      </Text>
-                    </View>
-                    <View style={{ backgroundColor: user?.googleId ? '#dcfce7' : '#f1f5f9', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 12 }}>
-                      <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: user?.googleId ? '#15803d' : '#64748b' }}>
-                        {user?.googleId ? 'ACTIVE' : 'OPTIONAL'}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {user?.googleId ? (
-                    <>
-                      <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: '#374151' }}>
-                        Connected: <Text style={{ fontFamily: FONT.bold, color: '#111827' }}>{user.email}</Text>
-                      </Text>
-                      <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#6b7280' }}>
-                        Attached to Mobile: <Text style={{ fontFamily: FONT.bold, color: '#166534' }}>{formatMaskedMobile(user.mobile)}</Text>
-                      </Text>
-                      <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
-                        <TouchableOpacity
-                          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#fef2f2', borderColor: '#fca5a5', borderWidth: 1, paddingVertical: 8, borderRadius: RADIUS.sm }}
-                          onPress={handleUnlinkGoogle}
-                          disabled={googleLoading}
-                        >
-                          {googleLoading ? <ActivityIndicator size="small" color="#dc2626" /> : (
-                            <>
-                              <Ionicons name="close-circle-outline" size={15} color="#dc2626" />
-                              <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#b91c1c' }}>Disconnect</Text>
-                            </>
-                          )}
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#eff6ff', borderColor: '#93c5fd', borderWidth: 1, paddingVertical: 8, borderRadius: RADIUS.sm }}
-                          onPress={handleSwitchGoogle}
-                          disabled={googleLoading}
-                        >
-                          <Ionicons name="swap-horizontal-outline" size={15} color="#2563eb" />
-                          <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#1d4ed8' }}>Switch Account</Text>
-                        </TouchableOpacity>
-                      </View>
-                    </>
-                  ) : (
-                    <>
-                      <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: '#64748b', lineHeight: 16 }}>
-                        Connect your Google account for seamless 1-click login. A security verification email will confirm attachment to mobile {formatMaskedMobile(user?.mobile)}.
-                      </Text>
-                      <TouchableOpacity
-                        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#ffffff', borderColor: '#cbd5e1', borderWidth: 1, paddingVertical: 8, borderRadius: RADIUS.sm, marginTop: 2 }}
-                        onPress={handleLinkGoogle}
-                        disabled={googleLoading}
-                      >
-                        {googleLoading ? <ActivityIndicator size="small" color="#2563eb" /> : (
-                          <>
-                            <Ionicons name="logo-google" size={15} color="#4285F4" />
-                            <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#1e293b' }}>Connect Google Account</Text>
-                          </>
-                        )}
-                      </TouchableOpacity>
-                    </>
-                  )}
                 </View>
 
                 {/* ── Security & Account Login Password Card ── */}
@@ -2050,7 +1952,7 @@ function AddressesTab({ theme }: { theme: (typeof RoleThemes)['FARMER'] }) {
           onPress={() => { tap(); setEditingAddress(null); setIsAddOpen(true); }}
         >
           <Ionicons name="add-circle" size={20} color={theme.primary} />
-          <Text style={[styles.addAddressCtaText, { color: theme.primary }]}>Add New Registered Address</Text>
+          <Text style={[styles.addAddressCtaText, { color: theme.primary }]}>Add New Address</Text>
         </TouchableOpacity>
 
         {isLoading ? (
@@ -2219,7 +2121,7 @@ function AddAddressModal({
       <View style={styles.modalOverlay}>
         <View style={styles.modalContent}>
           <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>{editingAddress ? 'Edit Registered Address' : 'Add Registered Address'}</Text>
+            <Text style={styles.modalTitle}>{editingAddress ? 'Edit Address' : 'Add New Address'}</Text>
             <TouchableOpacity onPress={() => { reset(); onClose(); }}>
               <Ionicons name="close-circle" size={24} color="#64748b" />
             </TouchableOpacity>

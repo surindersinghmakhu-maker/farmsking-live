@@ -18,6 +18,7 @@ export declare class ProductsController {
         brand: string | null;
         category: string | null;
         categorySlug: string | null;
+        usageTypes: string[];
         unit: string;
         price: import("@prisma/client/runtime/library").Decimal;
         sellingPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -89,6 +90,7 @@ export declare class ProductsController {
         brand: string | null;
         category: string | null;
         categorySlug: string | null;
+        usageTypes: string[];
         unit: string;
         price: import("@prisma/client/runtime/library").Decimal;
         sellingPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -141,6 +143,7 @@ export declare class ProductsController {
         brand: string | null;
         category: string | null;
         categorySlug: string | null;
+        usageTypes: string[];
         unit: string;
         price: import("@prisma/client/runtime/library").Decimal;
         sellingPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -193,6 +196,7 @@ export declare class ProductsController {
         brand: string | null;
         category: string | null;
         categorySlug: string | null;
+        usageTypes: string[];
         unit: string;
         price: import("@prisma/client/runtime/library").Decimal;
         sellingPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -255,6 +259,7 @@ export declare class ProductsController {
         brand: string | null;
         category: string | null;
         categorySlug: string | null;
+        usageTypes: string[];
         unit: string;
         price: import("@prisma/client/runtime/library").Decimal;
         sellingPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -337,6 +342,7 @@ export declare class ProductsController {
         brand: string | null;
         category: string | null;
         categorySlug: string | null;
+        usageTypes: string[];
         unit: string;
         price: import("@prisma/client/runtime/library").Decimal;
         sellingPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -389,6 +395,7 @@ export declare class ProductsController {
         brand: string | null;
         category: string | null;
         categorySlug: string | null;
+        usageTypes: string[];
         unit: string;
         price: import("@prisma/client/runtime/library").Decimal;
         sellingPrice: import("@prisma/client/runtime/library").Decimal | null;

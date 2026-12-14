@@ -60,6 +60,11 @@ export declare class GardensController {
             advisorId: string;
             subscriptionId: string | null;
             assignedById: string | null;
+            planType: string | null;
+            planPrice: import("@prisma/client/runtime/library").Decimal | null;
+            gardenerRating: number | null;
+            gardenerReview: string | null;
+            ratedAt: Date | null;
         })[];
         pendingAssignments: ({
             farmer: {
@@ -85,6 +90,11 @@ export declare class GardensController {
             advisorId: string;
             subscriptionId: string | null;
             assignedById: string | null;
+            planType: string | null;
+            planPrice: import("@prisma/client/runtime/library").Decimal | null;
+            gardenerRating: number | null;
+            gardenerReview: string | null;
+            ratedAt: Date | null;
         })[];
         recentDiagnoses: ({
             plant: {
@@ -139,7 +149,9 @@ export declare class GardensController {
                     createdAt: Date;
                     updatedAt: Date;
                     title: string;
+                    status: string;
                     gardenerId: string;
+                    assignedById: string | null;
                     nextDueDate: Date;
                     gardenId: string | null;
                     plantId: string;
@@ -147,6 +159,11 @@ export declare class GardensController {
                     instructions: string | null;
                     intervalDays: number;
                     lastCompletedDate: Date | null;
+                    lastSkippedDate: Date | null;
+                    reminderTime: string | null;
+                    storeProductId: string | null;
+                    advisorCoupon: string | null;
+                    doseInstructions: string | null;
                     isReminderActive: boolean;
                 }[];
                 healthLogs: {
@@ -178,6 +195,7 @@ export declare class GardensController {
                 createdAt: Date;
                 updatedAt: Date;
                 deletedAt: Date | null;
+                category: string | null;
                 gardenerId: string | null;
                 gardenId: string | null;
                 variety: string | null;
@@ -189,6 +207,11 @@ export declare class GardensController {
                 healthStatus: string;
                 plantedDate: Date | null;
                 healthNotes: string | null;
+                subcategory: string | null;
+                plantingType: string | null;
+                purchasePrice: import("@prisma/client/runtime/library").Decimal | null;
+                nurserySource: string | null;
+                coverPhotoUrl: string | null;
             })[];
             visits: {
                 id: string;
@@ -204,7 +227,9 @@ export declare class GardensController {
                 createdAt: Date;
                 updatedAt: Date;
                 title: string;
+                status: string;
                 gardenerId: string;
+                assignedById: string | null;
                 nextDueDate: Date;
                 gardenId: string | null;
                 plantId: string;
@@ -212,6 +237,11 @@ export declare class GardensController {
                 instructions: string | null;
                 intervalDays: number;
                 lastCompletedDate: Date | null;
+                lastSkippedDate: Date | null;
+                reminderTime: string | null;
+                storeProductId: string | null;
+                advisorCoupon: string | null;
+                doseInstructions: string | null;
                 isReminderActive: boolean;
             }[];
         } & {
@@ -234,7 +264,9 @@ export declare class GardensController {
                 createdAt: Date;
                 updatedAt: Date;
                 title: string;
+                status: string;
                 gardenerId: string;
+                assignedById: string | null;
                 nextDueDate: Date;
                 gardenId: string | null;
                 plantId: string;
@@ -242,6 +274,11 @@ export declare class GardensController {
                 instructions: string | null;
                 intervalDays: number;
                 lastCompletedDate: Date | null;
+                lastSkippedDate: Date | null;
+                reminderTime: string | null;
+                storeProductId: string | null;
+                advisorCoupon: string | null;
+                doseInstructions: string | null;
                 isReminderActive: boolean;
             }[];
             healthLogs: {
@@ -273,6 +310,7 @@ export declare class GardensController {
             createdAt: Date;
             updatedAt: Date;
             deletedAt: Date | null;
+            category: string | null;
             gardenerId: string | null;
             gardenId: string | null;
             variety: string | null;
@@ -284,6 +322,11 @@ export declare class GardensController {
             healthStatus: string;
             plantedDate: Date | null;
             healthNotes: string | null;
+            subcategory: string | null;
+            plantingType: string | null;
+            purchasePrice: import("@prisma/client/runtime/library").Decimal | null;
+            nurserySource: string | null;
+            coverPhotoUrl: string | null;
         })[];
         diagnoses: ({
             plant: {
@@ -311,7 +354,9 @@ export declare class GardensController {
         createdAt: Date;
         updatedAt: Date;
         title: string;
+        status: string;
         gardenerId: string;
+        assignedById: string | null;
         nextDueDate: Date;
         gardenId: string | null;
         plantId: string;
@@ -319,6 +364,11 @@ export declare class GardensController {
         instructions: string | null;
         intervalDays: number;
         lastCompletedDate: Date | null;
+        lastSkippedDate: Date | null;
+        reminderTime: string | null;
+        storeProductId: string | null;
+        advisorCoupon: string | null;
+        doseInstructions: string | null;
         isReminderActive: boolean;
     }>;
     recordDoctorConsultationNote(user: AuthUser, dto: DoctorConsultationNoteDto): Promise<{
@@ -351,6 +401,7 @@ export declare class GardensController {
             createdAt: Date;
             updatedAt: Date;
             deletedAt: Date | null;
+            category: string | null;
             gardenerId: string | null;
             gardenId: string | null;
             variety: string | null;
@@ -362,13 +413,20 @@ export declare class GardensController {
             healthStatus: string;
             plantedDate: Date | null;
             healthNotes: string | null;
+            subcategory: string | null;
+            plantingType: string | null;
+            purchasePrice: import("@prisma/client/runtime/library").Decimal | null;
+            nurserySource: string | null;
+            coverPhotoUrl: string | null;
         }[];
         schedules: {
             id: string;
             createdAt: Date;
             updatedAt: Date;
             title: string;
+            status: string;
             gardenerId: string;
+            assignedById: string | null;
             nextDueDate: Date;
             gardenId: string | null;
             plantId: string;
@@ -376,6 +434,11 @@ export declare class GardensController {
             instructions: string | null;
             intervalDays: number;
             lastCompletedDate: Date | null;
+            lastSkippedDate: Date | null;
+            reminderTime: string | null;
+            storeProductId: string | null;
+            advisorCoupon: string | null;
+            doseInstructions: string | null;
             isReminderActive: boolean;
         }[];
     } & {
@@ -403,7 +466,9 @@ export declare class GardensController {
             createdAt: Date;
             updatedAt: Date;
             title: string;
+            status: string;
             gardenerId: string;
+            assignedById: string | null;
             nextDueDate: Date;
             gardenId: string | null;
             plantId: string;
@@ -411,6 +476,11 @@ export declare class GardensController {
             instructions: string | null;
             intervalDays: number;
             lastCompletedDate: Date | null;
+            lastSkippedDate: Date | null;
+            reminderTime: string | null;
+            storeProductId: string | null;
+            advisorCoupon: string | null;
+            doseInstructions: string | null;
             isReminderActive: boolean;
         }[];
         healthLogs: {
@@ -428,6 +498,7 @@ export declare class GardensController {
         createdAt: Date;
         updatedAt: Date;
         deletedAt: Date | null;
+        category: string | null;
         gardenerId: string | null;
         gardenId: string | null;
         variety: string | null;
@@ -439,6 +510,11 @@ export declare class GardensController {
         healthStatus: string;
         plantedDate: Date | null;
         healthNotes: string | null;
+        subcategory: string | null;
+        plantingType: string | null;
+        purchasePrice: import("@prisma/client/runtime/library").Decimal | null;
+        nurserySource: string | null;
+        coverPhotoUrl: string | null;
     })[]>;
     addStandalonePlant(user: AuthUser, dto: CreatePlantDto): Promise<{
         id: string;
@@ -447,6 +523,7 @@ export declare class GardensController {
         createdAt: Date;
         updatedAt: Date;
         deletedAt: Date | null;
+        category: string | null;
         gardenerId: string | null;
         gardenId: string | null;
         variety: string | null;
@@ -458,6 +535,11 @@ export declare class GardensController {
         healthStatus: string;
         plantedDate: Date | null;
         healthNotes: string | null;
+        subcategory: string | null;
+        plantingType: string | null;
+        purchasePrice: import("@prisma/client/runtime/library").Decimal | null;
+        nurserySource: string | null;
+        coverPhotoUrl: string | null;
     }>;
     getPlantDetails(user: AuthUser, id: string): Promise<{
         garden: {
@@ -479,7 +561,9 @@ export declare class GardensController {
             createdAt: Date;
             updatedAt: Date;
             title: string;
+            status: string;
             gardenerId: string;
+            assignedById: string | null;
             nextDueDate: Date;
             gardenId: string | null;
             plantId: string;
@@ -487,6 +571,11 @@ export declare class GardensController {
             instructions: string | null;
             intervalDays: number;
             lastCompletedDate: Date | null;
+            lastSkippedDate: Date | null;
+            reminderTime: string | null;
+            storeProductId: string | null;
+            advisorCoupon: string | null;
+            doseInstructions: string | null;
             isReminderActive: boolean;
         }[];
         healthLogs: {
@@ -518,6 +607,7 @@ export declare class GardensController {
         createdAt: Date;
         updatedAt: Date;
         deletedAt: Date | null;
+        category: string | null;
         gardenerId: string | null;
         gardenId: string | null;
         variety: string | null;
@@ -529,8 +619,13 @@ export declare class GardensController {
         healthStatus: string;
         plantedDate: Date | null;
         healthNotes: string | null;
+        subcategory: string | null;
+        plantingType: string | null;
+        purchasePrice: import("@prisma/client/runtime/library").Decimal | null;
+        nurserySource: string | null;
+        coverPhotoUrl: string | null;
     }>;
-    listCareTasks(user: AuthUser, dueToday?: string): import(".prisma/client").Prisma.PrismaPromise<({
+    listCareTasks(user: AuthUser, dueToday?: string): Promise<({
         garden: {
             id: string;
             name: string;
@@ -545,7 +640,9 @@ export declare class GardensController {
         createdAt: Date;
         updatedAt: Date;
         title: string;
+        status: string;
         gardenerId: string;
+        assignedById: string | null;
         nextDueDate: Date;
         gardenId: string | null;
         plantId: string;
@@ -553,6 +650,11 @@ export declare class GardensController {
         instructions: string | null;
         intervalDays: number;
         lastCompletedDate: Date | null;
+        lastSkippedDate: Date | null;
+        reminderTime: string | null;
+        storeProductId: string | null;
+        advisorCoupon: string | null;
+        doseInstructions: string | null;
         isReminderActive: boolean;
     })[]>;
     addCareSchedule(user: AuthUser, dto: CreatePlantCareScheduleDto): Promise<{
@@ -560,7 +662,9 @@ export declare class GardensController {
         createdAt: Date;
         updatedAt: Date;
         title: string;
+        status: string;
         gardenerId: string;
+        assignedById: string | null;
         nextDueDate: Date;
         gardenId: string | null;
         plantId: string;
@@ -568,6 +672,11 @@ export declare class GardensController {
         instructions: string | null;
         intervalDays: number;
         lastCompletedDate: Date | null;
+        lastSkippedDate: Date | null;
+        reminderTime: string | null;
+        storeProductId: string | null;
+        advisorCoupon: string | null;
+        doseInstructions: string | null;
         isReminderActive: boolean;
     }>;
     completeCareTask(user: AuthUser, id: string): Promise<{
@@ -575,7 +684,9 @@ export declare class GardensController {
         createdAt: Date;
         updatedAt: Date;
         title: string;
+        status: string;
         gardenerId: string;
+        assignedById: string | null;
         nextDueDate: Date;
         gardenId: string | null;
         plantId: string;
@@ -583,6 +694,33 @@ export declare class GardensController {
         instructions: string | null;
         intervalDays: number;
         lastCompletedDate: Date | null;
+        lastSkippedDate: Date | null;
+        reminderTime: string | null;
+        storeProductId: string | null;
+        advisorCoupon: string | null;
+        doseInstructions: string | null;
+        isReminderActive: boolean;
+    }>;
+    skipCareTask(user: AuthUser, id: string): Promise<{
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        title: string;
+        status: string;
+        gardenerId: string;
+        assignedById: string | null;
+        nextDueDate: Date;
+        gardenId: string | null;
+        plantId: string;
+        careType: import(".prisma/client").$Enums.PlantCareType;
+        instructions: string | null;
+        intervalDays: number;
+        lastCompletedDate: Date | null;
+        lastSkippedDate: Date | null;
+        reminderTime: string | null;
+        storeProductId: string | null;
+        advisorCoupon: string | null;
+        doseInstructions: string | null;
         isReminderActive: boolean;
     }>;
     logPlantHealth(user: AuthUser, dto: LogPlantHealthDto): Promise<{
@@ -702,6 +840,7 @@ export declare class GardensController {
             createdAt: Date;
             updatedAt: Date;
             deletedAt: Date | null;
+            category: string | null;
             gardenerId: string | null;
             gardenId: string | null;
             variety: string | null;
@@ -713,13 +852,20 @@ export declare class GardensController {
             healthStatus: string;
             plantedDate: Date | null;
             healthNotes: string | null;
+            subcategory: string | null;
+            plantingType: string | null;
+            purchasePrice: import("@prisma/client/runtime/library").Decimal | null;
+            nurserySource: string | null;
+            coverPhotoUrl: string | null;
         }[];
         schedules: {
             id: string;
             createdAt: Date;
             updatedAt: Date;
             title: string;
+            status: string;
             gardenerId: string;
+            assignedById: string | null;
             nextDueDate: Date;
             gardenId: string | null;
             plantId: string;
@@ -727,6 +873,11 @@ export declare class GardensController {
             instructions: string | null;
             intervalDays: number;
             lastCompletedDate: Date | null;
+            lastSkippedDate: Date | null;
+            reminderTime: string | null;
+            storeProductId: string | null;
+            advisorCoupon: string | null;
+            doseInstructions: string | null;
             isReminderActive: boolean;
         }[];
     } & {
@@ -750,6 +901,7 @@ export declare class GardensController {
         createdAt: Date;
         updatedAt: Date;
         deletedAt: Date | null;
+        category: string | null;
         gardenerId: string | null;
         gardenId: string | null;
         variety: string | null;
@@ -761,6 +913,11 @@ export declare class GardensController {
         healthStatus: string;
         plantedDate: Date | null;
         healthNotes: string | null;
+        subcategory: string | null;
+        plantingType: string | null;
+        purchasePrice: import("@prisma/client/runtime/library").Decimal | null;
+        nurserySource: string | null;
+        coverPhotoUrl: string | null;
     }>;
     listGardenPlants(user: AuthUser, id: string): Promise<({
         schedules: {
@@ -768,7 +925,9 @@ export declare class GardensController {
             createdAt: Date;
             updatedAt: Date;
             title: string;
+            status: string;
             gardenerId: string;
+            assignedById: string | null;
             nextDueDate: Date;
             gardenId: string | null;
             plantId: string;
@@ -776,6 +935,11 @@ export declare class GardensController {
             instructions: string | null;
             intervalDays: number;
             lastCompletedDate: Date | null;
+            lastSkippedDate: Date | null;
+            reminderTime: string | null;
+            storeProductId: string | null;
+            advisorCoupon: string | null;
+            doseInstructions: string | null;
             isReminderActive: boolean;
         }[];
         healthLogs: {
@@ -793,6 +957,7 @@ export declare class GardensController {
         createdAt: Date;
         updatedAt: Date;
         deletedAt: Date | null;
+        category: string | null;
         gardenerId: string | null;
         gardenId: string | null;
         variety: string | null;
@@ -804,5 +969,10 @@ export declare class GardensController {
         healthStatus: string;
         plantedDate: Date | null;
         healthNotes: string | null;
+        subcategory: string | null;
+        plantingType: string | null;
+        purchasePrice: import("@prisma/client/runtime/library").Decimal | null;
+        nurserySource: string | null;
+        coverPhotoUrl: string | null;
     })[]>;
 }

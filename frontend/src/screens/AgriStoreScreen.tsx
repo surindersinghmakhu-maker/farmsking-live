@@ -434,8 +434,15 @@ export default function AgriStoreScreen({
   const removeProduct = useRemoveProduct();
   const createOrder = useCreateOrder();
 
-  // Cart & Route Navigation Params
-  const params = useLocalSearchParams<{ tab?: string; subTab?: string; productId?: string }>();
+  // Cart & Route Navigation Params (supports Care Today Buy • COUPON deep-links)
+  const params = useLocalSearchParams<{
+    tab?: string;
+    subTab?: string;
+    productId?: string;
+    q?: string;
+    coupon?: string;
+    productType?: string;
+  }>();
   const [activeSubTab, setActiveSubTab] = useState<'CATALOG' | 'CHECKOUT' | 'ORDERS'>(() => {
     const target = (params?.subTab || params?.tab || '').toLowerCase();
     if (target === 'checkout' || target === 'cart') return 'CHECKOUT';
@@ -474,6 +481,9 @@ export default function AgriStoreScreen({
   const [appliedSearchQuery, setAppliedSearchQuery] = useState('');
   const [isStoreNavCategoryDropdownOpen, setIsStoreNavCategoryDropdownOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState('All');
+  const [activeProductType, setActiveProductType] = useState<'AGRICULTURE' | 'GARDENING' | 'FOOD'>(
+    role === 'GARDENER' || role === 'GARDEN_ADVISOR' ? 'GARDENING' : 'AGRICULTURE',
+  );
 
   useEffect(() => {
     const target = (params?.subTab || params?.tab || '').toLowerCase();
@@ -707,9 +717,47 @@ export default function AgriStoreScreen({
       setDeliveryAddress('');
     }
   }, [savedAddresses, selectedAddressId]);
-  const [couponCode, setCouponCode] = useState('');
+  const [couponCode, setCouponCode] = useState(() =>
+    typeof params?.coupon === 'string' ? params.coupon.trim().toUpperCase() : '',
+  );
   const [appliedDiscount, setAppliedDiscount] = useState<{ code: string; amount: number } | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
+
+  // Deep-link sync from Garden Care Today "Buy • COUPON" button
+  useEffect(() => {
+    const incomingQ = typeof params?.q === 'string' ? params.q.trim() : '';
+    if (incomingQ) {
+      setSearchQuery(incomingQ);
+      setAppliedSearchQuery(incomingQ);
+    }
+    const incomingType = typeof params?.productType === 'string' ? params.productType.toUpperCase() : '';
+    if (incomingType === 'GARDENING' || incomingType === 'GARDEN') {
+      setActiveProductType('GARDENING');
+    } else if (incomingType === 'FOOD') {
+      setActiveProductType('FOOD');
+    } else if (incomingType === 'AGRICULTURE' || incomingType === 'FARM') {
+      setActiveProductType('AGRICULTURE');
+    }
+    const incomingCoupon = typeof params?.coupon === 'string' ? params.coupon.trim().toUpperCase() : '';
+    if (incomingCoupon) {
+      setCouponCode(incomingCoupon);
+    }
+  }, [params?.q, params?.coupon, params?.productType]);
+
+  // Auto-apply deep-linked advisor coupon once cart has a positive subtotal
+  useEffect(() => {
+    const incomingCoupon = typeof params?.coupon === 'string' ? params.coupon.trim().toUpperCase() : '';
+    if (!incomingCoupon || !subtotal || subtotal <= 0 || appliedDiscount?.code === incomingCoupon) return;
+    couponPreview
+      .mutateAsync({ code: incomingCoupon, amount: subtotal })
+      .then((preview) => {
+        setAppliedDiscount({ code: incomingCoupon, amount: Number((preview as any).discountAmount ?? (preview as any).discount ?? 0) });
+        setCouponError(null);
+      })
+      .catch(() => {
+        // Keep code pre-filled so user can see or adjust it at checkout.
+      });
+  }, [params?.coupon, subtotal]);
   // 2-Step Checkout Wizard Step State
   const [checkoutStep, setCheckoutStep] = useState<1 | 2>(2);
   const [legalModalVisible, setLegalModalVisible] = useState(false);
@@ -758,6 +806,22 @@ export default function AgriStoreScreen({
   const [newProductName, setNewProductName] = useState('');
   const [newBrand, setNewBrand] = useState('FarmsKing Certified');
   const [newCategory, setNewCategory] = useState('Seeds');
+  const [newUsageTypes, setNewUsageTypes] = useState<Array<'FARM' | 'GARDEN' | 'FOOD'>>(['FARM']);
+
+  const toggleUsageType = (type: 'FARM' | 'GARDEN' | 'FOOD') => {
+    setNewUsageTypes((prev) => {
+      if (type === 'FOOD') {
+        // Food is strictly mutually exclusive with Farm & Garden
+        return prev.includes('FOOD') ? ['FARM'] : ['FOOD'];
+      }
+      const withoutFood = prev.filter((t) => t !== 'FOOD');
+      if (withoutFood.includes(type)) {
+        const next = withoutFood.filter((t) => t !== type);
+        return next.length > 0 ? next : [type];
+      }
+      return [...withoutFood, type];
+    });
+  };
   const [newSubCategory, setNewSubCategory] = useState('Grain Seeds');
   const [newUnit, setNewUnit] = useState('bag');
   const [newPackSize, setNewPackSize] = useState('50 Kg Bag');
@@ -956,6 +1020,47 @@ export default function AgriStoreScreen({
     return Array.from(new Set([...defaults, ...mappedDistinct]));
   }, [products, farmerFoodsEnabled, isAdminOrSuperAdmin]);
 
+  const matchesProductTypeTab = (p: any, tab: 'AGRICULTURE' | 'GARDENING' | 'FOOD'): boolean => {
+    const explicitType = String(p?.productType || '').toUpperCase().trim();
+    const explicitList: string[] = Array.isArray(p?.usageTypes)
+      ? p.usageTypes.map((x: any) => String(x).toUpperCase().trim())
+      : Array.isArray(p?.productTypes)
+        ? p.productTypes.map((x: any) => String(x).toUpperCase().trim())
+        : [];
+    const tokens = new Set([...(explicitType ? [explicitType] : []), ...explicitList]);
+
+    // Explicit backend metadata takes priority; Food is strictly mutually exclusive.
+    if (tokens.size > 0) {
+      const isFoodExplicit = tokens.has('FOOD');
+      if (isFoodExplicit) return tab === 'FOOD';
+      if (tab === 'FOOD') return false;
+      if (tab === 'GARDENING') return tokens.has('GARDENING') || tokens.has('GARDEN');
+      return tokens.has('AGRICULTURE') || tokens.has('FARM') || tokens.has('FARMING');
+    }
+
+    const hay = `${p?.category || ''} ${p?.name || ''}`.toLowerCase();
+    const isFood =
+      /\b(food|foods|grocery|honey|ghee|pickle|spice|masala|flour|atta|dal|pulse|jaggery|gur|tea|dry fruit|dairy|milk|juice|snack|edible|basmati|cooking oil|mustard oil|farmer food)\b/.test(
+        hay,
+      );
+    // Keep Food strictly isolated from Agriculture and Gardening tabs.
+    if (isFood) return tab === 'FOOD';
+    if (tab === 'FOOD') return false;
+
+    const isGarden =
+      /\b(garden|gardening|plant|plants|flower|flowers|pot|pots|planter|cocopeat|vermicompost|soil|potting|terrace|balcony|nursery|sapling|rose|ornamental|indoor|outdoor|succulent|herb|pruner|watering|lawn|bonsai|seedling|seed|seeds|neem|bio|organic)\b/.test(
+        hay,
+      );
+    const isAgri =
+      /\b(agri|agriculture|farm|farming|crop|seed|seeds|fertilizer|pesticide|herbicide|fungicide|insecticide|micronutrient|tractor|sprayer|machinery|machine|tool|tools|equipment|irrigation|drip|urea|dap|npk|neem|vermicompost|bio|organic|coupon|plan|deal)\b/.test(
+        hay,
+      );
+
+    if (tab === 'GARDENING') return isGarden;
+    // Default non-food products to Agriculture so nothing active is silently hidden.
+    return isAgri || !isGarden;
+  };
+
   const filteredProducts = useMemo(() => {
     const q = appliedSearchQuery.trim().toLowerCase();
     return (products ?? []).filter((p) => {
@@ -971,24 +1076,17 @@ export default function AgriStoreScreen({
         return !p.isActive && matchesSearch;
       }
 
-      // 3. For standard store categories (All, Seeds, Fertilizers, etc.), show active products
+      // 3. Standard active products filtered by the 3 Product Type tabs
       if (!p.isActive) return false;
 
-      const pCat = (p.category || '').toLowerCase().trim();
-      const aCat = activeCategory.toLowerCase().trim();
-      const matchesCategory =
-        activeCategory === 'All' ||
-        pCat === aCat ||
-        pCat.includes(aCat) ||
-        aCat.includes(pCat) ||
-        ((activeCategory === 'Deals' || activeCategory === '🔥 Deals & VIP Coupons') && (pCat.includes('coupon') || pCat.includes('plan') || pCat.includes('deal') || pCat.includes('farmer plan')));
+      const matchesType = matchesProductTypeTab(p, activeProductType);
       const matchesSearch =
         !q ||
         p.name.toLowerCase().includes(q) ||
         (p.category && p.category.toLowerCase().includes(q));
-      return matchesCategory && matchesSearch;
+      return matchesType && matchesSearch;
     });
-  }, [products, activeCategory, appliedSearchQuery, isAdminOrSuperAdmin]);
+  }, [products, activeCategory, activeProductType, appliedSearchQuery, isAdminOrSuperAdmin]);
 
   const outOfStockCount = (products ?? []).filter((p) => p.stockQty <= 0).length;
   const lowStockCount = (products ?? []).filter((p) => p.stockQty > 0 && p.stockQty <= Number(lowStockAlertThreshold)).length;
@@ -1010,6 +1108,10 @@ export default function AgriStoreScreen({
     setEditingProduct(p);
     setNewProductName(p.name);
     setNewCategory(p.category || 'Seeds');
+    const existingUsage = Array.isArray((p as any).usageTypes) && (p as any).usageTypes.length > 0
+      ? (p as any).usageTypes.map((u: string) => String(u).toUpperCase()).filter((u: string) => u === 'FARM' || u === 'GARDEN' || u === 'FOOD')
+      : ['FARM'];
+    setNewUsageTypes(existingUsage.includes('FOOD') ? ['FOOD'] : (existingUsage as Array<'FARM' | 'GARDEN' | 'FOOD'>));
     setNewUnit(p.unit || 'bag');
     setNewSellingPrice(String(p.price));
     setNewStockQty(String(p.stockQty));
@@ -1404,6 +1506,7 @@ export default function AgriStoreScreen({
           payload: {
             name: newProductName.trim(),
             category: newCategory,
+            usageTypes: newUsageTypes,
             unit: newUnit,
             price: Math.max(effectiveSellingPrice, 0),
             stockQty: Math.max(Math.round(effectiveStockQty), 0),
@@ -1415,6 +1518,7 @@ export default function AgriStoreScreen({
         await createProduct.mutateAsync({
           name: `${newProductName.trim()} (${packSizesFormatted})`,
           category: newCategory,
+          usageTypes: newUsageTypes,
           unit: newUnit,
           price: Math.max(effectiveSellingPrice, 0),
           stockQty: Math.max(Math.round(effectiveStockQty), 0),
@@ -1428,6 +1532,7 @@ export default function AgriStoreScreen({
       setNewProductName('');
       setNewBrand('FarmsKing Certified');
       setNewCategory('Seeds');
+      setNewUsageTypes(['FARM']);
       setNewSubCategory('Grain Seeds');
       setIsFarmerMadeProduct(false);
       setFarmerProducerName('');
@@ -2776,62 +2881,67 @@ export default function AgriStoreScreen({
                           </TouchableOpacity>
                         </View>
 
-                        {/* Category Dropdown + Grid/List cleanly side-by-side */}
-                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, width: '100%' }}>
-                          <TouchableOpacity
-                            onPress={() => {
-                              tap();
-                              setIsStoreNavCategoryDropdownOpen((prev) => !prev);
-                            }}
-                            activeOpacity={0.8}
+                        {/* Product Type 3-Tab Switcher + Grid/List cleanly side-by-side */}
+                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, width: '100%' }}>
+                          <View
                             style={{
                               flex: 1,
                               minWidth: 0,
                               height: 36,
                               flexDirection: 'row',
                               alignItems: 'center',
-                              justifyContent: 'space-between',
-                              gap: 6,
-                              paddingHorizontal: 10,
-                              borderRadius: 8,
+                              padding: 3,
+                              borderRadius: RADIUS.pill,
                               borderWidth: 1,
-                              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#f8fafc',
-                              borderColor: isDark ? 'rgba(74, 222, 128, 0.3)' : '#cbd5e1',
+                              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#ffffff',
+                              borderColor: isDark ? 'rgba(74, 222, 128, 0.28)' : '#e2e8f0',
+                              ...premiumShadow('#0f172a', 'sm'),
                             }}
                           >
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
-                              <Ionicons name="grid-outline" size={14} color={isDark ? '#4ade80' : '#15803d'} />
-                              <Text
-                                numberOfLines={1}
-                                style={{
-                                  flexShrink: 1,
-                                  fontSize: 12,
-                                  fontFamily: FONT.bold,
-                                  color: isDark ? '#ffffff' : '#0f172a',
-                                }}
-                              >
-                                {activeCategory === '🔴 Hidden / Off Products' ? 'Hidden' : (activeCategory === 'All' ? 'All Categories' : activeCategory)}
-                              </Text>
-                              <View
-                                style={[
-                                  styles.toolbarCountPill,
-                                  isDark && {
-                                    backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                                    borderColor: 'rgba(74, 222, 128, 0.35)',
-                                  },
-                                ]}
-                              >
-                                <Text style={[styles.toolbarCountText, isDark && { color: '#4ade80' }]}>
-                                  {filteredProducts.length}
-                                </Text>
-                              </View>
-                            </View>
-                            <Ionicons
-                              name={isStoreNavCategoryDropdownOpen ? 'chevron-up' : 'chevron-down'}
-                              size={14}
-                              color={isDark ? '#94a3b8' : '#64748b'}
-                            />
-                          </TouchableOpacity>
+                            {([
+                              { key: 'AGRICULTURE', label: 'Agriculture' },
+                              { key: 'GARDENING', label: 'Gardening' },
+                              { key: 'FOOD', label: 'Food' },
+                            ] as const).map((tab) => {
+                              const active = activeCategory !== '🔴 Hidden / Off Products' && activeProductType === tab.key;
+                              return (
+                                <TouchableOpacity
+                                  key={tab.key}
+                                  activeOpacity={0.85}
+                                  onPress={() => {
+                                    tap();
+                                    setActiveCategory('All');
+                                    setActiveProductType(tab.key);
+                                    setIsStoreNavCategoryDropdownOpen(false);
+                                  }}
+                                  style={{
+                                    flex: 1,
+                                    minWidth: 0,
+                                    height: '100%',
+                                    borderRadius: RADIUS.pill,
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    paddingHorizontal: 4,
+                                    backgroundColor: active ? '#15803d' : 'transparent',
+                                    ...(active ? premiumShadow('#15803d', 'sm') : {}),
+                                  }}
+                                >
+                                  <Text
+                                    numberOfLines={1}
+                                    adjustsFontSizeToFit
+                                    minimumFontScale={0.8}
+                                    style={{
+                                      fontSize: 11,
+                                      fontFamily: active ? FONT.bold : FONT.semiBold,
+                                      color: active ? '#ffffff' : isDark ? '#cbd5e1' : '#475569',
+                                    }}
+                                  >
+                                    {tab.label}
+                                  </Text>
+                                </TouchableOpacity>
+                              );
+                            })}
+                          </View>
 
                           <View
                             style={[
@@ -2875,66 +2985,60 @@ export default function AgriStoreScreen({
                       </>
                     ) : (
                       <>
-                        {/* Desktop Left: Category Selector */}
-                        <TouchableOpacity
-                          onPress={() => {
-                            tap();
-                            setIsStoreNavCategoryDropdownOpen((prev) => !prev);
-                          }}
-                          activeOpacity={0.8}
+                        {/* Desktop Left: Product Type 3-Tab Switcher */}
+                        <View
                           style={{
                             height: 36,
                             flexDirection: 'row',
                             alignItems: 'center',
-                            gap: 6,
-                            paddingHorizontal: 12,
-                            borderRadius: 8,
+                            padding: 3,
+                            borderRadius: RADIUS.pill,
                             borderWidth: 1,
-                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#f8fafc',
-                            borderColor: isDark ? 'rgba(74, 222, 128, 0.3)' : '#cbd5e1',
+                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#ffffff',
+                            borderColor: isDark ? 'rgba(74, 222, 128, 0.28)' : '#e2e8f0',
+                            ...premiumShadow('#0f172a', 'sm'),
                           }}
                         >
-                          <Ionicons name="grid-outline" size={14} color={isDark ? '#4ade80' : '#15803d'} />
-                          <Text
-                            numberOfLines={1}
-                            style={{
-                              fontSize: 12.5,
-                              fontFamily: FONT.bold,
-                              color: isDark ? '#ffffff' : '#0f172a',
-                              maxWidth: 170,
-                            }}
-                          >
-                            {activeCategory === '🔴 Hidden / Off Products' ? 'Hidden' : (activeCategory === 'All' ? 'All Categories' : activeCategory)}
-                          </Text>
-                          <View
-                            style={[
-                              styles.toolbarCountPill,
-                              isDark && {
-                                backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                                borderColor: 'rgba(74, 222, 128, 0.35)',
-                              },
-                              activeCategory === '🔴 Hidden / Off Products' && {
-                                backgroundColor: '#fee2e2',
-                                borderColor: '#fca5a5',
-                              },
-                            ]}
-                          >
-                            <Text
-                              style={[
-                                styles.toolbarCountText,
-                                isDark && { color: '#4ade80' },
-                                activeCategory === '🔴 Hidden / Off Products' && { color: '#b91c1c' },
-                              ]}
-                            >
-                              {filteredProducts.length}
-                            </Text>
-                          </View>
-                          <Ionicons
-                            name={isStoreNavCategoryDropdownOpen ? 'chevron-up' : 'chevron-down'}
-                            size={14}
-                            color={isDark ? '#94a3b8' : '#64748b'}
-                          />
-                        </TouchableOpacity>
+                          {([
+                            { key: 'AGRICULTURE', label: 'Agriculture' },
+                            { key: 'GARDENING', label: 'Gardening' },
+                            { key: 'FOOD', label: 'Food' },
+                          ] as const).map((tab) => {
+                            const active = activeCategory !== '🔴 Hidden / Off Products' && activeProductType === tab.key;
+                            return (
+                              <TouchableOpacity
+                                key={tab.key}
+                                activeOpacity={0.85}
+                                onPress={() => {
+                                  tap();
+                                  setActiveCategory('All');
+                                  setActiveProductType(tab.key);
+                                  setIsStoreNavCategoryDropdownOpen(false);
+                                }}
+                                style={{
+                                  height: '100%',
+                                  paddingHorizontal: 14,
+                                  borderRadius: RADIUS.pill,
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  backgroundColor: active ? '#15803d' : 'transparent',
+                                  ...(active ? premiumShadow('#15803d', 'sm') : {}),
+                                }}
+                              >
+                                <Text
+                                  numberOfLines={1}
+                                  style={{
+                                    fontSize: 12,
+                                    fontFamily: active ? FONT.bold : FONT.semiBold,
+                                    color: active ? '#ffffff' : isDark ? '#cbd5e1' : '#475569',
+                                  }}
+                                >
+                                  {tab.label}
+                                </Text>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </View>
 
                         {/* Desktop Center: Expanding Search Bar */}
                         <View
@@ -3878,6 +3982,57 @@ export default function AgriStoreScreen({
             </View>
 
             <ScrollView style={{ maxHeight: 540 }} nestedScrollEnabled showsVerticalScrollIndicator={false}>
+              {/* 0. Product Type Checkboxes (Agriculture / Gardening can combine; Food is exclusive) */}
+              <View style={{ marginBottom: 12, gap: 6 }}>
+                <Text style={styles.inputLabel}>Product Type * (Food cannot mix with Farm or Garden)</Text>
+                <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                  {([
+                    { key: 'FARM', label: 'Agriculture (Farm)', icon: 'leaf-outline' },
+                    { key: 'GARDEN', label: 'Gardening', icon: 'flower-outline' },
+                    { key: 'FOOD', label: 'Food Only', icon: 'nutrition-outline' },
+                  ] as const).map((opt) => {
+                    const checked = newUsageTypes.includes(opt.key);
+                    const activeColor = opt.key === 'FOOD' ? '#b45309' : opt.key === 'GARDEN' ? '#059669' : '#15803d';
+                    return (
+                      <TouchableOpacity
+                        key={opt.key}
+                        activeOpacity={0.85}
+                        onPress={() => {
+                          tap();
+                          toggleUsageType(opt.key);
+                        }}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 6,
+                          paddingHorizontal: 11,
+                          paddingVertical: 8,
+                          borderRadius: 10,
+                          borderWidth: 1.5,
+                          borderColor: checked ? activeColor : '#cbd5e1',
+                          backgroundColor: checked ? (opt.key === 'FOOD' ? '#fef3c7' : '#dcfce7') : '#ffffff',
+                        }}
+                      >
+                        <Ionicons
+                          name={checked ? 'checkbox' : 'square-outline'}
+                          size={16}
+                          color={checked ? activeColor : '#64748b'}
+                        />
+                        <Text
+                          style={{
+                            fontSize: 12,
+                            fontFamily: FONT.bold,
+                            color: checked ? activeColor : '#334155',
+                          }}
+                        >
+                          {opt.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+
               {/* 1. Primary Category & Sub-Category Side-by-Side Dropdown Selection */}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'flex-start', marginBottom: 12, position: 'relative', zIndex: 200 }}>
                 {/* Primary Category Dropdown */}

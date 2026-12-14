@@ -99,6 +99,7 @@ export declare class SellerService {
             brand: string | null;
             category: string | null;
             categorySlug: string | null;
+            usageTypes: string[];
             unit: string;
             price: Prisma.Decimal;
             sellingPrice: Prisma.Decimal | null;

@@ -94,6 +94,7 @@ const TAB_META: Record<Exclude<TabName, 'index' | 'more'>, { key: TranslationKey
   'ai-doctor': { key: 'tabMyAdvisor' as any, title: 'AI Doctor', icon: 'sparkles-outline', iconFilled: 'sparkles' },
   farm: { key: 'tabCrops', title: 'Crops', icon: 'leaf-outline', iconFilled: 'leaf' },
   garden: { key: 'tabGardens' as any, title: 'Planting', icon: 'flower-outline', iconFilled: 'flower' },
+  consultant: { key: 'tabConsultant' as any, title: 'Consultant', icon: 'school-outline', iconFilled: 'school' },
   records: { key: 'tabRecords', title: 'Accounts', icon: 'document-text-outline', iconFilled: 'document-text' },
   categories: { key: 'tabCategories', title: 'Categories', icon: 'grid-outline', iconFilled: 'grid' },
   market: { key: 'tabMarket' as any, title: 'Market', icon: 'cart-outline', iconFilled: 'cart' },
@@ -109,7 +110,7 @@ const TAB_META: Record<Exclude<TabName, 'index' | 'more'>, { key: TranslationKey
 };
 
 const ALL_TABS: TabName[] = [
-  'index', 'ai-doctor', 'farm', 'garden', 'records',
+  'index', 'ai-doctor', 'farm', 'garden', 'consultant', 'records',
   'categories', 'cart', 'orders',
   'farmers', 'schedule', 'chat', 'settings',
   'referrals', 'wallet',
@@ -285,9 +286,10 @@ export default function TabLayout() {
   const getTabTitle = (name: TabName): string => {
     if (name === 'index') return getHomeTitle(role);
     if (name === 'more') return t('tabMore', 'More');
-    if (name === 'farmers') return role === 'GARDEN_ADVISOR' ? t('tabGardens', 'Gardens') : t('tabFarmers', 'Farmers');
+    if (name === 'farmers') return role === 'GARDEN_ADVISOR' ? 'Planting' : t('tabFarmers', 'Farmers');
     if (name === 'farm') return t('tabCrops', 'Crops');
     if (name === 'garden') return 'Planting';
+    if (name === 'consultant') return 'Consultant';
     if (name === 'records') return t('tabRecords', 'Accounts');
     if (name === 'shop') return t('tabStore', 'Store');
     if (name === 'ai-doctor') return t('cropDoctor', 'AI Doctor');
@@ -610,7 +612,7 @@ export default function TabLayout() {
                   key={name}
                   name="farmers"
                   options={{
-                    title: isGardenAdvisor ? t('tabGardens', 'Gardens') : t('tabFarmers', 'Farmers'),
+                    title: isGardenAdvisor ? 'Planting' : t('tabFarmers', 'Farmers'),
                     href: isShown ? undefined : null,
                     tabBarIcon: ({ color, focused }) => (
                       <TabIconWithUnreadDot showDot={hasUnreadChat}>
@@ -687,10 +689,6 @@ export default function TabLayout() {
           
           {/* Explicitly hide auto-discovered screens that shouldn't be main tabs */}
           <Tabs.Screen name="market" options={{ href: null }} />
-          <Tabs.Screen name="garden/expenses" options={{ href: null }} />
-          <Tabs.Screen name="garden/[id]" options={{ href: null }} />
-          <Tabs.Screen name="garden/advisors" options={{ href: null }} />
-          <Tabs.Screen name="garden/report-issue" options={{ href: null }} />
         </Tabs>
 
       </Animated.View>

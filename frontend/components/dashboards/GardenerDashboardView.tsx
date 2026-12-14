@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -14,6 +14,8 @@ import {
   Alert,
   ImageSourcePropType,
   useWindowDimensions,
+  Animated,
+  Easing,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -21,7 +23,11 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from '@/src/utils/haptics';
 import { useRouter } from 'expo-router';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
+import { useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/src/api/client';
+import { getCurrentWeather } from '@/src/api/weather.api';
+import { addStandalonePlant, completeCareTask, skipCareTask } from '@/src/api/gardens.api';
+import { scheduleCareTaskReminder, cancelCareTaskReminder } from '@/src/utils/gardenReminders';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { useAuth } from '@/src/store/auth-context';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
@@ -32,6 +38,10 @@ const ROSE_THUMB = require('@/assets/images/gardener_rose_thumb.jpg');
 const KITCHEN_THUMB = require('@/assets/images/gardener_kitchen_thumb.jpg');
 const PALM_THUMB = require('@/assets/images/gardener_palm_thumb.jpg');
 const BABY_PLANT_THUMB = require('@/assets/images/gardener_baby_plant.jpg');
+const SEED_GERMINATION_THUMB = require('@/assets/images/gardener_seed_germination.jpg');
+const TIMELINE_ORIGINAL_BANNER = require('@/assets/images/gardener_timeline_banner.webp');
+const AI_LEAF_SCANNER_VISIBLE = true;
+const AI_LEAF_SCANNER_ENABLED = false;
 
 // Admin-configurable weekly growth photo upload limit (connected to backend policy when wired).
 const DEFAULT_WEEKLY_PHOTO_LIMIT = 2;
@@ -353,12 +363,17 @@ function getGreeting(): string {
 
 export const GardenerDashboardView: React.FC = () => {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { colors: tConfig, isDark } = useExecutiveTheme();
   const { user } = useAuth();
   const { width } = useWindowDimensions();
   const isCompact = width < 400;
   const isDesktop = width >= 768;
-  const plantCardBasis = isDesktop ? '31.8%' : isCompact ? '100%' : '48%';
+  const plantCardBasis = isDesktop ? '32%' : '100%';
+  const bannerWidth = isDesktop ? Math.min(760, width - 32) : Math.max(260, width - 24);
+  const bannerImgWidth = Math.round(bannerWidth * 1.115);
+  const bannerImgHeight = Math.round(bannerImgWidth * (438 / 1024));
+  const bannerHeight = Math.round(bannerImgHeight * 0.66);
 
   const [dashboardData, setDashboardData] = useState<any>(null);
   const [weeklyPhotoLimit, setWeeklyPhotoLimit] = useState<number>(DEFAULT_WEEKLY_PHOTO_LIMIT);
@@ -367,6 +382,128 @@ export const GardenerDashboardView: React.FC = () => {
   const [plants, setPlants] = useState<PlantRecord[]>(INITIAL_PLANTS);
   const [alerts, setAlerts] = useState<CareAlertItem[]>(INITIAL_ALERTS);
   const [activePlantId, setActivePlantId] = useState<string>(INITIAL_PLANTS[0].id);
+  const [localWeather, setLocalWeather] = useState<{
+    tempC: number;
+    condition: string;
+    icon: 'sunny' | 'partly-sunny' | 'cloudy' | 'rainy';
+    locationLabel?: string;
+  }>({ tempC: 26, condition: 'Sunny', icon: 'sunny' });
+
+  const mapWmoWeather = (code: number): { condition: string; icon: 'sunny' | 'partly-sunny' | 'cloudy' | 'rainy' } => {
+    if (code >= 51) return { condition: 'Rainy', icon: 'rainy' };
+    if (code >= 45) return { condition: 'Cloudy', icon: 'cloudy' };
+    if (code >= 1 && code <= 3) return { condition: 'Partly Cloudy', icon: 'partly-sunny' };
+    return { condition: 'Sunny', icon: 'sunny' };
+  };
+
+  const detectLocalWeather = () => {
+    let settled = false;
+    const fallbackBackendWeather = () => {
+      getCurrentWeather()
+        .then((cw) => {
+          if (!cw || typeof cw.temperatureC !== 'number') return;
+          const lower = (cw.condition || '').toLowerCase();
+          const icon: 'sunny' | 'partly-sunny' | 'cloudy' | 'rainy' =
+            cw.isRaining || lower.includes('rain')
+              ? 'rainy'
+              : lower.includes('cloud')
+                ? 'partly-sunny'
+                : 'sunny';
+          setLocalWeather({
+            tempC: Math.round(cw.temperatureC),
+            condition: cw.condition || 'Sunny',
+            icon,
+            locationLabel: cw.locationLabel,
+          });
+        })
+        .catch(() => {});
+    };
+
+    const geo = (globalThis as any)?.navigator?.geolocation;
+    if (geo && typeof geo.getCurrentPosition === 'function') {
+      geo.getCurrentPosition(
+        async (pos: any) => {
+          if (settled) return;
+          settled = true;
+          try {
+            const lat = pos?.coords?.latitude;
+            const lon = pos?.coords?.longitude;
+            if (typeof lat !== 'number' || typeof lon !== 'number') {
+              fallbackBackendWeather();
+              return;
+            }
+            const res = await fetch(
+              `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`,
+            );
+            const json = await res.json();
+            const temp = json?.current?.temperature_2m;
+            const code = Number(json?.current?.weather_code ?? 0);
+            if (typeof temp === 'number') {
+              const mapped = mapWmoWeather(code);
+              setLocalWeather({
+                tempC: Math.round(temp),
+                condition: mapped.condition,
+                icon: mapped.icon,
+              });
+              return;
+            }
+          } catch {
+            // Fall back to user's saved pincode weather via backend
+          }
+          fallbackBackendWeather();
+        },
+        () => {
+          if (settled) return;
+          settled = true;
+          fallbackBackendWeather();
+        },
+        { enableHighAccuracy: false, timeout: 6000, maximumAge: 600000 },
+      );
+    } else {
+      fallbackBackendWeather();
+    }
+  };
+
+  useEffect(() => {
+    detectLocalWeather();
+  }, []);
+
+  // Smooth breathing + sunlight shimmer animation for the original 5-stage banner
+  const bannerBreathAnim = useRef(new Animated.Value(0)).current;
+  const bannerShimmerAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const breathLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(bannerBreathAnim, {
+          toValue: 1,
+          duration: 2200,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(bannerBreathAnim, {
+          toValue: 0,
+          duration: 2200,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    const shimmerLoop = Animated.loop(
+      Animated.timing(bannerShimmerAnim, {
+        toValue: 1,
+        duration: 2800,
+        easing: Easing.inOut(Easing.ease),
+        useNativeDriver: true,
+      }),
+    );
+    breathLoop.start();
+    shimmerLoop.start();
+    return () => {
+      breathLoop.stop();
+      shimmerLoop.stop();
+    };
+  }, [bannerBreathAnim, bannerShimmerAnim]);
 
   // Modals
   const [showAddModal, setShowAddModal] = useState(false);
@@ -552,6 +689,37 @@ export const GardenerDashboardView: React.FC = () => {
 
     setPlants((prev) => [newRecord, ...prev]);
     setActivePlantId(newId);
+    // Switch active tab/filter so the newly added planting is immediately visible
+    if (formCategory === 'SINGLE_PLANT' || formCategory === 'TREE' || formCategory === 'GARDEN') {
+      setSelectedCategory(formCategory);
+    } else {
+      setSelectedCategory('ALL');
+    }
+    setSelectedSpace('ALL');
+
+    // Persist new planting to backend DB so it also appears in the Planting tab
+    addStandalonePlant({
+      name: newRecord.name,
+      customName: newRecord.name,
+      species: newRecord.subcategory,
+      variety: newRecord.variety,
+      locationType: newRecord.plantingType || newRecord.spaceLabel,
+      photoUrl: formDay1Uri || undefined,
+      healthNotes: newRecord.nurseryNotes,
+    })
+      .then((created) => {
+        if (created?.id) {
+          setPlants((prev) =>
+            prev.map((item) => (item.id === newId ? { ...item, id: created.id } : item))
+          );
+          setActivePlantId(created.id);
+        }
+        queryClient.invalidateQueries({ queryKey: ['gardens'] });
+        queryClient.invalidateQueries({ queryKey: ['plants'] });
+      })
+      .catch(() => {
+        // Keep local optimistic record so user sees the plant even while offline
+      });
     // Auto-create linked watering and fertilizer reminders for the new plant
     setAlerts((prev) => [
       {
@@ -679,6 +847,12 @@ export const GardenerDashboardView: React.FC = () => {
     tap();
     const target = alerts.find((a) => a.id === id);
     if (!target) return;
+    // Cancel any scheduled Web/Mobile notification for this task
+    cancelCareTaskReminder(id).catch(() => {});
+    // Sync Done/Skip state to backend (non-blocking for local demo items)
+    if (!id.startsWith('al-')) {
+      (nextStatus === 'DONE' ? completeCareTask(id) : skipCareTask(id)).catch(() => {});
+    }
     setAlerts((prev) =>
       prev.map((a) =>
         a.id === id ? { ...a, completed: nextStatus === 'DONE', status: nextStatus } : a
@@ -783,64 +957,125 @@ export const GardenerDashboardView: React.FC = () => {
               </LinearGradient>
             </TouchableOpacity>
 
-            <View
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => {
+                tap();
+                detectLocalWeather();
+              }}
               style={[
                 styles.headerWeatherPill,
                 {
                   backgroundColor: isDark
-                    ? 'rgba(15,23,42,0.22)'
-                    : 'rgba(255,255,255,0.16)',
+                    ? 'rgba(15,23,42,0.48)'
+                    : 'rgba(255,255,255,0.45)',
                   borderWidth: 1,
-                  borderColor: 'rgba(255,255,255,0.55)',
+                  borderColor: isDark
+                    ? 'rgba(255,255,255,0.35)'
+                    : 'rgba(255,255,255,0.78)',
                 },
               ]}
             >
-              <Ionicons name="sunny" size={24} color="#fde047" />
+              <Ionicons
+                name={localWeather.icon}
+                size={23}
+                color={
+                  localWeather.icon === 'rainy'
+                    ? '#0284c7'
+                    : localWeather.icon === 'cloudy'
+                      ? '#64748b'
+                      : isDark
+                        ? '#fde047'
+                        : '#d97706'
+                }
+              />
               <View>
-                <Text style={[styles.headerWeatherTemp, styles.transparentTextShadow, { color: '#ffffff' }]}>26°C</Text>
-                <Text style={[styles.headerWeatherLabel, styles.transparentTextShadow, { color: 'rgba(255,255,255,0.95)' }]}>Sunny</Text>
+                <Text
+                  style={[
+                    styles.headerWeatherTemp,
+                    isDark ? styles.transparentTextShadow : styles.lightTextShadow,
+                    { color: isDark ? '#ffffff' : '#0f172a' },
+                  ]}
+                >
+                  {localWeather.tempC}°C
+                </Text>
+                <Text
+                  style={[
+                    styles.headerWeatherLabel,
+                    isDark ? styles.transparentTextShadow : styles.lightTextShadow,
+                    { color: isDark ? '#e2e8f0' : '#1e293b' },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {localWeather.condition}
+                </Text>
               </View>
-              <View style={[styles.locationDot, { backgroundColor: 'rgba(255,255,255,0.25)' }]}>
-                <Ionicons name="location" size={13} color="#ffffff" />
+              <View
+                style={[
+                  styles.locationDot,
+                  { backgroundColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(21,128,61,0.16)' },
+                ]}
+              >
+                <Ionicons name="location" size={13} color={isDark ? '#ffffff' : '#15803d'} />
               </View>
-            </View>
+            </TouchableOpacity>
           </View>
         </LinearGradient>
       </ImageBackground>
 
-      <View style={[styles.content, isDesktop && styles.contentDesktop]}>
-        {/* Overlapping Sunny Weather Alert Card */}
-        <View style={[styles.weatherAlertCard, cardSurface, premiumShadow('#0f172a', 'sm')]}>
-          <View style={styles.weatherIconBox}>
-            <Ionicons name="partly-sunny" size={28} color="#f59e0b" />
-          </View>
-          <View style={styles.flexMin}>
-            <View style={styles.weatherTitleRow}>
-              <Text style={[styles.weatherTitle, { color: titleColor }]}>
-                26°C • Sunny
-              </Text>
-              <View
-                style={[
-                  styles.weatherMintPill,
-                  { backgroundColor: isDark ? 'rgba(34,197,94,0.2)' : '#dcfce7' },
-                ]}
-              >
-                <Ionicons name="time-outline" size={12} color={isDark ? '#86efac' : '#15803d'} />
-                <Text
-                  style={[
-                    styles.weatherMintPillText,
-                    { color: isDark ? '#86efac' : '#166534' },
-                  ]}
-                >
-                  Water 6:30 PM
-                </Text>
-              </View>
-            </View>
-            <Text style={[styles.weatherSub, { color: mutedColor }]}>
-              Clear day • Evening mist
-            </Text>
-          </View>
-        </View>
+      <View style={[styles.content, { paddingTop: 10 }, isDesktop && styles.contentDesktop]}>
+        {/* Original 5-Stage Plant Growth Banner — 100% Fit & Responsive on Mobile & Desktop Web */}
+        <TouchableOpacity
+          activeOpacity={0.94}
+          onPress={() => {
+            tap();
+            router.push('/(user)/(tabs)/garden' as any);
+          }}
+          style={[
+            {
+              width: bannerWidth,
+              height: bannerHeight,
+              alignSelf: 'center',
+              borderRadius: 16,
+              overflow: 'hidden',
+              marginBottom: 10,
+              position: 'relative',
+            },
+            premiumShadow('#16a34a', 'sm'),
+          ]}
+        >
+          <Animated.Image
+            source={TIMELINE_ORIGINAL_BANNER}
+            resizeMode="contain"
+            style={{
+              width: bannerImgWidth,
+              height: bannerImgHeight,
+              marginLeft: -Math.round((bannerImgWidth - bannerWidth) / 2),
+              marginTop: -Math.round(bannerImgHeight * 0.19),
+            }}
+          />
+
+          {/* Smooth Diagonal Sunlight Shimmer Sweep */}
+          <Animated.View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              top: 0,
+              bottom: 0,
+              width: 90,
+              backgroundColor: 'rgba(255,255,255,0.28)',
+              transform: [
+                {
+                  translateX: bannerShimmerAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [-140, isDesktop ? 820 : width + 80],
+                  }),
+                },
+                { skewX: '-22deg' },
+              ],
+            }}
+          />
+        </TouchableOpacity>
 
         {/* Glossy Gradient CTA Row */}
         <View style={styles.ctaRow}>
@@ -856,44 +1091,50 @@ export const GardenerDashboardView: React.FC = () => {
               source={BABY_PLANT_THUMB}
               resizeMode="cover"
               style={[styles.addPlantCtaBg, premiumShadow('#16a34a', 'md')]}
-              imageStyle={{ borderRadius: 22 }}
+              imageStyle={{ borderRadius: 16 }}
             >
               <LinearGradient
                 colors={['rgba(101,163,13,0.82)', 'rgba(22,163,74,0.88)', 'rgba(21,128,61,0.92)']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                style={styles.addPlantCta}
+                style={[styles.addPlantCta, { justifyContent: 'center' }]}
               >
-                <View style={styles.addPlusCircle}>
-                  <Ionicons name="add" size={22} color="#15803d" />
+                <View style={[styles.addPlusCircle, { width: 28, height: 28, borderRadius: 14 }]}>
+                  <Ionicons name="add" size={20} color="#15803d" />
                 </View>
-                <View style={styles.flexMin}>
-                  <Text style={styles.addPlantTitle}>Add Plant</Text>
-                </View>
-                <View style={styles.addArrowCircle}>
-                  <Ionicons name="arrow-forward" size={16} color="#15803d" />
-                </View>
+                <Text style={[styles.addPlantTitle, { fontSize: 13.5 }]} numberOfLines={1}>
+                  Add Plant
+                </Text>
               </LinearGradient>
             </ImageBackground>
           </TouchableOpacity>
 
-          <TouchableOpacity
-            activeOpacity={0.9}
-            onPress={() => {
-              tap();
-              router.push('/crop-disease-scanner' as any);
-            }}
-          >
-            <LinearGradient
-              colors={['#fb7185', '#e11d48', '#be123c']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={[styles.scanCta, premiumShadow('#e11d48', 'md')]}
+          {AI_LEAF_SCANNER_VISIBLE ? (
+            <TouchableOpacity
+              activeOpacity={0.9}
+              disabled={!AI_LEAF_SCANNER_ENABLED}
+              onPress={() => {
+                if (!AI_LEAF_SCANNER_ENABLED) return;
+                tap();
+                router.push('/crop-disease-scanner' as any);
+              }}
+              style={[styles.addPlantWrap, !AI_LEAF_SCANNER_ENABLED && { opacity: 0.52 }]}
             >
-              <Ionicons name="camera" size={24} color="#ffffff" />
-              <Text style={styles.scanCtaText}>AI Leaf Scan</Text>
-            </LinearGradient>
-          </TouchableOpacity>
+              <LinearGradient
+                colors={AI_LEAF_SCANNER_ENABLED ? ['#fb7185', '#e11d48', '#be123c'] : ['#94a3b8', '#64748b', '#475569']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={[styles.scanCta, { justifyContent: 'center' }, AI_LEAF_SCANNER_ENABLED ? premiumShadow('#e11d48', 'md') : undefined]}
+              >
+                <View style={[styles.addPlusCircle, { width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.92)' }]}>
+                  <Ionicons name="camera" size={16} color={AI_LEAF_SCANNER_ENABLED ? '#be123c' : '#475569'} />
+                </View>
+                <Text style={[styles.addPlantTitle, { fontSize: 13.5 }]} numberOfLines={1}>
+                  AI Leaf Scan
+                </Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          ) : null}
         </View>
 
         {/* My Plants & Spaces */}
@@ -990,121 +1231,138 @@ export const GardenerDashboardView: React.FC = () => {
                     }}
                     style={[
                       styles.plantCard,
-                      { flexBasis: plantCardBasis, minWidth: isCompact ? '100%' : isDesktop ? 220 : 155 },
-                      cardSurface,
-                      isSelected && { borderColor: '#22c55e', borderWidth: 1.5 },
+                      {
+                        flexBasis: plantCardBasis,
+                        minWidth: isDesktop ? 220 : '100%',
+                        borderColor: isSelected ? '#16a34a' : isDark ? 'rgba(148,163,184,0.22)' : '#e2e8f0',
+                        borderWidth: isSelected ? 1.5 : 1,
+                        backgroundColor: isSelected
+                          ? isDark
+                            ? 'rgba(22,163,74,0.14)'
+                            : '#f0fdf4'
+                          : cardSurface.backgroundColor,
+                      },
                       premiumShadow('#0f172a', 'sm'),
                     ]}
                   >
                     <View style={styles.plantCardTop}>
                       {imageSource ? (
-                        <Image source={imageSource} style={styles.plantThumbImg} />
+                        <Image
+                          source={imageSource}
+                          style={[
+                            styles.plantThumbImg,
+                            isSelected && { borderWidth: 1.5, borderColor: '#16a34a' },
+                          ]}
+                        />
                       ) : (
                         <View
                           style={[
                             styles.plantThumbFallback,
                             { backgroundColor: `${plant.accentColor}1A` },
+                            isSelected && { borderWidth: 1.5, borderColor: '#16a34a' },
                           ]}
                         >
                           <MaterialCommunityIcons
                             name={plant.icon as any}
-                            size={28}
+                            size={22}
                             color={plant.accentColor}
                           />
                         </View>
                       )}
-                      <View style={styles.flexMin}>
-                        <Text style={[styles.plantCardTitle, { color: titleColor }]}>
+
+                      <View style={[styles.flexMin, { justifyContent: 'center', gap: 3 }]}>
+                        <Text
+                          style={[styles.plantCardTitle, { color: titleColor }]}
+                          numberOfLines={1}
+                        >
                           {plant.name}{' '}
-                          <Text style={[styles.plantCardVariety, { color: mutedColor, fontFamily: FONT.semiBold }]}>
+                          <Text style={[styles.plantCardVariety, { color: mutedColor }]}>
                             ({plant.subcategory})
                           </Text>
                         </Text>
-                        <View
-                          style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: 6,
-                            marginTop: 4,
-                            flexWrap: 'wrap',
-                          }}
-                        >
-                          <View style={[styles.dateMetaRow, { marginTop: 0, flexShrink: 1 }]}>
+
+                        <View style={styles.plantMetaLine}>
+                          <View style={[styles.dateMetaRow, { marginTop: 0, flexShrink: 0 }]}>
                             <Ionicons name="calendar-outline" size={11} color={mutedColor} />
                             <Text style={[styles.plantCardMeta, { color: mutedColor }]} numberOfLines={1}>
                               {plant.purchaseDate}
                             </Text>
                           </View>
+
                           <View
                             style={[
-                              styles.photoQuotaBadge,
-                              { backgroundColor: isDark ? 'rgba(34,197,94,0.18)' : '#dcfce7' },
+                              styles.nextCarePill,
+                              {
+                                flexShrink: 1,
+                                minWidth: 0,
+                                backgroundColor:
+                                  plant.nextCareTone === 'water'
+                                    ? isDark
+                                      ? 'rgba(2,132,199,0.22)'
+                                      : '#e0f2fe'
+                                    : isDark
+                                      ? 'rgba(217,119,6,0.22)'
+                                      : '#fef3c7',
+                              },
                             ]}
                           >
                             <Ionicons
-                              name="camera"
-                              size={11}
-                              color={isDark ? '#86efac' : '#15803d'}
+                              name={plant.nextCareTone === 'water' ? 'water' : 'leaf'}
+                              size={10}
+                              color={
+                                plant.nextCareTone === 'water'
+                                  ? isDark
+                                    ? '#7dd3fc'
+                                    : '#0284c7'
+                                  : isDark
+                                    ? '#fde68a'
+                                    : '#d97706'
+                              }
                             />
                             <Text
                               style={[
-                                styles.photoQuotaText,
-                                { color: isDark ? '#bbf7d0' : '#166534' },
+                                styles.nextCareText,
+                                {
+                                  flexShrink: 1,
+                                  color:
+                                    plant.nextCareTone === 'water'
+                                      ? isDark
+                                        ? '#7dd3fc'
+                                        : '#0369a1'
+                                      : isDark
+                                        ? '#fde68a'
+                                        : '#92400e',
+                                },
                               ]}
+                              numberOfLines={1}
                             >
-                              {plant.weeklyPhotosUploaded}/{weeklyPhotoLimit}
+                              {plant.nextCareLabel}
                             </Text>
                           </View>
                         </View>
                       </View>
-                    </View>
 
-                    <View style={styles.plantBadgeStack}>
                       <View
                         style={[
-                          styles.nextCarePill,
+                          styles.photoQuotaBadge,
                           {
-                            backgroundColor:
-                              plant.nextCareTone === 'water'
-                                ? isDark
-                                  ? 'rgba(2,132,199,0.22)'
-                                  : '#e0f2fe'
-                                : isDark
-                                  ? 'rgba(217,119,6,0.22)'
-                                  : '#fef3c7',
+                            flexShrink: 0,
+                            backgroundColor: isDark ? 'rgba(34,197,94,0.18)' : '#dcfce7',
                           },
                         ]}
                       >
                         <Ionicons
-                          name={plant.nextCareTone === 'water' ? 'water' : 'leaf'}
-                          size={12}
-                          color={
-                            plant.nextCareTone === 'water'
-                              ? isDark
-                                ? '#7dd3fc'
-                                : '#0284c7'
-                              : isDark
-                                ? '#fde68a'
-                                : '#d97706'
-                          }
+                          name="camera"
+                          size={10}
+                          color={isDark ? '#86efac' : '#15803d'}
                         />
                         <Text
                           style={[
-                            styles.nextCareText,
-                            {
-                              color:
-                                plant.nextCareTone === 'water'
-                                  ? isDark
-                                    ? '#7dd3fc'
-                                    : '#0369a1'
-                                  : isDark
-                                    ? '#fde68a'
-                                    : '#92400e',
-                            },
+                            styles.photoQuotaText,
+                            { color: isDark ? '#bbf7d0' : '#166534' },
                           ]}
                         >
-                          {plant.nextCareLabel}
+                          {plant.weeklyPhotosUploaded}/{weeklyPhotoLimit}
                         </Text>
                       </View>
                     </View>
@@ -1114,74 +1372,19 @@ export const GardenerDashboardView: React.FC = () => {
             </View>
           )}
 
-          {/* Quick Space Shortcut Pills */}
-          <View style={styles.spaceShortcutRow}>
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={() => {
-                tap();
-                setSelectedSpace(selectedSpace === 'OFFICE' ? 'ALL' : 'OFFICE');
-              }}
-              style={[
-                styles.spaceShortcutPill,
-                cardSurface,
-                selectedSpace === 'OFFICE' && { borderColor: '#16a34a', borderWidth: 1.5 },
-              ]}
-            >
-              <Ionicons name="leaf" size={16} color="#16a34a" />
-              <Text style={[styles.spaceShortcutText, { color: titleColor }]}>
-                Office ({officeCount})
-              </Text>
-              <Ionicons name="chevron-forward" size={15} color={mutedColor} />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={() => {
-                tap();
-                setSelectedSpace(selectedSpace === 'HOME' ? 'ALL' : 'HOME');
-              }}
-              style={[
-                styles.spaceShortcutPill,
-                cardSurface,
-                selectedSpace === 'HOME' && { borderColor: '#16a34a', borderWidth: 1.5 },
-              ]}
-            >
-              <Ionicons name="home" size={16} color="#15803d" />
-              <Text style={[styles.spaceShortcutText, { color: titleColor }]}>
-                Balcony ({balconyCount})
-              </Text>
-              <Ionicons name="chevron-forward" size={15} color={mutedColor} />
-            </TouchableOpacity>
-          </View>
         </View>
 
         {/* Growth Timeline (Real Photos + Dotted Green Connectors) */}
         {featuredPlant ? (
-          <View style={[styles.sectionCard, cardSurface, premiumShadow('#0f172a', 'sm')]}>
-            <View style={styles.sectionHeaderRow}>
-              <View style={styles.sectionTitleWithIcon}>
-                <Ionicons name="trending-up" size={19} color="#16a34a" />
-                <Text style={[styles.sectionTitle, { color: titleColor }]}>
+          <View style={[styles.sectionCard, cardSurface, premiumShadow('#0f172a', 'sm'), { overflow: 'hidden' }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flex: 1, minWidth: 0 }}>
+                <Ionicons name="trending-up" size={17} color="#16a34a" />
+                <Text style={[styles.sectionTitle, { color: titleColor, fontSize: 14.5, flexShrink: 1 }]} numberOfLines={1}>
                   {featuredPlant.name} • Timeline
                 </Text>
               </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <View
-                  style={[
-                    styles.weeklyLimitYellowPill,
-                    { backgroundColor: isDark ? 'rgba(245,158,11,0.22)' : '#fef08a' },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.weeklyLimitYellowText,
-                      { color: isDark ? '#fde68a' : '#854d0e' },
-                    ]}
-                  >
-                    Limit: {weeklyPhotoLimit}/wk
-                  </Text>
-                </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                 <TouchableOpacity
                   activeOpacity={0.8}
                   onPress={() => {
@@ -1231,12 +1434,26 @@ export const GardenerDashboardView: React.FC = () => {
               style={{
                 flexDirection: 'row',
                 flexWrap: 'wrap',
-                gap: 6,
-                marginTop: -2,
+                gap: 5,
               }}
             >
-              <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: subtleBg }}>
-                <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: mutedColor }}>
+              <View
+                style={[
+                  styles.weeklyLimitYellowPill,
+                  { backgroundColor: isDark ? 'rgba(245,158,11,0.22)' : '#fef08a', paddingVertical: 2.5, paddingHorizontal: 8 },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.weeklyLimitYellowText,
+                    { color: isDark ? '#fde68a' : '#854d0e', fontSize: 9.5 },
+                  ]}
+                >
+                  Limit: {weeklyPhotoLimit}/wk
+                </Text>
+              </View>
+              <View style={{ paddingHorizontal: 8, paddingVertical: 2.5, borderRadius: 999, backgroundColor: subtleBg }}>
+                <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: mutedColor }}>
                   {featuredPlant.subcategory}
                 </Text>
               </View>
@@ -1357,7 +1574,7 @@ export const GardenerDashboardView: React.FC = () => {
           <View style={styles.sectionHeaderRow}>
             <View style={styles.sectionTitleWithIcon}>
               <Image source={BABY_PLANT_THUMB} style={styles.alertCornerThumb} />
-              <Text style={[styles.sectionTitle, { color: titleColor }]}>Care Today</Text>
+              <Text style={[styles.sectionTitle, { color: titleColor }]}>Today&apos;s Task</Text>
               <Text style={[styles.plantCardMeta, { color: '#16a34a', marginLeft: 4 }]}>
                 {alerts.filter((a) => a.completed).length}/{alerts.length}
               </Text>
@@ -1400,13 +1617,13 @@ export const GardenerDashboardView: React.FC = () => {
               gap: 6,
             }}
           >
-            <Text style={{ flex: 1.6, fontSize: 10.5, fontFamily: FONT.extraBold, color: mutedColor }}>
-              TASK
-            </Text>
-            <Text style={{ width: 64, fontSize: 10.5, fontFamily: FONT.extraBold, color: mutedColor, textAlign: 'center' }}>
+            <Text style={{ width: 54, fontSize: 10, fontFamily: FONT.extraBold, color: mutedColor, textAlign: 'left' }}>
               DATE
             </Text>
-            <Text style={{ width: 96, fontSize: 10.5, fontFamily: FONT.extraBold, color: mutedColor, textAlign: 'right' }}>
+            <Text style={{ flex: 1, minWidth: 0, fontSize: 10, fontFamily: FONT.extraBold, color: mutedColor }}>
+              PLANTING
+            </Text>
+            <Text style={{ width: 84, fontSize: 10, fontFamily: FONT.extraBold, color: mutedColor, textAlign: 'right' }}>
               ACTION
             </Text>
           </View>
@@ -1456,8 +1673,28 @@ export const GardenerDashboardView: React.FC = () => {
                         idx === visibleAlerts.length - 1 && { borderBottomWidth: 0 },
                       ]}
                     >
-                      {/* Column 1: Compact Task + optional pills */}
-                      <View style={{ flex: 1.6, minWidth: 0 }}>
+                      {/* Column 1: Task Date */}
+                      <View style={{ width: 54, alignItems: 'flex-start', flexShrink: 0 }}>
+                        <Text
+                          style={{
+                            fontSize: 10,
+                            fontFamily: FONT.bold,
+                            color: isOverdue ? '#dc2626' : mutedColor,
+                            textAlign: 'left',
+                          }}
+                          numberOfLines={1}
+                        >
+                          {alert.time}
+                        </Text>
+                        {isOverdue ? (
+                          <Text style={{ fontSize: 8, fontFamily: FONT.extraBold, color: '#dc2626' }}>
+                            Pending
+                          </Text>
+                        ) : null}
+                      </View>
+
+                      {/* Column 2: Compact Task + optional pills */}
+                      <View style={{ flex: 1, minWidth: 0 }}>
                         <Text
                           style={[
                             styles.alertTask,
@@ -1472,7 +1709,7 @@ export const GardenerDashboardView: React.FC = () => {
                           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 2 }}>
                             {alert.assignedByAdvisor ? (
                               <Text style={{ fontSize: 8.5, fontFamily: FONT.extraBold, color: isDark ? '#ddd6fe' : '#6d28d9' }}>
-                                Advisor
+                                Consultant
                               </Text>
                             ) : null}
                             {alert.dose ? (
@@ -1489,6 +1726,7 @@ export const GardenerDashboardView: React.FC = () => {
                                     pathname: '/(user)/(tabs)/shop',
                                     params: {
                                       q: alert.storeItemName,
+                                      productType: 'GARDENING',
                                       ...(alert.couponCode ? { coupon: alert.couponCode } : {}),
                                     },
                                   } as any);
@@ -1512,28 +1750,8 @@ export const GardenerDashboardView: React.FC = () => {
                         ) : null}
                       </View>
 
-                      {/* Column 2: Task Date */}
-                      <View style={{ width: 64, alignItems: 'center' }}>
-                        <Text
-                          style={{
-                            fontSize: 10,
-                            fontFamily: FONT.bold,
-                            color: isOverdue ? '#dc2626' : mutedColor,
-                            textAlign: 'center',
-                          }}
-                          numberOfLines={1}
-                        >
-                          {alert.time}
-                        </Text>
-                        {isOverdue ? (
-                          <Text style={{ fontSize: 8, fontFamily: FONT.extraBold, color: '#dc2626' }}>
-                            Pending
-                          </Text>
-                        ) : null}
-                      </View>
-
                       {/* Column 3: Done / Skip buttons or Done badge */}
-                      <View style={{ width: 96, flexDirection: 'row', justifyContent: 'flex-end', gap: 4 }}>
+                      <View style={{ width: 84, flexDirection: 'row', justifyContent: 'flex-end', gap: 3, flexShrink: 0 }}>
                         {st === 'PENDING' ? (
                           <>
                             <TouchableOpacity
@@ -1664,18 +1882,34 @@ export const GardenerDashboardView: React.FC = () => {
                   return;
                 }
                 tap();
+                const newTaskId = `al-u-${Date.now()}`;
+                const timeMatch = taskTime.match(/(\d{1,2}):(\d{2})/);
+                const reminderHHmm = timeMatch
+                  ? `${timeMatch[1].padStart(2, '0')}:${timeMatch[2]}`
+                  : '07:30';
+                const todayIso = new Date().toISOString().slice(0, 10);
                 setAlerts((prev) => [
                   {
-                    id: `al-u-${Date.now()}`,
+                    id: newTaskId,
                     plantName: taskPlantName,
                     task: `${taskTitle.trim()} • ${taskPlantName}`,
-                    time: taskTime.trim() || 'Today',
+                    time: taskTime.trim() || `Today ${reminderHHmm}`,
+                    dueDateIso: todayIso,
                     type: taskDose.trim() ? 'fertilizer' : 'care',
                     dose: taskDose.trim() || undefined,
                     completed: false,
+                    status: 'PENDING',
                   },
                   ...prev,
                 ]);
+                // Schedule real reminder notification on Web & Mobile
+                scheduleCareTaskReminder({
+                  taskId: newTaskId,
+                  title: taskTitle.trim(),
+                  plantingName: taskPlantName,
+                  dateIso: todayIso,
+                  timeHHmm: reminderHHmm,
+                }).catch(() => {});
                 setTaskTitle('');
                 setTaskDose('');
                 setShowAddTaskModal(false);
@@ -2297,8 +2531,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 10,
+    flexWrap: 'nowrap',
+    gap: 8,
     maxWidth: 1120,
     width: '100%',
     alignSelf: 'center',
@@ -2374,6 +2608,11 @@ const styles = StyleSheet.create({
     textShadowColor: 'rgba(0,0,0,0.45)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
+  },
+  lightTextShadow: {
+    textShadowColor: 'rgba(255,255,255,0.85)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
   },
   locationDot: {
     width: 24,
@@ -2489,14 +2728,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   scanCta: {
-    width: 92,
-    minHeight: 50,
-    borderRadius: 16,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 6,
-    gap: 2,
+    gap: 9,
+    borderRadius: 16,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+    minHeight: 50,
   },
   scanCtaText: {
     color: '#ffffff',
@@ -2541,40 +2779,50 @@ const styles = StyleSheet.create({
   plantsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: 7,
   },
   plantCard: {
     flexGrow: 1,
-    borderRadius: 14,
+    minHeight: 58,
+    borderRadius: 12,
     borderWidth: 1,
-    padding: 9,
-    gap: 7,
+    paddingVertical: 7,
+    paddingHorizontal: 9,
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
   plantCardTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 9,
   },
   plantThumbImg: {
-    width: 46,
-    height: 46,
-    borderRadius: 12,
+    width: 42,
+    height: 42,
+    borderRadius: 10,
   },
   plantThumbFallback: {
-    width: 46,
-    height: 46,
-    borderRadius: 12,
+    width: 42,
+    height: 42,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   plantCardTitle: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontFamily: FONT.extraBold,
   },
   plantCardVariety: {
     fontSize: 10.5,
-    fontFamily: FONT.medium,
+    fontFamily: FONT.semiBold,
     marginTop: 0,
+  },
+  plantMetaLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexWrap: 'nowrap',
+    overflow: 'hidden',
   },
   dateMetaRow: {
     flexDirection: 'row',
@@ -2594,13 +2842,13 @@ const styles = StyleSheet.create({
   photoQuotaBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 3,
     paddingHorizontal: 7,
-    paddingVertical: 2.5,
+    paddingVertical: 3,
     borderRadius: RADIUS.pill,
   },
   photoQuotaText: {
-    fontSize: 9.5,
+    fontSize: 10,
     fontFamily: FONT.bold,
   },
   nextCarePill: {

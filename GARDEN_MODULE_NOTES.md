@@ -40,6 +40,7 @@
 
 ## Scope & Change Discipline
 - Work strictly inside the **Garden module** only.
+- **Web & Mobile App Parity (Mandatory):** Every Garden module change must be made to work cleanly on **both Web (`farmsking.in`) and Mobile App (Android/iOS)** simultaneously.
 - Ask explicit permission before modifying any other module or shared file outside Garden.
 
 ### 8. `Planting` Tab (Full Lifecycle Hub — Next to `Home`)

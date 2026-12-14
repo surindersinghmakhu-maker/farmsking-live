@@ -167,6 +167,12 @@ export class GardensService {
         instructions: dto.instructions,
         intervalDays: dto.intervalDays || 1,
         nextDueDate: new Date(dto.nextDueDate),
+        status: 'PENDING',
+        reminderTime: dto.reminderTime || null,
+        storeProductId: dto.storeProductId || null,
+        advisorCoupon: dto.advisorCoupon || null,
+        doseInstructions: dto.doseInstructions || null,
+        assignedById: user.id,
       },
     });
   }
@@ -186,17 +192,54 @@ export class GardensService {
     return this.prisma.plantCareSchedule.update({
       where: { id: scheduleId },
       data: {
+        status: 'DONE',
         lastCompletedDate: now,
         nextDueDate: nextDate,
       },
     });
   }
 
-  listCareTasks(user: AuthUser, query?: { dueToday?: boolean }) {
+  async skipCareTask(user: AuthUser, scheduleId: string) {
+    const schedule = await this.prisma.plantCareSchedule.findUnique({
+      where: { id: scheduleId },
+    });
     const isAdmin = hasActiveRole(user, Role.ADMIN) || hasActiveRole(user, Role.SUPER_ADMIN);
-    const filter: any = {
-      ...(isAdmin ? {} : { gardenerId: user.id }),
-    };
+    if (!schedule || (!isAdmin && schedule.gardenerId !== user.id)) {
+      throw new NotFoundException('Care task not found.');
+    }
+
+    const now = new Date();
+    const nextDate = new Date(now.getTime() + schedule.intervalDays * 24 * 60 * 60 * 1000);
+
+    return this.prisma.plantCareSchedule.update({
+      where: { id: scheduleId },
+      data: {
+        status: 'SKIPPED',
+        lastSkippedDate: now,
+        nextDueDate: nextDate,
+      },
+    });
+  }
+
+  async listCareTasks(user: AuthUser, query?: { dueToday?: boolean }) {
+    const isAdmin = hasActiveRole(user, Role.ADMIN) || hasActiveRole(user, Role.SUPER_ADMIN);
+    const ownerFilter: any = isAdmin ? {} : { gardenerId: user.id };
+
+    // Auto-skip pending tasks overdue by 3 or more days and preserve them in history.
+    const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+    await this.prisma.plantCareSchedule.updateMany({
+      where: {
+        ...ownerFilter,
+        status: 'PENDING',
+        nextDueDate: { lt: threeDaysAgo },
+      },
+      data: {
+        status: 'AUTO_SKIPPED',
+        lastSkippedDate: new Date(),
+      },
+    });
+
+    const filter: any = { ...ownerFilter };
 
     if (query?.dueToday) {
       const endOfDay = new Date();
@@ -216,6 +259,23 @@ export class GardensService {
 
   async logPlantHealth(user: AuthUser, dto: LogPlantHealthDto) {
     const plant = await this.getPlantOrThrow(user, dto.plantId);
+    const isAdmin = hasActiveRole(user, Role.ADMIN) || hasActiveRole(user, Role.SUPER_ADMIN);
+
+    // Enforce admin-controlled weekly photo upload limit (default 2/week per plant).
+    if (!isAdmin) {
+      const appSetting: any = await this.prisma.appSetting.findUnique({ where: { id: 'default' } }).catch(() => null);
+      const weeklyLimit = Number(appSetting?.gardenWeeklyPhotoLimit ?? 2) || 2;
+      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      const recentCount = await this.prisma.plantHealthLog.count({
+        where: { plantId: plant.id, loggedAt: { gte: sevenDaysAgo } },
+      });
+      if (recentCount >= weeklyLimit) {
+        throw new BadRequestException(
+          `Weekly photo limit reached (${recentCount}/${weeklyLimit}). You can upload again after the weekly cycle resets.`,
+        );
+      }
+    }
+
     const [healthLog] = await this.prisma.$transaction([
       this.prisma.plantHealthLog.create({
         data: {

@@ -94,9 +94,13 @@ Core Pillars of the Ecosystem:
   - Vegetation health index (NDVI), Normalized Difference Moisture Index (NDMI), and Enhanced Vegetation Index (EVI).
 
 ### Feature 10: Urban & Terrace Gardening (Garden King)
-- **Web URL**: https://farmsking.in/topic/Gardening
+- **Web URLs**: https://farmsking.in/garden | https://farmsking.in/garden/advisors | https://farmsking.in/topic/Gardening
 - **Technical Specifications**:
-  - Potting soil mixtures, container depth calculations, pest control for terrace roses, ornamental shrubs, and kitchen herbs.
+  - Unified Planting records across Plant (Indoor/Outdoor), Tree (Fruit/Shade/Forest), and Garden (Home, Kitchen, Terrace, Office, School, Public) with Indian subcategories and custom Other entries.
+  - Weekly Growth Timeline photo gallery with admin-controlled weekly photo limits and selectable cover photo icon.
+  - Care Today scheduling table with browser/mobile reminders, Done/Skip controls, and automatic 3-day AUTO_SKIPPED history logging.
+  - Expense & optional harvest Income balance with printable A4 PDF statement.
+  - Certified Garden Advisor consultations (Per Consult ₹99, Monthly ₹299, Per Plant ₹49) with task/dose assignment and store coupon code integration across Agriculture, Gardening, and Food tabs.
 
 ### Feature 11: Digital Bahi-Khata Ledger (Account King)
 - **Web URL**: https://farmsking.in/you

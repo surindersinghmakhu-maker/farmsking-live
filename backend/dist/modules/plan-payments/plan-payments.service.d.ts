@@ -42,9 +42,9 @@ export declare class PlanPaymentsService {
                 reviewedById: string | null;
                 reviewedAt: Date | null;
                 advisorId: string | null;
+                planType: import(".prisma/client").$Enums.FarmerPlanType;
                 billingCycle: string;
                 hiringModel: import(".prisma/client").$Enums.HiringModelType;
-                planType: import(".prisma/client").$Enums.FarmerPlanType;
                 maxFarms: number;
                 callRequestLimit: number;
                 inAppCallLimit: number;
@@ -108,9 +108,9 @@ export declare class PlanPaymentsService {
                 reviewedById: string | null;
                 reviewedAt: Date | null;
                 advisorId: string | null;
+                planType: import(".prisma/client").$Enums.FarmerPlanType;
                 billingCycle: string;
                 hiringModel: import(".prisma/client").$Enums.HiringModelType;
-                planType: import(".prisma/client").$Enums.FarmerPlanType;
                 maxFarms: number;
                 callRequestLimit: number;
                 inAppCallLimit: number;
@@ -176,9 +176,9 @@ export declare class PlanPaymentsService {
                 reviewedById: string | null;
                 reviewedAt: Date | null;
                 advisorId: string | null;
+                planType: import(".prisma/client").$Enums.FarmerPlanType;
                 billingCycle: string;
                 hiringModel: import(".prisma/client").$Enums.HiringModelType;
-                planType: import(".prisma/client").$Enums.FarmerPlanType;
                 maxFarms: number;
                 callRequestLimit: number;
                 inAppCallLimit: number;
@@ -244,9 +244,9 @@ export declare class PlanPaymentsService {
                 reviewedById: string | null;
                 reviewedAt: Date | null;
                 advisorId: string | null;
+                planType: import(".prisma/client").$Enums.FarmerPlanType;
                 billingCycle: string;
                 hiringModel: import(".prisma/client").$Enums.HiringModelType;
-                planType: import(".prisma/client").$Enums.FarmerPlanType;
                 maxFarms: number;
                 callRequestLimit: number;
                 inAppCallLimit: number;
@@ -310,9 +310,9 @@ export declare class PlanPaymentsService {
                 reviewedById: string | null;
                 reviewedAt: Date | null;
                 advisorId: string | null;
+                planType: import(".prisma/client").$Enums.FarmerPlanType;
                 billingCycle: string;
                 hiringModel: import(".prisma/client").$Enums.HiringModelType;
-                planType: import(".prisma/client").$Enums.FarmerPlanType;
                 maxFarms: number;
                 callRequestLimit: number;
                 inAppCallLimit: number;
@@ -378,9 +378,9 @@ export declare class PlanPaymentsService {
                     reviewedById: string | null;
                     reviewedAt: Date | null;
                     advisorId: string | null;
+                    planType: import(".prisma/client").$Enums.FarmerPlanType;
                     billingCycle: string;
                     hiringModel: import(".prisma/client").$Enums.HiringModelType;
-                    planType: import(".prisma/client").$Enums.FarmerPlanType;
                     maxFarms: number;
                     callRequestLimit: number;
                     inAppCallLimit: number;
@@ -447,9 +447,9 @@ export declare class PlanPaymentsService {
                 reviewedById: string | null;
                 reviewedAt: Date | null;
                 advisorId: string | null;
+                planType: import(".prisma/client").$Enums.FarmerPlanType;
                 billingCycle: string;
                 hiringModel: import(".prisma/client").$Enums.HiringModelType;
-                planType: import(".prisma/client").$Enums.FarmerPlanType;
                 maxFarms: number;
                 callRequestLimit: number;
                 inAppCallLimit: number;

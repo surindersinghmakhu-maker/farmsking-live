@@ -39,9 +39,15 @@ model Plant {
   potSizeInches Float?
   potType       String?
   healthStatus  String              @default("Healthy")
-  plantedDate   DateTime?
-  healthNotes   String?
-  createdAt     DateTime            @default(now())
+  plantedDate    DateTime?
+  healthNotes    String?
+  category       String?
+  subcategory    String?
+  plantingType   String?
+  purchasePrice  Decimal?            @db.Decimal(12, 2)
+  nurserySource  String?
+  coverPhotoUrl  String?
+  createdAt      DateTime            @default(now())
   updatedAt     DateTime            @updatedAt
   deletedAt     DateTime?
 
@@ -69,6 +75,13 @@ model PlantCareSchedule {
   intervalDays      Int           @default(1)
   nextDueDate       DateTime
   lastCompletedDate DateTime?
+  lastSkippedDate   DateTime?
+  status            String        @default("PENDING")
+  reminderTime      String?
+  storeProductId    String?
+  advisorCoupon     String?
+  doseInstructions  String?
+  assignedById      String?
   isReminderActive  Boolean       @default(true)
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
@@ -190,6 +203,7 @@ model Product {
   description  String?
   category     String?
   categorySlug String?
+  usageTypes   String[] @default(["FARM"])
   unit         String   @default("piece")
   price        Decimal  @db.Decimal(12, 2)
   sellingPrice Decimal? @db.Decimal(12, 2)

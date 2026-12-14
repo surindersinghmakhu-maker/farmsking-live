@@ -87,6 +87,11 @@ export class GardensController {
     return this.gardensService.completeCareTask(user, id);
   }
 
+  @Patch('care-tasks/:id/skip')
+  skipCareTask(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.gardensService.skipCareTask(user, id);
+  }
+
   // ── Health Logs & Photo Timeline ──
   @Post('plants/health-log')
   logPlantHealth(@CurrentUser() user: AuthUser, @Body() dto: LogPlantHealthDto) {

@@ -32,7 +32,7 @@ const ROLE_DISPLAY: Record<string, { label: string; icon: string }> = {
   FARMER: { label: 'Farmer', icon: '🌾' },
   GARDENER: { label: 'Gardener', icon: '🏡' },
   FARM_ADVISOR: { label: 'Crop Doctor / Advisor', icon: '🩺' },
-  GARDEN_ADVISOR: { label: 'Garden Advisor', icon: '🌱' },
+  GARDEN_ADVISOR: { label: 'Garden Consultant', icon: '🌱' },
   TECHNICAL_TRAINER: { label: 'Technical Trainer', icon: '🎓' },
   AGENT: { label: 'Agent', icon: '💼' },
   SELLER: { label: 'Seller Partner', icon: '🏪' },
@@ -91,7 +91,7 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
   const getRoleLabel = (r: string): string => {
     switch (r) {
       case 'FARMER': return t('tabFarmers', 'Farmer');
-      case 'GARDENER': return t('tabGardens', 'Gardener');
+      case 'GARDENER': return 'Gardener';
       case 'FARM_ADVISOR': return t('cropDoctor', 'Crop Doctor');
       case 'ADMIN': return t('tabAdminHome', 'Admin');
       case 'SUPER_ADMIN': return t('tabSuperAdminHome', 'Super Admin');

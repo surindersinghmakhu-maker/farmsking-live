@@ -224,30 +224,86 @@ export class AdvisorAssignmentService implements OnApplicationBootstrap {
   private async getDoctorRatingStats(advisorIds: string[]) {
     if (!advisorIds.length) return new Map<string, { rating: number | null; ratingCount: number; ratingLabel: string }>();
 
-    const stats = await this.prisma.cropProblem.groupBy({
-      by: ['assignedAdvisorId'],
-      where: {
-        assignedAdvisorId: { in: advisorIds },
-        farmerRating: { not: null },
-        deletedAt: null,
-      },
-      _avg: { farmerRating: true },
-      _count: { farmerRating: true },
-    });
+    const [stats, assignmentStats] = await Promise.all([
+      this.prisma.cropProblem.groupBy({
+        by: ['assignedAdvisorId'],
+        where: {
+          assignedAdvisorId: { in: advisorIds },
+          farmerRating: { not: null },
+          deletedAt: null,
+        },
+        _avg: { farmerRating: true },
+        _count: { farmerRating: true },
+      }),
+      this.prisma.advisorAssignment.groupBy({
+        by: ['advisorId'],
+        where: {
+          advisorId: { in: advisorIds },
+          gardenerRating: { not: null },
+          deletedAt: null,
+        },
+        _avg: { gardenerRating: true },
+        _count: { gardenerRating: true },
+      }),
+    ]);
 
-    const map = new Map<string, { rating: number | null; ratingCount: number; ratingLabel: string }>();
+    const accum = new Map<string, { total: number; count: number }>();
     for (const stat of stats) {
       if (stat.assignedAdvisorId && stat._count.farmerRating > 0 && stat._avg.farmerRating !== null) {
-        const avg = Math.round(stat._avg.farmerRating * 10) / 10;
-        const count = stat._count.farmerRating;
-        map.set(stat.assignedAdvisorId, {
+        const prev = accum.get(stat.assignedAdvisorId) || { total: 0, count: 0 };
+        prev.total += stat._avg.farmerRating * stat._count.farmerRating;
+        prev.count += stat._count.farmerRating;
+        accum.set(stat.assignedAdvisorId, prev);
+      }
+    }
+    for (const aStat of assignmentStats) {
+      if (aStat.advisorId && aStat._count.gardenerRating > 0 && aStat._avg.gardenerRating !== null) {
+        const prev = accum.get(aStat.advisorId) || { total: 0, count: 0 };
+        prev.total += aStat._avg.gardenerRating * aStat._count.gardenerRating;
+        prev.count += aStat._count.gardenerRating;
+        accum.set(aStat.advisorId, prev);
+      }
+    }
+
+    const map = new Map<string, { rating: number | null; ratingCount: number; ratingLabel: string }>();
+    for (const [advId, agg] of accum.entries()) {
+      if (agg.count > 0) {
+        const avg = Math.round((agg.total / agg.count) * 10) / 10;
+        map.set(advId, {
           rating: avg,
-          ratingCount: count,
-          ratingLabel: `${avg} ★ (${count})`,
+          ratingCount: agg.count,
+          ratingLabel: `${avg.toFixed(1)}★ (${agg.count})`,
         });
       }
     }
     return map;
+  }
+
+  async rateConsultantAssignment(
+    user: AuthUser,
+    assignmentId: string,
+    rating: number,
+    review?: string,
+  ) {
+    if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
+      throw new BadRequestException('Rating must be between 1 and 5 stars.');
+    }
+    const assignment = await this.prisma.advisorAssignment.findUnique({
+      where: { id: assignmentId },
+    });
+    const isAdmin = hasActiveRole(user, Role.ADMIN) || hasActiveRole(user, Role.SUPER_ADMIN);
+    if (!assignment || assignment.deletedAt || (!isAdmin && assignment.farmerId !== user.id)) {
+      throw new NotFoundException('Consultant assignment not found.');
+    }
+    const rounded = Math.round(rating);
+    return this.prisma.advisorAssignment.update({
+      where: { id: assignmentId },
+      data: {
+        gardenerRating: rounded,
+        gardenerReview: (review || '').trim().slice(0, 500) || null,
+        ratedAt: new Date(),
+      },
+    });
   }
 
   /** The logged-in farmer's active advisor, if any. */

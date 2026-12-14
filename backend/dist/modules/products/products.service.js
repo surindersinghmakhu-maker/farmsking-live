@@ -23,6 +23,33 @@ let ProductsService = class ProductsService {
     clearCatalogCache() {
         this.publicCatalogCache = null;
     }
+    normalizeUsageTypes(rawTypes, categorySlug) {
+        const cleaned = Array.isArray(rawTypes)
+            ? Array.from(new Set(rawTypes
+                .map((t) => String(t || '').toUpperCase().trim())
+                .map((t) => {
+                if (t === 'AGRICULTURE' || t === 'FARMING')
+                    return 'FARM';
+                if (t === 'GARDENING')
+                    return 'GARDEN';
+                return t;
+            })
+                .filter((t) => t === 'FARM' || t === 'GARDEN' || t === 'FOOD')))
+            : [];
+        if (cleaned.length === 0) {
+            const slug = (categorySlug || '').toLowerCase();
+            if (slug.includes('food'))
+                return ['FOOD'];
+            if (slug.includes('garden') || slug.includes('plant') || slug.includes('flower') || slug.includes('pot')) {
+                return ['GARDEN'];
+            }
+            return ['FARM'];
+        }
+        if (cleaned.includes('FOOD')) {
+            return ['FOOD'];
+        }
+        return cleaned;
+    }
     async create(creator, dto) {
         const isAdmin = (0, auth_user_util_1.hasActiveRole)(creator, client_1.Role.ADMIN) || (0, auth_user_util_1.hasActiveRole)(creator, client_1.Role.SUPER_ADMIN);
         let sellerStore = null;
@@ -116,6 +143,7 @@ let ProductsService = class ProductsService {
                 description: dto.description,
                 category: dto.category,
                 categorySlug,
+                usageTypes: this.normalizeUsageTypes(dto.usageTypes, categorySlug),
                 unit: dto.unit ?? 'piece',
                 price: dto.price,
                 sellingPrice: dto.sellingPrice ?? dto.price,
@@ -254,6 +282,9 @@ let ProductsService = class ProductsService {
         delete updateData.createdById;
         if (!isAdmin) {
             delete updateData.commissionOverridePercentage;
+        }
+        if (dto.usageTypes !== undefined) {
+            updateData.usageTypes = this.normalizeUsageTypes(dto.usageTypes, dto.categorySlug || dto.category || product.categorySlug);
         }
         this.clearCatalogCache();
         return this.prisma.product.update({ where: { id }, data: updateData });

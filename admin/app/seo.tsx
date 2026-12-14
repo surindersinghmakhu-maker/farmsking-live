@@ -132,7 +132,11 @@ export default function SeoManagementScreen() {
 
     try {
       await apiClient.post('/app-settings/seo', payload);
-      setSuccessMessage('✅ Online SEO & Metadata Saved Directly to Database!');
+      // Trigger automated IndexNow / AI search engine submission in background
+      apiClient.post('/seo/submit').catch((submitErr) => {
+        console.warn('SEO search-engine submit trigger failed (non-blocking):', submitErr);
+      });
+      setSuccessMessage('✅ Online SEO & Metadata Saved + AI/Search Update Requested!');
       if (Platform.OS === 'web') {
         alert('✅ Online SEO & Metadata Saved Directly to Database!\nGoogle Search crawlers and visitors will receive the new SEO info.');
       } else {

@@ -29,7 +29,7 @@ export default function GardenVipCardsScreen() {
           <Ionicons name="arrow-back" size={24} color="#fff" />
         </TouchableOpacity>
         <View>
-          <Text style={styles.headerTitle}>Garden Advisor Support</Text>
+          <Text style={styles.headerTitle}>Garden Consultant Support</Text>
           <Text style={styles.headerSub}>Expert Horticultural & Plant Care Guidance</Text>
         </View>
         <View style={{ width: 40 }} />
@@ -42,7 +42,7 @@ export default function GardenVipCardsScreen() {
           </View>
           <Text style={styles.title}>🌿 Dedicated Garden Expert Advisory</Text>
           <Text style={styles.desc}>
-            As a Gardener, you can connect directly with our FarmsKing Certified Garden Advisors for personalized plant guidance, terrace gardening tips, and disease diagnoses.
+            As a Gardener, you can connect directly with our FarmsKing Certified Garden Consultants for personalized plant guidance, terrace gardening tips, and disease diagnoses.
           </Text>
 
           <TouchableOpacity
@@ -50,7 +50,7 @@ export default function GardenVipCardsScreen() {
             onPress={() => router.push('/garden/advisors')}
           >
             <Ionicons name="leaf" size={18} color="#ffffff" />
-            <Text style={styles.actionBtnText}>Connect with Garden Advisor</Text>
+            <Text style={styles.actionBtnText}>Connect with Garden Consultant</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

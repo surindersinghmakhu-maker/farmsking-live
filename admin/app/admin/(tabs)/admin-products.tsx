@@ -135,6 +135,21 @@ export default function AdminProductsScreen() {
   const [newName, setNewName] = useState('');
   const [newBrand, setNewBrand] = useState('FarmsKing Certified');
   const [newCategory, setNewCategory] = useState('Fertilizers');
+  const [newUsageTypes, setNewUsageTypes] = useState<Array<'FARM' | 'GARDEN' | 'FOOD'>>(['FARM']);
+
+  const toggleUsageType = (type: 'FARM' | 'GARDEN' | 'FOOD') => {
+    setNewUsageTypes((prev) => {
+      if (type === 'FOOD') {
+        return prev.includes('FOOD') ? ['FARM'] : ['FOOD'];
+      }
+      const withoutFood = prev.filter((t) => t !== 'FOOD');
+      if (withoutFood.includes(type)) {
+        const next = withoutFood.filter((t) => t !== type);
+        return next.length > 0 ? next : [type];
+      }
+      return [...withoutFood, type];
+    });
+  };
   const [newUnit, setNewUnit] = useState('kg');
   const [newMrp, setNewMrp] = useState('600');
   const [newPrice, setNewPrice] = useState('450');
@@ -371,6 +386,7 @@ export default function AdminProductsScreen() {
         brand: newBrand.trim() || undefined,
         category: newCategory,
         categorySlug: newCategory.toLowerCase().replace(/\s+/g, '-'),
+        usageTypes: newUsageTypes,
         unit: newUnit,
         price: priceVal,
         sellingPrice: priceVal,
@@ -1149,6 +1165,51 @@ export default function AdminProductsScreen() {
                       value={newBrand}
                       onChangeText={setNewBrand}
                     />
+
+                    {/* Product Type Checkboxes (Food is mutually exclusive with Farm/Garden) */}
+                    <Text style={[styles.inputLabel, { color: textColor, marginTop: 4 }]}>Product Type * (Food cannot mix with Farm or Garden)</Text>
+                    <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+                      {([
+                        { key: 'FARM', label: 'Agriculture (Farm)', icon: 'leaf-outline' },
+                        { key: 'GARDEN', label: 'Gardening', icon: 'flower-outline' },
+                        { key: 'FOOD', label: 'Food Only', icon: 'nutrition-outline' },
+                      ] as const).map((opt) => {
+                        const checked = newUsageTypes.includes(opt.key);
+                        const activeColor = opt.key === 'FOOD' ? '#b45309' : opt.key === 'GARDEN' ? '#059669' : '#15803d';
+                        return (
+                          <TouchableOpacity
+                            key={opt.key}
+                            activeOpacity={0.85}
+                            onPress={() => {
+                              tap();
+                              toggleUsageType(opt.key);
+                            }}
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              gap: 5,
+                              paddingHorizontal: 10,
+                              paddingVertical: 7,
+                              borderRadius: 10,
+                              borderWidth: 1.5,
+                              borderColor: checked ? activeColor : (isLight ? '#cbd5e1' : '#334155'),
+                              backgroundColor: checked
+                                ? (opt.key === 'FOOD' ? '#fef3c7' : '#dcfce7')
+                                : (isLight ? '#f8fafc' : 'rgba(255,255,255,0.05)'),
+                            }}
+                          >
+                            <Ionicons
+                              name={checked ? 'checkbox' : 'square-outline'}
+                              size={15}
+                              color={checked ? activeColor : '#64748b'}
+                            />
+                            <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: checked ? activeColor : textColor }}>
+                              {opt.label}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
 
                     {/* Category Selection */}
                     <Text style={[styles.inputLabel, { color: textColor, marginTop: 4 }]}>Category *</Text>

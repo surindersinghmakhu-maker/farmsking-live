@@ -64,6 +64,9 @@ let AdvisorAssignmentController = class AdvisorAssignmentController {
     revoke(user, id) {
         return this.advisorAssignmentService.revoke(user, id);
     }
+    rateConsultant(user, id, body) {
+        return this.advisorAssignmentService.rateConsultantAssignment(user, id, Number(body?.rating), body?.review);
+    }
     accept(user, id) {
         return this.advisorAssignmentService.accept(user, id);
     }
@@ -204,6 +207,16 @@ __decorate([
     __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", void 0)
 ], AdvisorAssignmentController.prototype, "revoke", null);
+__decorate([
+    (0, roles_decorator_1.Roles)(client_1.Role.GARDENER, client_1.Role.FARMER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
+    (0, common_1.Post)(':id/rate'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:returntype", void 0)
+], AdvisorAssignmentController.prototype, "rateConsultant", null);
 __decorate([
     (0, roles_decorator_1.Roles)(client_1.Role.ADVISOR),
     (0, common_1.Post)(':id/accept'),

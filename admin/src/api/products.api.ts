@@ -8,6 +8,7 @@ export interface CreateProductPayload {
   description?: string;
   category?: string;
   categorySlug?: string;
+  usageTypes?: string[];
   unit?: string;
   price: number;
   sellingPrice?: number;

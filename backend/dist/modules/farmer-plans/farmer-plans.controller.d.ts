@@ -241,6 +241,11 @@ export declare class FarmerPlansController {
         advisorId: string;
         subscriptionId: string | null;
         assignedById: string | null;
+        planType: string | null;
+        planPrice: import("@prisma/client/runtime/library").Decimal | null;
+        gardenerRating: number | null;
+        gardenerReview: string | null;
+        ratedAt: Date | null;
     }>;
     createCoupon(user: AuthUser, dto: CreateFarmerPlanCouponDto): Promise<{
         id: string;

@@ -6,6 +6,7 @@ export type TabName =
   | 'ai-doctor'
   | 'farm'
   | 'garden'
+  | 'consultant'
   | 'records'
   | 'market'
   | 'more'
@@ -22,7 +23,7 @@ export type TabName =
 
 export const ROLE_TABS: Record<string, { tabs: TabName[] }> = {
   FARMER: { tabs: ['index', 'farm', 'records', 'shop', 'more'] },
-  GARDENER: { tabs: ['index', 'garden', 'shop', 'more'] },
+  GARDENER: { tabs: ['index', 'garden', 'consultant', 'shop', 'more'] },
   CUSTOMER: { tabs: ['shop', 'cart', 'wallet', 'more'] },
   TRADER: { tabs: ['shop', 'cart', 'orders', 'wallet', 'more'] },
   SELLER: { tabs: ['shop', 'cart', 'wallet', 'more'] },
@@ -144,6 +145,20 @@ export function getTabsForRole(role?: string | null): RoleTabItem[] {
           laser: ['#fb7185', '#e11d48', '#be123c'],
           border: 'rgba(225, 29, 72, 0.50)',
           shadow: '#e11d48',
+        };
+      case 'consultant':
+        return {
+          key: 'consultant',
+          tabName: 'consultant',
+          label: 'Consultant',
+          icon: 'school',
+          iconOutline: 'school-outline',
+          path: '/(user)/(tabs)/consultant',
+          color: '#0284c7',
+          glow: ['rgba(2, 132, 199, 0.32)', 'rgba(3, 105, 161, 0.18)', 'rgba(2, 132, 199, 0.05)'],
+          laser: ['#38bdf8', '#0284c7', '#0369a1'],
+          border: 'rgba(2, 132, 199, 0.50)',
+          shadow: '#0284c7',
         };
       case 'cart':
         return {

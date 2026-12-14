@@ -15,9 +15,9 @@ export declare class BasicPlanCouponsService {
         isUsed: boolean;
         usedAt: Date | null;
         usedByFarmerId: string | null;
+        purchasePrice: import("@prisma/client/runtime/library").Decimal | null;
         listPrice: import("@prisma/client/runtime/library").Decimal;
         purchasedById: string | null;
-        purchasePrice: import("@prisma/client/runtime/library").Decimal | null;
         purchasedAt: Date | null;
     }>;
     listAll(): import(".prisma/client").Prisma.PrismaPromise<({
@@ -45,9 +45,9 @@ export declare class BasicPlanCouponsService {
         isUsed: boolean;
         usedAt: Date | null;
         usedByFarmerId: string | null;
+        purchasePrice: import("@prisma/client/runtime/library").Decimal | null;
         listPrice: import("@prisma/client/runtime/library").Decimal;
         purchasedById: string | null;
-        purchasePrice: import("@prisma/client/runtime/library").Decimal | null;
         purchasedAt: Date | null;
     })[]>;
     listAvailableForPurchase(): import(".prisma/client").Prisma.PrismaPromise<({
@@ -75,9 +75,9 @@ export declare class BasicPlanCouponsService {
         isUsed: boolean;
         usedAt: Date | null;
         usedByFarmerId: string | null;
+        purchasePrice: import("@prisma/client/runtime/library").Decimal | null;
         listPrice: import("@prisma/client/runtime/library").Decimal;
         purchasedById: string | null;
-        purchasePrice: import("@prisma/client/runtime/library").Decimal | null;
         purchasedAt: Date | null;
     })[]>;
     listMinePurchased(partner: AuthUser): import(".prisma/client").Prisma.PrismaPromise<({
@@ -105,9 +105,9 @@ export declare class BasicPlanCouponsService {
         isUsed: boolean;
         usedAt: Date | null;
         usedByFarmerId: string | null;
+        purchasePrice: import("@prisma/client/runtime/library").Decimal | null;
         listPrice: import("@prisma/client/runtime/library").Decimal;
         purchasedById: string | null;
-        purchasePrice: import("@prisma/client/runtime/library").Decimal | null;
         purchasedAt: Date | null;
     })[]>;
     purchase(partner: AuthUser, code: string): Promise<{
@@ -135,9 +135,9 @@ export declare class BasicPlanCouponsService {
         isUsed: boolean;
         usedAt: Date | null;
         usedByFarmerId: string | null;
+        purchasePrice: import("@prisma/client/runtime/library").Decimal | null;
         listPrice: import("@prisma/client/runtime/library").Decimal;
         purchasedById: string | null;
-        purchasePrice: import("@prisma/client/runtime/library").Decimal | null;
         purchasedAt: Date | null;
     }>;
     redeem(farmer: AuthUser, code: string): Promise<{

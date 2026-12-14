@@ -36,6 +36,8 @@ import * as Sharing from 'expo-sharing';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
 const theme = RoleThemes.FARMER;
+const AI_LEAF_SCANNER_VISIBLE = true;
+const AI_LEAF_SCANNER_ENABLED = false;
 
 const getCleanMobile = (mobile?: string | null) => {
   if (!mobile || mobile.startsWith('G_')) return '';
@@ -82,6 +84,10 @@ export default function MoreScreen() {
     role === 'GARDENER' ||
     user?.role === 'GARDENER' ||
     (Array.isArray(user?.roles) && user.roles.includes('GARDENER'));
+  // Active-role flags ensure users holding multiple roles see Garden-only copy when switched to Garden mode
+  const isActiveGardener = role === 'GARDENER';
+  const isActiveGardenAdvisor = role === 'GARDEN_ADVISOR';
+  const isActiveGardenMode = isActiveGardener || isActiveGardenAdvisor;
   const brandLogoUri = appSettings?.logoUrl ?? null;
   const { language, setLanguage, t } = useLanguage();
   const router = useRouter();
@@ -138,7 +144,9 @@ export default function MoreScreen() {
         : 'Download or visit: https://farmsking.in';
       const inviteLine = myKingId ? `\nMy Invite Code (King ID): ${myKingId}\n` : '\n';
       await Share.share({
-        message: `Join me on FarmsKing — farm records, crop doctors, live mandi rates & weather alerts.${inviteLine}${linksBlock}`,
+        message: isActiveGardenMode
+          ? `Join me on FarmsKing — plant care logs, watering schedules, garden consultants & weather alerts.${inviteLine}${linksBlock}`
+          : `Join me on FarmsKing — farm records, crop doctors, live mandi rates & weather alerts.${inviteLine}${linksBlock}`,
       });
     } catch {}
   };
@@ -227,7 +235,7 @@ export default function MoreScreen() {
     MY_PROFILE_ITEM,
     CHANGE_PASSWORD_ITEM,
     MY_ADDRESSES_ITEM,
-    ...(hasFarmerRole ? [FARMER_ONLY_ITEM] : []),
+    ...(hasFarmerRole && !isActiveGardenMode ? [FARMER_ONLY_ITEM] : []),
     NOTIFICATIONS_ITEM,
     ...(role === 'FARM_ADVISOR' || role === 'GARDEN_ADVISOR' || role === 'ADVISOR'
       ? [
@@ -485,8 +493,8 @@ export default function MoreScreen() {
                     </View>
                   </View>
 
-                  {/* 🛡️ Farm Supervisors Sub-Accounts (VIP Feature — Farmers/Gardeners only) */}
-                  {!isOnlyCustomer && !isFarmStaffRole && (
+                  {/* 🛡️ Farm Supervisors Sub-Accounts (VIP Feature — Farmers only, hidden in Garden mode) */}
+                  {!isOnlyCustomer && !isFarmStaffRole && !isActiveGardenMode && (
                     <TouchableOpacity style={[styles.row, { borderBottomColor: colors.cardBorder }]}
                       activeOpacity={0.7}
                       onPress={() => setShowSupervisorModal(true)}
@@ -537,7 +545,9 @@ export default function MoreScreen() {
                           <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>
                             {isSellerRole
                               ? 'Add Products, Manage Orders & Cashfree Payouts'
-                              : 'Start Selling Farm Produce, Seeds & Organics Pan-India'}
+                              : isActiveGardenMode
+                                ? 'Start Selling Plants, Seeds, Pots & Garden Care Pan-India'
+                                : 'Start Selling Farm Produce, Seeds & Organics Pan-India'}
                           </Text>
                         </View>
                         <View
@@ -558,8 +568,76 @@ export default function MoreScreen() {
                 </View>
               </View>
 
-              {/* Dedicated App Parts: FarmsKing App Plans for Farmers */}
-              {hasFarmerRole ? (
+              {/* Dedicated App Parts: Gardening tools take precedence in active Gardener mode */}
+              {isActiveGardener ? (
+                <View style={styles.section}>
+                  <Text style={[styles.sectionTitle, { color: colors.text }]}>GARDENING &amp; PLANT CARE</Text>
+                  <View style={[styles.sectionCard, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }]}>
+                    <TouchableOpacity
+                      style={[styles.row, { borderBottomColor: colors.cardBorder }]}
+                      activeOpacity={0.7}
+                      onPress={() => router.push('/(user)/(tabs)/garden' as any)}
+                    >
+                      <View style={[styles.rowIconBg, { backgroundColor: '#dcfce7' }]}>
+                        <Ionicons name="leaf-outline" size={18} color="#16a34a" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.rowLabel, { color: colors.text }]}>My Plantings</Text>
+                        <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Plants, Trees, Gardens, Logs &amp; Balance</Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={18} color="#64748b" />
+                    </TouchableOpacity>
+
+                    {AI_LEAF_SCANNER_VISIBLE ? (
+                      <TouchableOpacity
+                        style={[
+                          styles.row,
+                          { borderBottomColor: colors.cardBorder },
+                          !AI_LEAF_SCANNER_ENABLED && { opacity: 0.52 },
+                        ]}
+                        disabled={!AI_LEAF_SCANNER_ENABLED}
+                        activeOpacity={0.7}
+                        onPress={() => {
+                          if (!AI_LEAF_SCANNER_ENABLED) return;
+                          router.push('/(user)/(tabs)/crop-disease-scanner' as any);
+                        }}
+                      >
+                        <View style={[styles.rowIconBg, { backgroundColor: AI_LEAF_SCANNER_ENABLED ? '#e0f2fe' : '#e2e8f0' }]}>
+                          <Ionicons name="scan-outline" size={18} color={AI_LEAF_SCANNER_ENABLED ? '#0284c7' : '#64748b'} />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={[styles.rowLabel, { color: colors.text }]}>AI Leaf Scan</Text>
+                          <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>
+                            {AI_LEAF_SCANNER_ENABLED ? 'Scan Plant Leaf for Instant Care & Tips' : 'Currently disabled'}
+                          </Text>
+                        </View>
+                        <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: AI_LEAF_SCANNER_ENABLED ? 'transparent' : '#cbd5e1' }}>
+                          {AI_LEAF_SCANNER_ENABLED ? (
+                            <Ionicons name="chevron-forward" size={18} color="#64748b" />
+                          ) : (
+                            <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#475569' }}>Disabled</Text>
+                          )}
+                        </View>
+                      </TouchableOpacity>
+                    ) : null}
+
+                    <TouchableOpacity
+                      style={[styles.row, { borderBottomWidth: 0 }]}
+                      activeOpacity={0.7}
+                      onPress={() => router.push('/garden/advisors')}
+                    >
+                      <View style={[styles.rowIconBg, { backgroundColor: '#fef3c7' }]}>
+                        <Ionicons name="school-outline" size={18} color="#d97706" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.rowLabel, { color: colors.text }]}>Get Consult (Consultants)</Text>
+                        <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Connect with Certified Consultants for Plant Care</Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={18} color="#64748b" />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ) : hasFarmerRole && !isActiveGardenAdvisor ? (
                 <View style={styles.section}>
                   <Text style={[styles.sectionTitle, { color: colors.text }]}>FARMSKING APP PLANS</Text>
                   <View style={[styles.sectionCard, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }]}>
@@ -592,9 +670,9 @@ export default function MoreScreen() {
                     </TouchableOpacity>
                   </View>
                 </View>
-              ) : isGardener ? (
+              ) : isGardener && !isActiveGardenAdvisor ? (
                 <View style={styles.section}>
-                  <Text style={[styles.sectionTitle, { color: colors.text }]}>🌿 GARDEN EXPERT & ADVISORY</Text>
+                  <Text style={[styles.sectionTitle, { color: colors.text }]}>GARDENING &amp; ADVISORY</Text>
                   <View style={[styles.sectionCard, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }]}>
                     <TouchableOpacity
                       style={[styles.row, { borderBottomWidth: 0 }]}
@@ -605,8 +683,8 @@ export default function MoreScreen() {
                         <Ionicons name="school-outline" size={18} color="#16a34a" />
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={[styles.rowLabel, { color: colors.text }]}>🌿 Hire a Garden Expert</Text>
-                        <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Connect with FarmsKing Certified garden advisors for plant care</Text>
+                        <Text style={[styles.rowLabel, { color: colors.text }]}>Get Consult (Consultants)</Text>
+                        <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Connect with Certified Consultants for Plant Care</Text>
                       </View>
                       <Ionicons name="chevron-forward" size={18} color="#64748b" />
                     </TouchableOpacity>
@@ -643,8 +721,14 @@ export default function MoreScreen() {
                         <Ionicons name="briefcase-outline" size={18} color="#16a34a" />
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={[styles.rowLabel, { color: colors.text }]}>🩺 Advisor Profile & Agronomy Status</Text>
-                        <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Specialization, Working Hours & Consultation Rate</Text>
+                        <Text style={[styles.rowLabel, { color: colors.text }]}>
+                          {isActiveGardenAdvisor ? 'Consultant Profile & Plant Care Status' : '🩺 Advisor Profile & Agronomy Status'}
+                        </Text>
+                        <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>
+                          {isActiveGardenAdvisor
+                            ? 'Garden Specialization, Working Hours & Consultation Rate'
+                            : 'Specialization, Working Hours & Consultation Rate'}
+                        </Text>
                       </View>
                       <Ionicons name="chevron-forward" size={18} color="#64748b" />
                     </TouchableOpacity>
@@ -707,7 +791,11 @@ export default function MoreScreen() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.rowLabel, { color: colors.text }]}>Notification Preferences</Text>
-                  <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Spray, weather, doctor &amp; mandi alerts</Text>
+                  <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>
+                    {isActiveGardenMode
+                      ? 'Watering, fertilizer, weather & consultant alerts'
+                      : 'Spray, weather, doctor & mandi alerts'}
+                  </Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color="#64748b" />
               </TouchableOpacity>
@@ -719,7 +807,11 @@ export default function MoreScreen() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.rowLabel, { color: colors.text }]}>Share FarmsKing App</Text>
-                  <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>Invite fellow farmers &amp; friends</Text>
+                  <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>
+                    {isActiveGardenMode
+                      ? 'Invite fellow gardeners & plant lovers'
+                      : 'Invite fellow farmers & friends'}
+                  </Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color="#64748b" />
               </TouchableOpacity>

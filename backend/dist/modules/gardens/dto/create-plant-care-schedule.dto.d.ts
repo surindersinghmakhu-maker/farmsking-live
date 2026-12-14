@@ -6,4 +6,8 @@ export declare class CreatePlantCareScheduleDto {
     instructions?: string;
     intervalDays: number;
     nextDueDate: string;
+    reminderTime?: string;
+    storeProductId?: string;
+    advisorCoupon?: string;
+    doseInstructions?: string;
 }

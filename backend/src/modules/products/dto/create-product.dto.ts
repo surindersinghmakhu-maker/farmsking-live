@@ -1,4 +1,4 @@
-import { IsBoolean, IsInt, IsNumber, IsOptional, IsString, Max, Min, MinLength } from 'class-validator';
+import { IsArray, IsBoolean, IsInt, IsNumber, IsOptional, IsString, Max, Min, MinLength } from 'class-validator';
 
 export class CreateProductDto {
   @IsString()
@@ -24,6 +24,12 @@ export class CreateProductDto {
   @IsOptional()
   @IsString()
   categorySlug?: string;
+
+  /** Product target tabs: FARM, GARDEN (can combine both), or FOOD (strictly mutually exclusive). */
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  usageTypes?: string[];
 
   @IsOptional()
   @IsString()

@@ -67,6 +67,9 @@ let GardensController = class GardensController {
     completeCareTask(user, id) {
         return this.gardensService.completeCareTask(user, id);
     }
+    skipCareTask(user, id) {
+        return this.gardensService.skipCareTask(user, id);
+    }
     logPlantHealth(user, dto) {
         return this.gardensService.logPlantHealth(user, dto);
     }
@@ -196,6 +199,14 @@ __decorate([
     __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", void 0)
 ], GardensController.prototype, "completeCareTask", null);
+__decorate([
+    (0, common_1.Patch)('care-tasks/:id/skip'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", void 0)
+], GardensController.prototype, "skipCareTask", null);
 __decorate([
     (0, common_1.Post)('plants/health-log'),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),

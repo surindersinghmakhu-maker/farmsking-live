@@ -313,7 +313,7 @@ export default function AdvisorDashboardScreen() {
   return (
     <View style={styles.container}>
       <LinearGradient colors={[theme.primary, '#0f172a']} style={styles.header}>
-        <Text style={styles.headerTitle}>{isGarden ? 'Garden Advisor Portal' : 'Crop Doctor Portal'}</Text>
+        <Text style={styles.headerTitle}>{isGarden ? 'Garden Consultant Portal' : 'Crop Doctor Portal'}</Text>
         <Text style={styles.headerSubtitle}>
           {isGarden
             ? 'Manage gardeners, residential plant care, and horticultural prescriptions.'

@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   TextInput,
   Modal,
+  Image,
   ImageBackground,
   Platform,
   Alert,
@@ -33,9 +34,17 @@ import {
 } from '@/src/hooks/useGardens';
 import { useMyGardenerPlan } from '@/src/hooks/useGardenerPlan';
 import { GardenAIChatbot } from '@/src/components/GardenAIChatbot';
+
+const AI_LEAF_SCANNER_VISIBLE = true;
+const AI_LEAF_SCANNER_ENABLED = false;
+
+const PLANT_THUMBS = {
+  SINGLE_PLANT: require('@/assets/images/gardener_rose_thumb.jpg'),
+  TREE: require('@/assets/images/gardener_palm_thumb.jpg'),
+  GARDEN: require('@/assets/images/gardener_kitchen_thumb.jpg'),
+};
 import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { useRole } from '@/src/store/role-context';
-import { UnderMaintenanceView } from '@/src/components/UnderMaintenanceView';
 import { GardenType, PlantCareType } from '@/src/api/gardens.api';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { showAppToast } from '@/src/components/GlobalToastHost';
@@ -130,6 +139,7 @@ export default function GardensScreen() {
   const [showAddPlantModal, setShowAddPlantModal] = useState(false);
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [showActivityModal, setShowActivityModal] = useState(false);
+  const [detailPlantItem, setDetailPlantItem] = useState<any | null>(null);
   const [exportingPdf, setExportingPdf] = useState(false);
 
   // Planting Activity, Expense & Optional Income Log (No full Farmer Bahi-Khata)
@@ -151,6 +161,96 @@ export default function GardensScreen() {
   const [actPlantName, setActPlantName] = useState('');
   const [actTitle, setActTitle] = useState('');
   const [actAmount, setActAmount] = useState('');
+
+  // Full Planting Form State (2 options = Option Buttons, >2 options = Dropdown Menu)
+  const [showPlantingModal, setShowPlantingModal] = useState(false);
+  const [pDropdown, setPDropdown] = useState<null | 'CATEGORY' | 'SUBCATEGORY' | 'TREE_TYPE'>(null);
+  const [pCategory, setPCategory] = useState<'PLANT' | 'TREE' | 'GARDEN' | 'OTHER'>('PLANT');
+  const [pCustomCategory, setPCustomCategory] = useState('');
+  const [pSubcategory, setPSubcategory] = useState('Flowering');
+  const [pCustomSubcategory, setPCustomSubcategory] = useState('');
+  const [pIndoorOutdoor, setPIndoorOutdoor] = useState<'Indoor' | 'Outdoor'>('Outdoor');
+  const [pTreeType, setPTreeType] = useState('Fruit');
+  const [pNursery, setPNursery] = useState('');
+  const [pPrice, setPPrice] = useState('');
+  const [pDate, setPDate] = useState(
+    new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+  );
+  const [pMethod, setPMethod] = useState('');
+  const [pFertilizer, setPFertilizer] = useState('Vermicompost');
+  const [pNotes, setPNotes] = useState('');
+  const [pName, setPName] = useState('');
+  const [taskHistory, setTaskHistory] = useState<
+    { id: string; planting: string; task: string; date: string; status: 'DONE' | 'SKIPPED' | 'AUTO_SKIPPED' }[]
+  >([
+    { id: 'th-1', planting: 'Red Rose', task: 'Water soil base', date: '13 Dec', status: 'DONE' },
+    { id: 'th-2', planting: 'Office Palms', task: 'Mist indoor leaves', date: '10 Dec', status: 'AUTO_SKIPPED' },
+    { id: 'th-3', planting: 'Kitchen Garden', task: 'Prune dry leaves', date: '09 Dec', status: 'SKIPPED' },
+  ]);
+
+  const PLANTING_SUBCATS: Record<'PLANT' | 'TREE' | 'GARDEN' | 'OTHER', string[]> = {
+    PLANT: ['Flowering', 'Decorative / Foliage', 'Indoor / Air Purifying', 'Medicinal / Herbal', 'Succulent & Cactus', 'Bonsai', 'Climber / Creeper', 'Vegetable / Kitchen Herb', 'Fruit (Potted)', 'Aquatic / Water Plant', 'Sacred / Vastu', 'Other'],
+    TREE: ['Fruit Tree', 'Shade Tree', 'Forest Tree', 'Ornamental / Flowering', 'Avenue / Roadside', 'Timber / Wood', 'Sacred / Religious', 'Medicinal Tree', 'Palm Tree', 'Evergreen / Hedge', 'Other'],
+    GARDEN: ['Home Garden', 'Kitchen Garden', 'Balcony / Terrace', 'Open Garden', 'School Garden', 'Office Garden', 'Public / Park Garden', 'Vertical / Wall Garden', 'Indoor Garden', 'Landscape Space', 'Other'],
+    OTHER: ['Other'],
+  };
+  const TREE_TYPES = ['Fruit', 'Shade', 'Forest', 'Ornamental', 'Medicinal', 'Sacred', 'Timber', 'Other'];
+
+  interface PlantingDetailItem {
+    id: string;
+    name: string;
+    category: 'SINGLE_PLANT' | 'TREE' | 'GARDEN';
+    subcategory: string;
+    plantingType?: string;
+    nursery: string;
+    date: string;
+    price: number;
+    method: string;
+    fertilizer: string;
+    notes: string;
+  }
+
+  const [plantingRecords, setPlantingRecords] = useState<PlantingDetailItem[]>([
+    {
+      id: 'pr-1',
+      name: 'Red Rose',
+      category: 'SINGLE_PLANT',
+      subcategory: 'Flowering',
+      plantingType: 'Outdoor',
+      nursery: 'Green Leaf Nursery',
+      date: '30 Nov 2026',
+      price: 180,
+      method: '12-inch clay pot with coco-peat & compost',
+      fertilizer: 'Vermicompost',
+      notes: 'Morning sunlight 5 hrs. Water soil base only.',
+    },
+    {
+      id: 'pr-2',
+      name: 'Mango Tree',
+      category: 'TREE',
+      subcategory: 'Fruit Tree',
+      plantingType: 'Fruit',
+      nursery: 'Punjab Agro Nursery',
+      date: '15 Oct 2026',
+      price: 350,
+      method: 'Open backyard pit with farmyard compost',
+      fertilizer: 'Organic Cow Dung',
+      notes: 'Support young stem with bamboo stake. Deep water weekly.',
+    },
+    {
+      id: 'pr-3',
+      name: 'Kitchen Garden',
+      category: 'GARDEN',
+      subcategory: 'Kitchen Garden',
+      nursery: 'City Garden Center',
+      date: '20 Nov 2026',
+      price: 120,
+      method: 'Raised balcony planter box',
+      fertilizer: 'Neem Cake & Vermicompost',
+      notes: 'Harvest mint regularly for bushy growth.',
+    },
+  ]);
+  const [selectedPlantingDetail, setSelectedPlantingDetail] = useState<PlantingDetailItem | null>(null);
 
   // Add Garden Form State
   const [gardenName, setGardenName] = useState('');
@@ -175,14 +275,6 @@ export default function GardensScreen() {
   const [scheduleTitle, setScheduleTitle] = useState('');
   const [scheduleIntervalDays, setScheduleIntervalDays] = useState('3');
   const [isSubmittingSchedule, setIsSubmittingSchedule] = useState(false);
-
-  // Maintenance check
-  const isAdminOrSuperAdmin = role === 'SUPER_ADMIN' || role === 'ADMIN';
-  const isMaintenanceOn = Boolean(settings?.gardenMaintenanceMode);
-
-  if (isMaintenanceOn && !isAdminOrSuperAdmin) {
-    return <UnderMaintenanceView moduleName="Gardener & Garden Experts" />;
-  }
 
   // Filtered lists
   const filteredGardens = useMemo(() => {
@@ -504,207 +596,60 @@ export default function GardensScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.desktopContainer}>
-          {/* TOP EXECUTIVE BANNER & HEADER */}
-          <View style={styles.topHeader}>
-            <View style={styles.headerInfo}>
-              <View style={styles.isoBadge}>
-                <Ionicons name="shield-checkmark" size={13} color="#059669" />
-                <Text style={styles.isoBadgeText}>ISO 9001:2015 & ISO 27001 SECURED</Text>
+          {/* CLEAN LIGHT HEADER: Leaf Icon + Planting Title + "+ Add Planting" Pill */}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              paddingVertical: 10,
+              paddingHorizontal: 4,
+              marginBottom: 8,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
+              <View
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 10,
+                  backgroundColor: '#dcfce7',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Ionicons name="leaf" size={20} color="#15803d" />
               </View>
-              <Text style={styles.mainTitle}>Gardener Portal</Text>
-              <Text style={styles.mainSubtitle}>
-                Complete Urban Gardening, Balcony Farming & Plant Health Management
+              <Text style={{ fontSize: 21, fontFamily: FONT.extraBold, color: '#0f172a' }} numberOfLines={1}>
+                Planting
               </Text>
             </View>
 
-            {/* Quick Action Buttons */}
-            <View style={styles.headerActions}>
-              <TouchableOpacity
-                style={styles.headerBtnPrimary}
-                onPress={() => {
-                  tap();
-                  setShowAddGardenModal(true);
-                }}
-              >
-                <Ionicons name="add" size={16} color="#ffffff" />
-                <Text style={styles.headerBtnPrimaryText}>Add Garden</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.headerBtnSecondary}
-                onPress={() => {
-                  tap();
-                  setShowAddPlantModal(true);
-                }}
-              >
-                <Ionicons name="leaf" size={15} color="#065f46" />
-                <Text style={styles.headerBtnSecondaryText}>Add Plant</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.headerBtnOutline}
-                onPress={() => {
-                  tap();
-                  setShowScheduleModal(true);
-                }}
-              >
-                <Ionicons name="alarm" size={15} color="#0f172a" />
-                <Text style={styles.headerBtnOutlineText}>Care Reminder</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* EXECUTIVE TELEMETRY METRIC STRIP */}
-          <View style={styles.telemetryGrid}>
-            {/* Metric 1: Gardens */}
-            <View style={[styles.metricCard, premiumShadow('#0f172a', 'xs')]}>
-              <View style={[styles.metricIconWrap, { backgroundColor: '#dcfce7' }]}>
-                <Ionicons name="business" size={22} color="#16a34a" />
-              </View>
-              <View style={styles.metricTextWrap}>
-                <Text style={styles.metricValue}>{gardens.length}</Text>
-                <Text style={styles.metricLabel}>Garden Spaces</Text>
-                <Text style={styles.metricHint}>Active balcony & terrace zones</Text>
-              </View>
-            </View>
-
-            {/* Metric 2: Plants */}
-            <View style={[styles.metricCard, premiumShadow('#0f172a', 'xs')]}>
-              <View style={[styles.metricIconWrap, { backgroundColor: '#e0f2fe' }]}>
-                <Ionicons name="flower" size={22} color="#0284c7" />
-              </View>
-              <View style={styles.metricTextWrap}>
-                <Text style={styles.metricValue}>{allPlants.length}</Text>
-                <Text style={styles.metricLabel}>Monitored Plants</Text>
-                <Text style={styles.metricHint}>Potted & in-ground botanicals</Text>
-              </View>
-            </View>
-
-            {/* Metric 3: Care Tasks Due */}
-            <View style={[styles.metricCard, premiumShadow('#0f172a', 'xs')]}>
-              <View
-                style={[
-                  styles.metricIconWrap,
-                  { backgroundColor: todayDueTasks.length > 0 ? '#fee2e2' : '#fef3c7' },
-                ]}
-              >
-                <Ionicons
-                  name={todayDueTasks.length > 0 ? 'alert-circle' : 'checkmark-done'}
-                  size={22}
-                  color={todayDueTasks.length > 0 ? '#dc2626' : '#d97706'}
-                />
-              </View>
-              <View style={styles.metricTextWrap}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Text style={styles.metricValue}>{todayDueTasks.length}</Text>
-                  {todayDueTasks.length > 0 && (
-                    <View style={styles.urgentBadge}>
-                      <Text style={styles.urgentBadgeText}>Due Today</Text>
-                    </View>
-                  )}
-                </View>
-                <Text style={styles.metricLabel}>Pending Care Tasks</Text>
-                <Text style={styles.metricHint}>Watering & fertilizer actions</Text>
-              </View>
-            </View>
-
-            {/* Metric 4: AI Plant Doctor */}
-            <View style={[styles.metricCard, premiumShadow('#0f172a', 'xs')]}>
-              <View style={[styles.metricIconWrap, { backgroundColor: '#f3e8ff' }]}>
-                <Ionicons name="scan" size={22} color="#9333ea" />
-              </View>
-              <View style={styles.metricTextWrap}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Text style={styles.metricValue}>
-                    {creditStatus?.isUnlimited
-                      ? 'Unlimited'
-                      : `${creditStatus?.remainingCredits ?? 5}`}
-                  </Text>
-                  <View style={styles.planPill}>
-                    <Text style={styles.planPillText}>{isVip ? 'VIP Plan' : 'Free Tier'}</Text>
-                  </View>
-                </View>
-                <Text style={styles.metricLabel}>AI Diagnostic Scans</Text>
-                <Text style={styles.metricHint}>Instant leaf disease diagnosis</Text>
-              </View>
-            </View>
-          </View>
-
-          {/* FEATURED SERVICES STRIP */}
-          <View style={styles.servicesGrid}>
-            {/* Service 1: AI Plant Doctor Banner */}
             <TouchableOpacity
-              style={[styles.serviceCard, styles.serviceCardDoctor, premiumShadow('#e11d48', 'xs')]}
-              onPress={() => router.push('/crop-disease-scanner' as any)}
-              activeOpacity={0.9}
+              activeOpacity={0.88}
+              onPress={() => {
+                tap();
+                setShowPlantingModal(true);
+              }}
+              style={[
+                {
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  backgroundColor: '#15803d',
+                  paddingHorizontal: 14,
+                  paddingVertical: 9,
+                  borderRadius: RADIUS.pill,
+                  flexShrink: 0,
+                },
+                premiumShadow('#15803d', 'sm'),
+              ]}
             >
-              <LinearGradient
-                colors={['#fff1f2', '#ffe4e6']}
-                style={styles.serviceGradient}
-              >
-                <View style={styles.serviceIconCircle}>
-                  <Ionicons name="camera" size={22} color="#e11d48" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.serviceTitle}>AI Plant Doctor & Leaf Scanner</Text>
-                  <Text style={styles.serviceDescription}>
-                    Diagnose terrace, pot, and garden leaf diseases in 5 seconds with organic remedies.
-                  </Text>
-                </View>
-                <View style={styles.serviceActionBtn}>
-                  <Text style={styles.serviceActionBtnText}>Scan Leaf →</Text>
-                </View>
-              </LinearGradient>
-            </TouchableOpacity>
-
-            {/* Service 2: Garden Accounts & Harvest */}
-            <TouchableOpacity
-              style={[styles.serviceCard, styles.serviceCardAccounts, premiumShadow('#059669', 'xs')]}
-              onPress={() => router.push('/garden/expenses' as any)}
-              activeOpacity={0.9}
-            >
-              <LinearGradient
-                colors={['#f0fdf4', '#dcfce7']}
-                style={styles.serviceGradient}
-              >
-                <View style={[styles.serviceIconCircle, { backgroundColor: '#ffffff', borderColor: '#bbf7d0' }]}>
-                  <Ionicons name="wallet" size={22} color="#16a34a" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.serviceTitle, { color: '#14532d' }]}>Garden Accounts & Harvest</Text>
-                  <Text style={[styles.serviceDescription, { color: '#166534' }]}>
-                    Track soil, seed, and pot expenses. Record vegetable harvests and calculate total savings.
-                  </Text>
-                </View>
-                <View style={[styles.serviceActionBtn, { backgroundColor: '#16a34a' }]}>
-                  <Text style={styles.serviceActionBtnText}>View Accounts →</Text>
-                </View>
-              </LinearGradient>
-            </TouchableOpacity>
-
-            {/* Service 3: Certified Garden Expert */}
-            <TouchableOpacity
-              style={[styles.serviceCard, styles.serviceCardAdvisor, premiumShadow('#0284c7', 'xs')]}
-              onPress={() => router.push('/garden/advisors' as any)}
-              activeOpacity={0.9}
-            >
-              <LinearGradient
-                colors={['#f0f9ff', '#e0f2fe']}
-                style={styles.serviceGradient}
-              >
-                <View style={[styles.serviceIconCircle, { backgroundColor: '#ffffff', borderColor: '#bae6fd' }]}>
-                  <Ionicons name="person" size={22} color="#0284c7" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.serviceTitle, { color: '#0c4a6e' }]}>FarmsKing Certified Advisors</Text>
-                  <Text style={[styles.serviceDescription, { color: '#0369a1' }]}>
-                    Hire verified Garden Advisors for monthly custom garden visits, layouts, and care plans.
-                  </Text>
-                </View>
-                <View style={[styles.serviceActionBtn, { backgroundColor: '#0284c7' }]}>
-                  <Text style={styles.serviceActionBtnText}>Consult Advisor →</Text>
-                </View>
-              </LinearGradient>
+              <Ionicons name="add" size={17} color="#ffffff" />
+              <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#ffffff' }}>
+                Add Planting
+              </Text>
             </TouchableOpacity>
           </View>
 
@@ -717,7 +662,7 @@ export default function GardensScreen() {
                 backgroundColor: '#ffffff',
                 padding: 4,
                 borderRadius: 14,
-                marginBottom: SPACING.md,
+                marginBottom: 12,
                 borderWidth: 1,
                 borderColor: '#e2e8f0',
               },
@@ -726,9 +671,9 @@ export default function GardensScreen() {
           >
             {(
               [
-                { key: 'SINGLE_PLANT', label: 'Plant', count: singlePlantsCount, color: '#e11d48', icon: 'flower-outline' },
-                { key: 'TREE', label: 'Tree', count: treePlantsCount, color: '#15803d', icon: 'leaf-outline' },
-                { key: 'GARDEN', label: 'Garden', count: gardens.length, color: '#0284c7', icon: 'grid-outline' },
+                { key: 'SINGLE_PLANT', label: 'Plant', count: singlePlantsCount, icon: 'leaf-outline' },
+                { key: 'TREE', label: 'Tree', count: treePlantsCount, icon: 'leaf' },
+                { key: 'GARDEN', label: 'Garden', count: gardens.length, icon: 'grid-outline' },
               ] as const
             ).map((tab) => {
               const active = activeMainTab === tab.key;
@@ -746,114 +691,203 @@ export default function GardensScreen() {
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: 5,
-                    paddingVertical: 10,
+                    paddingVertical: 9,
                     paddingHorizontal: 6,
-                    borderRadius: 12,
-                    backgroundColor: active ? tab.color : 'transparent',
+                    borderRadius: 11,
+                    backgroundColor: active ? '#15803d' : 'transparent',
                   }}
                 >
                   <Ionicons
                     name={tab.icon}
                     size={15}
-                    color={active ? '#ffffff' : tab.color}
+                    color={active ? '#ffffff' : '#334155'}
                   />
                   <Text
                     style={{
-                      fontSize: 12,
-                      fontFamily: FONT.extraBold,
+                      fontSize: 12.5,
+                      fontFamily: FONT.bold,
                       color: active ? '#ffffff' : '#0f172a',
                     }}
                     numberOfLines={1}
                   >
-                    {tab.label} ({tab.count})
+                    {tab.label}
                   </Text>
                 </TouchableOpacity>
               );
             })}
           </View>
 
-          {/* COMPACT PLANTING BALANCE & A4 PDF STATEMENT CARD (No full Farmer Accounts) */}
+          {/* PLANTING CARDS LIST (Photo + Name + Subcategory Pill + Planted Date + Details →) */}
+          <View style={{ gap: 9, marginBottom: 12 }}>
+            {plantingRecords
+              .filter((r) => r.category === activeMainTab)
+              .map((rec) => {
+                const thumbSource = PLANT_THUMBS[rec.category] || PLANT_THUMBS.SINGLE_PLANT;
+                return (
+                  <View
+                    key={rec.id}
+                    style={[
+                      {
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 11,
+                        backgroundColor: '#ffffff',
+                        borderRadius: 14,
+                        borderWidth: 1,
+                        borderColor: '#e2e8f0',
+                        padding: 9,
+                      },
+                      premiumShadow('#0f172a', 'xs'),
+                    ]}
+                  >
+                    <Image
+                      source={thumbSource}
+                      style={{ width: 54, height: 54, borderRadius: 11, backgroundColor: '#f1f5f9' }}
+                    />
+                    <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                      <Text style={{ fontSize: 14.5, fontFamily: FONT.extraBold, color: '#0f172a' }} numberOfLines={1}>
+                        {rec.name}
+                      </Text>
+                      <View style={{ alignSelf: 'flex-start', backgroundColor: '#dcfce7', paddingHorizontal: 8, paddingVertical: 1.5, borderRadius: 999 }}>
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#15803d' }} numberOfLines={1}>
+                          {rec.subcategory}
+                        </Text>
+                      </View>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        <Ionicons name="calendar-outline" size={11.5} color="#64748b" />
+                        <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#64748b' }} numberOfLines={1}>
+                          Planted: {rec.date}
+                        </Text>
+                      </View>
+                    </View>
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        tap();
+                        setSelectedPlantingDetail(rec);
+                      }}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 4,
+                        backgroundColor: '#dcfce7',
+                        paddingHorizontal: 11,
+                        paddingVertical: 7,
+                        borderRadius: RADIUS.pill,
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#15803d' }}>
+                        Details
+                      </Text>
+                      <Ionicons name="arrow-forward-circle-outline" size={14} color="#15803d" />
+                    </TouchableOpacity>
+                  </View>
+                );
+              })}
+          </View>
+
+          {/* GREEN-TINTED 3-COLUMN FINANCE SUMMARY: Expenses | Income | Balance */}
           <View
             style={[
               {
-                backgroundColor: '#ffffff',
-                borderRadius: 16,
+                backgroundColor: '#ecfdf5',
+                borderRadius: 14,
                 borderWidth: 1,
-                borderColor: '#e2e8f0',
-                padding: 12,
-                marginBottom: SPACING.md,
-                gap: 10,
+                borderColor: '#bbf7d0',
+                paddingVertical: 11,
+                paddingHorizontal: 8,
+                marginBottom: 10,
               },
-              premiumShadow('#0f172a', 'sm'),
+              premiumShadow('#0f172a', 'xs'),
             ]}
           >
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <View style={{ flex: 1, backgroundColor: '#fef2f2', borderRadius: 10, padding: 8, alignItems: 'center' }}>
-                <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#991b1b' }}>Expense</Text>
-                <Text style={{ fontSize: 15, fontFamily: FONT.extraBold, color: '#dc2626' }}>₹{totalExpense}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+                <Ionicons name="wallet-outline" size={18} color="#15803d" />
+                <Text style={{ fontSize: 15, fontFamily: FONT.extraBold, color: '#0f172a' }}>
+                  ₹{totalExpense}
+                </Text>
+                <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#475569' }}>
+                  Expenses
+                </Text>
               </View>
-              <View style={{ flex: 1, backgroundColor: '#f0fdf4', borderRadius: 10, padding: 8, alignItems: 'center' }}>
-                <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#166534' }}>Income (Opt.)</Text>
-                <Text style={{ fontSize: 15, fontFamily: FONT.extraBold, color: '#15803d' }}>₹{totalIncome}</Text>
+              <View style={{ width: 1, height: 38, backgroundColor: '#bbf7d0' }} />
+              <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+                <Ionicons name="trending-up-outline" size={18} color="#15803d" />
+                <Text style={{ fontSize: 15, fontFamily: FONT.extraBold, color: '#0f172a' }}>
+                  ₹{totalIncome}
+                </Text>
+                <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#475569' }}>
+                  Income
+                </Text>
               </View>
-              <View style={{ flex: 1, backgroundColor: '#f8fafc', borderRadius: 10, padding: 8, alignItems: 'center', borderWidth: 1, borderColor: '#e2e8f0' }}>
-                <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#475569' }}>Balance</Text>
-                <Text style={{ fontSize: 15, fontFamily: FONT.extraBold, color: netBalance >= 0 ? '#15803d' : '#dc2626' }}>
+              <View style={{ width: 1, height: 38, backgroundColor: '#bbf7d0' }} />
+              <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+                <Ionicons name="scale-outline" size={18} color="#15803d" />
+                <Text
+                  style={{
+                    fontSize: 15,
+                    fontFamily: FONT.extraBold,
+                    color: netBalance >= 0 ? '#15803d' : '#dc2626',
+                  }}
+                >
                   {netBalance >= 0 ? `₹${netBalance}` : `-₹${Math.abs(netBalance)}`}
                 </Text>
+                <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#475569' }}>
+                  Balance
+                </Text>
               </View>
             </View>
-
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={() => {
-                  tap();
-                  setActPlantName(allPlants[0]?.name || gardens[0]?.name || '');
-                  setShowActivityModal(true);
-                }}
-                style={{
-                  flex: 1,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 5,
-                  backgroundColor: '#16a34a',
-                  paddingVertical: 9,
-                  borderRadius: 10,
-                }}
-              >
-                <Ionicons name="add-circle-outline" size={16} color="#ffffff" />
-                <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: '#ffffff' }}>
-                  Log Entry
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.85}
-                disabled={exportingPdf}
-                onPress={handleDownloadA4Statement}
-                style={{
-                  flex: 1,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 5,
-                  backgroundColor: '#0f172a',
-                  paddingVertical: 9,
-                  borderRadius: 10,
-                }}
-              >
-                {exportingPdf ? (
-                  <ActivityIndicator size="small" color="#ffffff" />
-                ) : (
-                  <Ionicons name="document-text-outline" size={16} color="#ffffff" />
-                )}
-                <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: '#ffffff' }}>
-                  A4 PDF Statement
-                </Text>
-              </TouchableOpacity>
-            </View>
           </View>
+
+          {/* DOWNLOAD A4 PDF STATEMENT ROW CARD */}
+          <TouchableOpacity
+            activeOpacity={0.86}
+            disabled={exportingPdf}
+            onPress={handleDownloadA4Statement}
+            style={[
+              {
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                backgroundColor: '#ffffff',
+                borderRadius: 14,
+                borderWidth: 1,
+                borderColor: '#e2e8f0',
+                paddingVertical: 11,
+                paddingHorizontal: 14,
+                marginBottom: 14,
+              },
+              premiumShadow('#0f172a', 'xs'),
+            ]}
+          >
+            <View
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 10,
+                backgroundColor: '#fef2f2',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {exportingPdf ? (
+                <ActivityIndicator size="small" color="#dc2626" />
+              ) : (
+                <Ionicons name="document-text" size={21} color="#dc2626" />
+              )}
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: '#0f172a' }} numberOfLines={1}>
+                Download A4 PDF Statement
+              </Text>
+              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#64748b' }} numberOfLines={1}>
+                Get your planting statement
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#64748b" />
+          </TouchableOpacity>
 
           {/* TODAY'S CARE REMINDERS SECTION */}
           <View style={styles.sectionHeaderRow}>
@@ -1187,96 +1221,89 @@ export default function GardensScreen() {
               </TouchableOpacity>
             </View>
           ) : (
-            <View style={styles.plantsGrid}>
+            <View style={{ flexDirection: 'column', gap: 8 }}>
               {filteredPlants.map((plant) => {
                 const isStandalone = !plant.gardenId;
+                const categoryLabel = activeMainTab === 'TREE' ? 'Tree' : 'Plant';
+                const statusColor = plant.healthStatus === 'NEEDS_CARE' ? '#b45309' : '#166534';
+                const statusBg = plant.healthStatus === 'NEEDS_CARE' ? '#fef3c7' : '#dcfce7';
                 return (
                   <View
                     key={plant.id}
-                    style={[styles.plantCard, premiumShadow('#0f172a', 'xs')]}
+                    style={[
+                      {
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 10,
+                        backgroundColor: '#ffffff',
+                        borderRadius: 14,
+                        borderWidth: 1,
+                        borderColor: '#e2e8f0',
+                        paddingVertical: 10,
+                        paddingHorizontal: 12,
+                      },
+                      premiumShadow('#0f172a', 'xs'),
+                    ]}
                   >
-                    <View style={styles.plantHeaderRow}>
-                      <View style={styles.plantIconWrap}>
-                        <Ionicons name="leaf" size={20} color="#059669" />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.plantTitle} numberOfLines={1}>
-                          {plant.name}
-                        </Text>
-                        <Text style={styles.plantSub} numberOfLines={1}>
-                          {plant.species || plant.variety || 'Botanical Species'}
-                        </Text>
-                      </View>
-                      <View
-                        style={[
-                          styles.plantStatusPill,
-                          {
-                            backgroundColor:
-                              plant.healthStatus === 'NEEDS_CARE' ? '#fef3c7' : '#dcfce7',
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.plantStatusPillText,
-                            {
-                              color:
-                                plant.healthStatus === 'NEEDS_CARE' ? '#b45309' : '#166534',
-                            },
-                          ]}
-                        >
-                          {plant.healthStatus || 'HEALTHY'}
-                        </Text>
-                      </View>
+                    <View
+                      style={[
+                        styles.plantIconWrap,
+                        {
+                          width: 42,
+                          height: 42,
+                          borderRadius: 11,
+                          backgroundColor: activeMainTab === 'TREE' ? '#ecfdf5' : '#fff1f2',
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name={activeMainTab === 'TREE' ? 'leaf' : 'flower-outline'}
+                        size={20}
+                        color={activeMainTab === 'TREE' ? '#15803d' : '#e11d48'}
+                      />
                     </View>
 
-                    {/* Plant Spec Details */}
-                    <View style={styles.plantDetailsBox}>
-                      <View style={styles.plantDetailRow}>
-                        <Ionicons name="location-outline" size={13} color="#64748b" />
-                        <Text style={styles.plantDetailText}>
-                          {isStandalone
-                            ? `Standalone Pot • ${plant.locationType || 'Indoors'}`
-                            : plant.garden?.name || 'In Garden'}
+                    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                      <Text style={styles.plantTitle} numberOfLines={1}>
+                        {plant.name}{' '}
+                        <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: '#64748b' }}>
+                          ({plant.species || plant.variety || categoryLabel})
                         </Text>
-                      </View>
-                      {(plant.potSizeInches || plant.potType) && (
-                        <View style={styles.plantDetailRow}>
-                          <Ionicons name="cube-outline" size={13} color="#64748b" />
-                          <Text style={styles.plantDetailText}>
-                            {plant.potSizeInches ? `${plant.potSizeInches}" ` : ''}
-                            {plant.potType || 'Planter'}
+                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#64748b' }} numberOfLines={1}>
+                          {isStandalone ? plant.locationType || 'Standalone' : plant.garden?.name || 'In Garden'}
+                        </Text>
+                        <View style={{ backgroundColor: statusBg, paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 999 }}>
+                          <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: statusColor }}>
+                            {plant.healthStatus || 'HEALTHY'}
                           </Text>
                         </View>
-                      )}
+                      </View>
                     </View>
 
-                    {/* Quick Schedule & Archive Actions */}
-                    <View style={{ flexDirection: 'row', gap: 8 }}>
-                      <TouchableOpacity
-                        style={[styles.plantActionBtn, { flex: 1 }]}
-                        onPress={() => {
-                          setSchedulePlantId(plant.id);
-                          setShowScheduleModal(true);
-                        }}
-                      >
-                        <Ionicons name="alarm-outline" size={14} color="#065f46" />
-                        <Text style={styles.plantActionBtnText}>Reminder</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[styles.plantActionBtn, { backgroundColor: '#f1f5f9', borderColor: '#cbd5e1', paddingHorizontal: 10 }]}
-                        onPress={() =>
-                          handleArchivePlanting(
-                            plant.id,
-                            plant.name,
-                            activeMainTab === 'TREE' ? 'Tree' : 'Plant'
-                          )
-                        }
-                      >
-                        <Ionicons name="archive-outline" size={14} color="#475569" />
-                        <Text style={[styles.plantActionBtnText, { color: '#475569' }]}>Finish</Text>
-                      </TouchableOpacity>
-                    </View>
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        tap();
+                        setDetailPlantItem(plant);
+                      }}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 4,
+                        backgroundColor: '#15803d',
+                        paddingHorizontal: 11,
+                        paddingVertical: 8,
+                        borderRadius: RADIUS.pill,
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#ffffff' }}>
+                        Details
+                      </Text>
+                      <Ionicons name="chevron-forward" size={13} color="#ffffff" />
+                    </TouchableOpacity>
                   </View>
                 );
               })}
@@ -1340,6 +1367,66 @@ export default function GardensScreen() {
                   }}
                 >
                   {log.amount > 0 ? `${log.type === 'INCOME' ? '+' : '-'}₹${log.amount}` : 'Activity'}
+                </Text>
+              </View>
+            ))}
+          </View>
+
+          {/* TASK HISTORY LOG (Done / Skipped / Auto-Skipped) */}
+          <View
+            style={[
+              {
+                backgroundColor: '#ffffff',
+                borderRadius: 16,
+                borderWidth: 1,
+                borderColor: '#e2e8f0',
+                padding: 14,
+                marginTop: SPACING.md,
+                gap: 8,
+              },
+              premiumShadow('#0f172a', 'sm'),
+            ]}
+          >
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={styles.sectionTitle}>Task History Log</Text>
+              <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#64748b' }}>
+                {taskHistory.length} Records
+              </Text>
+            </View>
+            {taskHistory.map((th, i) => (
+              <View
+                key={th.id}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingVertical: 7,
+                  borderBottomWidth: i === taskHistory.length - 1 ? 0 : 1,
+                  borderBottomColor: '#f1f5f9',
+                  gap: 8,
+                }}
+              >
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: '#0f172a' }} numberOfLines={1}>
+                    {th.task}
+                  </Text>
+                  <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: '#64748b' }}>
+                    {th.planting} • {th.date}
+                  </Text>
+                </View>
+                <Text
+                  style={{
+                    fontSize: 10,
+                    fontFamily: FONT.extraBold,
+                    color:
+                      th.status === 'DONE'
+                        ? '#15803d'
+                        : th.status === 'AUTO_SKIPPED'
+                          ? '#dc2626'
+                          : '#64748b',
+                  }}
+                >
+                  {th.status === 'DONE' ? 'Done ✓' : th.status === 'AUTO_SKIPPED' ? 'Auto-Skip' : 'Skipped'}
                 </Text>
               </View>
             ))}
@@ -1413,6 +1500,470 @@ export default function GardensScreen() {
           )}
         </View>
       </ScrollView>
+
+      {/* ================= MODAL: FULL PER-PLANTING DETAILS, LOGS & TASKS ================= */}
+      <Modal visible={Boolean(selectedPlantingDetail)} animationType="slide" transparent>
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalContainer, { maxHeight: '88%' }]}>
+            {selectedPlantingDetail ? (() => {
+              const pLogs = activityLogs.filter((l) => l.plantingName === selectedPlantingDetail.name);
+              const pTasks = taskHistory.filter((t) => t.planting === selectedPlantingDetail.name);
+              const pExp = pLogs.filter((l) => l.type === 'EXPENSE').reduce((s, l) => s + l.amount, 0);
+              const pInc = pLogs.filter((l) => l.type === 'INCOME').reduce((s, l) => s + l.amount, 0);
+              const pNet = pInc - pExp;
+              return (
+                <>
+                  <View style={styles.modalHeader}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.modalTitle}>
+                        {selectedPlantingDetail.name} ({selectedPlantingDetail.subcategory})
+                      </Text>
+                      <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: '#64748b' }}>
+                        {selectedPlantingDetail.date} • {selectedPlantingDetail.nursery}
+                      </Text>
+                    </View>
+                    <TouchableOpacity onPress={() => setSelectedPlantingDetail(null)}>
+                      <Ionicons name="close-circle" size={26} color="#64748b" />
+                    </TouchableOpacity>
+                  </View>
+
+                  <ScrollView contentContainerStyle={{ padding: 14, gap: 10 }} showsVerticalScrollIndicator={false}>
+                    {/* Expense / Income / Net Balance */}
+                    <View style={{ flexDirection: 'row', gap: 6 }}>
+                      <View style={{ flex: 1, backgroundColor: '#fef2f2', borderRadius: 10, padding: 8, alignItems: 'center' }}>
+                        <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#991b1b' }}>Expense</Text>
+                        <Text style={{ fontSize: 14, fontFamily: FONT.extraBold, color: '#dc2626' }}>₹{pExp}</Text>
+                      </View>
+                      <View style={{ flex: 1, backgroundColor: '#f0fdf4', borderRadius: 10, padding: 8, alignItems: 'center' }}>
+                        <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#166534' }}>Income</Text>
+                        <Text style={{ fontSize: 14, fontFamily: FONT.extraBold, color: '#15803d' }}>₹{pInc}</Text>
+                      </View>
+                      <View style={{ flex: 1, backgroundColor: '#f8fafc', borderRadius: 10, padding: 8, alignItems: 'center', borderWidth: 1, borderColor: '#e2e8f0' }}>
+                        <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#475569' }}>Balance</Text>
+                        <Text style={{ fontSize: 14, fontFamily: FONT.extraBold, color: pNet >= 0 ? '#15803d' : '#dc2626' }}>
+                          {pNet >= 0 ? `₹${pNet}` : `-₹${Math.abs(pNet)}`}
+                        </Text>
+                      </View>
+                    </View>
+
+                    {/* Full Profile Box */}
+                    <View style={{ backgroundColor: '#f8fafc', borderRadius: 12, borderWidth: 1, borderColor: '#e2e8f0', padding: 10, gap: 4 }}>
+                      <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#0f172a' }}>
+                        Type: {selectedPlantingDetail.plantingType || selectedPlantingDetail.category}
+                      </Text>
+                      <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: '#334155' }}>
+                        Price: ₹{selectedPlantingDetail.price} • Fertilizer: {selectedPlantingDetail.fertilizer}
+                      </Text>
+                      <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: '#334155' }}>
+                        Planting Method: {selectedPlantingDetail.method}
+                      </Text>
+                      <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: '#334155' }}>
+                        Care Notes: {selectedPlantingDetail.notes}
+                      </Text>
+                    </View>
+
+                    {/* That Planting's Activity / Expense / Income Log */}
+                    <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: '#0f172a' }}>
+                      Activity & Expense Log ({pLogs.length})
+                    </Text>
+                    {pLogs.length === 0 ? (
+                      <Text style={{ fontSize: 12, color: '#64748b' }}>No entries yet.</Text>
+                    ) : (
+                      pLogs.map((l) => (
+                        <View
+                          key={l.id}
+                          style={{
+                            flexDirection: 'row',
+                            justifyContent: 'space-between',
+                            paddingVertical: 6,
+                            borderBottomWidth: 1,
+                            borderBottomColor: '#f1f5f9',
+                          }}
+                        >
+                          <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#0f172a' }}>{l.title}</Text>
+                            <Text style={{ fontSize: 10.5, color: '#64748b' }}>{l.date}</Text>
+                          </View>
+                          <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: l.type === 'INCOME' ? '#15803d' : l.type === 'EXPENSE' ? '#dc2626' : '#475569' }}>
+                            {l.amount > 0 ? `${l.type === 'INCOME' ? '+' : '-'}₹${l.amount}` : 'Note'}
+                          </Text>
+                        </View>
+                      ))
+                    )}
+
+                    {/* That Planting's Task History */}
+                    <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: '#0f172a', marginTop: 4 }}>
+                      Task History ({pTasks.length})
+                    </Text>
+                    {pTasks.length === 0 ? (
+                      <Text style={{ fontSize: 12, color: '#64748b' }}>No tasks logged yet.</Text>
+                    ) : (
+                      pTasks.map((t) => (
+                        <View
+                          key={t.id}
+                          style={{
+                            flexDirection: 'row',
+                            justifyContent: 'space-between',
+                            paddingVertical: 6,
+                            borderBottomWidth: 1,
+                            borderBottomColor: '#f1f5f9',
+                          }}
+                        >
+                          <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#0f172a' }}>{t.task}</Text>
+                            <Text style={{ fontSize: 10.5, color: '#64748b' }}>{t.date}</Text>
+                          </View>
+                          <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: t.status === 'DONE' ? '#15803d' : t.status === 'AUTO_SKIPPED' ? '#dc2626' : '#64748b' }}>
+                            {t.status === 'DONE' ? 'Done ✓' : t.status === 'AUTO_SKIPPED' ? 'Auto-Skip' : 'Skipped'}
+                          </Text>
+                        </View>
+                      ))
+                    )}
+
+                    {/* Quick Actions */}
+                    <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+                      <TouchableOpacity
+                        onPress={() => {
+                          setActPlantName(selectedPlantingDetail.name);
+                          setSelectedPlantingDetail(null);
+                          setShowActivityModal(true);
+                        }}
+                        style={{ flex: 1, backgroundColor: '#16a34a', borderRadius: 10, paddingVertical: 10, alignItems: 'center' }}
+                      >
+                        <Text style={{ color: '#ffffff', fontSize: 12, fontFamily: FONT.extraBold }}>+ Log Entry</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() => {
+                          handleArchivePlanting(
+                            selectedPlantingDetail.id,
+                            selectedPlantingDetail.name,
+                            selectedPlantingDetail.subcategory
+                          );
+                          setSelectedPlantingDetail(null);
+                        }}
+                        style={{ flex: 1, backgroundColor: '#334155', borderRadius: 10, paddingVertical: 10, alignItems: 'center' }}
+                      >
+                        <Text style={{ color: '#ffffff', fontSize: 12, fontFamily: FONT.extraBold }}>Finish Planting</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </ScrollView>
+                </>
+              );
+            })() : null}
+          </View>
+        </View>
+      </Modal>
+
+      {/* ================= MODAL: FULL ADD NEW PLANTING ================= */}
+      <Modal visible={showPlantingModal} animationType="slide" transparent>
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalContainer, { maxHeight: '88%' }]}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Add New Planting</Text>
+              <TouchableOpacity onPress={() => setShowPlantingModal(false)}>
+                <Ionicons name="close-circle" size={26} color="#64748b" />
+              </TouchableOpacity>
+            </View>
+            <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }} showsVerticalScrollIndicator={false}>
+              {/* Category Dropdown */}
+              <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#0f172a' }}>Category *</Text>
+              <TouchableOpacity
+                onPress={() => setPDropdown('CATEGORY')}
+                style={[styles.textInput, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}
+              >
+                <Text style={{ fontSize: 13.5, fontFamily: FONT.semiBold, color: '#0f172a' }}>
+                  {pCategory === 'PLANT' ? 'Plant' : pCategory === 'TREE' ? 'Tree' : pCategory === 'GARDEN' ? 'Garden' : 'Other'}
+                </Text>
+                <Ionicons name="chevron-down" size={18} color="#64748b" />
+              </TouchableOpacity>
+              {pCategory === 'OTHER' ? (
+                <TextInput
+                  style={styles.textInput}
+                  placeholder="Type custom category"
+                  placeholderTextColor="#94a3b8"
+                  value={pCustomCategory}
+                  onChangeText={setPCustomCategory}
+                />
+              ) : null}
+
+              {/* Subcategory Dropdown */}
+              <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#0f172a' }}>Subcategory *</Text>
+              <TouchableOpacity
+                onPress={() => setPDropdown('SUBCATEGORY')}
+                style={[styles.textInput, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}
+              >
+                <Text style={{ fontSize: 13.5, fontFamily: FONT.semiBold, color: '#0f172a' }}>{pSubcategory}</Text>
+                <Ionicons name="chevron-down" size={18} color="#64748b" />
+              </TouchableOpacity>
+              {pSubcategory === 'Other' ? (
+                <TextInput
+                  style={styles.textInput}
+                  placeholder="Type custom subcategory"
+                  placeholderTextColor="#94a3b8"
+                  value={pCustomSubcategory}
+                  onChangeText={setPCustomSubcategory}
+                />
+              ) : null}
+
+              {/* Type: 2 Option Buttons for Plant, Dropdown for Tree */}
+              {pCategory === 'PLANT' ? (
+                <View style={{ gap: 6 }}>
+                  <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#0f172a' }}>Plant Type *</Text>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    {(['Indoor', 'Outdoor'] as const).map((opt) => {
+                      const active = pIndoorOutdoor === opt;
+                      return (
+                        <TouchableOpacity
+                          key={opt}
+                          onPress={() => setPIndoorOutdoor(opt)}
+                          style={{
+                            flex: 1,
+                            paddingVertical: 10,
+                            borderRadius: 10,
+                            alignItems: 'center',
+                            borderWidth: 1.5,
+                            backgroundColor: active ? '#16a34a' : '#f8fafc',
+                            borderColor: active ? '#16a34a' : '#cbd5e1',
+                          }}
+                        >
+                          <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: active ? '#ffffff' : '#0f172a' }}>
+                            {opt}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </View>
+              ) : null}
+              {pCategory === 'TREE' ? (
+                <View style={{ gap: 6 }}>
+                  <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#0f172a' }}>Tree Type *</Text>
+                  <TouchableOpacity
+                    onPress={() => setPDropdown('TREE_TYPE')}
+                    style={[styles.textInput, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}
+                  >
+                    <Text style={{ fontSize: 13.5, fontFamily: FONT.semiBold, color: '#0f172a' }}>{pTreeType}</Text>
+                    <Ionicons name="chevron-down" size={18} color="#64748b" />
+                  </TouchableOpacity>
+                </View>
+              ) : null}
+
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <TextInput
+                  style={[styles.textInput, { flex: 1 }]}
+                  placeholder="Nursery Name"
+                  placeholderTextColor="#94a3b8"
+                  value={pNursery}
+                  onChangeText={setPNursery}
+                />
+                <TextInput
+                  style={[styles.textInput, { width: 110 }]}
+                  placeholder="Price (₹)"
+                  placeholderTextColor="#94a3b8"
+                  keyboardType="numeric"
+                  value={pPrice}
+                  onChangeText={setPPrice}
+                />
+              </View>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <TextInput
+                  style={[styles.textInput, { flex: 1 }]}
+                  placeholder="Planting Date"
+                  placeholderTextColor="#94a3b8"
+                  value={pDate}
+                  onChangeText={setPDate}
+                />
+                <TextInput
+                  style={[styles.textInput, { flex: 1 }]}
+                  placeholder="Fertilizer"
+                  placeholderTextColor="#94a3b8"
+                  value={pFertilizer}
+                  onChangeText={setPFertilizer}
+                />
+              </View>
+              <TextInput
+                style={styles.textInput}
+                placeholder="How Was It Planted? (pot / soil / lawn)"
+                placeholderTextColor="#94a3b8"
+                value={pMethod}
+                onChangeText={setPMethod}
+              />
+              <TextInput
+                style={[styles.textInput, { minHeight: 62, textAlignVertical: 'top' }]}
+                placeholder="Nursery Care Notes"
+                placeholderTextColor="#94a3b8"
+                multiline
+                value={pNotes}
+                onChangeText={setPNotes}
+              />
+              {/* Planting Name LAST */}
+              <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#0f172a' }}>Planting Name *</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="e.g. Rose, Mango, Tulsi, Balcony Garden"
+                placeholderTextColor="#94a3b8"
+                value={pName}
+                onChangeText={setPName}
+              />
+
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => {
+                  if (!pName.trim()) {
+                    notifyAlert('Please enter Planting Name.', 'Required');
+                    return;
+                  }
+                  const amt = Number(pPrice.replace(/[^0-9.]/g, '')) || 0;
+                  const sub = pSubcategory === 'Other' ? pCustomSubcategory.trim() || 'Other' : pSubcategory;
+                  const cat =
+                    pCategory === 'OTHER'
+                      ? pCustomCategory.trim() || 'Other'
+                      : pCategory === 'PLANT'
+                        ? `Plant (${pIndoorOutdoor})`
+                        : pCategory === 'TREE'
+                          ? `Tree (${pTreeType})`
+                          : 'Garden';
+                  setPlantingRecords((prev) => [
+                    {
+                      id: `pr-${Date.now()}`,
+                      name: pName.trim(),
+                      category: pCategory === 'TREE' ? 'TREE' : pCategory === 'GARDEN' ? 'GARDEN' : 'SINGLE_PLANT',
+                      subcategory: sub,
+                      plantingType:
+                        pCategory === 'PLANT'
+                          ? pIndoorOutdoor
+                          : pCategory === 'TREE'
+                            ? pTreeType
+                            : undefined,
+                      nursery: pNursery.trim() || 'Local Nursery',
+                      date: pDate.trim() || 'Today',
+                      price: amt,
+                      method: pMethod.trim() || 'Standard potting / planting',
+                      fertilizer: pFertilizer.trim() || 'Vermicompost',
+                      notes: pNotes.trim() || 'Regular watering and care.',
+                    },
+                    ...prev,
+                  ]);
+                  setActivityLogs((prev) => [
+                    {
+                      id: `log-p-${Date.now()}`,
+                      plantingName: pName.trim(),
+                      type: amt > 0 ? 'EXPENSE' : 'ACTIVITY',
+                      title: `Added ${cat} • ${sub}${pNursery.trim() ? ` from ${pNursery.trim()}` : ''}`,
+                      amount: amt,
+                      date: pDate.trim() || 'Today',
+                    },
+                    ...prev,
+                  ]);
+                  setTaskHistory((prev) => [
+                    {
+                      id: `th-${Date.now()}`,
+                      planting: pName.trim(),
+                      task: `Apply ${pFertilizer.trim() || 'Vermicompost'}`,
+                      date: 'Scheduled',
+                      status: 'DONE',
+                    },
+                    ...prev,
+                  ]);
+                  setPName('');
+                  setPPrice('');
+                  setPNursery('');
+                  setPMethod('');
+                  setPNotes('');
+                  setShowPlantingModal(false);
+                  showAppToast('Planting saved to log', 'success');
+                }}
+                style={{
+                  backgroundColor: '#16a34a',
+                  borderRadius: 12,
+                  paddingVertical: 12,
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ color: '#ffffff', fontSize: 14, fontFamily: FONT.extraBold }}>
+                  Save Planting
+                </Text>
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Reusable Dropdown Picker for Add New Planting */}
+      <Modal visible={Boolean(pDropdown)} animationType="fade" transparent>
+        <TouchableOpacity
+          activeOpacity={1}
+          onPress={() => setPDropdown(null)}
+          style={styles.modalBackdrop}
+        >
+          <View style={[styles.modalContainer, { maxWidth: 360, maxHeight: '62%' }]}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>
+                {pDropdown === 'CATEGORY'
+                  ? 'Select Category'
+                  : pDropdown === 'SUBCATEGORY'
+                    ? 'Select Subcategory'
+                    : 'Select Tree Type'}
+              </Text>
+              <TouchableOpacity onPress={() => setPDropdown(null)}>
+                <Ionicons name="close-circle" size={24} color="#64748b" />
+              </TouchableOpacity>
+            </View>
+            <ScrollView contentContainerStyle={{ padding: 8 }}>
+              {(pDropdown === 'CATEGORY'
+                ? [
+                    { value: 'PLANT', label: 'Plant' },
+                    { value: 'TREE', label: 'Tree' },
+                    { value: 'GARDEN', label: 'Garden' },
+                    { value: 'OTHER', label: 'Other' },
+                  ]
+                : pDropdown === 'SUBCATEGORY'
+                  ? PLANTING_SUBCATS[pCategory].map((s) => ({ value: s, label: s }))
+                  : TREE_TYPES.map((t) => ({ value: t, label: t }))
+              ).map((opt) => {
+                const selected =
+                  (pDropdown === 'CATEGORY' && pCategory === opt.value) ||
+                  (pDropdown === 'SUBCATEGORY' && pSubcategory === opt.value) ||
+                  (pDropdown === 'TREE_TYPE' && pTreeType === opt.value);
+                return (
+                  <TouchableOpacity
+                    key={opt.value}
+                    onPress={() => {
+                      if (pDropdown === 'CATEGORY') {
+                        const nc = opt.value as 'PLANT' | 'TREE' | 'GARDEN' | 'OTHER';
+                        setPCategory(nc);
+                        setPSubcategory(PLANTING_SUBCATS[nc][0] ?? 'Other');
+                        setPCustomSubcategory('');
+                      } else if (pDropdown === 'SUBCATEGORY') {
+                        setPSubcategory(opt.value);
+                      } else if (pDropdown === 'TREE_TYPE') {
+                        setPTreeType(opt.value);
+                      }
+                      setPDropdown(null);
+                    }}
+                    style={{
+                      flexDirection: 'row',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      paddingVertical: 11,
+                      paddingHorizontal: 10,
+                      borderBottomWidth: 1,
+                      borderBottomColor: '#f1f5f9',
+                      backgroundColor: selected ? '#f0fdf4' : 'transparent',
+                      borderRadius: 8,
+                    }}
+                  >
+                    <Text style={{ fontSize: 14, fontFamily: selected ? FONT.extraBold : FONT.medium, color: selected ? '#16a34a' : '#0f172a' }}>
+                      {opt.label}
+                    </Text>
+                    {selected ? <Ionicons name="checkmark-circle" size={18} color="#16a34a" /> : null}
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </TouchableOpacity>
+      </Modal>
 
       {/* ================= MODAL: LOG EXPENSE / INCOME / ACTIVITY ================= */}
       <Modal visible={showActivityModal} animationType="fade" transparent>
@@ -1638,6 +2189,119 @@ export default function GardensScreen() {
                 )}
               </TouchableOpacity>
             </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* ================= PLANT DETAILS MODAL ================= */}
+      <Modal
+        visible={Boolean(detailPlantItem)}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setDetailPlantItem(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalContainer}>
+            <View style={styles.modalHeader}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.modalTitle} numberOfLines={1}>
+                  {detailPlantItem?.name || 'Planting Details'}
+                </Text>
+                <Text style={styles.modalSubtitle}>
+                  {activeMainTab === 'TREE' ? 'Tree' : 'Plant'} •{' '}
+                  {detailPlantItem?.species || detailPlantItem?.variety || 'General'}
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setDetailPlantItem(null)}>
+                <Ionicons name="close" size={22} color="#334155" />
+              </TouchableOpacity>
+            </View>
+
+            {detailPlantItem ? (
+              <View style={{ gap: 10, paddingVertical: 8 }}>
+                <View style={styles.plantDetailsBox}>
+                  <View style={styles.plantDetailRow}>
+                    <Ionicons name="location-outline" size={15} color="#475569" />
+                    <Text style={styles.plantDetailText}>
+                      Space:{' '}
+                      {detailPlantItem.gardenId
+                        ? detailPlantItem.garden?.name || 'In Garden'
+                        : `Standalone • ${detailPlantItem.locationType || 'Indoors'}`}
+                    </Text>
+                  </View>
+                  <View style={styles.plantDetailRow}>
+                    <Ionicons name="cube-outline" size={15} color="#475569" />
+                    <Text style={styles.plantDetailText}>
+                      Pot:{' '}
+                      {detailPlantItem.potSizeInches ? `${detailPlantItem.potSizeInches}" ` : ''}
+                      {detailPlantItem.potType || 'Standard Planter'}
+                    </Text>
+                  </View>
+                  <View style={styles.plantDetailRow}>
+                    <Ionicons name="heart-outline" size={15} color="#475569" />
+                    <Text style={styles.plantDetailText}>
+                      Status: {detailPlantItem.healthStatus || 'HEALTHY'}
+                    </Text>
+                  </View>
+                  {detailPlantItem.plantedDate ? (
+                    <View style={styles.plantDetailRow}>
+                      <Ionicons name="calendar-outline" size={15} color="#475569" />
+                      <Text style={styles.plantDetailText}>
+                        Planted: {String(detailPlantItem.plantedDate).slice(0, 10)}
+                      </Text>
+                    </View>
+                  ) : null}
+                  {detailPlantItem.healthNotes ? (
+                    <View style={styles.plantDetailRow}>
+                      <Ionicons name="document-text-outline" size={15} color="#475569" />
+                      <Text style={styles.plantDetailText}>
+                        Notes: {detailPlantItem.healthNotes}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <TouchableOpacity
+                    style={[styles.plantActionBtn, { flex: 1, minHeight: 42 }]}
+                    onPress={() => {
+                      const pid = detailPlantItem.id;
+                      setDetailPlantItem(null);
+                      setSchedulePlantId(pid);
+                      setShowScheduleModal(true);
+                    }}
+                  >
+                    <Ionicons name="alarm-outline" size={15} color="#065f46" />
+                    <Text style={styles.plantActionBtnText}>Add Reminder</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[
+                      styles.plantActionBtn,
+                      {
+                        flex: 1,
+                        minHeight: 42,
+                        backgroundColor: '#f1f5f9',
+                        borderColor: '#cbd5e1',
+                      },
+                    ]}
+                    onPress={() => {
+                      const target = detailPlantItem;
+                      setDetailPlantItem(null);
+                      handleArchivePlanting(
+                        target.id,
+                        target.name,
+                        activeMainTab === 'TREE' ? 'Tree' : 'Plant'
+                      );
+                    }}
+                  >
+                    <Ionicons name="archive-outline" size={15} color="#475569" />
+                    <Text style={[styles.plantActionBtnText, { color: '#475569' }]}>
+                      Finish Planting
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ) : null}
           </View>
         </View>
       </Modal>
@@ -1964,8 +2628,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#090e17', // Deep obsidian executive background
   },
   scrollContent: {
-    paddingVertical: SPACING.lg,
-    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.sm,
   },
   desktopContainer: {
     maxWidth: 1360,
@@ -1979,34 +2643,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     flexWrap: 'wrap',
-    gap: 16,
-    padding: SPACING.xl,
+    gap: 10,
+    padding: 14,
     backgroundColor: '#0f172a',
-    borderRadius: RADIUS.xl,
+    borderRadius: RADIUS.lg,
     borderWidth: 1,
     borderColor: '#1e293b',
-    marginBottom: SPACING.lg,
+    marginBottom: 10,
   },
   headerInfo: {
     flex: 1,
-    minWidth: 280,
+    minWidth: 220,
   },
   isoBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
     alignSelf: 'flex-start',
     backgroundColor: '#064e3b',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: RADIUS.pill,
-    marginBottom: 8,
+    marginBottom: 5,
   },
   isoBadgeText: {
-    fontSize: 10.5,
+    fontSize: 9.5,
     fontFamily: FONT.extraBold,
     color: '#6ee7b7',
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
   },
   mainTitle: {
     fontSize: 26,
@@ -2075,33 +2739,34 @@ const styles = StyleSheet.create({
   telemetryGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 14,
-    marginBottom: SPACING.xl,
+    gap: 8,
+    marginBottom: 10,
   },
   metricCard: {
     flex: 1,
-    minWidth: 260,
+    minWidth: '47%',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: 10,
     backgroundColor: '#0f172a',
     borderWidth: 1,
     borderColor: '#1e293b',
-    borderRadius: RADIUS.lg,
-    padding: 16,
+    borderRadius: 12,
+    padding: 10,
   },
   metricIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: RADIUS.md,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   metricTextWrap: {
     flex: 1,
+    minWidth: 0,
   },
   metricValue: {
-    fontSize: 22,
+    fontSize: 17,
     fontFamily: FONT.extraBold,
     color: '#ffffff',
   },
@@ -2144,14 +2809,14 @@ const styles = StyleSheet.create({
   servicesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 14,
-    marginBottom: SPACING.xl,
+    gap: 8,
+    marginBottom: 10,
   },
   serviceCard: {
     flex: 1,
-    minWidth: 260,
+    minWidth: 240,
     maxWidth: '100%',
-    borderRadius: RADIUS.xl,
+    borderRadius: 14,
     overflow: 'hidden',
   },
   serviceCardDoctor: {
@@ -2169,8 +2834,8 @@ const styles = StyleSheet.create({
   serviceGradient: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    padding: 18,
+    gap: 10,
+    padding: 12,
   },
   serviceIconCircle: {
     width: 44,

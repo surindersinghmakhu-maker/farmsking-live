@@ -8,6 +8,7 @@ export declare class UpdateProductDto {
     stockQty?: number;
     isActive?: boolean;
     categorySlug?: string;
+    usageTypes?: string[];
     sellingPrice?: number;
     mrp?: number;
     hsnCode?: string;

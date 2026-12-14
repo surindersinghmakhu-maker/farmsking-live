@@ -76,7 +76,7 @@ export default function HomeScreen() {
       const roleNames: Record<string, string> = {
         'ADVISOR': 'Crop Advisor',
         'FARM_ADVISOR': 'Crop Doctor',
-        'GARDEN_ADVISOR': 'Garden Advisor',
+        'GARDEN_ADVISOR': 'Garden Consultant',
         'TECHNICAL_TRAINER': 'Technical Trainer'
       };
       return <PendingApprovalView roleName={roleNames[currentRole] || currentRole} />;

@@ -748,6 +748,8 @@ export interface Product {
   name: string;
   description?: string | null;
   category?: string | null;
+  categorySlug?: string | null;
+  usageTypes?: string[];
   unit: string;
   price: string;
   imageUrl?: string | null;

@@ -56,9 +56,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
                 reviewedById: string | null;
                 reviewedAt: Date | null;
                 advisorId: string | null;
+                planType: import(".prisma/client").$Enums.FarmerPlanType;
                 billingCycle: string;
                 hiringModel: import(".prisma/client").$Enums.HiringModelType;
-                planType: import(".prisma/client").$Enums.FarmerPlanType;
                 maxFarms: number;
                 callRequestLimit: number;
                 inAppCallLimit: number;
@@ -101,6 +101,11 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         advisorId: string;
         subscriptionId: string | null;
         assignedById: string | null;
+        planType: string | null;
+        planPrice: import("@prisma/client/runtime/library").Decimal | null;
+        gardenerRating: number | null;
+        gardenerReview: string | null;
+        ratedAt: Date | null;
     })[]>;
     findFarmerDetail(user: AuthUser, farmerId: string): Promise<{
         farmer: {
@@ -140,9 +145,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
                     reviewedById: string | null;
                     reviewedAt: Date | null;
                     advisorId: string | null;
+                    planType: import(".prisma/client").$Enums.FarmerPlanType;
                     billingCycle: string;
                     hiringModel: import(".prisma/client").$Enums.HiringModelType;
-                    planType: import(".prisma/client").$Enums.FarmerPlanType;
                     maxFarms: number;
                     callRequestLimit: number;
                     inAppCallLimit: number;
@@ -185,10 +190,34 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
             advisorId: string;
             subscriptionId: string | null;
             assignedById: string | null;
+            planType: string | null;
+            planPrice: import("@prisma/client/runtime/library").Decimal | null;
+            gardenerRating: number | null;
+            gardenerReview: string | null;
+            ratedAt: Date | null;
         }) | null;
         isExpired: boolean;
     }>;
     private getDoctorRatingStats;
+    rateConsultantAssignment(user: AuthUser, assignmentId: string, rating: number, review?: string): Promise<{
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        deletedAt: Date | null;
+        startDate: Date;
+        endDate: Date | null;
+        status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
+        notes: string | null;
+        farmerId: string;
+        advisorId: string;
+        subscriptionId: string | null;
+        assignedById: string | null;
+        planType: string | null;
+        planPrice: import("@prisma/client/runtime/library").Decimal | null;
+        gardenerRating: number | null;
+        gardenerReview: string | null;
+        ratedAt: Date | null;
+    }>;
     findMyAdvisor(user: AuthUser): Promise<({
         advisor: {
             id: string;
@@ -215,6 +244,11 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         advisorId: string;
         subscriptionId: string | null;
         assignedById: string | null;
+        planType: string | null;
+        planPrice: import("@prisma/client/runtime/library").Decimal | null;
+        gardenerRating: number | null;
+        gardenerReview: string | null;
+        ratedAt: Date | null;
     }) | null>;
     private buildAdvisorPlanMeta;
     listAvailableAdvisors(user?: AuthUser | null): Promise<{
@@ -326,6 +360,11 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         advisorId: string;
         subscriptionId: string | null;
         assignedById: string | null;
+        planType: string | null;
+        planPrice: import("@prisma/client/runtime/library").Decimal | null;
+        gardenerRating: number | null;
+        gardenerReview: string | null;
+        ratedAt: Date | null;
     }>;
     assertAdvisorAssignedToFarmerAnyExpiry(advisorId: string, farmerId: string): Promise<{
         id: string;
@@ -340,6 +379,11 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         advisorId: string;
         subscriptionId: string | null;
         assignedById: string | null;
+        planType: string | null;
+        planPrice: import("@prisma/client/runtime/library").Decimal | null;
+        gardenerRating: number | null;
+        gardenerReview: string | null;
+        ratedAt: Date | null;
     }>;
     private pickAdvisorForAssignment;
     private roleToAdvisorType;
@@ -362,6 +406,11 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         advisorId: string;
         subscriptionId: string | null;
         assignedById: string | null;
+        planType: string | null;
+        planPrice: import("@prisma/client/runtime/library").Decimal | null;
+        gardenerRating: number | null;
+        gardenerReview: string | null;
+        ratedAt: Date | null;
     }>;
     findMyPendingRequest(user: AuthUser): import(".prisma/client").Prisma.Prisma__AdvisorAssignmentClient<({
         advisor: {
@@ -383,6 +432,11 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         advisorId: string;
         subscriptionId: string | null;
         assignedById: string | null;
+        planType: string | null;
+        planPrice: import("@prisma/client/runtime/library").Decimal | null;
+        gardenerRating: number | null;
+        gardenerReview: string | null;
+        ratedAt: Date | null;
     }) | null, null, import("@prisma/client/runtime/library").DefaultArgs, import(".prisma/client").Prisma.PrismaClientOptions>;
     requestSpecificAdvisor(farmerId: string, advisorId: string, cropId?: string, options?: {
         bypassUnassignedCropCheck?: boolean;
@@ -410,6 +464,11 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         advisorId: string;
         subscriptionId: string | null;
         assignedById: string | null;
+        planType: string | null;
+        planPrice: import("@prisma/client/runtime/library").Decimal | null;
+        gardenerRating: number | null;
+        gardenerReview: string | null;
+        ratedAt: Date | null;
     }>;
     findPendingDoctorChangeRequests(): Promise<({
         farmer: {
@@ -440,6 +499,11 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         advisorId: string;
         subscriptionId: string | null;
         assignedById: string | null;
+        planType: string | null;
+        planPrice: import("@prisma/client/runtime/library").Decimal | null;
+        gardenerRating: number | null;
+        gardenerReview: string | null;
+        ratedAt: Date | null;
     })[]>;
     adminApproveDoctorChange(adminUser: AuthUser, assignmentId: string): Promise<{
         id: string;
@@ -454,6 +518,11 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         advisorId: string;
         subscriptionId: string | null;
         assignedById: string | null;
+        planType: string | null;
+        planPrice: import("@prisma/client/runtime/library").Decimal | null;
+        gardenerRating: number | null;
+        gardenerReview: string | null;
+        ratedAt: Date | null;
     }>;
     adminRejectDoctorChange(adminUser: AuthUser, assignmentId: string, reason?: string): Promise<{
         id: string;
@@ -468,6 +537,11 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         advisorId: string;
         subscriptionId: string | null;
         assignedById: string | null;
+        planType: string | null;
+        planPrice: import("@prisma/client/runtime/library").Decimal | null;
+        gardenerRating: number | null;
+        gardenerReview: string | null;
+        ratedAt: Date | null;
     }>;
     cancelMyPendingRequest(user: AuthUser): Promise<{
         id: string;
@@ -482,6 +556,11 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         advisorId: string;
         subscriptionId: string | null;
         assignedById: string | null;
+        planType: string | null;
+        planPrice: import("@prisma/client/runtime/library").Decimal | null;
+        gardenerRating: number | null;
+        gardenerReview: string | null;
+        ratedAt: Date | null;
     }>;
     accept(user: AuthUser, id: string): Promise<{
         id: string;
@@ -496,6 +575,11 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         advisorId: string;
         subscriptionId: string | null;
         assignedById: string | null;
+        planType: string | null;
+        planPrice: import("@prisma/client/runtime/library").Decimal | null;
+        gardenerRating: number | null;
+        gardenerReview: string | null;
+        ratedAt: Date | null;
     }>;
     private payoutAdvisorShareOnAccept;
     reject(user: AuthUser, id: string, reason?: string): Promise<{
@@ -511,6 +595,11 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         advisorId: string;
         subscriptionId: string | null;
         assignedById: string | null;
+        planType: string | null;
+        planPrice: import("@prisma/client/runtime/library").Decimal | null;
+        gardenerRating: number | null;
+        gardenerReview: string | null;
+        ratedAt: Date | null;
     }>;
     create(user: AuthUser, dto: CreateAdvisorAssignmentDto): Promise<{
         id: string;
@@ -525,6 +614,11 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         advisorId: string;
         subscriptionId: string | null;
         assignedById: string | null;
+        planType: string | null;
+        planPrice: import("@prisma/client/runtime/library").Decimal | null;
+        gardenerRating: number | null;
+        gardenerReview: string | null;
+        ratedAt: Date | null;
     }>;
     findOneOrThrow(user: AuthUser, id: string): Promise<{
         id: string;
@@ -539,6 +633,11 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         advisorId: string;
         subscriptionId: string | null;
         assignedById: string | null;
+        planType: string | null;
+        planPrice: import("@prisma/client/runtime/library").Decimal | null;
+        gardenerRating: number | null;
+        gardenerReview: string | null;
+        ratedAt: Date | null;
     }>;
     revoke(user: AuthUser, id: string): Promise<{
         id: string;
@@ -553,6 +652,11 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         advisorId: string;
         subscriptionId: string | null;
         assignedById: string | null;
+        planType: string | null;
+        planPrice: import("@prisma/client/runtime/library").Decimal | null;
+        gardenerRating: number | null;
+        gardenerReview: string | null;
+        ratedAt: Date | null;
     }>;
     sendRenewalReminder(user: AuthUser, farmerId: string): Promise<{
         success: boolean;
@@ -570,9 +674,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         reviewedById: string | null;
         reviewedAt: Date | null;
         advisorId: string | null;
+        planType: import(".prisma/client").$Enums.FarmerPlanType;
         billingCycle: string;
         hiringModel: import(".prisma/client").$Enums.HiringModelType;
-        planType: import(".prisma/client").$Enums.FarmerPlanType;
         maxFarms: number;
         callRequestLimit: number;
         inAppCallLimit: number;
@@ -598,9 +702,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         reviewedById: string | null;
         reviewedAt: Date | null;
         advisorId: string | null;
+        planType: import(".prisma/client").$Enums.FarmerPlanType;
         billingCycle: string;
         hiringModel: import(".prisma/client").$Enums.HiringModelType;
-        planType: import(".prisma/client").$Enums.FarmerPlanType;
         maxFarms: number;
         callRequestLimit: number;
         inAppCallLimit: number;
@@ -634,9 +738,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         reviewedById: string | null;
         reviewedAt: Date | null;
         advisorId: string | null;
+        planType: import(".prisma/client").$Enums.FarmerPlanType;
         billingCycle: string;
         hiringModel: import(".prisma/client").$Enums.HiringModelType;
-        planType: import(".prisma/client").$Enums.FarmerPlanType;
         maxFarms: number;
         callRequestLimit: number;
         inAppCallLimit: number;
@@ -662,9 +766,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         reviewedById: string | null;
         reviewedAt: Date | null;
         advisorId: string | null;
+        planType: import(".prisma/client").$Enums.FarmerPlanType;
         billingCycle: string;
         hiringModel: import(".prisma/client").$Enums.HiringModelType;
-        planType: import(".prisma/client").$Enums.FarmerPlanType;
         maxFarms: number;
         callRequestLimit: number;
         inAppCallLimit: number;
@@ -690,9 +794,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         reviewedById: string | null;
         reviewedAt: Date | null;
         advisorId: string | null;
+        planType: import(".prisma/client").$Enums.FarmerPlanType;
         billingCycle: string;
         hiringModel: import(".prisma/client").$Enums.HiringModelType;
-        planType: import(".prisma/client").$Enums.FarmerPlanType;
         maxFarms: number;
         callRequestLimit: number;
         inAppCallLimit: number;

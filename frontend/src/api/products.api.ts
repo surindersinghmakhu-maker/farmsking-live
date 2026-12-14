@@ -5,6 +5,7 @@ export interface CreateProductPayload {
   name: string;
   description?: string;
   category?: string;
+  usageTypes?: string[];
   unit?: string;
   price: number;
   imageUrl?: string;

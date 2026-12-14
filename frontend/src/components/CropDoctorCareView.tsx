@@ -1287,9 +1287,9 @@ export function CropDoctorCareView({
             <View style={{ gap: 12, paddingHorizontal: SPACING.lg }}>
               {availableAdvisors.map((advisor) => {
                 const isSenior = !!advisor.isSeniorDoctor;
-                const designation = isSenior ? 'Crop Doctor' : 'Crop Advisor';
+                const designation = 'Crop Doctor';
                 const designationIcon = isSenior ? 'medical' : 'leaf';
-                const buttonLabel = isSenior ? 'Hire Doctor' : 'Hire Advisor';
+                const buttonLabel = 'Hire Doctor';
 
                 return (
                   <View

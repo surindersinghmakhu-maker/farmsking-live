@@ -1662,7 +1662,7 @@ export const AdvisorDashboardView: React.FC = () => {
                   <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>
                     {(user as any)?.isSeniorDoctor
                       ? 'As a Crop Doctor (Senior Specialist), you have 2 Crop Care plan options:'
-                      : 'As a Crop Advisor, assign the 5-Crop Crop Care plan:'}
+                      : 'As a Crop Doctor, assign the 5-Crop Crop Care plan:'}
                   </Text>
                 </View>
 
@@ -1759,14 +1759,14 @@ export const AdvisorDashboardView: React.FC = () => {
                       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                           <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#14532d' }}>
-                            🌱 Crop Advisor (5 Crops)
+                            🌱 Crop Doctor (5 Crops)
                           </Text>
                           <View style={{ backgroundColor: '#bbf7d0', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6 }}>
                             <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#15803d' }}>5 CROPS</Text>
                           </View>
                         </View>
                         <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#166534' }}>
-                          Up to 5 active crops · Personalized Crop Advisor Support
+                          Up to 5 active crops · Personalized Crop Doctor Support
                         </Text>
                       </View>
                     </TouchableOpacity>

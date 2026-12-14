@@ -96,7 +96,7 @@ const PARTNER_ROLE_CARDS: PartnerRoleCardConfig[] = [
     id: 'GARDEN_ADVISOR',
     role: 'ADVISOR',
     advisorType: 'GARDEN',
-    title: 'Garden Advisor',
+    title: 'Garden Consultant',
     badge: 'Urban Flora',
     subtitle: 'Kitchen garden, terrace plants & landscaping',
     icon: 'sunny-outline',
@@ -117,7 +117,7 @@ function formatPartnerRoleLabel(role: 'AGENT' | 'ADVISOR' | 'SELLER' | 'NURSERY_
   if (role === 'NURSERY_OWNER') return 'Nursery Owner';
   if (role === 'SELLER') return 'Seller';
   if (role === 'AGENT') return 'Brand Promoter';
-  return advType === 'GARDEN' ? 'Garden Advisor' : 'Crop Doctor / Advisor';
+  return advType === 'GARDEN' ? 'Garden Consultant' : 'Crop Doctor';
 }
 
 function cleanEmailString(val?: string | null, mobileContext?: string): string {

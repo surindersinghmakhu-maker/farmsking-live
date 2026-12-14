@@ -37,14 +37,19 @@ export function AnimatedPurpleBottomBar({
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
 
+  // Expo Router registers folder-based tabs (e.g. garden/index.tsx) as "garden/index".
+  // Normalize so allowedTabs=['index','garden','shop','more'] always matches properly.
+  const normalizeTabName = (name: string) => (name || '').replace(/\/index$/, '');
+
   const getTranslatedLabel = (name: string, rawLabel: string) => {
-    switch (name) {
+    switch (normalizeTabName(name)) {
       case 'index': return t('tabHome', 'Home');
       case 'farm': return t('tabCrops', 'Crops');
       case 'records': return t('tabRecords', 'Accounts');
       case 'shop': return t('tabStore', 'Store');
       case 'more': return t('tabMore', 'More');
-      case 'garden': return t('tabGardens', 'Gardens');
+      case 'garden': return 'Planting';
+      case 'consultant': return 'Consultant';
       case 'farmers': return t('tabFarmers', 'Farmers');
       case 'chat': return t('tabChat', 'Chat');
       case 'wallet': return t('tabMyBusiness', 'Wallet');
@@ -59,8 +64,9 @@ export function AnimatedPurpleBottomBar({
   // Filter only visible routes. If allowedTabs is passed (e.g. ['index', 'farm', 'records', 'shop', 'more']),
   // strictly filter and order by allowedTabs so ONLY the exact configured dashboard tabs appear.
   let visibleRoutes = state.routes.filter((route: any) => {
+    const baseName = normalizeTabName(route.name);
     if (allowedTabs && Array.isArray(allowedTabs)) {
-      return allowedTabs.includes(route.name);
+      return allowedTabs.includes(baseName);
     }
     const { options } = descriptors[route.key];
     const opt = options as any;
@@ -71,7 +77,9 @@ export function AnimatedPurpleBottomBar({
 
   if (allowedTabs && Array.isArray(allowedTabs)) {
     visibleRoutes.sort(
-      (a: any, b: any) => allowedTabs.indexOf(a.name) - allowedTabs.indexOf(b.name)
+      (a: any, b: any) =>
+        allowedTabs.indexOf(normalizeTabName(a.name)) -
+        allowedTabs.indexOf(normalizeTabName(b.name))
     );
   }
 
@@ -91,12 +99,13 @@ export function AnimatedPurpleBottomBar({
     // Match by pathname segments
     const segments = pathname.replace(/^\/+|\/+$/g, '').split('/');
     const matched = visibleRoutes?.find((r: any) => {
-      if (r.name === 'index') return false;
+      const base = normalizeTabName(r.name);
+      if (base === 'index') return false;
       return (
-        segments.includes(r.name) ||
-        pathname === `/${r.name}` ||
-        pathname.startsWith(`/${r.name}/`) ||
-        pathname.includes(`/(tabs)/${r.name}`)
+        segments.includes(base) ||
+        pathname === `/${base}` ||
+        pathname.startsWith(`/${base}/`) ||
+        pathname.includes(`/(tabs)/${base}`)
       );
     });
     if (matched) return matched.name;
@@ -111,7 +120,9 @@ export function AnimatedPurpleBottomBar({
   };
 
   const activeTabKey = getActiveTabKey();
-  const currentTab = (roleTabs || [])?.find((t) => t.tabName === activeTabKey) || (roleTabs || [])[0];
+  const currentTab =
+    (roleTabs || [])?.find((t) => t.tabName === normalizeTabName(activeTabKey)) ||
+    (roleTabs || [])[0];
 
   // Direct pixel measurement of each tab item (zero math drift, zero index skip)
   const tabLayouts = useRef<{ [key: string]: { x: number; width: number } }>({});
@@ -278,7 +289,7 @@ export function AnimatedPurpleBottomBar({
         {visibleRoutes.map((route: any) => {
           const isFocused = route.name === activeTabKey;
           const { options } = descriptors[route.key];
-          const tabMeta = (roleTabs || [])?.find((t) => t.tabName === route.name);
+          const tabMeta = (roleTabs || [])?.find((t) => t.tabName === normalizeTabName(route.name));
 
           const label =
             options.tabBarLabel !== undefined
@@ -321,7 +332,7 @@ export function AnimatedPurpleBottomBar({
               isDark={isDark}
               isFreshNature={isFreshNature}
               tabMeta={tabMeta}
-              routeName={route.name}
+              routeName={normalizeTabName(route.name)}
               options={options}
               label={getTranslatedLabel(route.name, typeof label === 'string' ? label : route.name)}
               onPress={onPress}
@@ -427,10 +438,12 @@ function TabItemButton({
           },
         ]}
       >
-        {isFreshNature && (routeName === 'index' || routeName === 'farm' || routeName === 'farmers' || routeName === 'records' || routeName === 'shop') ? (
+        {isFreshNature && (routeName === 'index' || routeName === 'farm' || routeName === 'garden' || routeName === 'farmers' || routeName === 'records' || routeName === 'shop') ? (
           <Text style={{ fontSize: 19, lineHeight: 22 }}>
             {routeName === 'index'
               ? '🏠'
+              : routeName === 'garden'
+              ? '🌱'
               : routeName === 'farm' || routeName === 'farmers'
               ? '🌿'
               : routeName === 'records'

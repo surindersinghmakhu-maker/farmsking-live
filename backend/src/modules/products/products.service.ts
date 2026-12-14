@@ -17,6 +17,42 @@ export class ProductsService {
     this.publicCatalogCache = null;
   }
 
+  /**
+   * Normalizes product target usage types.
+   * Rule: FOOD is strictly mutually exclusive with FARM and GARDEN.
+   */
+  private normalizeUsageTypes(rawTypes?: string[] | null, categorySlug?: string | null): string[] {
+    const cleaned = Array.isArray(rawTypes)
+      ? Array.from(
+          new Set(
+            rawTypes
+              .map((t) => String(t || '').toUpperCase().trim())
+              .map((t) => {
+                if (t === 'AGRICULTURE' || t === 'FARMING') return 'FARM';
+                if (t === 'GARDENING') return 'GARDEN';
+                return t;
+              })
+              .filter((t) => t === 'FARM' || t === 'GARDEN' || t === 'FOOD'),
+          ),
+        )
+      : [];
+
+    if (cleaned.length === 0) {
+      const slug = (categorySlug || '').toLowerCase();
+      if (slug.includes('food')) return ['FOOD'];
+      if (slug.includes('garden') || slug.includes('plant') || slug.includes('flower') || slug.includes('pot')) {
+        return ['GARDEN'];
+      }
+      return ['FARM'];
+    }
+
+    if (cleaned.includes('FOOD')) {
+      return ['FOOD'];
+    }
+
+    return cleaned;
+  }
+
   async create(creator: AuthUser, dto: CreateProductDto) {
     const isAdmin = hasActiveRole(creator, Role.ADMIN) || hasActiveRole(creator, Role.SUPER_ADMIN);
     let sellerStore: any = null;
@@ -129,6 +165,7 @@ export class ProductsService {
         description: dto.description,
         category: dto.category,
         categorySlug,
+        usageTypes: this.normalizeUsageTypes(dto.usageTypes, categorySlug),
         unit: dto.unit ?? 'piece',
         price: dto.price,
         sellingPrice: dto.sellingPrice ?? dto.price,
@@ -278,6 +315,9 @@ export class ProductsService {
     delete updateData.createdById;
     if (!isAdmin) {
       delete updateData.commissionOverridePercentage;
+    }
+    if (dto.usageTypes !== undefined) {
+      updateData.usageTypes = this.normalizeUsageTypes(dto.usageTypes, dto.categorySlug || dto.category || product.categorySlug);
     }
 
     this.clearCatalogCache();

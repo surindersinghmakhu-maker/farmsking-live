@@ -42,4 +42,24 @@ __decorate([
     (0, class_validator_1.IsISO8601)(),
     __metadata("design:type", String)
 ], CreatePlantCareScheduleDto.prototype, "nextDueDate", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], CreatePlantCareScheduleDto.prototype, "reminderTime", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], CreatePlantCareScheduleDto.prototype, "storeProductId", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], CreatePlantCareScheduleDto.prototype, "advisorCoupon", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], CreatePlantCareScheduleDto.prototype, "doseInstructions", void 0);
 //# sourceMappingURL=create-plant-care-schedule.dto.js.map

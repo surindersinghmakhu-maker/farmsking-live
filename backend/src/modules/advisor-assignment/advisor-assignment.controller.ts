@@ -97,6 +97,16 @@ export class AdvisorAssignmentController {
     return this.advisorAssignmentService.revoke(user, id);
   }
 
+  @Roles(Role.GARDENER, Role.FARMER, Role.ADMIN, Role.SUPER_ADMIN)
+  @Post(':id/rate')
+  rateConsultant(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: { rating: number; review?: string },
+  ) {
+    return this.advisorAssignmentService.rateConsultantAssignment(user, id, Number(body?.rating), body?.review);
+  }
+
 
   /** Advisor accepts a farmer's PENDING hire request. */
   @Roles(Role.ADVISOR)

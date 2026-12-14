@@ -22,4 +22,20 @@ export class CreatePlantCareScheduleDto {
 
   @IsISO8601()
   nextDueDate: string;
+
+  @IsOptional()
+  @IsString()
+  reminderTime?: string;
+
+  @IsOptional()
+  @IsString()
+  storeProductId?: string;
+
+  @IsOptional()
+  @IsString()
+  advisorCoupon?: string;
+
+  @IsOptional()
+  @IsString()
+  doseInstructions?: string;
 }

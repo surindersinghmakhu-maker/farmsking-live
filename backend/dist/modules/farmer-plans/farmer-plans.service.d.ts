@@ -441,6 +441,11 @@ export declare class FarmerPlansService implements OnModuleInit {
         advisorId: string;
         subscriptionId: string | null;
         assignedById: string | null;
+        planType: string | null;
+        planPrice: import("@prisma/client/runtime/library").Decimal | null;
+        gardenerRating: number | null;
+        gardenerReview: string | null;
+        ratedAt: Date | null;
     }>;
     grantDaysDirectly(dto: GrantFarmerPlanDaysDto): Promise<{
         plan: any;

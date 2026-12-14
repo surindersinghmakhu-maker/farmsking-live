@@ -9,6 +9,8 @@ export const OFFICIAL_SEO_URLS = [
   'https://farmsking.in/crop-disease-scanner',
   'https://farmsking.in/dose',
   'https://farmsking.in/shop',
+  'https://farmsking.in/garden',
+  'https://farmsking.in/garden/advisors',
   'https://farmsking.in/order-tracking',
   'https://farmsking.in/crop-intelligence',
   'https://farmsking.in/kisan-crop-intelligence-engine.html',

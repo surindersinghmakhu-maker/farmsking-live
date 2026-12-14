@@ -203,29 +203,78 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
     async getDoctorRatingStats(advisorIds) {
         if (!advisorIds.length)
             return new Map();
-        const stats = await this.prisma.cropProblem.groupBy({
-            by: ['assignedAdvisorId'],
-            where: {
-                assignedAdvisorId: { in: advisorIds },
-                farmerRating: { not: null },
-                deletedAt: null,
-            },
-            _avg: { farmerRating: true },
-            _count: { farmerRating: true },
-        });
-        const map = new Map();
+        const [stats, assignmentStats] = await Promise.all([
+            this.prisma.cropProblem.groupBy({
+                by: ['assignedAdvisorId'],
+                where: {
+                    assignedAdvisorId: { in: advisorIds },
+                    farmerRating: { not: null },
+                    deletedAt: null,
+                },
+                _avg: { farmerRating: true },
+                _count: { farmerRating: true },
+            }),
+            this.prisma.advisorAssignment.groupBy({
+                by: ['advisorId'],
+                where: {
+                    advisorId: { in: advisorIds },
+                    gardenerRating: { not: null },
+                    deletedAt: null,
+                },
+                _avg: { gardenerRating: true },
+                _count: { gardenerRating: true },
+            }),
+        ]);
+        const accum = new Map();
         for (const stat of stats) {
             if (stat.assignedAdvisorId && stat._count.farmerRating > 0 && stat._avg.farmerRating !== null) {
-                const avg = Math.round(stat._avg.farmerRating * 10) / 10;
-                const count = stat._count.farmerRating;
-                map.set(stat.assignedAdvisorId, {
+                const prev = accum.get(stat.assignedAdvisorId) || { total: 0, count: 0 };
+                prev.total += stat._avg.farmerRating * stat._count.farmerRating;
+                prev.count += stat._count.farmerRating;
+                accum.set(stat.assignedAdvisorId, prev);
+            }
+        }
+        for (const aStat of assignmentStats) {
+            if (aStat.advisorId && aStat._count.gardenerRating > 0 && aStat._avg.gardenerRating !== null) {
+                const prev = accum.get(aStat.advisorId) || { total: 0, count: 0 };
+                prev.total += aStat._avg.gardenerRating * aStat._count.gardenerRating;
+                prev.count += aStat._count.gardenerRating;
+                accum.set(aStat.advisorId, prev);
+            }
+        }
+        const map = new Map();
+        for (const [advId, agg] of accum.entries()) {
+            if (agg.count > 0) {
+                const avg = Math.round((agg.total / agg.count) * 10) / 10;
+                map.set(advId, {
                     rating: avg,
-                    ratingCount: count,
-                    ratingLabel: `${avg} ★ (${count})`,
+                    ratingCount: agg.count,
+                    ratingLabel: `${avg.toFixed(1)}★ (${agg.count})`,
                 });
             }
         }
         return map;
+    }
+    async rateConsultantAssignment(user, assignmentId, rating, review) {
+        if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
+            throw new common_1.BadRequestException('Rating must be between 1 and 5 stars.');
+        }
+        const assignment = await this.prisma.advisorAssignment.findUnique({
+            where: { id: assignmentId },
+        });
+        const isAdmin = (0, auth_user_util_1.hasActiveRole)(user, client_1.Role.ADMIN) || (0, auth_user_util_1.hasActiveRole)(user, client_1.Role.SUPER_ADMIN);
+        if (!assignment || assignment.deletedAt || (!isAdmin && assignment.farmerId !== user.id)) {
+            throw new common_1.NotFoundException('Consultant assignment not found.');
+        }
+        const rounded = Math.round(rating);
+        return this.prisma.advisorAssignment.update({
+            where: { id: assignmentId },
+            data: {
+                gardenerRating: rounded,
+                gardenerReview: (review || '').trim().slice(0, 500) || null,
+                ratedAt: new Date(),
+            },
+        });
     }
     async findMyAdvisor(user) {
         const assignment = await this.prisma.advisorAssignment.findFirst({

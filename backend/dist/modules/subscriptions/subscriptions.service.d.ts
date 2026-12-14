@@ -21,9 +21,9 @@ export declare class SubscriptionsService {
         reviewedById: string | null;
         reviewedAt: Date | null;
         advisorId: string | null;
+        planType: import(".prisma/client").$Enums.FarmerPlanType;
         billingCycle: string;
         hiringModel: import(".prisma/client").$Enums.HiringModelType;
-        planType: import(".prisma/client").$Enums.FarmerPlanType;
         maxFarms: number;
         callRequestLimit: number;
         inAppCallLimit: number;
@@ -57,6 +57,11 @@ export declare class SubscriptionsService {
             advisorId: string;
             subscriptionId: string | null;
             assignedById: string | null;
+            planType: string | null;
+            planPrice: import("@prisma/client/runtime/library").Decimal | null;
+            gardenerRating: number | null;
+            gardenerReview: string | null;
+            ratedAt: Date | null;
         };
         plan: {
             id: string;
@@ -70,9 +75,9 @@ export declare class SubscriptionsService {
             reviewedById: string | null;
             reviewedAt: Date | null;
             advisorId: string | null;
+            planType: import(".prisma/client").$Enums.FarmerPlanType;
             billingCycle: string;
             hiringModel: import(".prisma/client").$Enums.HiringModelType;
-            planType: import(".prisma/client").$Enums.FarmerPlanType;
             maxFarms: number;
             callRequestLimit: number;
             inAppCallLimit: number;
@@ -124,6 +129,11 @@ export declare class SubscriptionsService {
             advisorId: string;
             subscriptionId: string | null;
             assignedById: string | null;
+            planType: string | null;
+            planPrice: import("@prisma/client/runtime/library").Decimal | null;
+            gardenerRating: number | null;
+            gardenerReview: string | null;
+            ratedAt: Date | null;
         }) | null;
         plan: {
             id: string;
@@ -137,9 +147,9 @@ export declare class SubscriptionsService {
             reviewedById: string | null;
             reviewedAt: Date | null;
             advisorId: string | null;
+            planType: import(".prisma/client").$Enums.FarmerPlanType;
             billingCycle: string;
             hiringModel: import(".prisma/client").$Enums.HiringModelType;
-            planType: import(".prisma/client").$Enums.FarmerPlanType;
             maxFarms: number;
             callRequestLimit: number;
             inAppCallLimit: number;

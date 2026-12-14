@@ -73,9 +73,10 @@ Every feature in FarmsKing is built for instant, transparent access to solve rea
 - **Capability**: 6-Constellation satellite imagery (Sentinel-2, ISRO Bhuvan) providing NDVI (crop vigor/greenness) and NDWI (moisture stress) heatmaps.
 
 ### 10. Urban & Terrace Gardening Portal (Garden King)
-- **Direct Access URL**: https://farmsking.in/topic/Gardening
-- **Target Users**: Terrace Gardeners, Home Plant Lovers, Balcony Growers
-- **Capability**: Potting soil advisory, organic vermicompost dosages, flowering stimulants, and specialized Garden Advisor chats.
+- **Direct Access URL**: https://farmsking.in/garden (Advisors: https://farmsking.in/garden/advisors | Topic: https://farmsking.in/topic/Gardening)
+- **Target Users**: Home Gardeners, Kitchen Gardeners, Terrace & Balcony Growers, Tree Lovers, School/Office/Public Garden Teams
+- **Capability**: Unified **Planting** tracker across **Plant**, **Tree**, and **Garden** categories with Indian subcategories, purchase price & nursery records, **Growth Timeline & Weekly Photo Gallery** (admin-controlled weekly limit), **Care Today** scheduled tasks (watering, fertilizer, pruning with Done/Skip & 3-day auto-skip history), Expense/Optional Income balance with A4 PDF statement, and certified **Garden Advisors** (Per Consult ₹99, Monthly ₹299, Per Plant ₹49).
+- **Store Integration**: Segmented **Agriculture | Gardening | Food** store tabs with Advisor coupon auto-apply.
 
 ### 11. Digital Bahi-Khata Farm Accounting (Account King)
 - **Direct Access URL**: https://farmsking.in/you

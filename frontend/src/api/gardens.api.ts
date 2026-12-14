@@ -170,6 +170,11 @@ export async function completeCareTask(scheduleId: string): Promise<PlantCareSch
   return data;
 }
 
+export async function skipCareTask(scheduleId: string): Promise<PlantCareSchedule> {
+  const { data } = await apiClient.patch<PlantCareSchedule>(`/gardens/care-tasks/${scheduleId}/skip`);
+  return data;
+}
+
 export async function logPlantHealth(payload: LogPlantHealthPayload): Promise<PlantHealthLog> {
   const { data } = await apiClient.post<PlantHealthLog>('/gardens/plants/health-log', payload);
   return data;

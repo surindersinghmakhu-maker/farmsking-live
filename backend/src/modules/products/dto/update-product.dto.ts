@@ -1,4 +1,4 @@
-import { IsBoolean, IsInt, IsNumber, IsOptional, IsString, Min, MinLength } from 'class-validator';
+import { IsArray, IsBoolean, IsInt, IsNumber, IsOptional, IsString, Min, MinLength } from 'class-validator';
 
 export class UpdateProductDto {
   @IsOptional()
@@ -39,6 +39,11 @@ export class UpdateProductDto {
   @IsOptional()
   @IsString()
   categorySlug?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  usageTypes?: string[];
 
   @IsOptional()
   @IsNumber()

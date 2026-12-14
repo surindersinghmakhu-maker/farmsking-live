@@ -267,7 +267,7 @@ export default function UniversalMembershipPass({
               <Ionicons name="arrow-back" size={20} color="#ffffff" />
             </TouchableOpacity>
             <View style={{ flex: 1 }}>
-              <Text style={styles.heroTitle}>{isGardener ? '🌿 Garden Advisor Support' : '👑 Farmer Plans'}</Text>
+              <Text style={styles.heroTitle}>{isGardener ? 'Garden Consultant Support' : '👑 Farmer Plans'}</Text>
               <Text style={styles.heroSubtitle}>
                 {isGardener ? 'Personalized Plant & Lawn Care Advisory' : 'FarmsKing Platform Membership'}
               </Text>
@@ -282,16 +282,16 @@ export default function UniversalMembershipPass({
                 <Ionicons name="school" size={32} color="#16a34a" />
               </View>
               <Text style={{ fontSize: 18, fontFamily: FONT.extraBold, color: '#0f172a', textAlign: 'center' }}>
-                🌿 Dedicated Garden Advisor Support
+                Garden Consultant Support
               </Text>
               <Text style={{ fontSize: 13, fontFamily: FONT.medium, color: '#64748b', textAlign: 'center', lineHeight: 20 }}>
-                FarmsKing VIP software plans are designed for farm crop management. For your garden and plants, FarmsKing Certified Garden Advisors are available to assist you with customized care schedules, plant health, and pest management.
+                FarmsKing VIP software plans are designed for farm crop management. For your garden and plants, FarmsKing Certified Garden Consultants are available to assist you with customized care schedules, plant health, and pest management.
               </Text>
               <TouchableOpacity
                 style={[styles.upgradeBtn, { backgroundColor: '#16a34a', width: '100%', marginTop: 8 }]}
                 onPress={() => router.push('/garden/advisors' as never)}
               >
-                <Text style={styles.upgradeBtnText}>Connect with Garden Advisor 🌿</Text>
+                <Text style={styles.upgradeBtnText}>Connect with Garden Consultant</Text>
               </TouchableOpacity>
             </View>
           ) : (

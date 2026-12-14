@@ -95,6 +95,7 @@ export declare class SellerController {
             brand: string | null;
             category: string | null;
             categorySlug: string | null;
+            usageTypes: string[];
             unit: string;
             price: import("@prisma/client/runtime/library").Decimal;
             sellingPrice: import("@prisma/client/runtime/library").Decimal | null;

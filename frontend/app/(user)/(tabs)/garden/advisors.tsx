@@ -17,6 +17,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
+import { useExecutiveTheme } from '@/src/store/theme-context';
+import {
+  CONSULTANT_PLAN_META,
+  CONSULTANT_PLAN_PRICING,
+  ConsultantPlanTier,
+  PlantingConsultCategory,
+  computeDaysRemaining,
+} from '@/constants/ConsultantPlans';
+import { useCareTasks, useCompleteCareTask } from '@/src/hooks/useGardens';
 import { useAvailableAdvisors, useChooseAdvisor, useMyAdvisor } from '@/src/hooks/useAdvisorAssignments';
 import { showToastError, showToastSuccess } from '@/src/components/GlobalToastHost';
 import type { AvailableAdvisor } from '@/src/types/api';
@@ -25,21 +34,90 @@ const theme = RoleThemes.GARDENER;
 
 export default function AdvisorsMarketplaceScreen() {
   const router = useRouter();
+  const { isDark } = useExecutiveTheme();
+  const pageBg = isDark ? '#090e17' : '#f8fafc';
+  const cardBg = isDark ? '#0f172a' : '#ffffff';
+  const cardBorder = isDark ? 'rgba(148,163,184,0.22)' : '#e2e8f0';
+  const titleColor = isDark ? '#f8fafc' : '#0f172a';
+  const mutedColor = isDark ? '#94a3b8' : '#64748b';
+  const greenBannerColors: [string, string] = isDark
+    ? ['rgba(22,163,74,0.22)', 'rgba(15,23,42,0.95)']
+    : ['#f0fdf4', '#dcfce7'];
+  const greenBannerBorder = isDark ? 'rgba(74,222,128,0.32)' : '#bbf7d0';
   const [selectedCategory, setSelectedCategory] = useState<'PLANTS' | 'GARDEN' | 'TREE'>('PLANTS');
   const [bookingAdvisor, setBookingAdvisor] = useState<AvailableAdvisor | null>(null);
-  const [selectedConsultPlan, setSelectedConsultPlan] = useState<'PLANT_PLAN' | 'TREE_PLAN' | 'GARDEN_PLAN'>('PLANT_PLAN');
+  const [selectedConsultPlan, setSelectedConsultPlan] = useState<ConsultantPlanTier>('ONE_TIME');
+  const [bookingPlanCategory, setBookingPlanCategory] = useState<PlantingConsultCategory>('PLANT');
   const [ratingTarget, setRatingTarget] = useState<AvailableAdvisor | null>(null);
+  const [ratingTaskTarget, setRatingTaskTarget] = useState<{
+    id: string;
+    title: string;
+    isApi: boolean;
+  } | null>(null);
+  const [taskRatings, setTaskRatings] = useState<Record<string, { stars: number; doneAt: string }>>({});
   const [ratingStars, setRatingStars] = useState(5);
   const [ratingComment, setRatingComment] = useState('');
   const [submittingRating, setSubmittingRating] = useState(false);
 
   const { data: advisors = [], isLoading, isError, refetch, isRefetching } = useAvailableAdvisors(true);
   const { data: currentAssignment } = useMyAdvisor();
+  const { data: careTasks = [] } = useCareTasks(false);
+  const completeCareTask = useCompleteCareTask();
   const chooseAdvisor = useChooseAdvisor();
+
+  const activeDaysLeft = useMemo(() => {
+    if (!currentAssignment?.advisor) return 0;
+    return computeDaysRemaining(currentAssignment.startDate, 30);
+  }, [currentAssignment]);
+
+  const hasActiveValidPlan = Boolean(currentAssignment?.advisor && activeDaysLeft > 0);
+
+  // Consultant-assigned tasks displayed directly beneath My Active Consultant
+  const consultantAssignedTasks = useMemo(() => {
+    if (!currentAssignment?.advisor) return [];
+    const apiTasks = (Array.isArray(careTasks) ? careTasks : [])
+      .filter((t) => t.isReminderActive !== false)
+      .map((t, idx) => ({
+        id: t.id,
+        isApi: true,
+        title: t.title || 'Consultant Care Task',
+        plantingName: t.plant?.name || 'Garden',
+        scheduleLabel: t.nextDueDate
+          ? new Date(t.nextDueDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
+          : `Day ${idx + 1}`,
+      }));
+    if (apiTasks.length > 0) return apiTasks;
+    return [
+      {
+        id: 'ct-1',
+        isApi: false,
+        title: 'Check soil moisture & apply organic vermicompost',
+        plantingName: 'Plant Care',
+        scheduleLabel: 'Day 1 • Today',
+      },
+      {
+        id: 'ct-2',
+        isApi: false,
+        title: 'Neem oil foliar spray (early morning)',
+        plantingName: 'Pest Shield',
+        scheduleLabel: 'Day 3',
+      },
+      {
+        id: 'ct-3',
+        isApi: false,
+        title: 'Light pruning of dry leaves & aeration',
+        plantingName: 'Growth Boost',
+        scheduleLabel: 'Day 7',
+      },
+    ];
+  }, [currentAssignment, careTasks]);
 
   const filteredAdvisors = useMemo(() => {
     const list = Array.isArray(advisors) ? advisors : [];
+    // Only include Consultants (exclude any Farmer/Crop Doctor-only entries)
     return list.filter((a) => {
+      const roleTag = String((a as any).role || '').toUpperCase();
+      if (roleTag === 'FARM_ADVISOR' || roleTag === 'CROP_DOCTOR') return false;
       const hay = [
         a.specialization,
         a.bio,
@@ -50,6 +128,9 @@ export default function AdvisorsMarketplaceScreen() {
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
+      if (hay.includes('crop doctor') && !hay.includes('garden') && !hay.includes('plant')) {
+        return false;
+      }
       if (selectedCategory === 'PLANTS') {
         return (
           hay.includes('plant') ||
@@ -88,16 +169,20 @@ export default function AdvisorsMarketplaceScreen() {
 
   const handleConfirmBooking = async () => {
     if (!bookingAdvisor) return;
+    if (hasActiveValidPlan) {
+      showToastError(
+        `You already have an active consultant plan (${activeDaysLeft} days left). You can buy a new plan after it expires.`,
+      );
+      setBookingAdvisor(null);
+      return;
+    }
     try {
       await chooseAdvisor.mutateAsync(bookingAdvisor.id);
-      const planLabel =
-        selectedConsultPlan === 'GARDEN_PLAN'
-          ? 'Garden Plan (₹299 • 30-Day Schedule)'
-          : selectedConsultPlan === 'TREE_PLAN'
-            ? 'Tree Plan (₹149 • 30-Day Schedule)'
-            : 'Plant Plan (₹99 • 30-Day Schedule)';
+      const fee = CONSULTANT_PLAN_PRICING[bookingPlanCategory][selectedConsultPlan];
+      const meta = CONSULTANT_PLAN_META.find((m) => m.tier === selectedConsultPlan);
+      const catText = bookingPlanCategory === 'TREE' ? 'Tree' : bookingPlanCategory === 'GARDEN' ? 'Garden' : 'Plant';
       showToastSuccess(
-        `${bookingAdvisor.name} (${planLabel}) assigned. You will receive a 1-month Today's Task schedule.`,
+        `${bookingAdvisor.name} (${catText} • ${meta?.title || 'Consult'} ₹${fee}) assigned.`,
         'Consultant Assigned',
       );
       setBookingAdvisor(null);
@@ -115,11 +200,26 @@ export default function AdvisorsMarketplaceScreen() {
         rating: ratingStars,
         review: ratingComment.trim() || undefined,
       });
+      if (ratingTaskTarget) {
+        if (ratingTaskTarget.isApi) {
+          await completeCareTask.mutateAsync(ratingTaskTarget.id).catch(() => {});
+        }
+        setTaskRatings((prev) => ({
+          ...prev,
+          [ratingTaskTarget.id]: {
+            stars: ratingStars,
+            doneAt: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }),
+          },
+        }));
+      }
       showToastSuccess(
-        `Thank you! Your ${ratingStars}★ rating has been linked to ${ratingTarget.name}'s profile.`,
+        ratingTaskTarget
+          ? `Task completed & ${ratingStars}★ rating saved for ${ratingTarget.name}.`
+          : `Thank you! Your ${ratingStars}★ rating has been linked to ${ratingTarget.name}'s profile.`,
         'Rating Submitted',
       );
       setRatingTarget(null);
+      setRatingTaskTarget(null);
       setRatingComment('');
       refetch();
     } catch (err: any) {
@@ -131,7 +231,7 @@ export default function AdvisorsMarketplaceScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: pageBg }]}>
       <ScrollView
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => refetch()} />}
         contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 100 }}
@@ -158,7 +258,7 @@ export default function AdvisorsMarketplaceScreen() {
           >
             <Ionicons name="leaf" size={20} color="#15803d" />
           </View>
-          <Text style={{ fontSize: 22, fontFamily: FONT.extraBold, color: '#0f172a' }}>
+          <Text style={{ fontSize: 22, fontFamily: FONT.extraBold, color: titleColor }}>
             Consultant
           </Text>
         </View>
@@ -180,14 +280,14 @@ export default function AdvisorsMarketplaceScreen() {
 
           return (
             <LinearGradient
-              colors={['#f0fdf4', '#dcfce7']}
+              colors={greenBannerColors}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={[
                 {
                   borderRadius: 16,
                   borderWidth: 1,
-                  borderColor: '#bbf7d0',
+                  borderColor: greenBannerBorder,
                   padding: 12,
                   marginBottom: 12,
                 },
@@ -272,6 +372,7 @@ export default function AdvisorsMarketplaceScreen() {
                   <TouchableOpacity
                     activeOpacity={0.85}
                     onPress={() => {
+                      setRatingTaskTarget(null);
                       setRatingStars(5);
                       setRatingComment('');
                       setRatingTarget(
@@ -301,8 +402,139 @@ export default function AdvisorsMarketplaceScreen() {
           );
         })() : null}
 
+        {/* Consultant Assigned Tasks (Shown right below My Active Consultant; mandatory rating on completion) */}
+        {currentAssignment?.advisor ? (() => {
+          const activeAdv = currentAssignment.advisor as any;
+          const matchedFromList = (Array.isArray(advisors) ? advisors : []).find(
+            (a) => a.id === currentAssignment.advisorId || a.id === activeAdv.id,
+          );
+          const advisorTarget: AvailableAdvisor =
+            matchedFromList ||
+            ({
+              id: currentAssignment.advisorId,
+              name: activeAdv.name || 'Consultant',
+            } as AvailableAdvisor);
+
+          return (
+            <View
+              style={[
+                {
+                  backgroundColor: cardBg,
+                  borderRadius: 16,
+                  borderWidth: 1,
+                  borderColor: greenBannerBorder,
+                  padding: 12,
+                  marginBottom: 14,
+                  gap: 8,
+                },
+                premiumShadow('#0f172a', 'xs'),
+              ]}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: titleColor }}>
+                    Consultant Tasks ({consultantAssignedTasks.length})
+                  </Text>
+                  <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: mutedColor }}>
+                    Rating is required as each task is completed
+                  </Text>
+                </View>
+                <View
+                  style={{
+                    backgroundColor: '#fef3c7',
+                    paddingHorizontal: 9,
+                    paddingVertical: 4,
+                    borderRadius: RADIUS.pill,
+                  }}
+                >
+                  <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: '#92400e' }}>
+                    ★ Mandatory Rating
+                  </Text>
+                </View>
+              </View>
+
+              {consultantAssignedTasks.map((ct, idx) => {
+                const graded = taskRatings[ct.id];
+                return (
+                  <View
+                    key={ct.id}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      paddingVertical: 8,
+                      borderBottomWidth: idx === consultantAssignedTasks.length - 1 ? 0 : 1,
+                      borderBottomColor: cardBorder,
+                      gap: 8,
+                    }}
+                  >
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text
+                        style={{
+                          fontSize: 12.5,
+                          fontFamily: FONT.bold,
+                          color: titleColor,
+                          textDecorationLine: graded ? 'line-through' : 'none',
+                        }}
+                        numberOfLines={2}
+                      >
+                        {ct.title}
+                      </Text>
+                      <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: mutedColor }}>
+                        {ct.plantingName} • {ct.scheduleLabel}
+                      </Text>
+                    </View>
+                    {graded ? (
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 4,
+                          backgroundColor: '#dcfce7',
+                          paddingHorizontal: 10,
+                          paddingVertical: 5,
+                          borderRadius: RADIUS.pill,
+                        }}
+                      >
+                        <Ionicons name="star" size={12} color="#f59e0b" />
+                        <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#15803d' }}>
+                          {graded.stars}/5 Graded
+                        </Text>
+                      </View>
+                    ) : (
+                      <TouchableOpacity
+                        activeOpacity={0.85}
+                        onPress={() => {
+                          setRatingStars(5);
+                          setRatingComment('');
+                          setRatingTaskTarget({ id: ct.id, title: ct.title, isApi: ct.isApi });
+                          setRatingTarget(advisorTarget);
+                        }}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 4,
+                          backgroundColor: '#15803d',
+                          paddingHorizontal: 10,
+                          paddingVertical: 6,
+                          borderRadius: RADIUS.pill,
+                        }}
+                      >
+                        <Ionicons name="checkmark-done" size={13} color="#ffffff" />
+                        <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#ffffff' }}>
+                          Done & Rate ★
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
+          );
+        })() : null}
+
         {/* Joined Shadowed 3-Tab Switcher: Plants | Garden | Tree */}
-        <View style={[styles.filterRow, premiumShadow('#0f172a', 'sm'), { marginBottom: 12 }]}>
+        <View style={[styles.filterRow, { backgroundColor: cardBg, borderColor: cardBorder }, premiumShadow('#0f172a', 'sm'), { marginBottom: 12 }]}>
           {([
             { key: 'PLANTS', label: 'Plants', icon: 'leaf' as const },
             { key: 'GARDEN', label: 'Garden', icon: 'grid-outline' as const },
@@ -316,9 +548,9 @@ export default function AdvisorsMarketplaceScreen() {
                 style={[styles.filterBtn, { flexDirection: 'row', gap: 5 }, active && styles.filterBtnActive]}
                 onPress={() => setSelectedCategory(tab.key)}
               >
-                <Ionicons name={tab.icon} size={14} color={active ? '#ffffff' : '#334155'} />
+                <Ionicons name={tab.icon} size={14} color={active ? '#ffffff' : isDark ? '#cbd5e1' : '#334155'} />
                 <Text
-                  style={[styles.filterText, active && styles.filterTextActive]}
+                  style={[styles.filterText, { color: active ? '#ffffff' : titleColor }, active && styles.filterTextActive]}
                   numberOfLines={1}
                 >
                   {tab.label}
@@ -360,10 +592,10 @@ export default function AdvisorsMarketplaceScreen() {
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: 10,
-                      backgroundColor: '#ffffff',
+                      backgroundColor: cardBg,
                       borderRadius: 15,
                       borderWidth: 1,
-                      borderColor: isAssigned ? '#16a34a' : '#e2e8f0',
+                      borderColor: isAssigned ? '#16a34a' : cardBorder,
                       padding: 10,
                     },
                     premiumShadow('#0f172a', 'xs'),
@@ -397,64 +629,78 @@ export default function AdvisorsMarketplaceScreen() {
                   </View>
 
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                    <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: '#0f172a' }} numberOfLines={1}>
+                    <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: titleColor }} numberOfLines={1}>
                       {advisor.name}
                     </Text>
-                    <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#64748b' }} numberOfLines={1}>
+                    <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: mutedColor }} numberOfLines={1}>
                       {advisor.specialization || advisor.profileTitle || 'Garden Specialist'}
                     </Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
                       <Ionicons name="star" size={12.5} color="#f59e0b" />
-                      <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#0f172a' }}>
+                      <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: titleColor }}>
                         {advisor.rating ? advisor.rating.toFixed(1) : 'New'}
                       </Text>
-                      <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: '#64748b' }} numberOfLines={1}>
+                      <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: mutedColor }} numberOfLines={1}>
                         | {advisor.ratingCount ?? 0} Reviews
                       </Text>
                     </View>
                   </View>
 
-                  {/* Right Column: 3 Mini Plan Chips (Plant ₹99 | Tree ₹149 | Garden ₹299) + Get Consult Pill */}
-                  <View style={{ width: 146, flexShrink: 0, gap: 6 }}>
-                    <View style={{ flexDirection: 'row', gap: 4 }}>
-                      {[
-                        { label: 'Plant', price: '₹99' },
-                        { label: 'Tree', price: '₹149' },
-                        { label: 'Garden', price: '₹299' },
-                      ].map((chip) => (
-                        <View
-                          key={chip.label}
-                          style={{
-                            flex: 1,
-                            backgroundColor: '#f0fdf4',
-                            borderWidth: 1,
-                            borderColor: '#dcfce7',
-                            borderRadius: 8,
-                            paddingVertical: 3,
-                            alignItems: 'center',
-                          }}
-                        >
-                          <Text style={{ fontSize: 9.5, fontFamily: FONT.semiBold, color: '#475569' }} numberOfLines={1}>
-                            {chip.label}
-                          </Text>
-                          <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: '#15803d' }} numberOfLines={1}>
-                            {chip.price}
-                          </Text>
+                  {/* Right Column: 3 Category-Specific Plan Chips + Get Consult Pill */}
+                  <View style={{ width: 152, flexShrink: 0, gap: 6 }}>
+                    {(() => {
+                      const activePlanCat: PlantingConsultCategory =
+                        selectedCategory === 'GARDEN' ? 'GARDEN' : selectedCategory === 'TREE' ? 'TREE' : 'PLANT';
+                      const prices = CONSULTANT_PLAN_PRICING[activePlanCat];
+                      return (
+                        <View style={{ flexDirection: 'row', gap: 4 }}>
+                          {[
+                            { label: 'One-Time', price: `₹${prices.ONE_TIME}` },
+                            { label: 'Schedule', price: `₹${prices.SCHEDULE_PACK}` },
+                            { label: 'Monthly', price: `₹${prices.MONTHLY_30D}` },
+                          ].map((chip) => (
+                            <View
+                              key={chip.label}
+                              style={{
+                                flex: 1,
+                                backgroundColor: isDark ? 'rgba(22,163,74,0.18)' : '#f0fdf4',
+                                borderWidth: 1,
+                                borderColor: greenBannerBorder,
+                                borderRadius: 8,
+                                paddingVertical: 3,
+                                alignItems: 'center',
+                              }}
+                            >
+                              <Text style={{ fontSize: 8.5, fontFamily: FONT.semiBold, color: mutedColor }} numberOfLines={1}>
+                                {chip.label}
+                              </Text>
+                              <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: isDark ? '#86efac' : '#15803d' }} numberOfLines={1}>
+                                {chip.price}
+                              </Text>
+                            </View>
+                          ))}
                         </View>
-                      ))}
-                    </View>
+                      );
+                    })()}
 
                     <TouchableOpacity
                       activeOpacity={0.88}
-                      disabled={chooseAdvisor.isPending || isAssigned}
+                      disabled={chooseAdvisor.isPending || hasActiveValidPlan}
                       onPress={() => {
-                        setSelectedConsultPlan(
+                        if (hasActiveValidPlan) {
+                          showToastError(
+                            `Active plan valid for ${activeDaysLeft} more days. You cannot buy another plan until it ends.`,
+                          );
+                          return;
+                        }
+                        setBookingPlanCategory(
                           selectedCategory === 'GARDEN'
-                            ? 'GARDEN_PLAN'
+                            ? 'GARDEN'
                             : selectedCategory === 'TREE'
-                              ? 'TREE_PLAN'
-                              : 'PLANT_PLAN',
+                              ? 'TREE'
+                              : 'PLANT',
                         );
+                        setSelectedConsultPlan('ONE_TIME');
                         setBookingAdvisor(advisor);
                       }}
                       style={{
@@ -462,15 +708,27 @@ export default function AdvisorsMarketplaceScreen() {
                         alignItems: 'center',
                         justifyContent: 'center',
                         gap: 5,
-                        backgroundColor: isAssigned ? '#166534' : '#15803d',
+                        backgroundColor: isAssigned
+                          ? '#166534'
+                          : hasActiveValidPlan
+                            ? '#64748b'
+                            : '#15803d',
                         paddingVertical: 7,
                         borderRadius: RADIUS.pill,
-                        opacity: chooseAdvisor.isPending || isAssigned ? 0.78 : 1,
+                        opacity: chooseAdvisor.isPending || hasActiveValidPlan ? 0.78 : 1,
                       }}
                     >
-                      <Ionicons name="calendar-outline" size={13} color="#ffffff" />
+                      <Ionicons
+                        name={hasActiveValidPlan ? 'lock-closed-outline' : 'calendar-outline'}
+                        size={13}
+                        color="#ffffff"
+                      />
                       <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#ffffff' }}>
-                        {isAssigned ? 'Assigned' : 'Get Consult'}
+                        {isAssigned
+                          ? 'Active Plan'
+                          : hasActiveValidPlan
+                            ? `Locked (${activeDaysLeft}d Left)`
+                            : 'Get Consult'}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -482,7 +740,7 @@ export default function AdvisorsMarketplaceScreen() {
 
         {/* Bottom Trust Banner */}
         <LinearGradient
-          colors={['#f0fdf4', '#dcfce7']}
+          colors={greenBannerColors}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={[
@@ -492,7 +750,7 @@ export default function AdvisorsMarketplaceScreen() {
               gap: 12,
               borderRadius: 15,
               borderWidth: 1,
-              borderColor: '#bbf7d0',
+              borderColor: greenBannerBorder,
               padding: 12,
               marginTop: 14,
             },
@@ -504,20 +762,20 @@ export default function AdvisorsMarketplaceScreen() {
               width: 42,
               height: 42,
               borderRadius: 21,
-              backgroundColor: '#ffffff',
+              backgroundColor: cardBg,
               alignItems: 'center',
               justifyContent: 'center',
               borderWidth: 1,
-              borderColor: '#bbf7d0',
+              borderColor: greenBannerBorder,
             }}
           >
             <Ionicons name="shield-checkmark" size={22} color="#16a34a" />
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: '#0f172a' }} numberOfLines={1}>
+            <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: titleColor }} numberOfLines={1}>
               Why Choose Our Consultants?
             </Text>
-            <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#475569' }} numberOfLines={1}>
+            <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: mutedColor }} numberOfLines={1}>
               Expert Advice • Trusted Guidance • Healthier Garden
             </Text>
           </View>
@@ -546,33 +804,43 @@ export default function AdvisorsMarketplaceScreen() {
                   {bookingAdvisor.name} • {bookingAdvisor.rating ? `${bookingAdvisor.rating.toFixed(1)}★` : 'New'} Certified Consultant
                 </Text>
 
-                <View style={{ gap: 10, marginVertical: 14 }}>
-                  {([
-                    {
-                      key: 'PLANT_PLAN',
-                      title: 'Plant Plan (1-Time)',
-                      price: '₹99',
-                      desc: '1 Single Plant • 1-Month (30-Day) Care Schedule',
-                    },
-                    {
-                      key: 'TREE_PLAN',
-                      title: 'Tree Plan (1-Time)',
-                      price: '₹149',
-                      desc: '1 Fruit / Shade / Forest Tree • 1-Month Schedule',
-                    },
-                    {
-                      key: 'GARDEN_PLAN',
-                      title: 'Garden Plan (1-Time)',
-                      price: '₹299',
-                      desc: 'Full Garden Space • 1-Month Schedule + Dose Guide',
-                    },
-                  ] as const).map((plan) => {
-                    const active = selectedConsultPlan === plan.key;
+                {/* Planting Category Selector inside Booking Modal (Plant / Tree / Garden have separate fees) */}
+                <View style={{ flexDirection: 'row', gap: 6, marginTop: 12 }}>
+                  {(['PLANT', 'TREE', 'GARDEN'] as const).map((catKey) => {
+                    const activeCat = bookingPlanCategory === catKey;
+                    const catLabel = catKey === 'TREE' ? 'Tree' : catKey === 'GARDEN' ? 'Garden' : 'Plant';
                     return (
                       <TouchableOpacity
-                        key={plan.key}
+                        key={catKey}
                         activeOpacity={0.85}
-                        onPress={() => setSelectedConsultPlan(plan.key)}
+                        onPress={() => setBookingPlanCategory(catKey)}
+                        style={{
+                          flex: 1,
+                          paddingVertical: 7,
+                          borderRadius: 10,
+                          alignItems: 'center',
+                          borderWidth: 1.3,
+                          borderColor: activeCat ? '#15803d' : '#cbd5e1',
+                          backgroundColor: activeCat ? '#15803d' : '#f8fafc',
+                        }}
+                      >
+                        <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: activeCat ? '#ffffff' : '#0f172a' }}>
+                          {catLabel}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <View style={{ gap: 10, marginVertical: 14 }}>
+                  {CONSULTANT_PLAN_META.map((plan) => {
+                    const active = selectedConsultPlan === plan.tier;
+                    const fee = CONSULTANT_PLAN_PRICING[bookingPlanCategory][plan.tier];
+                    return (
+                      <TouchableOpacity
+                        key={plan.tier}
+                        activeOpacity={0.85}
+                        onPress={() => setSelectedConsultPlan(plan.tier)}
                         style={[
                           styles.planOption,
                           active && styles.planOptionActive,
@@ -587,7 +855,7 @@ export default function AdvisorsMarketplaceScreen() {
                           <Text style={[styles.planTitle, active && { color: theme.primary }]}>{plan.title}</Text>
                           <Text style={styles.planDesc}>{plan.desc}</Text>
                         </View>
-                        <Text style={[styles.planPrice, active && { color: theme.primary }]}>{plan.price}</Text>
+                        <Text style={[styles.planPrice, active && { color: theme.primary }]}>₹{fee}</Text>
                       </TouchableOpacity>
                     );
                   })}
@@ -623,13 +891,19 @@ export default function AdvisorsMarketplaceScreen() {
         <View style={styles.modalBackdrop}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Rate Consultant</Text>
-              <TouchableOpacity onPress={() => setRatingTarget(null)}>
-                <Ionicons name="close" size={22} color="#334155" />
-              </TouchableOpacity>
+              <Text style={styles.modalTitle}>
+                {ratingTaskTarget ? 'Task Complete • Mandatory Rating' : 'Rate Consultant'}
+              </Text>
+              {ratingTaskTarget ? null : (
+                <TouchableOpacity onPress={() => setRatingTarget(null)}>
+                  <Ionicons name="close" size={22} color="#334155" />
+                </TouchableOpacity>
+              )}
             </View>
             <Text style={styles.modalSubtitle}>
-              Your rating updates {ratingTarget?.name || 'Consultant'}&apos;s public profile score.
+              {ratingTaskTarget
+                ? `Please rate "${ratingTaskTarget.title}" to complete this task and update ${ratingTarget?.name || 'Consultant'}'s score.`
+                : `Your rating updates ${ratingTarget?.name || 'Consultant'}'s public profile score.`}
             </Text>
 
             <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10, marginVertical: 16 }}>

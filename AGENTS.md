@@ -78,3 +78,12 @@
 ## 18. Public vs Role-Scoped Legal Pages (Terms & Privacy Policy)
 - **Logged-Out / Public Website (`!user`):** Show only general open-user Terms & Conditions and Privacy Policy with public navigation (`PublicHeader` / `PublicBottomNav`).
 - **Logged-In Users (`!!user`):** ALWAYS render Terms, Privacy Policy, Refund Policy, Shipping Policy, Contact Us, and Order Tracking as **in-app scrollable screens with a Back button** (NEVER show the public website menu bar to logged-in users). Tailor legal notices and policy scope strictly to the **active selected role** (`FARMER`, `GARDENER`, `FARM_ADVISOR` / `GARDEN_ADVISOR`, `SELLER`, `CUSTOMER`).
+
+## 19. Role-to-Home-Page File Map & Clarification Rule
+- Use this exact mapping whenever editing a role's Home Page or Dashboard:
+  - **Gardener Home / Garden Dashboard** → `frontend/components/dashboards/GardenerDashboardView.tsx`
+  - **My Garden Tab** → `frontend/app/(user)/(tabs)/garden/index.tsx`
+  - **Farmer Home / Farmer Dashboard** → `frontend/components/dashboards/FarmerDashboardView.tsx`
+  - **Garden Consultant Home** → `frontend/components/dashboards/GardenAdvisorDashboardView.tsx`
+  - **Crop Doctor / Farm Advisor Home** → `frontend/components/dashboards/AdvisorDashboardView.tsx`
+- **Ask When Ambiguous:** If the user mentions `"home page"` (or a shared screen) without specifying whether it is for **Farmer, Gardener, Garden Consultant, Crop Doctor, Customer, or Admin**, ALWAYS ask the user to clarify which role/page they mean before making any edits.

@@ -93,8 +93,8 @@ const TAB_META: Record<Exclude<TabName, 'index' | 'more'>, { key: TranslationKey
   shop: { key: 'tabCustomerHome', title: 'Store', icon: 'storefront-outline', iconFilled: 'storefront' },
   'ai-doctor': { key: 'tabMyAdvisor' as any, title: 'AI Doctor', icon: 'sparkles-outline', iconFilled: 'sparkles' },
   farm: { key: 'tabCrops', title: 'Crops', icon: 'leaf-outline', iconFilled: 'leaf' },
-  garden: { key: 'tabGardens' as any, title: 'Planting', icon: 'flower-outline', iconFilled: 'flower' },
-  consultant: { key: 'tabConsultant' as any, title: 'Consultant', icon: 'school-outline', iconFilled: 'school' },
+  garden: { key: 'tabGardens' as any, title: 'My Garden', icon: 'flower-outline', iconFilled: 'flower' },
+  consultant: { key: 'tabConsultant' as any, title: 'Consult', icon: 'school-outline', iconFilled: 'school' },
   records: { key: 'tabRecords', title: 'Accounts', icon: 'document-text-outline', iconFilled: 'document-text' },
   categories: { key: 'tabCategories', title: 'Categories', icon: 'grid-outline', iconFilled: 'grid' },
   market: { key: 'tabMarket' as any, title: 'Market', icon: 'cart-outline', iconFilled: 'cart' },
@@ -286,10 +286,10 @@ export default function TabLayout() {
   const getTabTitle = (name: TabName): string => {
     if (name === 'index') return getHomeTitle(role);
     if (name === 'more') return t('tabMore', 'More');
-    if (name === 'farmers') return role === 'GARDEN_ADVISOR' ? 'Planting' : t('tabFarmers', 'Farmers');
+    if (name === 'farmers') return role === 'GARDEN_ADVISOR' ? 'My Garden' : t('tabFarmers', 'Farmers');
     if (name === 'farm') return t('tabCrops', 'Crops');
-    if (name === 'garden') return 'Planting';
-    if (name === 'consultant') return 'Consultant';
+    if (name === 'garden') return 'My Garden';
+    if (name === 'consultant') return 'Consult';
     if (name === 'records') return t('tabRecords', 'Accounts');
     if (name === 'shop') return t('tabStore', 'Store');
     if (name === 'ai-doctor') return t('cropDoctor', 'AI Doctor');
@@ -612,7 +612,7 @@ export default function TabLayout() {
                   key={name}
                   name="farmers"
                   options={{
-                    title: isGardenAdvisor ? 'Planting' : t('tabFarmers', 'Farmers'),
+                    title: isGardenAdvisor ? 'My Garden' : t('tabFarmers', 'Farmers'),
                     href: isShown ? undefined : null,
                     tabBarIcon: ({ color, focused }) => (
                       <TabIconWithUnreadDot showDot={hasUnreadChat}>

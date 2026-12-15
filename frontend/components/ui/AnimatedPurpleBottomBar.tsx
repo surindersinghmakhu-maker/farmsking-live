@@ -48,8 +48,8 @@ export function AnimatedPurpleBottomBar({
       case 'records': return t('tabRecords', 'Accounts');
       case 'shop': return t('tabStore', 'Store');
       case 'more': return t('tabMore', 'More');
-      case 'garden': return 'Planting';
-      case 'consultant': return 'Consultant';
+      case 'garden': return 'My Garden';
+      case 'consultant': return 'Consult';
       case 'farmers': return t('tabFarmers', 'Farmers');
       case 'chat': return t('tabChat', 'Chat');
       case 'wallet': return t('tabMyBusiness', 'Wallet');

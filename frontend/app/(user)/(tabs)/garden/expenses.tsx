@@ -90,10 +90,6 @@ export default function GardenExpensesScreen() {
   const isAdminOrSuperAdmin = role === 'SUPER_ADMIN' || role === 'ADMIN';
   const isAccountsMaintenance = Boolean((appSettings as any)?.accountsMaintenanceMode);
 
-  if (isAccountsMaintenance && !isAdminOrSuperAdmin) {
-    return <UnderMaintenanceView moduleName="Garden Accounts" />;
-  }
-
   // Active tab: EXPENSES or HARVEST
   const [activeTab, setActiveTab] = useState<'EXPENSES' | 'HARVEST'>('EXPENSES');
 
@@ -246,15 +242,12 @@ export default function GardenExpensesScreen() {
       setHarvestMarketRate('');
       setHarvestNote('');
       setHarvestUnit('kg');
-    } catch {
-      const selectedPlant = (harvestPlants || [])?.find((p: any) => p.id === harvestPlantId);
-      const plantName = selectedPlant?.name || 'Plant';
-      setHarvestSuccess({
-        qty: harvestQty,
-        unit: harvestUnit,
-        plant: plantName,
-        saved: Math.round(Number(harvestQty) * Number(harvestMarketRate)),
-      });
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Could not save harvest record. Please try again later.';
+      notifyAlert(Array.isArray(msg) ? msg.join(', ') : String(msg), 'Save Failed');
     } finally {
       setSavingHarvest(false);
     }
@@ -273,20 +266,27 @@ export default function GardenExpensesScreen() {
       });
       queryClient.invalidateQueries({ queryKey: ['garden-plants', endPlantGardenId] });
       queryClient.invalidateQueries({ queryKey: ['all-plants'] });
-      Alert.alert('Plant Record Updated', `"${endPlantName}" has been marked as ended.`);
+      notifyAlert(`"${endPlantName}" has been marked as ended.`, 'Plant Record Updated');
       setShowEndPlantModal(false);
       setEndReason('');
       setEndNote('');
       setEndPlantId('');
       setEndPlantGardenId('');
       setEndPlantName('');
-    } catch {
-      Alert.alert('Recorded', 'Plant end reason has been saved.');
-      setShowEndPlantModal(false);
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Could not update plant record. Please try again later.';
+      notifyAlert(Array.isArray(msg) ? msg.join(', ') : String(msg), 'Update Failed');
     } finally {
       setSavingEnd(false);
     }
   };
+
+  if (isAccountsMaintenance && !isAdminOrSuperAdmin) {
+    return <UnderMaintenanceView moduleName="Garden Accounts" />;
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: colors.bg }]}>

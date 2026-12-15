@@ -52,7 +52,7 @@ const CATEGORIES: CategoryOption[] = [
   {
     id: 'PARTNERS',
     title: '2. Partners',
-    subtitle: 'Nursery Owners, Sales Managers, Sellers, Crop Doctors, Garden Advisors & Traders',
+    subtitle: 'Nursery Owners, Sales Managers, Sellers, Crop Doctors, Consultants & Traders',
     icon: 'briefcase',
     color: '#f59e0b',
     bgColor: 'rgba(245, 158, 11, 0.14)',
@@ -88,7 +88,7 @@ const ROLES_BY_CATEGORY: Record<AdminCreateCategory, RoleOption[]> = {
     { value: 'AGENT', label: 'Sales Manager', desc: 'Coupons, referrals & sales commission', icon: 'briefcase-outline' },
     { value: 'SELLER', label: 'Seller', desc: 'Verified marketplace store & inventory', icon: 'storefront-outline' },
     { value: 'FARM_ADVISOR', label: 'Crop Doctor', desc: 'Field agronomy & prescription desk', icon: 'medical-outline' },
-    { value: 'GARDEN_ADVISOR', label: 'Garden Advisor', desc: 'Kitchen garden & terrace care expert', icon: 'sunny-outline' },
+    { value: 'GARDEN_ADVISOR', label: 'Consultant', desc: 'Kitchen garden & terrace care expert', icon: 'sunny-outline' },
     { value: 'TRADER', label: 'Trader & Buyer', desc: 'Bulk mandi trade & buyer contracts', icon: 'swap-horizontal-outline' },
   ],
   CLIENTS: [

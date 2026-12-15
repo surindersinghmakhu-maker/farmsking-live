@@ -2404,10 +2404,14 @@ let AuthService = AuthService_1 = class AuthService {
             this.verifiedOtpMobiles.delete(cleanMobile);
             throw new common_1.UnauthorizedException('This mobile number has been permanently blocked by Admin. You cannot sign in or sign up again. Please contact Admin Support.');
         }
-        const chosenRole = dto.role === 'FARMER' ? client_1.Role.FARMER :
-            dto.role === 'GARDENER' ? client_1.Role.GARDENER :
-                client_1.Role.CUSTOMER;
-        const assignedRoles = chosenRole === client_1.Role.CUSTOMER ? [client_1.Role.CUSTOMER] : [client_1.Role.CUSTOMER, chosenRole];
+        const rawSelectedRoles = Array.isArray(dto.roles) && dto.roles.length > 0 ? dto.roles : [dto.role];
+        const mappedRoles = rawSelectedRoles.map((r) => r === 'FARMER' ? client_1.Role.FARMER : r === 'GARDENER' ? client_1.Role.GARDENER : client_1.Role.CUSTOMER);
+        const chosenRole = mappedRoles.includes(client_1.Role.FARMER)
+            ? client_1.Role.FARMER
+            : mappedRoles.includes(client_1.Role.GARDENER)
+                ? client_1.Role.GARDENER
+                : client_1.Role.CUSTOMER;
+        const assignedRoles = Array.from(new Set([client_1.Role.CUSTOMER, ...mappedRoles]));
         let state = dto.state?.trim() || undefined;
         let district = dto.district?.trim() || undefined;
         let postOffice = dto.postOffice?.trim() || undefined;

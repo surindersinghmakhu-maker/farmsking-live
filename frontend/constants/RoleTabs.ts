@@ -150,7 +150,7 @@ export function getTabsForRole(role?: string | null): RoleTabItem[] {
         return {
           key: 'consultant',
           tabName: 'consultant',
-          label: 'Consultant',
+          label: 'Consult',
           icon: 'school',
           iconOutline: 'school-outline',
           path: '/(user)/(tabs)/consultant',
@@ -206,7 +206,7 @@ export function getTabsForRole(role?: string | null): RoleTabItem[] {
         return {
           key: 'farmers',
           tabName: 'farmers',
-          label: roleKey === 'GARDEN_ADVISOR' ? 'Gardens' : 'Farmers',
+          label: roleKey === 'GARDEN_ADVISOR' ? 'Gardeners' : 'Farmers',
           icon: 'leaf',
           iconOutline: 'leaf-outline',
           path: `${tabBase}/farmers`,

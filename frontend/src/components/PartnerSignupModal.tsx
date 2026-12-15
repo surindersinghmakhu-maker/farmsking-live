@@ -96,7 +96,7 @@ const PARTNER_ROLE_CARDS: PartnerRoleCardConfig[] = [
     id: 'GARDEN_ADVISOR',
     role: 'ADVISOR',
     advisorType: 'GARDEN',
-    title: 'Garden Consultant',
+    title: 'Consultant',
     badge: 'Urban Flora',
     subtitle: 'Kitchen garden, terrace plants & landscaping',
     icon: 'sunny-outline',

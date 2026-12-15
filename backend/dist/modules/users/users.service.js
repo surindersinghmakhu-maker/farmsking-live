@@ -763,9 +763,6 @@ let UsersService = UsersService_1 = class UsersService {
             if (activeRoles.some((r) => role_policy_util_1.FARM_STAFF_ROLES.includes(r))) {
                 throw new common_1.ConflictException('Farm Staff accounts (Supervisor and Labour Worker) cannot become Farmers on the same mobile number.');
             }
-            if (activeRoles.includes(client_1.Role.GARDENER)) {
-                throw new common_1.ConflictException('This account is already registered as a Gardener. An account cannot be both Farmer and Gardener at the same time.');
-            }
         }
         const currentRoles = existingUser.roles ?? [];
         const currentDeactivated = existingUser.deactivatedRoles ?? [];
@@ -843,9 +840,6 @@ let UsersService = UsersService_1 = class UsersService {
         }
         if (activeRoles.some((r) => role_policy_util_1.FARM_STAFF_ROLES.includes(r))) {
             throw new common_1.ConflictException('Farm Staff accounts (Supervisor and Labour Worker) cannot become Gardeners on the same mobile number.');
-        }
-        if (activeRoles.includes(client_1.Role.FARMER)) {
-            throw new common_1.ConflictException('This account is already registered as a Farmer. An account cannot be both Farmer and Gardener at the same time.');
         }
         const currentRoles = existingUser.roles ?? [];
         const currentDeactivated = existingUser.deactivatedRoles ?? [];

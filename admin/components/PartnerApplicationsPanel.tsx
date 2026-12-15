@@ -218,7 +218,7 @@ export function PartnerApplicationsPanel() {
                                 : app.requestedRole === 'SELLER'
                                   ? 'Seller'
                                   : app.advisorType === 'GARDEN'
-                                    ? 'Garden Advisor'
+                                    ? 'Consultant'
                                     : 'Crop Doctor / Advisor'}
                             {app.requestedRole === 'SELLER' && app.sellerType ? ` (${app.sellerType})` : ''}
                           </Text>

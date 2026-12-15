@@ -153,11 +153,18 @@ __decorate([
     __metadata("design:type", String)
 ], CompleteOtpRegistrationDto.prototype, "name", void 0);
 __decorate([
-    (0, swagger_1.ApiProperty)({ description: 'Selected role: CUSTOMER, FARMER, or GARDENER', enum: ['CUSTOMER', 'FARMER', 'GARDENER'] }),
+    (0, swagger_1.ApiProperty)({ description: 'Primary selected role: CUSTOMER, FARMER, or GARDENER', enum: ['CUSTOMER', 'FARMER', 'GARDENER'] }),
     (0, class_validator_1.IsNotEmpty)(),
     (0, class_validator_1.IsString)(),
     __metadata("design:type", String)
 ], CompleteOtpRegistrationDto.prototype, "role", void 0);
+__decorate([
+    (0, swagger_1.ApiPropertyOptional)({ description: 'Optional multi-select roles (e.g. FARMER + GARDENER)', isArray: true }),
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsArray)(),
+    (0, class_validator_1.IsIn)(['CUSTOMER', 'FARMER', 'GARDENER'], { each: true }),
+    __metadata("design:type", Array)
+], CompleteOtpRegistrationDto.prototype, "roles", void 0);
 __decorate([
     (0, swagger_1.ApiPropertyOptional)({ description: 'Login portal side: CLIENT, PARTNER, or ADMIN', enum: ['CLIENT', 'PARTNER', 'ADMIN'] }),
     (0, class_validator_1.IsOptional)(),

@@ -552,6 +552,7 @@ export declare class AuthService {
         mobile: string;
         name?: string;
         role: 'CUSTOMER' | 'FARMER' | 'GARDENER';
+        roles?: ('CUSTOMER' | 'FARMER' | 'GARDENER')[];
         portal?: 'CLIENT' | 'PARTNER' | 'ADMIN';
         termsAccepted?: boolean;
         pincode?: string;

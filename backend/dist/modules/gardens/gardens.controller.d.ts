@@ -128,6 +128,7 @@ export declare class GardensController {
     }>;
     getBotanicalProfileForDoctor(user: AuthUser, gardenerId: string): Promise<{
         gardener: {
+            mobile: string | null;
             gardenerPlan: {
                 startDate: Date;
                 endDate: Date | null;
@@ -135,7 +136,6 @@ export declare class GardensController {
             } | null;
             id: string;
             kingId: string | null;
-            mobile: string;
             name: string;
             village: string | null;
             district: string | null;

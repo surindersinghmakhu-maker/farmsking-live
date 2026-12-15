@@ -173,6 +173,7 @@ export interface CompleteOtpRegistrationPayload {
   mobile: string;
   name?: string;
   role: 'CUSTOMER' | 'FARMER' | 'GARDENER';
+  roles?: ('CUSTOMER' | 'FARMER' | 'GARDENER')[];
   portal?: LoginPortalMode;
   termsAccepted?: boolean;
   pincode?: string;

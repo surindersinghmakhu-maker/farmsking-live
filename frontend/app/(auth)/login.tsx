@@ -312,9 +312,24 @@ export default function LoginScreen() {
   const [focusedField, setFocusedField] = useState<'mobile' | 'otp' | 'name' | 'partnerId' | 'partnerPass' | 'clientPass' | null>(null);
   const [googleLoading, setGoogleLoading] = useState(false);
 
-  // New User Role Selection State
+  // New User Role Selection State (supports selecting both FARMER and GARDENER)
   const [isNewUserModal, setIsNewUserModal] = useState(false);
-  const [selectedRole, setSelectedRole] = useState<'CUSTOMER' | 'FARMER' | 'GARDENER'>('FARMER');
+  const [selectedRoles, setSelectedRoles] = useState<('CUSTOMER' | 'FARMER' | 'GARDENER')[]>(['FARMER']);
+
+  const toggleOnboardingRole = (target: 'CUSTOMER' | 'FARMER' | 'GARDENER') => {
+    if (target === 'CUSTOMER') {
+      setSelectedRoles(['CUSTOMER']);
+      return;
+    }
+    setSelectedRoles((prev) => {
+      const withoutCustomer = prev.filter((r) => r !== 'CUSTOMER');
+      if (withoutCustomer.includes(target)) {
+        const next = withoutCustomer.filter((r) => r !== target);
+        return next.length > 0 ? next : ['CUSTOMER'];
+      }
+      return [...withoutCustomer, target];
+    });
+  };
   const [newUserName, setNewUserName] = useState('');
   const [newUserReferralCode, setNewUserReferralCode] = useState('');
   const newUserReferralCodeRef = useRef('');
@@ -963,10 +978,17 @@ export default function LoginScreen() {
         sanitizeReferralCode(newUserReferralCode) ||
         (await getStoredReferralCode()) ||
         undefined;
+      const primaryRole: 'CUSTOMER' | 'FARMER' | 'GARDENER' =
+        selectedRoles.includes('FARMER')
+          ? 'FARMER'
+          : selectedRoles.includes('GARDENER')
+            ? 'GARDENER'
+            : 'CUSTOMER';
       const loggedInUser: any = await completeOtpRegistration({
         mobile: cleanNum,
         name: trimmedName,
-        role: selectedRole,
+        role: primaryRole,
+        roles: selectedRoles,
         portal: portalMode,
         termsAccepted: true,
         pincode: trimmedPin || undefined,
@@ -2108,11 +2130,14 @@ export default function LoginScreen() {
                     )}
                   </View>
 
-                  {/* Compact Role Selection Cards */}
+                  {/* Compact Role Selection Cards (Multi-select Farmer + Gardener) */}
                   <View style={{ gap: 8 }}>
-                    <Text style={styles.fieldLabel}>Select Your Profile</Text>
+                    <Text style={styles.fieldLabel}>Select Your Profile (Multi-Select)</Text>
+                    <Text style={[styles.locationHelpText, { marginTop: -4 }]}>
+                      If you are both a Farmer &amp; Home Gardener, select both to switch dashboards anytime from More.
+                    </Text>
                     {ONBOARDING_ROLE_CARDS.map((card) => {
-                      const active = selectedRole === card.role;
+                      const active = selectedRoles.includes(card.role);
                       return (
                         <TouchableOpacity
                           key={card.role}
@@ -2121,7 +2146,7 @@ export default function LoginScreen() {
                             { padding: 10, gap: 10 },
                             active && styles.roleCardActive,
                           ]}
-                          onPress={() => setSelectedRole(card.role)}
+                          onPress={() => toggleOnboardingRole(card.role)}
                           activeOpacity={0.85}
                         >
                           <View style={[styles.roleCardIcon, { width: 34, height: 34 }]}>
@@ -2145,8 +2170,8 @@ export default function LoginScreen() {
                             <Text style={styles.roleCardDesc} numberOfLines={1}>{card.desc}</Text>
                           </View>
                           <Ionicons
-                            name={active ? 'radio-button-on' : 'radio-button-off'}
-                            size={18}
+                            name={active ? 'checkbox' : 'square-outline'}
+                            size={19}
                             color={active ? '#10b981' : '#475569'}
                           />
                         </TouchableOpacity>

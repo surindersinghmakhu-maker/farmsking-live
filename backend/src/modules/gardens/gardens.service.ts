@@ -305,6 +305,7 @@ export class GardensService {
     const isProOrVip = plan === GardenerSubscriptionPlan.VIP || plan === GardenerSubscriptionPlan.PRO;
     const quota = isProOrVip ? PREMIUM_GARDENER_MONTHLY_AI_SCANS : FREE_GARDENER_MONTHLY_AI_SCANS;
 
+  // Sync monthlyQuota immediately when user upgrades or downgrades their plan mid-cycle.
     if (!ledger) {
       ledger = await this.prisma.aiCreditLedger.create({
         data: {
@@ -314,18 +315,20 @@ export class GardensService {
           resetDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
         },
       });
-    } else {
-      // Check if 30 days elapsed for monthly reset
-      if (new Date() > new Date(ledger.resetDate)) {
-        ledger = await this.prisma.aiCreditLedger.update({
-          where: { userId: user.id },
-          data: {
-            usedThisMonth: 0,
-            monthlyQuota: quota,
-            resetDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-          },
-        });
-      }
+    } else if (new Date() > new Date(ledger.resetDate)) {
+      ledger = await this.prisma.aiCreditLedger.update({
+        where: { userId: user.id },
+        data: {
+          usedThisMonth: 0,
+          monthlyQuota: quota,
+          resetDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        },
+      });
+    } else if (ledger.monthlyQuota !== quota) {
+      ledger = await this.prisma.aiCreditLedger.update({
+        where: { userId: user.id },
+        data: { monthlyQuota: quota },
+      });
     }
 
     const remaining = Math.max(0, (ledger.monthlyQuota + ledger.bonusCredits) - ledger.usedThisMonth);
@@ -559,7 +562,11 @@ export class GardensService {
     ]);
 
     return {
-      gardener,
+      gardener: {
+        ...gardener,
+        // Mask raw mobile number for privacy protection when viewed by an advisor
+        mobile: gardener.mobile ? `******${gardener.mobile.slice(-4)}` : null,
+      },
       gardens,
       standalonePlants,
       diagnoses,

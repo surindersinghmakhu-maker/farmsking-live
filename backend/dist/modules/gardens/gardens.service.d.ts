@@ -604,6 +604,7 @@ export declare class GardensService {
     verifyDoctorAccessOrThrow(doctorUser: AuthUser, gardenerId: string): Promise<boolean>;
     getBotanicalProfileForDoctor(doctorUser: AuthUser, gardenerId: string): Promise<{
         gardener: {
+            mobile: string | null;
             gardenerPlan: {
                 startDate: Date;
                 endDate: Date | null;
@@ -611,7 +612,6 @@ export declare class GardensService {
             } | null;
             id: string;
             kingId: string | null;
-            mobile: string;
             name: string;
             village: string | null;
             district: string | null;

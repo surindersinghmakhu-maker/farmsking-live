@@ -30,6 +30,7 @@ describe('GardensService (Phase 2 Comprehensive Test Suite)', () => {
     plant: {
       create: jest.fn(),
       findMany: jest.fn(),
+      findFirst: jest.fn(),
       findUnique: jest.fn(),
       count: jest.fn(),
       update: jest.fn(),
@@ -157,10 +158,10 @@ describe('GardensService (Phase 2 Comprehensive Test Suite)', () => {
       expect(res.gardenId).toBeNull();
     });
 
-    it('should enforce free plan limit of 10 plants', async () => {
-      mockPrisma.plant.count.mockResolvedValue(10); // Already at 10 max
+    it('should enforce free plan limit of 5 plants', async () => {
+      mockPrisma.plant.count.mockResolvedValue(5); // Already at 5 max
       await expect(
-        service.addPlant(mockUser, null, { name: 'Eleventh Plant' }),
+        service.addPlant(mockUser, null, { name: 'Sixth Plant' }),
       ).rejects.toThrow(ForbiddenException);
     });
   });
@@ -301,6 +302,7 @@ describe('GardensService (Phase 2 Comprehensive Test Suite)', () => {
         farmerId: 'gardener-client-1',
         status: 'ACTIVE',
       });
+      mockPrisma.plant.findFirst.mockResolvedValue({ id: 'p-1' });
 
       mockPrisma.user.findUnique.mockResolvedValue({
         id: 'gardener-client-1',
@@ -334,6 +336,7 @@ describe('GardensService (Phase 2 Comprehensive Test Suite)', () => {
         farmerId: 'gardener-client-1',
         status: 'ACTIVE',
       });
+      mockPrisma.plant.findFirst.mockResolvedValue({ id: 'p-1' });
 
       mockPrisma.plantCareSchedule.create.mockResolvedValue({
         id: 'sched-rx-1',

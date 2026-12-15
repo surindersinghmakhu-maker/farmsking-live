@@ -1,4 +1,4 @@
-import { IsIn, IsNotEmpty, IsString, IsOptional, IsEmail, Matches, IsBoolean, IsNumber } from 'class-validator';
+import { IsArray, IsIn, IsNotEmpty, IsString, IsOptional, IsEmail, Matches, IsBoolean, IsNumber } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class SendLoginOtpDto {
@@ -113,10 +113,16 @@ export class CompleteOtpRegistrationDto {
   @IsString()
   name?: string;
 
-  @ApiProperty({ description: 'Selected role: CUSTOMER, FARMER, or GARDENER', enum: ['CUSTOMER', 'FARMER', 'GARDENER'] })
+  @ApiProperty({ description: 'Primary selected role: CUSTOMER, FARMER, or GARDENER', enum: ['CUSTOMER', 'FARMER', 'GARDENER'] })
   @IsNotEmpty()
   @IsString()
   role: 'CUSTOMER' | 'FARMER' | 'GARDENER';
+
+  @ApiPropertyOptional({ description: 'Optional multi-select roles (e.g. FARMER + GARDENER)', isArray: true })
+  @IsOptional()
+  @IsArray()
+  @IsIn(['CUSTOMER', 'FARMER', 'GARDENER'], { each: true })
+  roles?: ('CUSTOMER' | 'FARMER' | 'GARDENER')[];
 
   @ApiPropertyOptional({ description: 'Login portal side: CLIENT, PARTNER, or ADMIN', enum: ['CLIENT', 'PARTNER', 'ADMIN'] })
   @IsOptional()

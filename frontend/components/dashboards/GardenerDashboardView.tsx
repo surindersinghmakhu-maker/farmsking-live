@@ -12,6 +12,8 @@ import {
   Image,
   ImageBackground,
   Alert,
+  ActivityIndicator,
+  PermissionsAndroid,
   ImageSourcePropType,
   useWindowDimensions,
   Animated,
@@ -22,6 +24,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from '@/src/utils/haptics';
 import { useRouter } from 'expo-router';
+import { scanPlantPhotoWithAi } from '@/src/utils/plantAiScan';
+import {
+  PLANT_LIFESPAN_PRESETS,
+  attachLifeTagToNotes,
+  computePlantExpiryIso,
+  getPlantExpiryStatus,
+} from '@/src/utils/plantLifespan';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/src/api/client';
@@ -75,6 +84,7 @@ interface PlantRecord {
   shortDate: string;
   price: number;
   dayCount: number;
+  expiryDateIso?: string;
   plantingMethod: string;
   nurseryNotes: string;
   weeklyPhotosUploaded: number;
@@ -383,11 +393,11 @@ export const GardenerDashboardView: React.FC = () => {
   const [alerts, setAlerts] = useState<CareAlertItem[]>(INITIAL_ALERTS);
   const [activePlantId, setActivePlantId] = useState<string>(INITIAL_PLANTS[0].id);
   const [localWeather, setLocalWeather] = useState<{
-    tempC: number;
+    tempC: number | null;
     condition: string;
     icon: 'sunny' | 'partly-sunny' | 'cloudy' | 'rainy';
     locationLabel?: string;
-  }>({ tempC: 26, condition: 'Sunny', icon: 'sunny' });
+  }>({ tempC: null, condition: 'Locating...', icon: 'partly-sunny' });
 
   const mapWmoWeather = (code: number): { condition: string; icon: 'sunny' | 'partly-sunny' | 'cloudy' | 'rainy' } => {
     if (code >= 51) return { condition: 'Rainy', icon: 'rainy' };
@@ -396,7 +406,7 @@ export const GardenerDashboardView: React.FC = () => {
     return { condition: 'Sunny', icon: 'sunny' };
   };
 
-  const detectLocalWeather = () => {
+  const detectLocalWeather = async () => {
     let settled = false;
     const fallbackBackendWeather = () => {
       getCurrentWeather()
@@ -418,6 +428,27 @@ export const GardenerDashboardView: React.FC = () => {
         })
         .catch(() => {});
     };
+
+    if (Platform.OS === 'android') {
+      try {
+        const fine = PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION;
+        const coarse = PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION;
+        const hasFine = await PermissionsAndroid.check(fine);
+        const hasCoarse = await PermissionsAndroid.check(coarse);
+        if (!hasFine && !hasCoarse) {
+          const granted = await PermissionsAndroid.requestMultiple([fine, coarse]);
+          const ok =
+            granted[fine] === PermissionsAndroid.RESULTS.GRANTED ||
+            granted[coarse] === PermissionsAndroid.RESULTS.GRANTED;
+          if (!ok) {
+            fallbackBackendWeather();
+            return;
+          }
+        }
+      } catch {
+        // Proceed to geolocation check
+      }
+    }
 
     const geo = (globalThis as any)?.navigator?.geolocation;
     if (geo && typeof geo.getCurrentPosition === 'function') {
@@ -444,11 +475,12 @@ export const GardenerDashboardView: React.FC = () => {
                 tempC: Math.round(temp),
                 condition: mapped.condition,
                 icon: mapped.icon,
+                locationLabel: 'Current GPS',
               });
               return;
             }
           } catch {
-            // Fall back to user's saved pincode weather via backend
+            // Fall back to saved location weather via backend
           }
           fallbackBackendWeather();
         },
@@ -457,7 +489,7 @@ export const GardenerDashboardView: React.FC = () => {
           settled = true;
           fallbackBackendWeather();
         },
-        { enableHighAccuracy: false, timeout: 6000, maximumAge: 600000 },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
       );
     } else {
       fallbackBackendWeather();
@@ -538,6 +570,62 @@ export const GardenerDashboardView: React.FC = () => {
   const [formNotes, setFormNotes] = useState('');
   const [formFertilizer, setFormFertilizer] = useState('Vermicompost');
   const [formDay1Uri, setFormDay1Uri] = useState<string | undefined>(undefined);
+  const [formLifespanDays, setFormLifespanDays] = useState('');
+  const [isScanningPlant, setIsScanningPlant] = useState(false);
+  const [finishTarget, setFinishTarget] = useState<PlantRecord | null>(null);
+  const [finishReason, setFinishReason] = useState('');
+  const [finishNote, setFinishNote] = useState('');
+
+  const handleAiIdentifyPlant = async (source: 'camera' | 'gallery') => {
+    if (isScanningPlant) return;
+    setIsScanningPlant(true);
+    try {
+      const identified = await scanPlantPhotoWithAi(source);
+      if (!identified) return;
+      setFormDay1Uri(identified.uri);
+      if (identified.commonName) setFormName(identified.commonName);
+      if (identified.species) setFormVariety(identified.species);
+      if (identified.commonName) {
+        Alert.alert(
+          'Plant Identified',
+          `Detected: ${identified.commonName}${identified.species ? ` (${identified.species})` : ''}. Details have been filled automatically.`
+        );
+      } else {
+        Alert.alert(
+          'Photo Attached',
+          'Could not identify the exact species from this photo. Please enter the plant name manually.'
+        );
+      }
+    } catch (err: any) {
+      if (err?.message === 'CAMERA_PERMISSION_DENIED') {
+        Alert.alert('Permission Needed', 'Please allow camera access to scan a plant.');
+      } else if (err?.message === 'GALLERY_PERMISSION_DENIED') {
+        Alert.alert('Permission Needed', 'Please allow photo library access to pick a plant photo.');
+      } else {
+        Alert.alert('Scan Failed', 'Could not scan this photo right now. Please enter details manually.');
+      }
+    } finally {
+      setIsScanningPlant(false);
+    }
+  };
+
+  const handleConfirmFinishPlant = () => {
+    if (!finishTarget) return;
+    if (!finishReason) {
+      Alert.alert('Reason Required', 'Please select a reason for finishing this plant.');
+      return;
+    }
+    const remaining = plants.filter((p) => p.id !== finishTarget.id);
+    setPlants(remaining);
+    if (activePlantId === finishTarget.id) {
+      setActivePlantId(remaining[0]?.id || '');
+    }
+    const summary = finishNote.trim() ? `${finishReason} — ${finishNote.trim()}` : finishReason;
+    Alert.alert('Plant Finished', `"${finishTarget.name}" marked finished (${summary}).`);
+    setFinishTarget(null);
+    setFinishReason('');
+    setFinishNote('');
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -594,6 +682,7 @@ export const GardenerDashboardView: React.FC = () => {
     setFormNotes('');
     setFormFertilizer('Vermicompost');
     setFormDay1Uri(undefined);
+    setFormLifespanDays('');
   };
 
   const pickImage = async (onPicked: (uri: string) => void) => {
@@ -665,6 +754,7 @@ export const GardenerDashboardView: React.FC = () => {
       shortDate,
       price: parsedPrice,
       dayCount: 1,
+      expiryDateIso: computePlantExpiryIso(formLifespanDays),
       plantingMethod: formMethod.trim() || 'Potted with balanced garden soil',
       nurseryNotes: formNotes.trim() || 'Water gently in the morning or evening.',
       weeklyPhotosUploaded: formDay1Uri ? 1 : 0,
@@ -705,7 +795,7 @@ export const GardenerDashboardView: React.FC = () => {
       variety: newRecord.variety,
       locationType: newRecord.plantingType || newRecord.spaceLabel,
       photoUrl: formDay1Uri || undefined,
-      healthNotes: newRecord.nurseryNotes,
+      healthNotes: attachLifeTagToNotes(newRecord.nurseryNotes, newRecord.expiryDateIso),
     })
       .then((created) => {
         if (created?.id) {
@@ -997,7 +1087,7 @@ export const GardenerDashboardView: React.FC = () => {
                     { color: isDark ? '#ffffff' : '#0f172a' },
                   ]}
                 >
-                  {localWeather.tempC}°C
+                  {localWeather.tempC !== null ? `${localWeather.tempC}°C` : '--°C'}
                 </Text>
                 <Text
                   style={[
@@ -1136,6 +1226,50 @@ export const GardenerDashboardView: React.FC = () => {
             </TouchableOpacity>
           ) : null}
         </View>
+
+        {/* Plant Encyclopedia & Benefits Guide Entry Card */}
+        <TouchableOpacity
+          activeOpacity={0.86}
+          onPress={() => {
+            tap();
+            router.push('/(user)/plant-guide' as any);
+          }}
+          style={[
+            {
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+              padding: 12,
+              borderRadius: 16,
+              borderWidth: 1,
+              marginBottom: 14,
+            },
+            cardSurface,
+            premiumShadow('#16a34a', 'xs'),
+          ]}
+        >
+          <View
+            style={{
+              width: 42,
+              height: 42,
+              borderRadius: 12,
+              backgroundColor: isDark ? 'rgba(34,197,94,0.18)' : '#dcfce7',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons name="book" size={20} color="#16a34a" />
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: titleColor }} numberOfLines={1}>
+              Plant Encyclopedia &amp; Benefits
+            </Text>
+            <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: mutedColor }} numberOfLines={1}>
+              NASA Air Purifiers • Oxygen Boosters • Fruit Nutrition
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={mutedColor} />
+        </TouchableOpacity>
 
         {/* My Plants & Spaces */}
         <View style={styles.sectionBlock}>
@@ -1288,6 +1422,43 @@ export const GardenerDashboardView: React.FC = () => {
                               {plant.purchaseDate}
                             </Text>
                           </View>
+
+                          {(() => {
+                            const exp = getPlantExpiryStatus(plant.nurseryNotes, plant.expiryDateIso);
+                            if (!exp.expiryIso) return null;
+                            return (
+                              <View
+                                style={[
+                                  styles.nextCarePill,
+                                  {
+                                    backgroundColor: exp.isExpired
+                                      ? isDark
+                                        ? 'rgba(220,38,38,0.25)'
+                                        : '#fee2e2'
+                                      : isDark
+                                        ? 'rgba(22,163,74,0.22)'
+                                        : '#dcfce7',
+                                  },
+                                ]}
+                              >
+                                <Text
+                                  style={{
+                                    fontSize: 9.5,
+                                    fontFamily: FONT.extraBold,
+                                    color: exp.isExpired
+                                      ? isDark
+                                        ? '#fca5a5'
+                                        : '#dc2626'
+                                      : isDark
+                                        ? '#86efac'
+                                        : '#15803d',
+                                  }}
+                                >
+                                  {exp.isExpired ? 'Expired' : `${exp.daysLeft}d life`}
+                                </Text>
+                              </View>
+                            );
+                          })()}
 
                           <View
                             style={[
@@ -1934,6 +2105,74 @@ export const GardenerDashboardView: React.FC = () => {
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 12 }}>
+              {/* AI Photo Identification Card */}
+              <View
+                style={{
+                  backgroundColor: isDark ? 'rgba(34,197,94,0.12)' : '#f0fdf4',
+                  borderWidth: 1,
+                  borderColor: isDark ? 'rgba(34,197,94,0.3)' : '#bbf7d0',
+                  borderRadius: 12,
+                  padding: 12,
+                  marginBottom: 12,
+                  gap: 8,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Ionicons name="sparkles" size={18} color="#16a34a" />
+                  <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: titleColor, flex: 1 }}>
+                    Identify Plant with AI Photo Scan
+                  </Text>
+                  {isScanningPlant ? <ActivityIndicator size="small" color="#16a34a" /> : null}
+                </View>
+                <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: mutedColor }}>
+                  Take or upload a photo to auto-fill the plant name, species, and Day 1 image.
+                </Text>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    disabled={isScanningPlant}
+                    onPress={() => handleAiIdentifyPlant('camera')}
+                    style={{
+                      flex: 1,
+                      minHeight: 44,
+                      borderRadius: 10,
+                      backgroundColor: '#16a34a',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                    }}
+                  >
+                    <Ionicons name="camera" size={16} color="#ffffff" />
+                    <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: '#ffffff' }}>
+                      {isScanningPlant ? 'Scanning...' : 'Scan Camera'}
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    disabled={isScanningPlant}
+                    onPress={() => handleAiIdentifyPlant('gallery')}
+                    style={{
+                      flex: 1,
+                      minHeight: 44,
+                      borderRadius: 10,
+                      backgroundColor: isDark ? '#1e293b' : '#ffffff',
+                      borderWidth: 1,
+                      borderColor: '#16a34a',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                    }}
+                  >
+                    <Ionicons name="images" size={16} color="#16a34a" />
+                    <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: '#16a34a' }}>
+                      Upload Photo
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
               {/* Category Dropdown */}
               <Text style={[styles.inputLabel, { color: titleColor }]}>Category *</Text>
               <TouchableOpacity
@@ -2197,6 +2436,39 @@ export const GardenerDashboardView: React.FC = () => {
                 onChangeText={setFormName}
               />
 
+              <Text style={[styles.inputLabel, { color: titleColor }]}>Expected Plant Life (Days, Optional)</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
+                {PLANT_LIFESPAN_PRESETS.map((preset) => {
+                  const active = formLifespanDays === preset.days;
+                  return (
+                    <TouchableOpacity
+                      key={preset.days}
+                      onPress={() => setFormLifespanDays(active ? '' : preset.days)}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                        borderRadius: 999,
+                        borderWidth: 1,
+                        borderColor: active ? '#16a34a' : cardSurface.borderColor,
+                        backgroundColor: active ? '#16a34a' : subtleBg,
+                      }}
+                    >
+                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: active ? '#ffffff' : titleColor }}>
+                        {preset.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+              <TextInput
+                style={[styles.input, { color: titleColor, backgroundColor: subtleBg, borderColor: cardSurface.borderColor }]}
+                placeholder="Or enter days (e.g. 120) — marks Expired after that date"
+                placeholderTextColor={mutedColor}
+                keyboardType="numeric"
+                value={formLifespanDays}
+                onChangeText={setFormLifespanDays}
+              />
+
               <TouchableOpacity
                 activeOpacity={0.85}
                 onPress={() => pickImage((uri) => setFormDay1Uri(uri))}
@@ -2444,6 +2716,34 @@ export const GardenerDashboardView: React.FC = () => {
                     </Text>
                   </TouchableOpacity>
 
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={() => {
+                      const target = detailPlant;
+                      setDetailPlant(null);
+                      setFinishTarget(target);
+                      setFinishReason('');
+                      setFinishNote('');
+                    }}
+                    style={{
+                      marginTop: 8,
+                      minHeight: 44,
+                      borderRadius: 12,
+                      backgroundColor: isDark ? '#1e293b' : '#f1f5f9',
+                      borderWidth: 1,
+                      borderColor: isDark ? '#334155' : '#cbd5e1',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                    }}
+                  >
+                    <Ionicons name="archive-outline" size={16} color={mutedColor} />
+                    <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: titleColor }}>
+                      Finish Plant (Select Reason)
+                    </Text>
+                  </TouchableOpacity>
+
                   {/* Permanent Task History Log (Done, Skipped & Auto-Skipped) */}
                   {(detailPlant.taskLog?.length ?? 0) > 0 ? (
                     <View style={{ marginTop: 12, gap: 6 }}>
@@ -2499,6 +2799,78 @@ export const GardenerDashboardView: React.FC = () => {
                 </ScrollView>
               </>
             ) : null}
+          </View>
+        </View>
+      </Modal>
+
+      {/* Finish Plant Reason Modal */}
+      <Modal visible={Boolean(finishTarget)} animationType="fade" transparent>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalSheet, cardSurface]}>
+            <View style={styles.modalHeader}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[styles.modalTitle, { color: titleColor }]}>Finish Plant</Text>
+                <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: mutedColor }} numberOfLines={1}>
+                  Why are you finishing "{finishTarget?.name}"?
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setFinishTarget(null)}>
+                <Ionicons name="close-circle" size={26} color={mutedColor} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingBottom: 12 }}>
+              <Text style={[styles.inputLabel, { color: titleColor }]}>Select Reason *</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {[
+                  'Harvest / Cycle Completed',
+                  'Sold or Gifted',
+                  'Dried Up / Dehydrated',
+                  'Disease or Pest Damage',
+                  'Extreme Weather',
+                  'Replaced with New Plant',
+                  'Other Reason',
+                ].map((reason) => {
+                  const active = finishReason === reason;
+                  return (
+                    <TouchableOpacity
+                      key={reason}
+                      onPress={() => setFinishReason(reason)}
+                      style={{
+                        paddingHorizontal: 12,
+                        paddingVertical: 8,
+                        borderRadius: 999,
+                        borderWidth: 1,
+                        borderColor: active ? '#16a34a' : cardSurface.borderColor,
+                        backgroundColor: active ? '#16a34a' : subtleBg,
+                      }}
+                    >
+                      <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: active ? '#ffffff' : titleColor }}>
+                        {reason}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              <Text style={[styles.inputLabel, { color: titleColor }]}>Additional Note (Optional)</Text>
+              <TextInput
+                style={[styles.input, styles.textArea, { color: titleColor, backgroundColor: subtleBg, borderColor: cardSurface.borderColor }]}
+                placeholder="e.g. Completed seasonal cycle or moved to another space"
+                placeholderTextColor={mutedColor}
+                value={finishNote}
+                onChangeText={setFinishNote}
+                multiline
+              />
+
+              <TouchableOpacity
+                activeOpacity={0.88}
+                onPress={handleConfirmFinishPlant}
+                style={styles.saveBtn}
+              >
+                <Text style={styles.saveBtnText}>Confirm & Finish Plant</Text>
+              </TouchableOpacity>
+            </ScrollView>
           </View>
         </View>
       </Modal>

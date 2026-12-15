@@ -17,6 +17,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useRouter } from 'expo-router';
 import * as Haptics from '@/src/utils/haptics';
 import { useAuth } from '@/src/store/auth-context';
+import { useRole } from '@/src/store/role-context';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { showToastError, showToastSuccess } from '@/src/components/GlobalToastHost';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
@@ -83,6 +84,13 @@ const FALLBACK_MODULES: PolicyModule[] = [
     isMandatory: false,
   },
   {
+    id: 'garden_plant_care',
+    titleEn: 'Gardener Spaces, Plant Photos & AI Plant Doctor',
+    purposeEn: 'Stores your home garden setups, plant care schedules, weekly plant health photos, and AI Plant Doctor leaf diagnoses to provide personalized horticultural care and advisor support.',
+    dataCollected: ['Garden & Plant Profiles', 'Plant Health Photos', 'AI Leaf Scan Results', 'Gardener Subscription Status'],
+    isMandatory: false,
+  },
+  {
     id: 'data_deletion_rights',
     titleEn: 'User Control & Complete Account Deletion',
     purposeEn: 'In compliance with Google Play Store rules, users have the full right to delete their FarmsKing account and purge all personal data at any time via in-app Profile Settings or the Web Deletion Portal.',
@@ -95,10 +103,12 @@ export default function PrivacyPolicyScreen() {
   const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { user, logout } = useAuth();
+  const { role } = useRole();
+  const activeRole = role || user?.role || null;
 
   const [loading, setLoading] = useState(false);
   const [modules, setModules] = useState<PolicyModule[]>(FALLBACK_MODULES);
-  const [lastUpdated, setLastUpdated] = useState<string>(new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }));
+  const [lastUpdated, setLastUpdated] = useState<string>('December 2026');
 
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -220,6 +230,21 @@ export default function PrivacyPolicyScreen() {
               🔄 Auto-Dynamic System: Synchronized live with active platform modules to ensure continuous Google Play Store compliance.
             </Text>
           </View>
+
+          {!!user && activeRole && (
+            <View style={{ marginTop: 10, padding: 10, borderRadius: RADIUS.md, backgroundColor: '#ecfdf5', borderWidth: 1, borderColor: '#a7f3d0' }}>
+              <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#065f46' }}>
+                Role-Scoped Privacy Notice ({activeRole.replace('_', ' ')})
+              </Text>
+              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#047857', marginTop: 2, lineHeight: 16 }}>
+                {activeRole === 'GARDENER'
+                  ? 'Your plant photos, AI Plant Doctor scans, and garden logs are private to you and only shared with your actively assigned Garden Consultant (with your mobile number masked).'
+                  : activeRole === 'GARDEN_ADVISOR'
+                    ? 'You only receive botanical profiles and masked gardener identifiers for active assignments; client contact details remain protected.'
+                    : 'Only data required for your active FarmsKing role is processed under strict access controls.'}
+              </Text>
+            </View>
+          )}
         </View>
 
         {loading ? (

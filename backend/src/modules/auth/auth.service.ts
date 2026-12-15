@@ -2917,6 +2917,7 @@ export class AuthService {
     mobile: string;
     name?: string;
     role: 'CUSTOMER' | 'FARMER' | 'GARDENER';
+    roles?: ('CUSTOMER' | 'FARMER' | 'GARDENER')[];
     portal?: 'CLIENT' | 'PARTNER' | 'ADMIN';
     termsAccepted?: boolean;
     pincode?: string;
@@ -2966,14 +2967,20 @@ export class AuthService {
       );
     }
 
-    const chosenRole: Role =
-      dto.role === 'FARMER' ? Role.FARMER :
-      dto.role === 'GARDENER' ? Role.GARDENER :
-      Role.CUSTOMER;
+    const rawSelectedRoles = Array.isArray(dto.roles) && dto.roles.length > 0 ? dto.roles : [dto.role];
+    const mappedRoles: Role[] = rawSelectedRoles.map((r) =>
+      r === 'FARMER' ? Role.FARMER : r === 'GARDENER' ? Role.GARDENER : Role.CUSTOMER,
+    );
 
-    // Customer role is ALWAYS included by default for all standard platform users
-    const assignedRoles: Role[] =
-      chosenRole === Role.CUSTOMER ? [Role.CUSTOMER] : [Role.CUSTOMER, chosenRole];
+    const chosenRole: Role =
+      mappedRoles.includes(Role.FARMER)
+        ? Role.FARMER
+        : mappedRoles.includes(Role.GARDENER)
+          ? Role.GARDENER
+          : Role.CUSTOMER;
+
+    // Customer role is ALWAYS included by default; Farmer and Gardener stay independent workspaces
+    const assignedRoles: Role[] = Array.from(new Set([Role.CUSTOMER, ...mappedRoles]));
 
     let state = dto.state?.trim() || undefined;
     let district = dto.district?.trim() || undefined;

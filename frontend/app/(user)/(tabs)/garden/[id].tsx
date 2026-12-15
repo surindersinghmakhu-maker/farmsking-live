@@ -28,6 +28,7 @@ import {
 import { PlantCareType } from '@/src/api/gardens.api';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { showAppToast } from '@/src/components/GlobalToastHost';
+import { useExecutiveTheme } from '@/src/store/theme-context';
 
 const theme = RoleThemes.GARDENER;
 
@@ -49,15 +50,20 @@ const CARE_TYPE_CONFIG: Record<PlantCareType, { label: string; icon: any; color:
   SUNLIGHT_ROTATION: { label: 'Sunlight Rotation', icon: 'sunny', color: '#ea580c', bg: '#431407' },
 };
 
-const RECOMMENDED_SUPPLIES = [
-  { id: '1', title: 'Organic Neem Seed Cake & Bio-Fertilizer', price: '₹280', rating: '4.9', icon: 'leaf' },
-  { id: '2', title: 'Compressed High-Yield Cocopeat Block (5kg)', price: '₹199', rating: '4.8', icon: 'cube' },
-  { id: '3', title: 'Liquid Seaweed Extract Foliar Spray (500ml)', price: '₹349', rating: '5.0', icon: 'flask' },
-  { id: '4', title: 'Stainless Steel Ergonomic Garden Hand Trowel', price: '₹220', rating: '4.7', icon: 'construct' },
+const GARDEN_SUPPLY_CATEGORIES = [
+  { id: '1', title: 'Organic Neem Cake & Bio-Fertilizers', tag: 'Soil Nutrition', icon: 'leaf' },
+  { id: '2', title: 'Cocopeat & Potting Soil Mixes', tag: 'Potting Media', icon: 'cube' },
+  { id: '3', title: 'Seaweed & Foliar Care Sprays', tag: 'Plant Immunity', icon: 'flask' },
+  { id: '4', title: 'Garden Trowels, Pruners & Pots', tag: 'Gardening Tools', icon: 'construct' },
 ];
 
 export default function GardenDetailScreen() {
   const { refreshing, onRefresh } = usePullToRefresh();
+  const { colors, isDark } = useExecutiveTheme();
+  const surfaceBg = isDark ? '#0f172a' : '#ffffff';
+  const surfaceBorder = isDark ? '#1e293b' : '#e2e8f0';
+  const titleColor = isDark ? '#ffffff' : '#0f172a';
+  const mutedColor = isDark ? '#94a3b8' : '#64748b';
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: garden, isLoading: isGardenLoading } = useGarden(id);
@@ -354,7 +360,7 @@ export default function GardenDetailScreen() {
         <Text style={styles.sectionTitle}>Care & Watering Routines</Text>
         <TouchableOpacity style={styles.addPlantBtn} onPress={() => setShowScheduleModal(true)}>
           <Ionicons name="add" size={15} color="#ffffff" />
-          <Text style={styles.addPlantBtnText}>+ New Routine</Text>
+          <Text style={styles.addPlantBtnText}>New Routine</Text>
         </TouchableOpacity>
       </View>
 
@@ -434,27 +440,30 @@ export default function GardenDetailScreen() {
   const renderShop = () => (
     <View style={styles.tabContent}>
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Verified Organic Supplies</Text>
+        <Text style={[styles.sectionTitle, { color: titleColor }]}>Verified Organic Supplies</Text>
       </View>
       <View style={styles.shopGrid}>
-        {RECOMMENDED_SUPPLIES.map((item) => (
-          <View key={item.id} style={[styles.shopCard, premiumShadow('#0f172a', 'xs')]}>
+        {GARDEN_SUPPLY_CATEGORIES.map((item) => (
+          <View
+            key={item.id}
+            style={[
+              styles.shopCard,
+              { backgroundColor: surfaceBg, borderColor: surfaceBorder },
+              premiumShadow('#0f172a', 'xs'),
+            ]}
+          >
             <View style={styles.shopIconCircle}>
-              <Ionicons name={item.icon as any} size={22} color="#059669" />
+              <Ionicons name={item.icon as any} size={22} color="#22c55e" />
             </View>
-            <Text style={styles.shopTitle}>{item.title}</Text>
-            <View style={styles.shopBottomRow}>
-              <Text style={styles.shopPrice}>{item.price}</Text>
-              <View style={styles.shopRating}>
-                <Ionicons name="star" size={12} color="#f59e0b" />
-                <Text style={styles.shopRatingText}>{item.rating}</Text>
-              </View>
-            </View>
+            <Text style={[styles.shopTitle, { color: titleColor }]} numberOfLines={2}>
+              {item.title}
+            </Text>
+            <Text style={[styles.shopPrice, { color: mutedColor, fontSize: 12 }]}>{item.tag}</Text>
             <TouchableOpacity
               style={styles.shopBuyBtn}
               onPress={() => router.push('/(user)/(tabs)/shop' as any)}
             >
-              <Text style={styles.shopBuyBtnText}>Order on FarmsKing</Text>
+              <Text style={styles.shopBuyBtnText}>Browse in FarmsKing Store</Text>
             </TouchableOpacity>
           </View>
         ))}
@@ -463,7 +472,7 @@ export default function GardenDetailScreen() {
   );
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.bg }]}>
       <LinearGradient colors={['#0f172a', '#14532d']} style={styles.header}>
         <View style={styles.headerWrapper}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
@@ -703,18 +712,18 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerActionBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },

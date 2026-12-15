@@ -191,7 +191,7 @@ export default function MoreScreen() {
       ? [
           {
             key: 'tabGardenDoctorStudio' as any,
-            label: 'Garden Doctor Studio',
+            label: 'Consultant Studio',
             icon: 'medical-outline' as const,
             href: '/(partner)/garden-doctor',
           },
@@ -201,7 +201,7 @@ export default function MoreScreen() {
       ? [
           {
             key: 'advisorProfile' as any,
-            label: role === 'GARDEN_ADVISOR' ? 'Garden Advisor Profile' : 'Crop Doctor Profile',
+            label: role === 'GARDEN_ADVISOR' ? 'Consultant Profile' : 'Crop Doctor Profile',
             icon: 'briefcase-outline' as const,
             href: '/advisor-profile',
           },

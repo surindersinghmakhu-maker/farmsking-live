@@ -97,13 +97,7 @@ export function validateRoleCombination(roles: Role[]): { valid: boolean; error?
     };
   }
 
-  // 2. Client Category: At most ONE primary agricultural role (Farmer OR Gardener) alongside base Customer
-  if (unique.includes(Role.FARMER) && unique.includes(Role.GARDENER)) {
-    return {
-      valid: false,
-      error: 'In the Client category, an account can hold only one role: Farmer OR Gardener.',
-    };
-  }
+  // 2. Client Category: Farmer and Gardener can now be held together alongside base Customer
 
   const farmStaffMatches = unique.filter((r) => FARM_STAFF_ROLES.includes(r));
   // Note: Supervisor CAN now combine with Labour Worker role (e.g. Supervisor executing or recording field labour).

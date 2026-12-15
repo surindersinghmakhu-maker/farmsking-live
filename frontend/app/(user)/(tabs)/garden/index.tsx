@@ -19,6 +19,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from '@/src/utils/haptics';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
+import * as ImagePicker from 'expo-image-picker';
+import {
+  scheduleCareTaskReminder,
+  syncCareTaskReminders,
+  showImmediateTaskNotification,
+} from '@/src/utils/gardenReminders';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import {
@@ -34,6 +40,8 @@ import {
 } from '@/src/hooks/useGardens';
 import { useMyGardenerPlan } from '@/src/hooks/useGardenerPlan';
 import { GardenAIChatbot } from '@/src/components/GardenAIChatbot';
+import { SimpleCalendarModal } from '@/src/components/SimpleCalendarModal';
+import { PlantingAutocompleteInput } from '@/src/components/PlantingAutocompleteInput';
 
 const AI_LEAF_SCANNER_VISIBLE = true;
 const AI_LEAF_SCANNER_ENABLED = false;
@@ -44,7 +52,15 @@ const PLANT_THUMBS = {
   GARDEN: require('@/assets/images/gardener_kitchen_thumb.jpg'),
 };
 import { useAppSettings } from '@/src/hooks/useAppSettings';
+import { scanPlantPhotoWithAi } from '@/src/utils/plantAiScan';
+import {
+  PLANT_LIFESPAN_PRESETS,
+  attachLifeTagToNotes,
+  computePlantExpiryIso,
+  getPlantExpiryStatus,
+} from '@/src/utils/plantLifespan';
 import { useRole } from '@/src/store/role-context';
+import { useExecutiveTheme } from '@/src/store/theme-context';
 import { GardenType, PlantCareType } from '@/src/api/gardens.api';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { showAppToast } from '@/src/components/GlobalToastHost';
@@ -55,6 +71,11 @@ const tap = () => {
   if (Platform.OS !== 'web') {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   }
+};
+
+const getLocalTodayIso = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
 const GARDEN_TYPES: { value: GardenType; label: string; icon: any }[] = [
@@ -104,6 +125,16 @@ export default function GardensScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ tab?: string; itemId?: string }>();
   const { role } = useRole();
+  const { data: appSettings } = useAppSettings();
+  const weeklyPhotoLimit = Number((appSettings as any)?.gardenWeeklyPhotoLimit ?? 2) || 2;
+  const { isDark } = useExecutiveTheme();
+  const pageBg = isDark ? '#090e17' : '#f8fafc';
+  const cardBg = isDark ? '#0f172a' : '#ffffff';
+  const cardBorder = isDark ? 'rgba(148,163,184,0.22)' : '#e2e8f0';
+  const titleColor = isDark ? '#f8fafc' : '#0f172a';
+  const mutedColor = isDark ? '#94a3b8' : '#64748b';
+  const financeBg = isDark ? 'rgba(22,163,74,0.16)' : '#ecfdf5';
+  const financeBorder = isDark ? 'rgba(74,222,128,0.3)' : '#bbf7d0';
   const { data: settings } = useAppSettings();
   const { data: planData } = useMyGardenerPlan();
   const isVip = planData?.plan === 'VIP';
@@ -120,6 +151,18 @@ export default function GardensScreen() {
   const addStandalonePlantMutation = useAddStandalonePlant();
   const addCareScheduleMutation = useAddCareSchedule();
   const completeCareTaskMutation = useCompleteCareTask();
+
+  // Record scope: 'ALL' shows combined records across all plantings; a planting name shows that planting's own record
+  const [recordScope, setRecordScope] = useState<'ALL' | string>('ALL');
+
+  // Local + newly scheduled planting tasks so every planting has visible tasks immediately
+  const [localPlantingTasks, setLocalPlantingTasks] = useState<
+    { id: string; plantingName: string; title: string; careType: PlantCareType; dueDateIso: string; completed: boolean }[]
+  >(() => [
+    { id: 'pt-1', plantingName: 'Red Rose', title: 'Water soil base & check aphids', careType: 'WATERING', dueDateIso: getLocalTodayIso(), completed: false },
+    { id: 'pt-2', plantingName: 'Kitchen Garden', title: 'Top-dress with vermicompost', careType: 'FERTILIZER', dueDateIso: getLocalTodayIso(), completed: false },
+    { id: 'pt-3', plantingName: 'Mango Tree', title: 'Prune dry lower shoots', careType: 'PRUNING', dueDateIso: getLocalTodayIso(), completed: false },
+  ]);
 
   // Filter States
   const [activeMainTab, setActiveMainTab] = useState<'SINGLE_PLANT' | 'TREE' | 'GARDEN'>('SINGLE_PLANT');
@@ -161,6 +204,7 @@ export default function GardensScreen() {
   const [actPlantName, setActPlantName] = useState('');
   const [actTitle, setActTitle] = useState('');
   const [actAmount, setActAmount] = useState('');
+  const [actDate, setActDate] = useState(getLocalTodayIso);
 
   // Full Planting Form State (2 options = Option Buttons, >2 options = Dropdown Menu)
   const [showPlantingModal, setShowPlantingModal] = useState(false);
@@ -176,10 +220,13 @@ export default function GardensScreen() {
   const [pDate, setPDate] = useState(
     new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
   );
+  const [pDateIso, setPDateIso] = useState(getLocalTodayIso);
+  const [showPlantingDateCalendar, setShowPlantingDateCalendar] = useState(false);
   const [pMethod, setPMethod] = useState('');
   const [pFertilizer, setPFertilizer] = useState('Vermicompost');
   const [pNotes, setPNotes] = useState('');
   const [pName, setPName] = useState('');
+  const [pDay1PhotoUri, setPDay1PhotoUri] = useState<string | null>(null);
   const [taskHistory, setTaskHistory] = useState<
     { id: string; planting: string; task: string; date: string; status: 'DONE' | 'SKIPPED' | 'AUTO_SKIPPED' }[]
   >([
@@ -208,6 +255,8 @@ export default function GardensScreen() {
     method: string;
     fertilizer: string;
     notes: string;
+    iconUri?: string;
+    weeklyPhotos?: { id: string; uri: string; uploadedAt: string; timestampMs: number }[];
   }
 
   const [plantingRecords, setPlantingRecords] = useState<PlantingDetailItem[]>([
@@ -267,13 +316,50 @@ export default function GardensScreen() {
   const [plantLocationType, setPlantLocationType] = useState('Balcony Railing');
   const [potSize, setPotSize] = useState('10');
   const [selectedPotType, setSelectedPotType] = useState('Ceramic');
+  const [plantLifespanDays, setPlantLifespanDays] = useState('');
   const [isSubmittingPlant, setIsSubmittingPlant] = useState(false);
+  const [isScanningPlant, setIsScanningPlant] = useState(false);
+  const [finishTarget, setFinishTarget] = useState<{ id: string; name: string; category: string } | null>(null);
+  const [finishReason, setFinishReason] = useState('');
+  const [finishNote, setFinishNote] = useState('');
+
+  const handleAiIdentifyPlant = async (source: 'camera' | 'gallery') => {
+    if (isScanningPlant) return;
+    setIsScanningPlant(true);
+    try {
+      const identified = await scanPlantPhotoWithAi(source);
+      if (!identified) return;
+      if (identified.commonName) {
+        setPlantName(identified.commonName);
+      }
+      if (identified.species) {
+        setPlantVariety(identified.species);
+      }
+      if (identified.commonName) {
+        showAppToast(`Identified: ${identified.commonName}`, 'success');
+      } else {
+        notifyAlert('Could not identify this plant automatically. Please enter the name manually.', 'AI Scan');
+      }
+    } catch (err: any) {
+      if (err?.message === 'CAMERA_PERMISSION_DENIED') {
+        notifyAlert('Please allow camera permission to scan a plant.', 'Permission Needed');
+      } else if (err?.message === 'GALLERY_PERMISSION_DENIED') {
+        notifyAlert('Please allow gallery permission to pick a plant photo.', 'Permission Needed');
+      } else {
+        notifyAlert('Could not scan this photo right now. Please enter details manually.', 'Scan Failed');
+      }
+    } finally {
+      setIsScanningPlant(false);
+    }
+  };
 
   // Schedule Form State
   const [schedulePlantId, setSchedulePlantId] = useState('');
   const [scheduleCareType, setScheduleCareType] = useState<PlantCareType>('WATERING');
   const [scheduleTitle, setScheduleTitle] = useState('');
   const [scheduleIntervalDays, setScheduleIntervalDays] = useState('3');
+  const [scheduleStartDate, setScheduleStartDate] = useState(getLocalTodayIso);
+  const [schedulePlantQuery, setSchedulePlantQuery] = useState('');
   const [isSubmittingSchedule, setIsSubmittingSchedule] = useState(false);
 
   // Filtered lists
@@ -319,13 +405,105 @@ export default function GardensScreen() {
     else Alert.alert(dialogTitle, msg);
   };
 
+  const scopePlantingNames = useMemo(() => {
+    const names = new Set<string>();
+    plantingRecords.forEach((r) => names.add(r.name));
+    allPlants.forEach((p) => names.add(p.name));
+    return Array.from(names);
+  }, [plantingRecords, allPlants]);
+
+  const plantingDropdownOptions = useMemo(() => {
+    const seen = new Set<string>();
+    const list: { id: string; name: string; subtitle?: string }[] = [];
+    plantingRecords.forEach((r) => {
+      if (!seen.has(r.name)) {
+        seen.add(r.name);
+        list.push({ id: r.id, name: r.name, subtitle: r.subcategory });
+      }
+    });
+    allPlants.forEach((p) => {
+      if (!seen.has(p.name)) {
+        seen.add(p.name);
+        list.push({ id: p.id, name: p.name, subtitle: p.species || 'Plant' });
+      }
+    });
+    return list;
+  }, [plantingRecords, allPlants]);
+
+  // Unified active tasks list (API careTasks + local planting tasks)
+  const combinedActiveTasks = useMemo(() => {
+    const apiItems = careTasks
+      .filter((t) => t.isReminderActive !== false)
+      .map((t) => ({
+        id: t.id,
+        isApi: true,
+        plantingName: t.plant?.name || 'My Planting',
+        title: t.title || `${CARE_TYPE_CONFIG[t.careType]?.label || 'Care'} Routine`,
+        careType: t.careType,
+        dueDateIso: String(t.nextDueDate || '').slice(0, 10) || getLocalTodayIso(),
+        isConsultantPrescribed: Boolean(
+          (t as any).prescribedByAdvisorId || (t as any).advisorId || (t as any).isDoctorPrescribed
+        ),
+      }));
+    const localItems = localPlantingTasks
+      .filter((t) => !t.completed)
+      .map((t) => ({
+        id: t.id,
+        isApi: false,
+        plantingName: t.plantingName,
+        title: t.title,
+        careType: t.careType,
+        dueDateIso: t.dueDateIso,
+      }));
+    return [...localItems, ...apiItems].sort((a, b) => a.dueDateIso.localeCompare(b.dueDateIso));
+  }, [careTasks, localPlantingTasks]);
+
+  const scopedActiveTasks = useMemo(
+    () =>
+      recordScope === 'ALL'
+        ? combinedActiveTasks
+        : combinedActiveTasks.filter((t) => t.plantingName === recordScope),
+    [combinedActiveTasks, recordScope]
+  );
+
+  // Sync OS/Web reminder notifications for every pending planting task
+  useEffect(() => {
+    if (combinedActiveTasks.length === 0) return;
+    syncCareTaskReminders(
+      combinedActiveTasks.map((t) => ({
+        taskId: t.id,
+        title: t.title,
+        plantingName: t.plantingName,
+        dateIso: t.dueDateIso,
+        timeHHmm: '07:30',
+        isConsultantPrescribed: Boolean((t as any).isConsultantPrescribed),
+      }))
+    ).catch(() => {});
+  }, [combinedActiveTasks]);
+
+  const scopedActivityLogs = useMemo(
+    () =>
+      recordScope === 'ALL'
+        ? activityLogs
+        : activityLogs.filter((l) => l.plantingName === recordScope),
+    [activityLogs, recordScope]
+  );
+
+  const scopedTaskHistory = useMemo(
+    () =>
+      recordScope === 'ALL'
+        ? taskHistory
+        : taskHistory.filter((t) => t.planting === recordScope),
+    [taskHistory, recordScope]
+  );
+
   const totalExpense = useMemo(
-    () => activityLogs.filter((l) => l.type === 'EXPENSE').reduce((s, l) => s + l.amount, 0),
-    [activityLogs]
+    () => scopedActivityLogs.filter((l) => l.type === 'EXPENSE').reduce((s, l) => s + l.amount, 0),
+    [scopedActivityLogs]
   );
   const totalIncome = useMemo(
-    () => activityLogs.filter((l) => l.type === 'INCOME').reduce((s, l) => s + l.amount, 0),
-    [activityLogs]
+    () => scopedActivityLogs.filter((l) => l.type === 'INCOME').reduce((s, l) => s + l.amount, 0),
+    [scopedActivityLogs]
   );
   const netBalance = totalIncome - totalExpense;
 
@@ -334,23 +512,72 @@ export default function GardensScreen() {
       notifyAlert('Please enter a short description.', 'Required');
       return;
     }
+    const trimmedDate = actDate.trim() || getLocalTodayIso();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmedDate)) {
+      notifyAlert('Please enter a valid date in YYYY-MM-DD format.', 'Invalid Date');
+      return;
+    }
+    const todayIso = getLocalTodayIso();
+    // Planting logs (including old completed tasks) are strictly restricted to Today or past dates
+    if (trimmedDate > todayIso) {
+      notifyAlert(
+        'Planting logs can only be added for today or earlier dates.',
+        'Future Dates Not Allowed'
+      );
+      return;
+    }
+    const parsedDate = new Date(`${trimmedDate}T12:00:00`);
+    if (Number.isNaN(parsedDate.getTime())) {
+      notifyAlert('Please enter a valid calendar date.', 'Invalid Date');
+      return;
+    }
+    const formattedDate = parsedDate.toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+    const shortDate = parsedDate.toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+    });
+    const plantLabel = actPlantName.trim() || allPlants[0]?.name || gardens[0]?.name || 'My Planting';
     const amt = actType === 'ACTIVITY' ? 0 : Number(actAmount.replace(/[^0-9.]/g, '')) || 0;
     const entry = {
       id: `log-${Date.now()}`,
-      plantingName: actPlantName.trim() || allPlants[0]?.name || gardens[0]?.name || 'My Planting',
+      plantingName: plantLabel,
       type: actType,
       title: actTitle.trim(),
       amount: amt,
-      date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+      date: formattedDate,
     };
     setActivityLogs((prev) => [entry, ...prev]);
+    if (actType === 'ACTIVITY') {
+      setTaskHistory((prev) => [
+        {
+          id: `th-${Date.now()}`,
+          planting: plantLabel,
+          task: actTitle.trim(),
+          date: shortDate,
+          status: 'DONE',
+        },
+        ...prev,
+      ]);
+    }
     setActTitle('');
     setActAmount('');
+    setActDate(getLocalTodayIso());
     setShowActivityModal(false);
     showAppToast('Saved to Planting Log', 'success');
   };
 
-  const handleArchivePlanting = (id: string, name: string, category: string) => {
+  const openFinishPlantingModal = (id: string, name: string, category: string) => {
+    tap();
+    setFinishTarget({ id, name, category });
+    setFinishReason('');
+    setFinishNote('');
+  };
+
+  const handleArchivePlanting = (id: string, name: string, category: string, reasonText?: string) => {
     tap();
     const endedDate = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
     const itemExpense = activityLogs
@@ -365,13 +592,26 @@ export default function GardensScreen() {
         name,
         category,
         endedDate,
-        note: 'Marked completed and moved to history.',
+        note: reasonText || 'Marked completed and moved to history.',
         totalExpense: itemExpense,
         totalIncome: itemIncome,
       },
       ...prev,
     ]);
     showAppToast(`${name} added to Past Plantings History`, 'success');
+  };
+
+  const handleConfirmFinishPlanting = () => {
+    if (!finishTarget) return;
+    if (!finishReason) {
+      notifyAlert('Please select a reason for finishing this plant.', 'Reason Required');
+      return;
+    }
+    const fullReason = finishNote.trim() ? `${finishReason} — ${finishNote.trim()}` : finishReason;
+    handleArchivePlanting(finishTarget.id, finishTarget.name, finishTarget.category, fullReason);
+    setFinishTarget(null);
+    setFinishReason('');
+    setFinishNote('');
   };
 
   // Mandatory A4 PDF Statement (210mm x 297mm) per Rule 4
@@ -519,6 +759,7 @@ export default function GardensScreen() {
     }
     setIsSubmittingPlant(true);
     try {
+      const expiryIso = computePlantExpiryIso(plantLifespanDays);
       const payload = {
         name: plantName.trim(),
         species: plantVariety.trim() || undefined,
@@ -526,6 +767,7 @@ export default function GardensScreen() {
         potSizeInches: potSize ? parseFloat(potSize) : undefined,
         potType: selectedPotType,
         gardenId: targetGardenId || undefined,
+        healthNotes: attachLifeTagToNotes(undefined, expiryIso),
       };
 
       if (targetGardenId) {
@@ -541,6 +783,7 @@ export default function GardensScreen() {
       setPlantName('');
       setPlantVariety('');
       setTargetGardenId('');
+      setPlantLifespanDays('');
     } catch {
       notifyAlert('Failed to register plant. Please try again.', 'Error');
     } finally {
@@ -548,9 +791,71 @@ export default function GardensScreen() {
     }
   };
 
+  const handleUploadWeeklyPhoto = async (rec: PlantingDetailItem) => {
+    const existing = rec.weeklyPhotos ?? [];
+    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+    const uploadedThisWeek = existing.filter((ph) => Date.now() - ph.timestampMs < sevenDaysMs);
+    if (uploadedThisWeek.length >= weeklyPhotoLimit) {
+      notifyAlert(
+        `Weekly limit reached (${uploadedThisWeek.length}/${weeklyPhotoLimit}). You can upload the next photo for this Planting after 7 days.`,
+        'Weekly Photo Limit',
+      );
+      return;
+    }
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        notifyAlert('Please allow gallery permission to upload a weekly photo.', 'Permission Needed');
+        return;
+      }
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        quality: 0.78,
+        aspect: [1, 1],
+      });
+      if (res.canceled || !res.assets?.[0]?.uri) return;
+      const newPhoto = {
+        id: `wp-${Date.now()}`,
+        uri: res.assets[0].uri,
+        uploadedAt: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+        timestampMs: Date.now(),
+      };
+      setPlantingRecords((prev) =>
+        prev.map((item) =>
+          item.id === rec.id
+            ? { ...item, weeklyPhotos: [newPhoto, ...(item.weeklyPhotos ?? [])] }
+            : item,
+        ),
+      );
+      setSelectedPlantingDetail((prev) =>
+        prev && prev.id === rec.id
+          ? { ...prev, weeklyPhotos: [newPhoto, ...(prev.weeklyPhotos ?? [])] }
+          : prev,
+      );
+      showAppToast(`Weekly photo uploaded (${uploadedThisWeek.length + 1}/${weeklyPhotoLimit})`, 'success');
+    } catch {
+      notifyAlert('Could not open photo gallery right now.', 'Gallery Error');
+    }
+  };
+
   const handleCreateSchedule = async () => {
     if (!schedulePlantId) {
-      notifyAlert('Please select a plant for this care reminder.', 'Plant Required');
+      notifyAlert('Please select a planting for this care schedule.', 'Planting Required');
+      return;
+    }
+    const trimmedStart = scheduleStartDate.trim() || getLocalTodayIso();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmedStart)) {
+      notifyAlert('Please enter a valid date in YYYY-MM-DD format.', 'Invalid Date');
+      return;
+    }
+    const todayIso = getLocalTodayIso();
+    // Prevent scheduling tasks on past dates once those dates have passed
+    if (trimmedStart < todayIso) {
+      notifyAlert(
+        'Tasks can only be scheduled for today or future dates.',
+        'Past Dates Not Allowed'
+      );
       return;
     }
     const days = parseInt(scheduleIntervalDays, 10);
@@ -560,19 +865,47 @@ export default function GardensScreen() {
     }
     setIsSubmittingSchedule(true);
     try {
-      const nextDue = new Date();
-      nextDue.setDate(nextDue.getDate() + days);
+      const nextDue = new Date(`${trimmedStart}T07:30:00`);
+      if (trimmedStart === todayIso && days > 1) {
+        // Keep today's explicit start date when user leaves today, or schedule from chosen start date
+      }
+      const taskLabel = scheduleTitle.trim() || `${CARE_TYPE_CONFIG[scheduleCareType].label} Routine`;
+      const matchedRecord = plantingRecords.find((r) => r.id === schedulePlantId);
 
-      await addCareScheduleMutation.mutateAsync({
-        plantId: schedulePlantId,
-        careType: scheduleCareType,
-        title: scheduleTitle.trim() || `${CARE_TYPE_CONFIG[scheduleCareType].label} Routine`,
-        intervalDays: days,
-        nextDueDate: nextDue.toISOString(),
-      });
+      // Schedule local/web notification reminder
+      scheduleCareTaskReminder({
+        taskId: `plant-sched-${Date.now()}`,
+        title: taskLabel,
+        plantingName: matchedRecord?.name || 'My Planting',
+        dateIso: trimmedStart,
+        timeHHmm: '07:30',
+      }).catch(() => {});
+
+      if (!schedulePlantId.startsWith('pr-')) {
+        await addCareScheduleMutation.mutateAsync({
+          plantId: schedulePlantId,
+          careType: scheduleCareType,
+          title: taskLabel,
+          intervalDays: days,
+          nextDueDate: nextDue.toISOString(),
+        });
+      }
+      setLocalPlantingTasks((prev) => [
+        {
+          id: `pt-${Date.now()}`,
+          plantingName: matchedRecord?.name || allPlants.find((p) => p.id === schedulePlantId)?.name || 'My Planting',
+          title: taskLabel,
+          careType: scheduleCareType,
+          dueDateIso: trimmedStart,
+          completed: false,
+        },
+        ...prev,
+      ]);
       setShowScheduleModal(false);
       setSchedulePlantId('');
       setScheduleTitle('');
+      setScheduleStartDate(getLocalTodayIso());
+      showAppToast(`Schedule added (every ${days} day${days > 1 ? 's' : ''})`, 'success');
     } catch {
       notifyAlert('Failed to create care reminder schedule.', 'Error');
     } finally {
@@ -580,17 +913,51 @@ export default function GardensScreen() {
     }
   };
 
-  const handleCompleteTask = async (taskId: string, plantNameTitle: string) => {
+  const handleCompleteTask = async (
+    taskId: string,
+    plantNameTitle: string,
+    taskTitleText = 'Care task completed',
+    isApiTask = true
+  ) => {
     tap();
     try {
-      await completeCareTaskMutation.mutateAsync(taskId);
+      if (isApiTask) {
+        await completeCareTaskMutation.mutateAsync(taskId);
+      } else {
+        setLocalPlantingTasks((prev) =>
+          prev.map((t) => (t.id === taskId ? { ...t, completed: true } : t))
+        );
+      }
+      const now = new Date();
+      setTaskHistory((prev) => [
+        {
+          id: `th-${Date.now()}`,
+          planting: plantNameTitle || 'My Planting',
+          task: taskTitleText,
+          date: now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }),
+          status: 'DONE',
+        },
+        ...prev,
+      ]);
+      setActivityLogs((prev) => [
+        {
+          id: `log-${Date.now()}`,
+          plantingName: plantNameTitle || 'My Planting',
+          type: 'ACTIVITY',
+          title: taskTitleText,
+          amount: 0,
+          date: now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+        },
+        ...prev,
+      ]);
+      showAppToast('Task marked Done & added to Planting Log', 'success');
     } catch {
       notifyAlert('Could not update task. Please verify your connection.', 'Network Error');
     }
   };
 
   return (
-    <View style={styles.screenContainer}>
+    <View style={[styles.screenContainer, { backgroundColor: pageBg }]}>
       <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -621,7 +988,7 @@ export default function GardensScreen() {
               >
                 <Ionicons name="leaf" size={20} color="#15803d" />
               </View>
-              <Text style={{ fontSize: 21, fontFamily: FONT.extraBold, color: '#0f172a' }} numberOfLines={1}>
+              <Text style={{ fontSize: 21, fontFamily: FONT.extraBold, color: titleColor }} numberOfLines={1}>
                 Planting
               </Text>
             </View>
@@ -659,12 +1026,12 @@ export default function GardensScreen() {
               {
                 flexDirection: 'row',
                 gap: 4,
-                backgroundColor: '#ffffff',
+                backgroundColor: cardBg,
                 padding: 4,
                 borderRadius: 14,
                 marginBottom: 12,
                 borderWidth: 1,
-                borderColor: '#e2e8f0',
+                borderColor: cardBorder,
               },
               premiumShadow('#0f172a', 'sm'),
             ]}
@@ -700,13 +1067,13 @@ export default function GardensScreen() {
                   <Ionicons
                     name={tab.icon}
                     size={15}
-                    color={active ? '#ffffff' : '#334155'}
+                    color={active ? '#ffffff' : isDark ? '#cbd5e1' : '#334155'}
                   />
                   <Text
                     style={{
                       fontSize: 12.5,
                       fontFamily: FONT.bold,
-                      color: active ? '#ffffff' : '#0f172a',
+                      color: active ? '#ffffff' : titleColor,
                     }}
                     numberOfLines={1}
                   >
@@ -722,7 +1089,9 @@ export default function GardensScreen() {
             {plantingRecords
               .filter((r) => r.category === activeMainTab)
               .map((rec) => {
-                const thumbSource = PLANT_THUMBS[rec.category] || PLANT_THUMBS.SINGLE_PLANT;
+                const thumbSource = rec.iconUri
+                  ? { uri: rec.iconUri }
+                  : PLANT_THUMBS[rec.category] || PLANT_THUMBS.SINGLE_PLANT;
                 return (
                   <View
                     key={rec.id}
@@ -731,10 +1100,10 @@ export default function GardensScreen() {
                         flexDirection: 'row',
                         alignItems: 'center',
                         gap: 11,
-                        backgroundColor: '#ffffff',
+                        backgroundColor: cardBg,
                         borderRadius: 14,
                         borderWidth: 1,
-                        borderColor: '#e2e8f0',
+                        borderColor: cardBorder,
                         padding: 9,
                       },
                       premiumShadow('#0f172a', 'xs'),
@@ -745,17 +1114,17 @@ export default function GardensScreen() {
                       style={{ width: 54, height: 54, borderRadius: 11, backgroundColor: '#f1f5f9' }}
                     />
                     <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-                      <Text style={{ fontSize: 14.5, fontFamily: FONT.extraBold, color: '#0f172a' }} numberOfLines={1}>
+                      <Text style={{ fontSize: 14.5, fontFamily: FONT.extraBold, color: titleColor }} numberOfLines={1}>
                         {rec.name}
                       </Text>
-                      <View style={{ alignSelf: 'flex-start', backgroundColor: '#dcfce7', paddingHorizontal: 8, paddingVertical: 1.5, borderRadius: 999 }}>
-                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#15803d' }} numberOfLines={1}>
+                      <View style={{ alignSelf: 'flex-start', backgroundColor: isDark ? 'rgba(22,163,74,0.22)' : '#dcfce7', paddingHorizontal: 8, paddingVertical: 1.5, borderRadius: 999 }}>
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#86efac' : '#15803d' }} numberOfLines={1}>
                           {rec.subcategory}
                         </Text>
                       </View>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                        <Ionicons name="calendar-outline" size={11.5} color="#64748b" />
-                        <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#64748b' }} numberOfLines={1}>
+                        <Ionicons name="calendar-outline" size={11.5} color={mutedColor} />
+                        <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: mutedColor }} numberOfLines={1}>
                           Planted: {rec.date}
                         </Text>
                       </View>
@@ -787,14 +1156,84 @@ export default function GardensScreen() {
               })}
           </View>
 
+          {/* RECORD SCOPE SWITCHER: Combined (All Plantings) vs Individual Planting Record */}
+          <View style={{ marginBottom: 10, gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: titleColor }}>
+                Record View
+              </Text>
+              <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#16a34a' }}>
+                {recordScope === 'ALL' ? 'All Plantings (Combined)' : `${recordScope} Record`}
+              </Text>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 7 }}>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => {
+                  tap();
+                  setRecordScope('ALL');
+                }}
+                style={{
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                  borderRadius: RADIUS.pill,
+                  backgroundColor: recordScope === 'ALL' ? '#15803d' : cardBg,
+                  borderWidth: 1,
+                  borderColor: recordScope === 'ALL' ? '#15803d' : cardBorder,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 11.5,
+                    fontFamily: FONT.bold,
+                    color: recordScope === 'ALL' ? '#ffffff' : titleColor,
+                  }}
+                >
+                  All Combined
+                </Text>
+              </TouchableOpacity>
+              {scopePlantingNames.map((pName) => {
+                const active = recordScope === pName;
+                return (
+                  <TouchableOpacity
+                    key={pName}
+                    activeOpacity={0.85}
+                    onPress={() => {
+                      tap();
+                      setRecordScope(pName);
+                    }}
+                    style={{
+                      paddingHorizontal: 12,
+                      paddingVertical: 6,
+                      borderRadius: RADIUS.pill,
+                      backgroundColor: active ? '#15803d' : cardBg,
+                      borderWidth: 1,
+                      borderColor: active ? '#15803d' : cardBorder,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 11.5,
+                        fontFamily: FONT.bold,
+                        color: active ? '#ffffff' : titleColor,
+                      }}
+                    >
+                      {pName}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+
           {/* GREEN-TINTED 3-COLUMN FINANCE SUMMARY: Expenses | Income | Balance */}
           <View
             style={[
               {
-                backgroundColor: '#ecfdf5',
+                backgroundColor: financeBg,
                 borderRadius: 14,
                 borderWidth: 1,
-                borderColor: '#bbf7d0',
+                borderColor: financeBorder,
                 paddingVertical: 11,
                 paddingHorizontal: 8,
                 marginBottom: 10,
@@ -804,41 +1243,216 @@ export default function GardensScreen() {
           >
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-                <Ionicons name="wallet-outline" size={18} color="#15803d" />
-                <Text style={{ fontSize: 15, fontFamily: FONT.extraBold, color: '#0f172a' }}>
+                <Ionicons name="wallet-outline" size={18} color="#16a34a" />
+                <Text style={{ fontSize: 15, fontFamily: FONT.extraBold, color: titleColor }}>
                   ₹{totalExpense}
                 </Text>
-                <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#475569' }}>
+                <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: mutedColor }}>
                   Expenses
                 </Text>
               </View>
-              <View style={{ width: 1, height: 38, backgroundColor: '#bbf7d0' }} />
+              <View style={{ width: 1, height: 38, backgroundColor: financeBorder }} />
               <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-                <Ionicons name="trending-up-outline" size={18} color="#15803d" />
-                <Text style={{ fontSize: 15, fontFamily: FONT.extraBold, color: '#0f172a' }}>
+                <Ionicons name="trending-up-outline" size={18} color="#16a34a" />
+                <Text style={{ fontSize: 15, fontFamily: FONT.extraBold, color: titleColor }}>
                   ₹{totalIncome}
                 </Text>
-                <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#475569' }}>
+                <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: mutedColor }}>
                   Income
                 </Text>
               </View>
-              <View style={{ width: 1, height: 38, backgroundColor: '#bbf7d0' }} />
+              <View style={{ width: 1, height: 38, backgroundColor: financeBorder }} />
               <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-                <Ionicons name="scale-outline" size={18} color="#15803d" />
+                <Ionicons name="scale-outline" size={18} color="#16a34a" />
                 <Text
                   style={{
                     fontSize: 15,
                     fontFamily: FONT.extraBold,
-                    color: netBalance >= 0 ? '#15803d' : '#dc2626',
+                    color: netBalance >= 0 ? '#16a34a' : '#dc2626',
                   }}
                 >
                   {netBalance >= 0 ? `₹${netBalance}` : `-₹${Math.abs(netBalance)}`}
                 </Text>
-                <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#475569' }}>
+                <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: mutedColor }}>
                   Balance
                 </Text>
               </View>
             </View>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => {
+                tap();
+                setActPlantName(
+                  recordScope !== 'ALL'
+                    ? recordScope
+                    : plantingRecords[0]?.name || allPlants[0]?.name || 'My Planting'
+                );
+                setShowActivityModal(true);
+              }}
+              style={{
+                marginTop: 8,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 5,
+                backgroundColor: '#15803d',
+                paddingVertical: 7,
+                borderRadius: 10,
+              }}
+            >
+              <Ionicons name="add-circle-outline" size={15} color="#ffffff" />
+              <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#ffffff' }}>
+                + Add Expense / Income
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* PLANTING TASKS SECTION (Individual or Combined View) */}
+          <View
+            style={[
+              {
+                backgroundColor: cardBg,
+                borderRadius: 16,
+                borderWidth: 1,
+                borderColor: cardBorder,
+                padding: 14,
+                marginBottom: 14,
+                gap: 8,
+              },
+              premiumShadow('#0f172a', 'sm'),
+            ]}
+          >
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[styles.sectionTitle, { color: titleColor }]}>
+                  Planting Tasks ({scopedActiveTasks.length})
+                </Text>
+                <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: mutedColor }}>
+                  {recordScope === 'ALL' ? 'Combined tasks across all plantings' : `Tasks for ${recordScope}`}
+                </Text>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={async () => {
+                    tap();
+                    const firstTask = scopedActiveTasks[0];
+                    if (!firstTask) {
+                      showAppToast('No pending tasks to notify.', 'info');
+                      return;
+                    }
+                    await showImmediateTaskNotification({
+                      title: firstTask.title,
+                      plantingName: firstTask.plantingName,
+                    });
+                    showAppToast(
+                      `Task Reminder: ${firstTask.plantingName} — ${firstTask.title}`,
+                      'info'
+                    );
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    backgroundColor: '#e0f2fe',
+                    paddingHorizontal: 9,
+                    paddingVertical: 6,
+                    borderRadius: RADIUS.pill,
+                  }}
+                >
+                  <Ionicons name="notifications" size={13} color="#0284c7" />
+                  <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: '#0284c7' }}>Notify</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={() => {
+                    tap();
+                    const target =
+                      recordScope !== 'ALL'
+                        ? plantingRecords.find((r) => r.name === recordScope)?.id ||
+                          allPlants.find((p) => p.name === recordScope)?.id
+                        : plantingRecords[0]?.id || allPlants[0]?.id;
+                    if (target) setSchedulePlantId(target);
+                    setShowScheduleModal(true);
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    backgroundColor: '#15803d',
+                    paddingHorizontal: 10,
+                    paddingVertical: 6,
+                    borderRadius: RADIUS.pill,
+                  }}
+                >
+                  <Ionicons name="add-circle-outline" size={14} color="#ffffff" />
+                  <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#ffffff' }}>Add Task</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {scopedActiveTasks.length === 0 ? (
+              <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: mutedColor, paddingVertical: 4 }}>
+                No pending tasks{recordScope === 'ALL' ? '' : ` for ${recordScope}`}. Tap Add Task to schedule one.
+              </Text>
+            ) : (
+              scopedActiveTasks.map((t, idx) => {
+                const cfg = CARE_TYPE_CONFIG[t.careType] || CARE_TYPE_CONFIG.WATERING;
+                const todayIso = getLocalTodayIso();
+                const dueLabel = t.dueDateIso === todayIso ? 'Today' : t.dueDateIso;
+                return (
+                  <View
+                    key={t.id}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      paddingVertical: 8,
+                      borderBottomWidth: idx === scopedActiveTasks.length - 1 ? 0 : 1,
+                      borderBottomColor: cardBorder,
+                      gap: 8,
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: 32,
+                        height: 32,
+                        borderRadius: 10,
+                        backgroundColor: '#f0fdf4',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Ionicons name={cfg.icon} size={16} color={cfg.color} />
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: titleColor }} numberOfLines={1}>
+                        {t.title}
+                      </Text>
+                      <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: mutedColor }} numberOfLines={1}>
+                        {t.plantingName} • Due: {dueLabel}
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => handleCompleteTask(t.id, t.plantingName, t.title, t.isApi)}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 4,
+                        backgroundColor: '#dcfce7',
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                        borderRadius: RADIUS.pill,
+                      }}
+                    >
+                      <Ionicons name="checkmark-circle" size={14} color="#15803d" />
+                      <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#15803d' }}>Done</Text>
+                    </TouchableOpacity>
+                  </View>
+                );
+              })
+            )}
           </View>
 
           {/* DOWNLOAD A4 PDF STATEMENT ROW CARD */}
@@ -851,10 +1465,10 @@ export default function GardensScreen() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 12,
-                backgroundColor: '#ffffff',
+                backgroundColor: cardBg,
                 borderRadius: 14,
                 borderWidth: 1,
-                borderColor: '#e2e8f0',
+                borderColor: cardBorder,
                 paddingVertical: 11,
                 paddingHorizontal: 14,
                 marginBottom: 14,
@@ -879,10 +1493,10 @@ export default function GardensScreen() {
               )}
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: '#0f172a' }} numberOfLines={1}>
+              <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: titleColor }} numberOfLines={1}>
                 Download A4 PDF Statement
               </Text>
-              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#64748b' }} numberOfLines={1}>
+              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: mutedColor }} numberOfLines={1}>
                 Get your planting statement
               </Text>
             </View>
@@ -1279,6 +1893,30 @@ export default function GardensScreen() {
                             {plant.healthStatus || 'HEALTHY'}
                           </Text>
                         </View>
+                        {(() => {
+                          const exp = getPlantExpiryStatus(plant.healthNotes);
+                          if (!exp.expiryIso) return null;
+                          return (
+                            <View
+                              style={{
+                                backgroundColor: exp.isExpired ? '#fee2e2' : '#dcfce7',
+                                paddingHorizontal: 6,
+                                paddingVertical: 1.5,
+                                borderRadius: 999,
+                              }}
+                            >
+                              <Text
+                                style={{
+                                  fontSize: 9.5,
+                                  fontFamily: FONT.extraBold,
+                                  color: exp.isExpired ? '#dc2626' : '#15803d',
+                                }}
+                              >
+                                {exp.isExpired ? 'Expired' : `Life: ${exp.daysLeft}d left`}
+                              </Text>
+                            </View>
+                          );
+                        })()}
                       </View>
                     </View>
 
@@ -1330,22 +1968,25 @@ export default function GardensScreen() {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={styles.sectionTitle}>Activity & Expense Log</Text>
               <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#16a34a' }}>
-                {activityLogs.length} Entries
+                {scopedActivityLogs.length} Entries
               </Text>
             </View>
-            {activityLogs.map((log, i) => (
-              <View
-                key={log.id}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  paddingVertical: 8,
-                  borderBottomWidth: i === activityLogs.length - 1 ? 0 : 1,
-                  borderBottomColor: '#f1f5f9',
-                  gap: 8,
-                }}
-              >
+            {scopedActivityLogs.length === 0 ? (
+              <Text style={{ fontSize: 12, color: '#64748b' }}>No log entries for this selection yet.</Text>
+            ) : (
+              scopedActivityLogs.map((log, i) => (
+                <View
+                  key={log.id}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingVertical: 8,
+                    borderBottomWidth: i === scopedActivityLogs.length - 1 ? 0 : 1,
+                    borderBottomColor: '#f1f5f9',
+                    gap: 8,
+                  }}
+                >
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#0f172a' }} numberOfLines={1}>
                     {log.title}
@@ -1369,7 +2010,7 @@ export default function GardensScreen() {
                   {log.amount > 0 ? `${log.type === 'INCOME' ? '+' : '-'}₹${log.amount}` : 'Activity'}
                 </Text>
               </View>
-            ))}
+            )))}
           </View>
 
           {/* TASK HISTORY LOG (Done / Skipped / Auto-Skipped) */}
@@ -1390,22 +2031,25 @@ export default function GardensScreen() {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={styles.sectionTitle}>Task History Log</Text>
               <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#64748b' }}>
-                {taskHistory.length} Records
+                {scopedTaskHistory.length} Records
               </Text>
             </View>
-            {taskHistory.map((th, i) => (
-              <View
-                key={th.id}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  paddingVertical: 7,
-                  borderBottomWidth: i === taskHistory.length - 1 ? 0 : 1,
-                  borderBottomColor: '#f1f5f9',
-                  gap: 8,
-                }}
-              >
+            {scopedTaskHistory.length === 0 ? (
+              <Text style={{ fontSize: 12, color: '#64748b' }}>No task history for this selection yet.</Text>
+            ) : (
+              scopedTaskHistory.map((th, i) => (
+                <View
+                  key={th.id}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingVertical: 7,
+                    borderBottomWidth: i === scopedTaskHistory.length - 1 ? 0 : 1,
+                    borderBottomColor: '#f1f5f9',
+                    gap: 8,
+                  }}
+                >
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: '#0f172a' }} numberOfLines={1}>
                     {th.task}
@@ -1429,7 +2073,7 @@ export default function GardensScreen() {
                   {th.status === 'DONE' ? 'Done ✓' : th.status === 'AUTO_SKIPPED' ? 'Auto-Skip' : 'Skipped'}
                 </Text>
               </View>
-            ))}
+            )))}
           </View>
 
           {/* PAST / COMPLETED PLANTINGS HISTORY */}
@@ -1508,6 +2152,9 @@ export default function GardensScreen() {
             {selectedPlantingDetail ? (() => {
               const pLogs = activityLogs.filter((l) => l.plantingName === selectedPlantingDetail.name);
               const pTasks = taskHistory.filter((t) => t.planting === selectedPlantingDetail.name);
+              const pActiveTasks = combinedActiveTasks.filter(
+                (t) => t.plantingName === selectedPlantingDetail.name
+              );
               const pExp = pLogs.filter((l) => l.type === 'EXPENSE').reduce((s, l) => s + l.amount, 0);
               const pInc = pLogs.filter((l) => l.type === 'INCOME').reduce((s, l) => s + l.amount, 0);
               const pNet = pInc - pExp;
@@ -1591,6 +2238,63 @@ export default function GardensScreen() {
                       ))
                     )}
 
+                    {/* That Planting's Active Tasks */}
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
+                      <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: '#0f172a' }}>
+                        Upcoming Tasks ({pActiveTasks.length})
+                      </Text>
+                      <TouchableOpacity
+                        activeOpacity={0.85}
+                        onPress={() => {
+                          setSchedulePlantId(selectedPlantingDetail.id);
+                          setSelectedPlantingDetail(null);
+                          setShowScheduleModal(true);
+                        }}
+                        style={{
+                          backgroundColor: '#dcfce7',
+                          paddingHorizontal: 10,
+                          paddingVertical: 4,
+                          borderRadius: RADIUS.pill,
+                        }}
+                      >
+                        <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#15803d' }}>+ Add Task</Text>
+                      </TouchableOpacity>
+                    </View>
+                    {pActiveTasks.length === 0 ? (
+                      <Text style={{ fontSize: 12, color: '#64748b' }}>No pending tasks for this planting.</Text>
+                    ) : (
+                      pActiveTasks.map((t) => (
+                        <View
+                          key={t.id}
+                          style={{
+                            flexDirection: 'row',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            paddingVertical: 6,
+                            borderBottomWidth: 1,
+                            borderBottomColor: '#f1f5f9',
+                            gap: 8,
+                          }}
+                        >
+                          <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#0f172a' }}>{t.title}</Text>
+                            <Text style={{ fontSize: 10.5, color: '#64748b' }}>Due: {t.dueDateIso}</Text>
+                          </View>
+                          <TouchableOpacity
+                            onPress={() => handleCompleteTask(t.id, t.plantingName, t.title, t.isApi)}
+                            style={{
+                              backgroundColor: '#dcfce7',
+                              paddingHorizontal: 9,
+                              paddingVertical: 4,
+                              borderRadius: RADIUS.pill,
+                            }}
+                          >
+                            <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: '#15803d' }}>Done ✓</Text>
+                          </TouchableOpacity>
+                        </View>
+                      ))
+                    )}
+
                     {/* That Planting's Task History */}
                     <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: '#0f172a', marginTop: 4 }}>
                       Task History ({pTasks.length})
@@ -1620,8 +2324,116 @@ export default function GardensScreen() {
                       ))
                     )}
 
-                    {/* Quick Actions */}
-                    <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+                    {/* Weekly Photo Upload (1 Photo / Week Limit) */}
+                    {(() => {
+                      const weeklyList = selectedPlantingDetail.weeklyPhotos ?? [];
+                      const weekCount = weeklyList.filter(
+                        (ph) => Date.now() - ph.timestampMs < 7 * 24 * 60 * 60 * 1000,
+                      ).length;
+                      return (
+                        <View style={{ gap: 6 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: '#0f172a' }}>
+                              Weekly Photo ({Math.min(weekCount, 1)}/1 this week)
+                            </Text>
+                            <TouchableOpacity
+                              activeOpacity={0.85}
+                              onPress={() => handleUploadWeeklyPhoto(selectedPlantingDetail)}
+                              style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 4,
+                                backgroundColor: weekCount >= 1 ? '#e2e8f0' : '#dcfce7',
+                                paddingHorizontal: 10,
+                                paddingVertical: 5,
+                                borderRadius: RADIUS.pill,
+                              }}
+                            >
+                              <Ionicons name="camera-outline" size={14} color={weekCount >= 1 ? '#64748b' : '#15803d'} />
+                              <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: weekCount >= 1 ? '#64748b' : '#15803d' }}>
+                                {weekCount >= 1 ? 'Uploaded (1/1)' : '+ Upload Photo'}
+                              </Text>
+                            </TouchableOpacity>
+                          </View>
+                          {weeklyList.length > 0 ? (
+                            <View style={{ gap: 4 }}>
+                              <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: '#64748b' }}>
+                                Tap any photo to set it as this planting&apos;s icon
+                              </Text>
+                              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+                                {weeklyList.map((ph) => {
+                                  const isIcon = selectedPlantingDetail.iconUri === ph.uri;
+                                  return (
+                                    <TouchableOpacity
+                                      key={ph.id}
+                                      activeOpacity={0.85}
+                                      onPress={() => {
+                                        tap();
+                                        const targetId = selectedPlantingDetail.id;
+                                        setPlantingRecords((prev) =>
+                                          prev.map((r) => (r.id === targetId ? { ...r, iconUri: ph.uri } : r))
+                                        );
+                                        setSelectedPlantingDetail((prev) =>
+                                          prev ? { ...prev, iconUri: ph.uri } : prev
+                                        );
+                                        showAppToast('Planting icon updated!', 'success');
+                                      }}
+                                      style={{ alignItems: 'center', gap: 3 }}
+                                    >
+                                      <View
+                                        style={{
+                                          borderRadius: 12,
+                                          borderWidth: isIcon ? 2.5 : 1,
+                                          borderColor: isIcon ? '#16a34a' : '#cbd5e1',
+                                          padding: 1.5,
+                                        }}
+                                      >
+                                        <Image source={{ uri: ph.uri }} style={{ width: 64, height: 64, borderRadius: 10 }} />
+                                      </View>
+                                      <Text style={{ fontSize: 9.5, fontFamily: FONT.medium, color: '#64748b' }}>
+                                        {ph.uploadedAt}
+                                      </Text>
+                                      <View
+                                        style={{
+                                          backgroundColor: isIcon ? '#dcfce7' : '#f1f5f9',
+                                          paddingHorizontal: 7,
+                                          paddingVertical: 2,
+                                          borderRadius: RADIUS.pill,
+                                        }}
+                                      >
+                                        <Text
+                                          style={{
+                                            fontSize: 9.5,
+                                            fontFamily: FONT.bold,
+                                            color: isIcon ? '#15803d' : '#475569',
+                                          }}
+                                        >
+                                          {isIcon ? 'Icon ✓' : 'Set Icon'}
+                                        </Text>
+                                      </View>
+                                    </TouchableOpacity>
+                                  );
+                                })}
+                              </ScrollView>
+                            </View>
+                          ) : null}
+                        </View>
+                      );
+                    })()}
+
+                    {/* Quick Actions: Schedule, Expense/Income, Finish Planting */}
+                    <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
+                      <TouchableOpacity
+                        onPress={() => {
+                          const targetId = selectedPlantingDetail.id;
+                          setSelectedPlantingDetail(null);
+                          setSchedulePlantId(targetId);
+                          setShowScheduleModal(true);
+                        }}
+                        style={{ flex: 1, backgroundColor: '#0284c7', borderRadius: 10, paddingVertical: 10, alignItems: 'center' }}
+                      >
+                        <Text style={{ color: '#ffffff', fontSize: 11.5, fontFamily: FONT.extraBold }}>+ Schedule</Text>
+                      </TouchableOpacity>
                       <TouchableOpacity
                         onPress={() => {
                           setActPlantName(selectedPlantingDetail.name);
@@ -1630,20 +2442,21 @@ export default function GardensScreen() {
                         }}
                         style={{ flex: 1, backgroundColor: '#16a34a', borderRadius: 10, paddingVertical: 10, alignItems: 'center' }}
                       >
-                        <Text style={{ color: '#ffffff', fontSize: 12, fontFamily: FONT.extraBold }}>+ Log Entry</Text>
+                        <Text style={{ color: '#ffffff', fontSize: 11.5, fontFamily: FONT.extraBold }}>+ Expense/Inc</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
                         onPress={() => {
-                          handleArchivePlanting(
-                            selectedPlantingDetail.id,
-                            selectedPlantingDetail.name,
-                            selectedPlantingDetail.subcategory
-                          );
+                          const target = selectedPlantingDetail;
                           setSelectedPlantingDetail(null);
+                          openFinishPlantingModal(
+                            target.id,
+                            target.name,
+                            target.subcategory
+                          );
                         }}
                         style={{ flex: 1, backgroundColor: '#334155', borderRadius: 10, paddingVertical: 10, alignItems: 'center' }}
                       >
-                        <Text style={{ color: '#ffffff', fontSize: 12, fontFamily: FONT.extraBold }}>Finish Planting</Text>
+                        <Text style={{ color: '#ffffff', fontSize: 11.5, fontFamily: FONT.extraBold }}>Finish</Text>
                       </TouchableOpacity>
                     </View>
                   </ScrollView>
@@ -1657,49 +2470,49 @@ export default function GardensScreen() {
       {/* ================= MODAL: FULL ADD NEW PLANTING ================= */}
       <Modal visible={showPlantingModal} animationType="slide" transparent>
         <View style={styles.modalBackdrop}>
-          <View style={[styles.modalContainer, { maxHeight: '88%' }]}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Add New Planting</Text>
+          <View style={[styles.modalContainer, { maxHeight: '88%', backgroundColor: cardBg, borderColor: cardBorder, borderWidth: 1 }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: cardBorder }]}>
+              <Text style={[styles.modalTitle, { color: titleColor }]}>Add New Planting</Text>
               <TouchableOpacity onPress={() => setShowPlantingModal(false)}>
-                <Ionicons name="close-circle" size={26} color="#64748b" />
+                <Ionicons name="close-circle" size={26} color={mutedColor} />
               </TouchableOpacity>
             </View>
             <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }} showsVerticalScrollIndicator={false}>
               {/* Category Dropdown */}
-              <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#0f172a' }}>Category *</Text>
+              <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: titleColor }}>Category *</Text>
               <TouchableOpacity
                 onPress={() => setPDropdown('CATEGORY')}
-                style={[styles.textInput, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}
+                style={[styles.textInput, { backgroundColor: isDark ? '#1e293b' : '#f8fafc', borderColor: cardBorder, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}
               >
-                <Text style={{ fontSize: 13.5, fontFamily: FONT.semiBold, color: '#0f172a' }}>
+                <Text style={{ fontSize: 13.5, fontFamily: FONT.semiBold, color: titleColor }}>
                   {pCategory === 'PLANT' ? 'Plant' : pCategory === 'TREE' ? 'Tree' : pCategory === 'GARDEN' ? 'Garden' : 'Other'}
                 </Text>
-                <Ionicons name="chevron-down" size={18} color="#64748b" />
+                <Ionicons name="chevron-down" size={18} color={mutedColor} />
               </TouchableOpacity>
               {pCategory === 'OTHER' ? (
                 <TextInput
-                  style={styles.textInput}
+                  style={[styles.textInput, { backgroundColor: isDark ? '#1e293b' : '#f8fafc', borderColor: cardBorder, color: titleColor }]}
                   placeholder="Type custom category"
-                  placeholderTextColor="#94a3b8"
+                  placeholderTextColor={mutedColor}
                   value={pCustomCategory}
                   onChangeText={setPCustomCategory}
                 />
               ) : null}
 
               {/* Subcategory Dropdown */}
-              <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#0f172a' }}>Subcategory *</Text>
+              <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: titleColor }}>Subcategory *</Text>
               <TouchableOpacity
                 onPress={() => setPDropdown('SUBCATEGORY')}
-                style={[styles.textInput, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}
+                style={[styles.textInput, { backgroundColor: isDark ? '#1e293b' : '#f8fafc', borderColor: cardBorder, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}
               >
-                <Text style={{ fontSize: 13.5, fontFamily: FONT.semiBold, color: '#0f172a' }}>{pSubcategory}</Text>
-                <Ionicons name="chevron-down" size={18} color="#64748b" />
+                <Text style={{ fontSize: 13.5, fontFamily: FONT.semiBold, color: titleColor }}>{pSubcategory}</Text>
+                <Ionicons name="chevron-down" size={18} color={mutedColor} />
               </TouchableOpacity>
               {pSubcategory === 'Other' ? (
                 <TextInput
-                  style={styles.textInput}
+                  style={[styles.textInput, { backgroundColor: isDark ? '#1e293b' : '#f8fafc', borderColor: cardBorder, color: titleColor }]}
                   placeholder="Type custom subcategory"
-                  placeholderTextColor="#94a3b8"
+                  placeholderTextColor={mutedColor}
                   value={pCustomSubcategory}
                   onChangeText={setPCustomSubcategory}
                 />
@@ -1708,7 +2521,7 @@ export default function GardensScreen() {
               {/* Type: 2 Option Buttons for Plant, Dropdown for Tree */}
               {pCategory === 'PLANT' ? (
                 <View style={{ gap: 6 }}>
-                  <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#0f172a' }}>Plant Type *</Text>
+                  <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: titleColor }}>Plant Type *</Text>
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     {(['Indoor', 'Outdoor'] as const).map((opt) => {
                       const active = pIndoorOutdoor === opt;
@@ -1722,11 +2535,11 @@ export default function GardensScreen() {
                             borderRadius: 10,
                             alignItems: 'center',
                             borderWidth: 1.5,
-                            backgroundColor: active ? '#16a34a' : '#f8fafc',
-                            borderColor: active ? '#16a34a' : '#cbd5e1',
+                            backgroundColor: active ? '#16a34a' : isDark ? '#1e293b' : '#f8fafc',
+                            borderColor: active ? '#16a34a' : cardBorder,
                           }}
                         >
-                          <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: active ? '#ffffff' : '#0f172a' }}>
+                          <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: active ? '#ffffff' : titleColor }}>
                             {opt}
                           </Text>
                         </TouchableOpacity>
@@ -1737,74 +2550,164 @@ export default function GardensScreen() {
               ) : null}
               {pCategory === 'TREE' ? (
                 <View style={{ gap: 6 }}>
-                  <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#0f172a' }}>Tree Type *</Text>
+                  <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: titleColor }}>Tree Type *</Text>
                   <TouchableOpacity
                     onPress={() => setPDropdown('TREE_TYPE')}
-                    style={[styles.textInput, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}
+                    style={[styles.textInput, { backgroundColor: isDark ? '#1e293b' : '#f8fafc', borderColor: cardBorder, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}
                   >
-                    <Text style={{ fontSize: 13.5, fontFamily: FONT.semiBold, color: '#0f172a' }}>{pTreeType}</Text>
-                    <Ionicons name="chevron-down" size={18} color="#64748b" />
+                    <Text style={{ fontSize: 13.5, fontFamily: FONT.semiBold, color: titleColor }}>{pTreeType}</Text>
+                    <Ionicons name="chevron-down" size={18} color={mutedColor} />
                   </TouchableOpacity>
                 </View>
               ) : null}
 
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <TextInput
-                  style={[styles.textInput, { flex: 1 }]}
-                  placeholder="Nursery Name"
-                  placeholderTextColor="#94a3b8"
-                  value={pNursery}
-                  onChangeText={setPNursery}
+                  style={[styles.textInput, { flex: 1, backgroundColor: isDark ? '#1e293b' : '#f8fafc', borderColor: cardBorder, color: titleColor }]}
+                  placeholder="Planting Name * (e.g. Rose, Mango)"
+                  placeholderTextColor={mutedColor}
+                  value={pName}
+                  onChangeText={setPName}
                 />
                 <TextInput
-                  style={[styles.textInput, { width: 110 }]}
+                  style={[styles.textInput, { width: 110, backgroundColor: isDark ? '#1e293b' : '#f8fafc', borderColor: cardBorder, color: titleColor }]}
                   placeholder="Price (₹)"
-                  placeholderTextColor="#94a3b8"
+                  placeholderTextColor={mutedColor}
                   keyboardType="numeric"
                   value={pPrice}
                   onChangeText={setPPrice}
                 />
               </View>
               <View style={{ flexDirection: 'row', gap: 8 }}>
+                <TouchableOpacity
+                  activeOpacity={0.82}
+                  onPress={() => {
+                    tap();
+                    setShowPlantingDateCalendar(true);
+                  }}
+                  style={[
+                    styles.textInput,
+                    {
+                      flex: 1,
+                      backgroundColor: isDark ? '#1e293b' : '#f8fafc',
+                      borderColor: cardBorder,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 6,
+                    },
+                  ]}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
+                    <Ionicons name="calendar-outline" size={16} color="#16a34a" />
+                    <Text
+                      style={{ fontSize: 13, fontFamily: FONT.semiBold, color: titleColor }}
+                      numberOfLines={1}
+                    >
+                      {pDate || 'Select Date'}
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-down" size={15} color={mutedColor} />
+                </TouchableOpacity>
                 <TextInput
-                  style={[styles.textInput, { flex: 1 }]}
-                  placeholder="Planting Date"
-                  placeholderTextColor="#94a3b8"
-                  value={pDate}
-                  onChangeText={setPDate}
-                />
-                <TextInput
-                  style={[styles.textInput, { flex: 1 }]}
+                  style={[styles.textInput, { flex: 1, backgroundColor: isDark ? '#1e293b' : '#f8fafc', borderColor: cardBorder, color: titleColor }]}
                   placeholder="Fertilizer"
-                  placeholderTextColor="#94a3b8"
+                  placeholderTextColor={mutedColor}
                   value={pFertilizer}
                   onChangeText={setPFertilizer}
                 />
               </View>
               <TextInput
-                style={styles.textInput}
+                style={[styles.textInput, { backgroundColor: isDark ? '#1e293b' : '#f8fafc', borderColor: cardBorder, color: titleColor }]}
                 placeholder="How Was It Planted? (pot / soil / lawn)"
-                placeholderTextColor="#94a3b8"
+                placeholderTextColor={mutedColor}
                 value={pMethod}
                 onChangeText={setPMethod}
               />
               <TextInput
-                style={[styles.textInput, { minHeight: 62, textAlignVertical: 'top' }]}
+                style={[styles.textInput, { minHeight: 62, textAlignVertical: 'top', backgroundColor: isDark ? '#1e293b' : '#f8fafc', borderColor: cardBorder, color: titleColor }]}
                 placeholder="Nursery Care Notes"
-                placeholderTextColor="#94a3b8"
+                placeholderTextColor={mutedColor}
                 multiline
                 value={pNotes}
                 onChangeText={setPNotes}
               />
-              {/* Planting Name LAST */}
-              <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#0f172a' }}>Planting Name *</Text>
+              <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: titleColor }}>Nursery Name</Text>
               <TextInput
-                style={styles.textInput}
-                placeholder="e.g. Rose, Mango, Tulsi, Balcony Garden"
-                placeholderTextColor="#94a3b8"
-                value={pName}
-                onChangeText={setPName}
+                style={[styles.textInput, { backgroundColor: isDark ? '#1e293b' : '#f8fafc', borderColor: cardBorder, color: titleColor }]}
+                placeholder="Nursery Name (Optional)"
+                placeholderTextColor={mutedColor}
+                value={pNursery}
+                onChangeText={setPNursery}
               />
+
+              {/* Day 1 Photo Upload (Becomes Planting Icon) */}
+              <View style={{ gap: 6 }}>
+                <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: titleColor }}>
+                  Day 1 Photo (Sets Planting Icon)
+                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  {pDay1PhotoUri ? (
+                    <Image
+                      source={{ uri: pDay1PhotoUri }}
+                      style={{
+                        width: 54,
+                        height: 54,
+                        borderRadius: 12,
+                        borderWidth: 2,
+                        borderColor: '#16a34a',
+                      }}
+                    />
+                  ) : (
+                    <View
+                      style={{
+                        width: 54,
+                        height: 54,
+                        borderRadius: 12,
+                        backgroundColor: isDark ? '#1e293b' : '#f1f5f9',
+                        borderWidth: 1,
+                        borderColor: cardBorder,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Ionicons name="image-outline" size={22} color={mutedColor} />
+                    </View>
+                  )}
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={async () => {
+                      tap();
+                      const res = await ImagePicker.launchImageLibraryAsync({
+                        mediaTypes: ['images'],
+                        allowsEditing: true,
+                        aspect: [1, 1],
+                        quality: 0.75,
+                      });
+                      if (!res.canceled && res.assets?.[0]?.uri) {
+                        setPDay1PhotoUri(res.assets[0].uri);
+                      }
+                    }}
+                    style={{
+                      flex: 1,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                      backgroundColor: isDark ? 'rgba(22,163,74,0.2)' : '#dcfce7',
+                      borderWidth: 1,
+                      borderColor: '#16a34a',
+                      borderRadius: 11,
+                      paddingVertical: 11,
+                    }}
+                  >
+                    <Ionicons name="camera-outline" size={16} color={isDark ? '#86efac' : '#15803d'} />
+                    <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: isDark ? '#86efac' : '#15803d' }}>
+                      {pDay1PhotoUri ? 'Change Day 1 Photo' : 'Upload Day 1 Photo'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
 
               <TouchableOpacity
                 activeOpacity={0.85}
@@ -1841,6 +2744,17 @@ export default function GardensScreen() {
                       method: pMethod.trim() || 'Standard potting / planting',
                       fertilizer: pFertilizer.trim() || 'Vermicompost',
                       notes: pNotes.trim() || 'Regular watering and care.',
+                      iconUri: pDay1PhotoUri || undefined,
+                      weeklyPhotos: pDay1PhotoUri
+                        ? [
+                            {
+                              id: `day1-${Date.now()}`,
+                              uri: pDay1PhotoUri,
+                              uploadedAt: `Day 1 • ${pDate.trim() || 'Today'}`,
+                              timestampMs: Date.now(),
+                            },
+                          ]
+                        : [],
                     },
                     ...prev,
                   ]);
@@ -1870,6 +2784,7 @@ export default function GardensScreen() {
                   setPNursery('');
                   setPMethod('');
                   setPNotes('');
+                  setPDay1PhotoUri(null);
                   setShowPlantingModal(false);
                   showAppToast('Planting saved to log', 'success');
                 }}
@@ -1890,15 +2805,26 @@ export default function GardensScreen() {
       </Modal>
 
       {/* Reusable Dropdown Picker for Add New Planting */}
+      <SimpleCalendarModal
+        visible={showPlantingDateCalendar}
+        selectedIso={pDateIso}
+        maxIso={getLocalTodayIso()}
+        title="Select Planting Date"
+        onClose={() => setShowPlantingDateCalendar(false)}
+        onSelect={(iso, formatted) => {
+          setPDateIso(iso);
+          setPDate(formatted);
+        }}
+      />
       <Modal visible={Boolean(pDropdown)} animationType="fade" transparent>
         <TouchableOpacity
           activeOpacity={1}
           onPress={() => setPDropdown(null)}
           style={styles.modalBackdrop}
         >
-          <View style={[styles.modalContainer, { maxWidth: 360, maxHeight: '62%' }]}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>
+          <View style={[styles.modalContainer, { maxWidth: 360, maxHeight: '62%', backgroundColor: cardBg, borderColor: cardBorder, borderWidth: 1 }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: cardBorder }]}>
+              <Text style={[styles.modalTitle, { color: titleColor }]}>
                 {pDropdown === 'CATEGORY'
                   ? 'Select Category'
                   : pDropdown === 'SUBCATEGORY'
@@ -1906,7 +2832,7 @@ export default function GardensScreen() {
                     : 'Select Tree Type'}
               </Text>
               <TouchableOpacity onPress={() => setPDropdown(null)}>
-                <Ionicons name="close-circle" size={24} color="#64748b" />
+                <Ionicons name="close-circle" size={24} color={mutedColor} />
               </TouchableOpacity>
             </View>
             <ScrollView contentContainerStyle={{ padding: 8 }}>
@@ -1948,12 +2874,12 @@ export default function GardensScreen() {
                       paddingVertical: 11,
                       paddingHorizontal: 10,
                       borderBottomWidth: 1,
-                      borderBottomColor: '#f1f5f9',
-                      backgroundColor: selected ? '#f0fdf4' : 'transparent',
+                      borderBottomColor: cardBorder,
+                      backgroundColor: selected ? (isDark ? 'rgba(22,163,74,0.18)' : '#f0fdf4') : 'transparent',
                       borderRadius: 8,
                     }}
                   >
-                    <Text style={{ fontSize: 14, fontFamily: selected ? FONT.extraBold : FONT.medium, color: selected ? '#16a34a' : '#0f172a' }}>
+                    <Text style={{ fontSize: 14, fontFamily: selected ? FONT.extraBold : FONT.medium, color: selected ? '#16a34a' : titleColor }}>
                       {opt.label}
                     </Text>
                     {selected ? <Ionicons name="checkmark-circle" size={18} color="#16a34a" /> : null}
@@ -2005,20 +2931,36 @@ export default function GardensScreen() {
                 })}
               </View>
 
-              <TextInput
-                style={styles.textInput}
-                placeholder="Planting Name (e.g. Red Rose, Mango Tree)"
-                placeholderTextColor="#94a3b8"
+              <PlantingAutocompleteInput
                 value={actPlantName}
+                options={plantingDropdownOptions}
+                placeholder="Select or type planting name..."
                 onChangeText={setActPlantName}
+                onSelectOption={(opt) => setActPlantName(opt.name)}
               />
               <TextInput
                 style={styles.textInput}
-                placeholder="Description (e.g. Organic compost, Lemon sale)"
+                placeholder={
+                  actType === 'ACTIVITY'
+                    ? 'Old or completed task (e.g. Pruned Rose, Applied Neem Oil)'
+                    : 'Description (e.g. Organic compost, Lemon sale)'
+                }
                 placeholderTextColor="#94a3b8"
                 value={actTitle}
                 onChangeText={setActTitle}
               />
+              <View style={{ gap: 4 }}>
+                <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#475569' }}>
+                  Log Date * (Today or Past Date Only)
+                </Text>
+                <TextInput
+                  style={styles.textInput}
+                  placeholder="YYYY-MM-DD"
+                  placeholderTextColor="#94a3b8"
+                  value={actDate}
+                  onChangeText={setActDate}
+                />
+              </View>
               {actType !== 'ACTIVITY' ? (
                 <TextInput
                   style={styles.textInput}
@@ -2287,7 +3229,7 @@ export default function GardensScreen() {
                     onPress={() => {
                       const target = detailPlantItem;
                       setDetailPlantItem(null);
-                      handleArchivePlanting(
+                      openFinishPlantingModal(
                         target.id,
                         target.name,
                         activeMainTab === 'TREE' ? 'Tree' : 'Plant'
@@ -2302,6 +3244,77 @@ export default function GardensScreen() {
                 </View>
               </View>
             ) : null}
+          </View>
+        </View>
+      </Modal>
+
+      {/* ================= MODAL: FINISH PLANTING REASON ================= */}
+      <Modal visible={Boolean(finishTarget)} animationType="fade" transparent>
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalContainer, { backgroundColor: cardBg, borderColor: cardBorder, borderWidth: 1 }]}>
+            <View style={styles.modalHeader}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[styles.modalTitle, { color: titleColor }]}>Finish Planting</Text>
+                <Text style={[styles.modalSubtitle, { color: mutedColor }]} numberOfLines={1}>
+                  Why are you finishing "{finishTarget?.name}"?
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setFinishTarget(null)}>
+                <Ionicons name="close-circle" size={24} color="#64748b" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView contentContainerStyle={styles.modalBody} showsVerticalScrollIndicator={false}>
+              <View style={styles.inputGroup}>
+                <Text style={[styles.inputLabel, { color: titleColor }]}>Select Reason *</Text>
+                <View style={styles.choiceGrid}>
+                  {[
+                    'Harvest / Cycle Completed',
+                    'Sold or Gifted',
+                    'Dried Up / Dehydrated',
+                    'Disease or Pest Damage',
+                    'Extreme Weather',
+                    'Replaced with New Plant',
+                    'Other Reason',
+                  ].map((reason) => {
+                    const active = finishReason === reason;
+                    return (
+                      <TouchableOpacity
+                        key={reason}
+                        style={[
+                          styles.choicePill,
+                          active && styles.choicePillActive,
+                        ]}
+                        onPress={() => setFinishReason(reason)}
+                      >
+                        <Text style={[styles.choicePillText, active && styles.choicePillTextActive]}>
+                          {reason}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+
+              <View style={styles.inputGroup}>
+                <Text style={[styles.inputLabel, { color: titleColor }]}>Additional Note (Optional)</Text>
+                <TextInput
+                  style={[styles.textInput, { color: titleColor, borderColor: cardBorder }]}
+                  placeholder="e.g. Harvested 2 kg tomatoes or moved to bigger pot"
+                  placeholderTextColor="#94a3b8"
+                  value={finishNote}
+                  onChangeText={setFinishNote}
+                  multiline
+                />
+              </View>
+
+              <TouchableOpacity
+                style={[styles.modalSubmitBtn, { backgroundColor: '#16a34a', marginTop: 6 }]}
+                onPress={handleConfirmFinishPlanting}
+              >
+                <Text style={styles.modalSubmitBtnText}>Confirm & Finish Planting</Text>
+              </TouchableOpacity>
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -2323,6 +3336,73 @@ export default function GardensScreen() {
             </View>
 
             <ScrollView contentContainerStyle={styles.modalBody} showsVerticalScrollIndicator={false}>
+              {/* AI Photo Identification Card */}
+              <View
+                style={{
+                  backgroundColor: '#f0fdf4',
+                  borderWidth: 1,
+                  borderColor: '#bbf7d0',
+                  borderRadius: 12,
+                  padding: 12,
+                  gap: 8,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Ionicons name="sparkles" size={18} color="#16a34a" />
+                  <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: '#0f172a', flex: 1 }}>
+                    Identify Plant with AI Photo Scan
+                  </Text>
+                  {isScanningPlant ? <ActivityIndicator size="small" color="#16a34a" /> : null}
+                </View>
+                <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: '#475569' }}>
+                  Scan or upload a photo to auto-fill Plant Name and Botanical Name.
+                </Text>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    disabled={isScanningPlant}
+                    onPress={() => handleAiIdentifyPlant('camera')}
+                    style={{
+                      flex: 1,
+                      minHeight: 44,
+                      borderRadius: 10,
+                      backgroundColor: '#16a34a',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                    }}
+                  >
+                    <Ionicons name="camera" size={16} color="#ffffff" />
+                    <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: '#ffffff' }}>
+                      {isScanningPlant ? 'Scanning...' : 'Scan Camera'}
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    disabled={isScanningPlant}
+                    onPress={() => handleAiIdentifyPlant('gallery')}
+                    style={{
+                      flex: 1,
+                      minHeight: 44,
+                      borderRadius: 10,
+                      backgroundColor: '#ffffff',
+                      borderWidth: 1,
+                      borderColor: '#16a34a',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                    }}
+                  >
+                    <Ionicons name="images" size={16} color="#16a34a" />
+                    <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: '#16a34a' }}>
+                      Upload Photo
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
               {/* Plant Name */}
               <View style={styles.inputGroup}>
                 <Text style={styles.inputLabel}>Plant Name *</Text>
@@ -2451,6 +3531,34 @@ export default function GardensScreen() {
                 </View>
               </View>
 
+              <View style={styles.inputGroup}>
+                <Text style={styles.inputLabel}>Expected Plant Life (Days, Optional)</Text>
+                <View style={styles.choiceGrid}>
+                  {PLANT_LIFESPAN_PRESETS.map((preset) => {
+                    const active = plantLifespanDays === preset.days;
+                    return (
+                      <TouchableOpacity
+                        key={preset.days}
+                        style={[styles.choicePill, active && styles.choicePillActive]}
+                        onPress={() => setPlantLifespanDays(active ? '' : preset.days)}
+                      >
+                        <Text style={[styles.choicePillText, active && styles.choicePillTextActive]}>
+                          {preset.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+                <TextInput
+                  style={[styles.textInput, { marginTop: 6 }]}
+                  placeholder="Or enter days (e.g. 120) — marks Expired after that date"
+                  keyboardType="numeric"
+                  value={plantLifespanDays}
+                  onChangeText={setPlantLifespanDays}
+                  placeholderTextColor="#94a3b8"
+                />
+              </View>
+
               <TouchableOpacity
                 style={[styles.modalSubmitBtn, isSubmittingPlant && { opacity: 0.7 }]}
                 onPress={handleCreatePlant}
@@ -2487,41 +3595,34 @@ export default function GardensScreen() {
             </View>
 
             <ScrollView contentContainerStyle={styles.modalBody} showsVerticalScrollIndicator={false}>
-              {/* Select Plant */}
+              {/* Select Plant (Searchable Dropdown + Live Typing) */}
               <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Target Plant *</Text>
-                {allPlants.length === 0 ? (
+                <Text style={styles.inputLabel}>Target Planting *</Text>
+                {plantingDropdownOptions.length === 0 ? (
                   <Text style={{ fontSize: 13, color: '#94a3b8', fontStyle: 'italic' }}>
-                    Please add a plant first before setting a care schedule.
+                    Please add a planting first before setting a care schedule.
                   </Text>
                 ) : (
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                    {allPlants.map((p) => (
-                      <TouchableOpacity
-                        key={p.id}
-                        style={[
-                          styles.choicePill,
-                          schedulePlantId === p.id && styles.choicePillActive,
-                          { marginRight: 8 },
-                        ]}
-                        onPress={() => setSchedulePlantId(p.id)}
-                      >
-                        <Ionicons
-                          name="leaf"
-                          size={13}
-                          color={schedulePlantId === p.id ? '#ffffff' : '#059669'}
-                        />
-                        <Text
-                          style={[
-                            styles.choicePillText,
-                            schedulePlantId === p.id && styles.choicePillTextActive,
-                          ]}
-                        >
-                          {p.name}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </ScrollView>
+                  <PlantingAutocompleteInput
+                    value={
+                      schedulePlantQuery ||
+                      plantingDropdownOptions.find((o) => o.id === schedulePlantId)?.name ||
+                      ''
+                    }
+                    options={plantingDropdownOptions}
+                    placeholder="Select or type planting name..."
+                    onChangeText={(txt) => {
+                      setSchedulePlantQuery(txt);
+                      const exact = plantingDropdownOptions.find(
+                        (o) => o.name.toLowerCase() === txt.trim().toLowerCase()
+                      );
+                      if (exact) setSchedulePlantId(exact.id);
+                    }}
+                    onSelectOption={(opt) => {
+                      setSchedulePlantQuery(opt.name);
+                      setSchedulePlantId(opt.id);
+                    }}
+                  />
                 )}
               </View>
 
@@ -2567,6 +3668,18 @@ export default function GardensScreen() {
                   placeholder="e.g. Deep soak with seaweed bio-liquid fertilizer"
                   value={scheduleTitle}
                   onChangeText={setScheduleTitle}
+                  placeholderTextColor="#94a3b8"
+                />
+              </View>
+
+              {/* Start / Due Date (Today or Future Only) */}
+              <View style={styles.inputGroup}>
+                <Text style={styles.inputLabel}>Start Date * (Today or Future Only)</Text>
+                <TextInput
+                  style={styles.textInput}
+                  placeholder="YYYY-MM-DD"
+                  value={scheduleStartDate}
+                  onChangeText={setScheduleStartDate}
                   placeholderTextColor="#94a3b8"
                 />
               </View>

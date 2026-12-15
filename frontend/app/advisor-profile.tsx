@@ -239,7 +239,7 @@ export default function AdvisorProfileScreen() {
         <TouchableOpacity style={styles.backButton} onPress={() => router.back()} activeOpacity={0.75}>
           <Ionicons name="arrow-back" size={18} color="#0f172a" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>{isGarden ? 'Garden Advisor Profile' : 'Crop Doctor Profile'}</Text>
+        <Text style={styles.headerTitle}>{isGarden ? 'Consultant Profile' : 'Crop Doctor Profile'}</Text>
         <View style={{ width: 34 }} />
       </View>
 
@@ -254,10 +254,10 @@ export default function AdvisorProfileScreen() {
             <Ionicons name="ribbon" size={40} color="#15803d" style={{ alignSelf: 'center', marginBottom: 8 }} />
             <Text style={styles.certTitle}>CERTIFICATE OF EXCELLENCE</Text>
             <Text style={styles.certSub}>This certifies that</Text>
-            <Text style={styles.certName}>{user?.name || (isGarden ? 'Garden Advisor' : 'Crop Doctor')}</Text>
+            <Text style={styles.certName}>{user?.name || (isGarden ? 'Consultant' : 'Crop Doctor')}</Text>
             <Text style={styles.certBody}>
               {isGarden
-                ? 'has successfully passed the Horticulture Expert Assessment and is officially recognized as a Certified Garden Advisor on FarmsKing.'
+                ? 'has successfully passed the Horticulture Expert Assessment and is officially recognized as a Certified Consultant on FarmsKing.'
                 : 'has successfully passed the Agronomy & Plant Pathology Expert Assessment and is officially recognized as a Certified Crop Doctor on FarmsKing.'}
             </Text>
             <View style={styles.certFooter}>

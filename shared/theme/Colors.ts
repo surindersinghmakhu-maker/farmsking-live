@@ -83,8 +83,8 @@ export const RoleThemes: Record<UserRole, {
   },
   GARDEN_ADVISOR: {
     ...SURFACE,
-    name: 'Garden Advisor Console',
-    badge: 'Horticulture, terrace & urban plant care',
+    name: 'Consultant',
+    badge: 'Plant, tree & garden care for Gardeners',
     headerBg: '#0d041a',
     gradient: ['#0d041a', '#1e0938'],
     heroGradient: ['#1e0938', '#0d041a'],

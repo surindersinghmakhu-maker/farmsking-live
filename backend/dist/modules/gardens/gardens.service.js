@@ -280,17 +280,21 @@ let GardensService = class GardensService {
                 },
             });
         }
-        else {
-            if (new Date() > new Date(ledger.resetDate)) {
-                ledger = await this.prisma.aiCreditLedger.update({
-                    where: { userId: user.id },
-                    data: {
-                        usedThisMonth: 0,
-                        monthlyQuota: quota,
-                        resetDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-                    },
-                });
-            }
+        else if (new Date() > new Date(ledger.resetDate)) {
+            ledger = await this.prisma.aiCreditLedger.update({
+                where: { userId: user.id },
+                data: {
+                    usedThisMonth: 0,
+                    monthlyQuota: quota,
+                    resetDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+                },
+            });
+        }
+        else if (ledger.monthlyQuota !== quota) {
+            ledger = await this.prisma.aiCreditLedger.update({
+                where: { userId: user.id },
+                data: { monthlyQuota: quota },
+            });
         }
         const remaining = Math.max(0, (ledger.monthlyQuota + ledger.bonusCredits) - ledger.usedThisMonth);
         return {
@@ -495,7 +499,10 @@ let GardensService = class GardensService {
             }),
         ]);
         return {
-            gardener,
+            gardener: {
+                ...gardener,
+                mobile: gardener.mobile ? `******${gardener.mobile.slice(-4)}` : null,
+            },
             gardens,
             standalonePlants,
             diagnoses,

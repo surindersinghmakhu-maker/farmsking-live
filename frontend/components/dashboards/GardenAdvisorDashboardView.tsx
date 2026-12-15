@@ -24,13 +24,22 @@ import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { useDoctorGardenDashboard } from '@/src/hooks/useGardens';
 import { DoctorBotanicalInspectionModal } from '@/src/components/DoctorBotanicalInspectionModal';
 import { Avatar } from '@/src/components/Avatar';
+import {
+  CONSULTANT_PLAN_PRICING,
+  ConsultantPlanTier,
+  computeDaysRemaining,
+} from '@/constants/ConsultantPlans';
 
 const FLORAL_HEADER_BG = require('@/assets/images/gardener_floral_header.jpg');
 
 interface AssignedGardenerCard {
   id: string;
   name: string;
-  planType: 'Consult ₹99' | 'Monthly ₹299' | 'Per Plant ₹49';
+  planTier: ConsultantPlanTier;
+  planType: string;
+  startDateIso: string;
+  oneTimeUsed?: boolean;
+  scheduleSaved?: boolean;
   plantingsCount: number;
   highlightPlanting: string;
   category: 'Plant' | 'Tree' | 'Garden';
@@ -63,67 +72,6 @@ const STORE_SUGGESTIONS = [
   'Liquid Seaweed Tonic',
 ];
 
-const INITIAL_GARDENERS: AssignedGardenerCard[] = [
-  {
-    id: 'g-1',
-    name: 'Baldev Singh',
-    planType: 'Monthly ₹299',
-    plantingsCount: 3,
-    highlightPlanting: 'Red Rose (Flowering)',
-    category: 'Plant',
-    doneTasks: 8,
-    skippedTasks: 1,
-    autoSkippedTasks: 0,
-  },
-  {
-    id: 'g-2',
-    name: 'Harpreet Kaur',
-    planType: 'Per Plant ₹49',
-    plantingsCount: 2,
-    highlightPlanting: 'Kitchen Garden',
-    category: 'Garden',
-    doneTasks: 5,
-    skippedTasks: 0,
-    autoSkippedTasks: 1,
-  },
-  {
-    id: 'g-3',
-    name: 'Ranjeet Kumar',
-    planType: 'Consult ₹99',
-    plantingsCount: 1,
-    highlightPlanting: 'Mango Tree (Fruit)',
-    category: 'Tree',
-    doneTasks: 3,
-    skippedTasks: 0,
-    autoSkippedTasks: 0,
-  },
-];
-
-const INITIAL_PRESCRIBED: PrescribedTaskItem[] = [
-  {
-    id: 'pt-1',
-    gardenerName: 'Baldev Singh',
-    plantingName: 'Red Rose',
-    task: 'Spray Neem Oil on leaves',
-    dose: '5ml / 1L Water',
-    storeItem: 'Neem Oil Spray (250 ml)',
-    couponCode: 'ADV10',
-    dueDate: '14 Dec',
-    status: 'PENDING',
-  },
-  {
-    id: 'pt-2',
-    gardenerName: 'Harpreet Kaur',
-    plantingName: 'Kitchen Garden',
-    task: 'Add Neem Cake to soil',
-    dose: '50g / planter',
-    storeItem: 'Organic Neem Cake',
-    couponCode: 'ADV10',
-    dueDate: '13 Dec',
-    status: 'DONE',
-  },
-];
-
 export const GardenAdvisorDashboardView: React.FC = () => {
   const { colors: tConfig, isDark } = useExecutiveTheme();
   const { user } = useAuth();
@@ -135,13 +83,13 @@ export const GardenAdvisorDashboardView: React.FC = () => {
   const [inspectedGardenerId, setInspectedGardenerId] = useState<string | null>(null);
   const [dashboardData, setDashboardData] = useState<any>(null);
 
-  const [gardeners] = useState<AssignedGardenerCard[]>(INITIAL_GARDENERS);
-  const [prescribedTasks, setPrescribedTasks] = useState<PrescribedTaskItem[]>(INITIAL_PRESCRIBED);
+  const [gardeners, setGardeners] = useState<AssignedGardenerCard[]>([]);
+  const [prescribedTasks, setPrescribedTasks] = useState<PrescribedTaskItem[]>([]);
   const [activeTab, setActiveTab] = useState<'ALL' | 'Plant' | 'Tree' | 'Garden'>('ALL');
 
   // Prescribe Task + Dose + Store Item + Coupon Modal
   const [showPrescribeModal, setShowPrescribeModal] = useState(false);
-  const [targetGardener, setTargetGardener] = useState(INITIAL_GARDENERS[0].name);
+  const [targetGardener, setTargetGardener] = useState('');
   const [targetPlanting, setTargetPlanting] = useState('');
   const [taskText, setTaskText] = useState('');
   const [doseText, setDoseText] = useState('');
@@ -181,25 +129,96 @@ export const GardenAdvisorDashboardView: React.FC = () => {
   const rawAssigned = (liveGardenData as any)?.assignedGardeners;
   const liveGardenerList: AssignedGardenerCard[] =
     Array.isArray(rawAssigned) && rawAssigned.length > 0
-      ? rawAssigned.map((g: any, idx: number): AssignedGardenerCard => ({
-          id: String(g.id ?? idx),
-          name: g.name || 'Gardener',
-          planType: g.plan === 'VIP' ? 'Monthly ₹299' : 'Consult ₹99',
-          plantingsCount: Number(g.gardensCount ?? g.plantsCount ?? 1),
-          highlightPlanting: g.primarySpace || 'My Planting',
-          category: 'Garden',
-          doneTasks: Number(g.completedTasks ?? 0),
-          skippedTasks: Number(g.skippedTasks ?? 0),
-          autoSkippedTasks: Number(g.autoSkippedTasks ?? 0),
-        }))
-      : gardeners;
+      ? rawAssigned.map((g: any, idx: number): AssignedGardenerCard => {
+          const id = String(g.id ?? idx);
+          const localOverride = gardeners.find((lg) => lg.id === id);
+          return {
+            id,
+            name: g.name || 'Gardener',
+            planTier: g.plan === 'VIP' ? 'MONTHLY_30D' : 'ONE_TIME',
+            planType: g.plan === 'VIP' ? 'Monthly ₹299' : 'One-Time ₹99',
+            startDateIso: g.startDate || new Date().toISOString(),
+            oneTimeUsed: localOverride?.oneTimeUsed,
+            scheduleSaved: localOverride?.scheduleSaved,
+            plantingsCount: Number(g.gardensCount ?? g.plantsCount ?? 1),
+            highlightPlanting: g.primarySpace || 'My Planting',
+            category: 'Garden',
+            doneTasks: Number(g.completedTasks ?? 0),
+            skippedTasks: Number(g.skippedTasks ?? 0),
+            autoSkippedTasks: Number(g.autoSkippedTasks ?? 0),
+          };
+        })
+      : [];
 
   const visibleGardeners =
     activeTab === 'ALL'
       ? liveGardenerList
       : liveGardenerList.filter((g) => g.category === activeTab);
 
+  const [targetGardenerId, setTargetGardenerId] = useState<string>('');
+  const [batchScheduleRows, setBatchScheduleRows] = useState<
+    Array<{ id: string; dayOffset: string; task: string; dose: string }>
+  >([{ id: 'row-1', dayOffset: '0', task: '', dose: '' }]);
+
+  const activeTargetCard = liveGardenerList.find((g) => g.id === targetGardenerId || g.name === targetGardener);
+  const activeTier: ConsultantPlanTier = activeTargetCard?.planTier ?? 'MONTHLY_30D';
+  const activeDaysLeft = activeTargetCard ? computeDaysRemaining(activeTargetCard.startDateIso, 30) : 30;
+  const isMonthlyExpired = activeTier === 'MONTHLY_30D' && activeDaysLeft <= 0;
+  const isOneTimeLocked = activeTier === 'ONE_TIME' && Boolean(activeTargetCard?.oneTimeUsed);
+  const isScheduleLocked = activeTier === 'SCHEDULE_PACK' && Boolean(activeTargetCard?.scheduleSaved);
+
   const handleSavePrescription = () => {
+    if (isMonthlyExpired) {
+      Alert.alert('30-Day Plan Completed', '30 days have passed for this plan. New tasks cannot be added.');
+      return;
+    }
+    if (isOneTimeLocked) {
+      Alert.alert('One-Time Limit Reached', 'Only 1 schedule is allowed in a One-Time Consult.');
+      return;
+    }
+    if (isScheduleLocked) {
+      Alert.alert('Schedule Already Saved', 'The 30-day schedule batch for this plan has already been delivered.');
+      return;
+    }
+
+    if (activeTier === 'SCHEDULE_PACK') {
+      const validRows = batchScheduleRows.filter((r) => r.task.trim());
+      if (validRows.length === 0) {
+        Alert.alert('Tasks Required', 'Add at least one task (Day 0 to Day 30) before saving.');
+        return;
+      }
+      for (const r of validRows) {
+        const d = Number(r.dayOffset);
+        if (!Number.isFinite(d) || d < 0 || d > 30) {
+          Alert.alert('Invalid Day Range', 'Schedule tasks must be between Day 0 (Today) and Day 30.');
+          return;
+        }
+      }
+      tap();
+      const newItems: PrescribedTaskItem[] = validRows.map((r, i) => {
+        const dueDt = new Date(Date.now() + Number(r.dayOffset) * 24 * 60 * 60 * 1000);
+        return {
+          id: `pt-${Date.now()}-${i}`,
+          gardenerName: targetGardener,
+          plantingName: targetPlanting.trim() || 'Primary Planting',
+          task: r.task.trim(),
+          dose: r.dose.trim() || 'As advised',
+          storeItem,
+          couponCode: couponCode.trim().toUpperCase() || 'ADV10',
+          dueDate: dueDt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }),
+          status: 'PENDING',
+        };
+      });
+      setPrescribedTasks((prev) => [...newItems, ...prev]);
+      setGardeners((prev) =>
+        prev.map((g) => (g.id === activeTargetCard?.id ? { ...g, scheduleSaved: true } : g)),
+      );
+      setBatchScheduleRows([{ id: `row-${Date.now()}`, dayOffset: '0', task: '', dose: '' }]);
+      setShowPrescribeModal(false);
+      Alert.alert('Schedule Saved', `${newItems.length} tasks (Day 0–30) sent to ${targetGardener}.`);
+      return;
+    }
+
     if (!taskText.trim()) {
       Alert.alert('Task Required', 'Please enter the care task for the Gardener.');
       return;
@@ -213,10 +232,15 @@ export const GardenAdvisorDashboardView: React.FC = () => {
       dose: doseText.trim() || 'As advised',
       storeItem,
       couponCode: couponCode.trim().toUpperCase() || 'ADV10',
-      dueDate: dueDate.trim() || 'Tomorrow',
+      dueDate: dueDate.trim() || 'Today',
       status: 'PENDING',
     };
     setPrescribedTasks((prev) => [newItem, ...prev]);
+    if (activeTier === 'ONE_TIME' && activeTargetCard?.id) {
+      setGardeners((prev) =>
+        prev.map((g) => (g.id === activeTargetCard.id ? { ...g, oneTimeUsed: true } : g)),
+      );
+    }
     setTargetPlanting('');
     setTaskText('');
     setDoseText('');
@@ -329,7 +353,7 @@ export const GardenAdvisorDashboardView: React.FC = () => {
           activeOpacity={0.9}
           onPress={() => {
             tap();
-            setTargetGardener(liveGardenerList[0]?.name ?? 'Baldev Singh');
+            setTargetGardener(liveGardenerList[0]?.name ?? '');
             setShowPrescribeModal(true);
           }}
         >
@@ -402,7 +426,18 @@ export const GardenAdvisorDashboardView: React.FC = () => {
             })}
           </View>
 
-          {visibleGardeners.map((g) => (
+          {visibleGardeners.length === 0 ? (
+            <View style={[styles.gardenerCard, cardSurface, { alignItems: 'center', paddingVertical: 20 }]}>
+              <Ionicons name="people-outline" size={28} color={mutedColor} />
+              <Text style={[styles.gardenerName, { color: titleColor, marginTop: 6 }]}>
+                No Assigned Gardeners Yet
+              </Text>
+              <Text style={[styles.gardenerMeta, { color: mutedColor, textAlign: 'center' }]}>
+                Gardeners who book your consultation plan will appear here.
+              </Text>
+            </View>
+          ) : (
+            visibleGardeners.map((g) => (
             <TouchableOpacity
               key={g.id}
               activeOpacity={0.86}
@@ -444,6 +479,7 @@ export const GardenAdvisorDashboardView: React.FC = () => {
                 <TouchableOpacity
                   onPress={() => {
                     tap();
+                    setTargetGardenerId(g.id);
                     setTargetGardener(g.name);
                     setTargetPlanting(g.highlightPlanting);
                     setShowPrescribeModal(true);
@@ -451,12 +487,18 @@ export const GardenAdvisorDashboardView: React.FC = () => {
                   style={{ marginLeft: 'auto' }}
                 >
                   <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#16a34a' }}>
-                    + Task
+                    {g.planTier === 'MONTHLY_30D'
+                      ? `+ Task (${computeDaysRemaining(g.startDateIso, 30)}d left)`
+                      : g.planTier === 'ONE_TIME' && g.oneTimeUsed
+                        ? '1/1 Sent'
+                        : g.planTier === 'SCHEDULE_PACK' && g.scheduleSaved
+                          ? 'Schedule Sent'
+                          : '+ Task'}
                   </Text>
                 </TouchableOpacity>
               </View>
             </TouchableOpacity>
-          ))}
+          )))}
         </View>
 
         {/* Prescribed Tasks & Store Coupon Links Table */}
@@ -467,7 +509,14 @@ export const GardenAdvisorDashboardView: React.FC = () => {
               {prescribedTasks.length} Sent
             </Text>
           </View>
-          {prescribedTasks.map((pt, idx) => (
+          {prescribedTasks.length === 0 ? (
+            <View style={{ alignItems: 'center', paddingVertical: 16 }}>
+              <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: mutedColor }}>
+                No prescribed tasks sent yet.
+              </Text>
+            </View>
+          ) : (
+            prescribedTasks.map((pt, idx) => (
             <View
               key={pt.id}
               style={[
@@ -509,7 +558,7 @@ export const GardenAdvisorDashboardView: React.FC = () => {
                 </View>
               </View>
             </View>
-          ))}
+          )))}
         </View>
       </View>
 
@@ -543,37 +592,127 @@ export const GardenAdvisorDashboardView: React.FC = () => {
                 placeholderTextColor={mutedColor}
               />
 
-              <Text style={[styles.inputLabel, { color: titleColor }]}>Care Task *</Text>
-              <TextInput
-                style={[styles.input, { color: titleColor, backgroundColor: subtleBg, borderColor: cardSurface.borderColor }]}
-                value={taskText}
-                onChangeText={setTaskText}
-                placeholder="e.g. Spray Neem Oil on leaves"
-                placeholderTextColor={mutedColor}
-              />
-
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <View style={styles.flexMin}>
-                  <Text style={[styles.inputLabel, { color: titleColor }]}>Dose</Text>
-                  <TextInput
-                    style={[styles.input, { color: titleColor, backgroundColor: subtleBg, borderColor: cardSurface.borderColor }]}
-                    value={doseText}
-                    onChangeText={setDoseText}
-                    placeholder="e.g. 5ml / 1L"
-                    placeholderTextColor={mutedColor}
-                  />
-                </View>
-                <View style={styles.flexMin}>
-                  <Text style={[styles.inputLabel, { color: titleColor }]}>Due Date</Text>
-                  <TextInput
-                    style={[styles.input, { color: titleColor, backgroundColor: subtleBg, borderColor: cardSurface.borderColor }]}
-                    value={dueDate}
-                    onChangeText={setDueDate}
-                    placeholder="e.g. Tomorrow"
-                    placeholderTextColor={mutedColor}
-                  />
-                </View>
+              {/* Plan Rule Status Banner */}
+              <View
+                style={{
+                  backgroundColor: isMonthlyExpired || isOneTimeLocked || isScheduleLocked ? '#fef2f2' : '#f0fdf4',
+                  borderWidth: 1,
+                  borderColor: isMonthlyExpired || isOneTimeLocked || isScheduleLocked ? '#fecaca' : '#bbf7d0',
+                  borderRadius: 10,
+                  padding: 8,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 11,
+                    fontFamily: FONT.bold,
+                    color: isMonthlyExpired || isOneTimeLocked || isScheduleLocked ? '#dc2626' : '#15803d',
+                  }}
+                >
+                  {activeTier === 'ONE_TIME'
+                    ? isOneTimeLocked
+                      ? 'One-Time Consult: 1/1 schedule already sent.'
+                      : 'One-Time Consult: 1 single schedule allowed.'
+                    : activeTier === 'SCHEDULE_PACK'
+                      ? isScheduleLocked
+                        ? 'Get a Schedule: 30-day batch already saved.'
+                        : 'Get a Schedule: Add tasks (Day 0 to Day 30) & save all at once.'
+                      : isMonthlyExpired
+                        ? 'Monthly Service: 30 days completed — adding new tasks is closed.'
+                        : `Monthly Service: ${activeDaysLeft} of 30 days left to add tasks.`}
+                </Text>
               </View>
+
+              {activeTier === 'SCHEDULE_PACK' ? (
+                <View style={{ gap: 8 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text style={[styles.inputLabel, { color: titleColor }]}>Batch Tasks (Day 0–30) *</Text>
+                    <TouchableOpacity
+                      onPress={() =>
+                        setBatchScheduleRows((prev) => [
+                          ...prev,
+                          { id: `row-${Date.now()}`, dayOffset: '1', task: '', dose: '' },
+                        ])
+                      }
+                      style={{ backgroundColor: '#dcfce7', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}
+                    >
+                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#15803d' }}>+ Add Row</Text>
+                    </TouchableOpacity>
+                  </View>
+                  {batchScheduleRows.map((row, rIdx) => (
+                    <View key={row.id} style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+                      <TextInput
+                        style={[styles.input, { width: 58, color: titleColor, backgroundColor: subtleBg, borderColor: cardSurface.borderColor, textAlign: 'center' }]}
+                        value={row.dayOffset}
+                        onChangeText={(v) =>
+                          setBatchScheduleRows((prev) =>
+                            prev.map((item, i) => (i === rIdx ? { ...item, dayOffset: v.replace(/[^0-9]/g, '') } : item)),
+                          )
+                        }
+                        keyboardType="numeric"
+                        placeholder="Day"
+                        placeholderTextColor={mutedColor}
+                      />
+                      <TextInput
+                        style={[styles.input, { flex: 1, color: titleColor, backgroundColor: subtleBg, borderColor: cardSurface.borderColor }]}
+                        value={row.task}
+                        onChangeText={(v) =>
+                          setBatchScheduleRows((prev) =>
+                            prev.map((item, i) => (i === rIdx ? { ...item, task: v } : item)),
+                          )
+                        }
+                        placeholder="Task (e.g. Water / Feed)"
+                        placeholderTextColor={mutedColor}
+                      />
+                      <TextInput
+                        style={[styles.input, { width: 82, color: titleColor, backgroundColor: subtleBg, borderColor: cardSurface.borderColor }]}
+                        value={row.dose}
+                        onChangeText={(v) =>
+                          setBatchScheduleRows((prev) =>
+                            prev.map((item, i) => (i === rIdx ? { ...item, dose: v } : item)),
+                          )
+                        }
+                        placeholder="Dose"
+                        placeholderTextColor={mutedColor}
+                      />
+                    </View>
+                  ))}
+                </View>
+              ) : (
+                <>
+                  <Text style={[styles.inputLabel, { color: titleColor }]}>Care Task *</Text>
+                  <TextInput
+                    style={[styles.input, { color: titleColor, backgroundColor: subtleBg, borderColor: cardSurface.borderColor }]}
+                    value={taskText}
+                    onChangeText={setTaskText}
+                    placeholder="e.g. Spray Neem Oil on leaves"
+                    placeholderTextColor={mutedColor}
+                  />
+
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <View style={styles.flexMin}>
+                      <Text style={[styles.inputLabel, { color: titleColor }]}>Dose</Text>
+                      <TextInput
+                        style={[styles.input, { color: titleColor, backgroundColor: subtleBg, borderColor: cardSurface.borderColor }]}
+                        value={doseText}
+                        onChangeText={setDoseText}
+                        placeholder="e.g. 5ml / 1L"
+                        placeholderTextColor={mutedColor}
+                      />
+                    </View>
+                    <View style={styles.flexMin}>
+                      <Text style={[styles.inputLabel, { color: titleColor }]}>Due Date</Text>
+                      <TextInput
+                        style={[styles.input, { color: titleColor, backgroundColor: subtleBg, borderColor: cardSurface.borderColor }]}
+                        value={dueDate}
+                        onChangeText={setDueDate}
+                        placeholder="e.g. Today"
+                        placeholderTextColor={mutedColor}
+                      />
+                    </View>
+                  </View>
+                </>
+              )}
 
               <Text style={[styles.inputLabel, { color: titleColor }]}>Store Item Link</Text>
               <TouchableOpacity
@@ -605,8 +744,24 @@ export const GardenAdvisorDashboardView: React.FC = () => {
                 autoCapitalize="characters"
               />
 
-              <TouchableOpacity activeOpacity={0.88} onPress={handleSavePrescription} style={styles.saveBtn}>
-                <Text style={styles.saveBtnText}>Send Task & Store Link</Text>
+              <TouchableOpacity
+                activeOpacity={0.88}
+                disabled={isMonthlyExpired || isOneTimeLocked || isScheduleLocked}
+                onPress={handleSavePrescription}
+                style={[
+                  styles.saveBtn,
+                  (isMonthlyExpired || isOneTimeLocked || isScheduleLocked) && { backgroundColor: '#94a3b8' },
+                ]}
+              >
+                <Text style={styles.saveBtnText}>
+                  {activeTier === 'SCHEDULE_PACK'
+                    ? 'Save All Schedule Tasks (0–30d)'
+                    : isMonthlyExpired
+                      ? '30-Day Plan Ended'
+                      : isOneTimeLocked
+                        ? '1/1 Schedule Sent'
+                        : 'Send Task & Store Link'}
+                </Text>
               </TouchableOpacity>
             </ScrollView>
           </View>

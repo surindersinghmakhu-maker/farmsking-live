@@ -15,9 +15,14 @@ import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 import PublicHeader from '@/components/PublicHeader';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useAuth } from '@/src/store/auth-context';
+import { useRole } from '@/src/store/role-context';
 
 export default function TermsOfServiceScreen() {
   const { refreshing, onRefresh } = usePullToRefresh();
+  const { user } = useAuth();
+  const { role } = useRole();
+  const activeRole = role || user?.role || null;
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isMobile = width <= 768;
@@ -53,8 +58,8 @@ export default function TermsOfServiceScreen() {
     <View style={[styles.root, isDay ? styles.rootDay : styles.rootNight]}>
       <Stack.Screen options={{ headerShown: false, title: 'Terms of Service • FarmsKing' }} />
 
-      {/* Unified Public Floating Header */}
-      <PublicHeader themeMode={themeMode} onThemeToggle={toggleTheme} />
+      {/* Public Header only for logged-out visitors; logged-in users see an in-app Back button */}
+      {!user && <PublicHeader themeMode={themeMode} onThemeToggle={toggleTheme} />}
 
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
       <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
@@ -100,6 +105,30 @@ export default function TermsOfServiceScreen() {
               Last Updated: December 2026 • FARMSKING TECHNOLOGIES PRIVATE LIMITED • CIN: U62013PB2026PTC070389 • PAN: AAHCF3566C • TAN: AMRF11527F
             </Text>
           </View>
+
+          {!!user && activeRole && (
+            <View style={[styles.sectionCard, isDay ? styles.sectionCardDay : styles.sectionCardNight]}>
+              <View style={styles.cardHeaderRow}>
+                <View style={[styles.iconCircle, { backgroundColor: isDay ? 'rgba(34,197,94,0.12)' : 'rgba(34,197,94,0.2)' }]}>
+                  <Ionicons name="person-circle-outline" size={18} color={isDay ? '#15803d' : '#4ade80'} />
+                </View>
+                <Text style={[styles.cardTitle, isDay ? styles.cardTitleDay : styles.cardTitleNight]}>
+                  Active Role Scope: {activeRole.replace('_', ' ')}
+                </Text>
+              </View>
+              <Text style={[styles.bodyText, isDay ? styles.bodyTextDay : styles.bodyTextNight]}>
+                {activeRole === 'GARDENER'
+                  ? 'As a Gardener, these Terms govern your home garden & plant records, weekly plant photo logs, AI Plant Doctor leaf scans, and Gardener Subscription Plans (Free, Pro, and VIP).'
+                  : activeRole === 'GARDEN_ADVISOR'
+                    ? 'As a Garden Consultant, these Terms govern your horticultural advisory scope, custom 30-day care schedules, dosage guidance, and Store coupon recommendations.'
+                    : activeRole === 'FARMER'
+                      ? 'As a Farmer, these Terms govern your farm records, Bahi-Khata ledger, satellite telemetry, and Crop Care advisory subscriptions.'
+                      : activeRole === 'SELLER'
+                        ? 'As a Store Partner, these Terms govern your product listings, pricing accuracy, GST invoicing, and order fulfillment.'
+                        : 'These Terms govern your FarmsKing platform access, marketplace orders, and account usage.'}
+              </Text>
+            </View>
+          )}
 
           {/* Section 1: Entity & Acceptance */}
           <View style={[styles.sectionCard, isDay ? styles.sectionCardDay : styles.sectionCardNight]}>

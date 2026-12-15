@@ -88,7 +88,7 @@ const FILTERS_BY_GROUP: Record<UserGroup, { value: UserFilter; label: string; ic
     { value: 'AGENT', label: 'Sales Managers', icon: 'briefcase-outline' },
     { value: 'SELLER', label: 'Sellers', icon: 'storefront-outline' },
     { value: 'FARM_ADVISOR', label: 'Crop Doctors', icon: 'medical-outline' },
-    { value: 'GARDEN_ADVISOR', label: 'Garden Advisors', icon: 'sunny-outline' },
+    { value: 'GARDEN_ADVISOR', label: 'Consultants', icon: 'sunny-outline' },
     { value: 'TRADER', label: 'Traders & Buyers', icon: 'storefront-outline' },
   ],
   ADMINS: [
@@ -898,7 +898,7 @@ export default function SuperUsersScreen() {
             onPress={() => setIsAddAdvisorOpen(true)}
           >
             <Ionicons name="add-circle" size={16} color="#ffffff" />
-            <Text style={styles.addAdvisorBtnText}>Add {filter === 'FARM_ADVISOR' ? 'Crop Doctor' : 'Garden Advisor'}</Text>
+            <Text style={styles.addAdvisorBtnText}>Add {filter === 'FARM_ADVISOR' ? 'Crop Doctor' : 'Consultant'}</Text>
           </TouchableOpacity>
         )}
 
@@ -1706,7 +1706,7 @@ function EditUserForm({ user, onDone }: { user: AdminUser; onDone: () => void })
             >
               <Ionicons name={advisorType === 'GARDEN' ? 'radio-button-on' : 'radio-button-off'} size={18} color={advisorType === 'GARDEN' ? '#ec4899' : '#94a3b8'} />
               <Text style={[styles.permissionRowText, advisorType === 'GARDEN' && { color: '#ec4899', fontFamily: FONT.bold }]}>
-                🌸 Garden Advisor (Gardeners)
+                🌸 Consultant (Gardeners)
               </Text>
             </TouchableOpacity>
           </View>
@@ -1928,7 +1928,7 @@ const ROLE_LABELS: Record<Role, string> = {
   GARDENER: 'Gardener',
   ADVISOR: 'Crop Doctor / Advisor',
   FARM_ADVISOR: 'Crop Doctor',
-  GARDEN_ADVISOR: 'Garden Advisor',
+  GARDEN_ADVISOR: 'Consultant',
   DOCTOR: 'Crop Doctor',
   NURSERY_OWNER: 'Nursery Owner',
   AGENT: 'Sales Manager',
@@ -2021,12 +2021,7 @@ function EditRolesModal({ target, onClose }: { target: AdminUser | null; onClose
         return next.filter((r) => r !== role);
       }
 
-      // Rule: Farmer vs Gardener mutually exclusive
-      if (role === 'FARMER') {
-        next = next.filter((r) => r !== 'GARDENER');
-      } else if (role === 'GARDENER') {
-        next = next.filter((r) => r !== 'FARMER');
-      }
+      // Farmer and Gardener can both be assigned simultaneously on the same account
 
       // Rule: Seller Store is dedicated in partner category (cannot mix with Advisor, Agent, Trader)
       if (role === 'SELLER') {
@@ -2079,7 +2074,7 @@ function EditRolesModal({ target, onClose }: { target: AdminUser | null; onClose
     (r) => r !== 'CUSTOMER' || selected.every((x) => x === 'CUSTOMER')
   );
   const roleLabels = visibleSelectedForSummary.map((r) =>
-    r === 'ADVISOR' ? (advisorType === 'GARDEN' ? 'Garden Advisor' : 'Farm Advisor') : ROLE_LABELS[r]
+    r === 'ADVISOR' ? (advisorType === 'GARDEN' ? 'Consultant' : 'Farm Advisor') : ROLE_LABELS[r]
   );
 
   const handleSave = async () => {
@@ -2144,7 +2139,7 @@ function EditRolesModal({ target, onClose }: { target: AdminUser | null; onClose
   }[] = [
     {
       title: 'Clients (User Login)',
-      subtitle: 'Pick Farmer OR Gardener (never both)',
+      subtitle: 'Farmer and Gardener can be assigned together',
       items: [
         {
           key: 'FARMER',
@@ -2223,7 +2218,7 @@ function EditRolesModal({ target, onClose }: { target: AdminUser | null; onClose
         },
         {
           key: 'GARDEN_ADVISOR',
-          label: 'Garden Advisor',
+          label: 'Consultant',
           isChecked: advisorType === 'GARDEN' && selected.includes('ADVISOR'),
           isLocked: isTargetStaff,
           isIncompatible: hasFarmStaffSelected || selected.includes('SELLER' as Role) || selected.includes('TRADER' as Role),
@@ -2759,7 +2754,7 @@ function UserRow({
               const rTheme = getRoleTheme(themeRoleKey);
               const label =
                 r === 'ADVISOR'
-                  ? (user.advisorType === 'GARDEN' ? 'Garden Advisor' : 'Farm Advisor')
+                  ? (user.advisorType === 'GARDEN' ? 'Consultant' : 'Farm Advisor')
                   : r === 'AGENT'
                   ? 'Sales Manager'
                   : r === 'SELLER'
@@ -2875,7 +2870,7 @@ function AddAdvisorModal({ visible, advisorType, onClose }: { visible: boolean; 
       <View style={styles.modalOverlay}>
         <View style={styles.modalCard}>
           <View style={styles.modalHeaderRow}>
-            <Text style={styles.modalTitle}>Add {advisorType === 'FARM' ? 'Crop Doctor' : 'Garden Advisor'}</Text>
+            <Text style={styles.modalTitle}>Add {advisorType === 'FARM' ? 'Crop Doctor' : 'Consultant'}</Text>
             <TouchableOpacity onPress={() => { reset(); onClose(); }}>
               <Ionicons name="close-circle" size={24} color="#64748b" />
             </TouchableOpacity>

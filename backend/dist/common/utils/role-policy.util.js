@@ -80,12 +80,6 @@ function validateRoleCombination(roles) {
             error: 'Staff accounts can hold only one Staff role (Admin, Manager, Operator, Technical Staff, or Accountant).',
         };
     }
-    if (unique.includes(client_1.Role.FARMER) && unique.includes(client_1.Role.GARDENER)) {
-        return {
-            valid: false,
-            error: 'In the Client category, an account can hold only one role: Farmer OR Gardener.',
-        };
-    }
     const farmStaffMatches = unique.filter((r) => exports.FARM_STAFF_ROLES.includes(r));
     if ((unique.includes(client_1.Role.FARMER) || unique.includes(client_1.Role.GARDENER)) && farmStaffMatches.length > 0) {
         return {

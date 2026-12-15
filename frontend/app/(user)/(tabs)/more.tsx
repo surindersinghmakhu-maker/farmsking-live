@@ -241,7 +241,7 @@ export default function MoreScreen() {
       ? [
           {
             key: 'tabAdvisorWallet' as any,
-            label: 'Advisor Wallet & Payouts',
+            label: isActiveGardenAdvisor ? 'Consultant Wallet & Payouts' : 'Advisor Wallet & Payouts',
             icon: 'wallet-outline' as const,
             href: '/(partner)/(tabs)/wallet',
           },
@@ -695,7 +695,9 @@ export default function MoreScreen() {
               {/* 💼 Dedicated Advisor Business & Earnings Section */}
               {showAdvisorBusinessSection ? (
                 <View style={styles.section}>
-                  <Text style={[styles.sectionTitle, { color: colors.text }]}>💼 ADVISOR BUSINESS & EARNINGS</Text>
+                  <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                    {isActiveGardenAdvisor ? '💼 CONSULTANT BUSINESS & EARNINGS' : '💼 ADVISOR BUSINESS & EARNINGS'}
+                  </Text>
                   <View style={[styles.sectionCard, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }]}>
                     <TouchableOpacity
                       style={[styles.row, { borderBottomColor: colors.cardBorder }]}
@@ -706,7 +708,9 @@ export default function MoreScreen() {
                         <Ionicons name="wallet-outline" size={18} color="#d97706" />
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={[styles.rowLabel, { color: colors.text }]}>💳 Advisor Wallet & Payouts</Text>
+                        <Text style={[styles.rowLabel, { color: colors.text }]}>
+                          {isActiveGardenAdvisor ? '💳 Consultant Wallet & Payouts' : '💳 Advisor Wallet & Payouts'}
+                        </Text>
                         <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>View Consultation Earnings, Commission & Bank Payouts</Text>
                       </View>
                       <Ionicons name="chevron-forward" size={18} color="#64748b" />

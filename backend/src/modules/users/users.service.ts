@@ -883,11 +883,6 @@ export class UsersService implements OnModuleInit {
           'Farm Staff accounts (Supervisor and Labour Worker) cannot become Farmers on the same mobile number.',
         );
       }
-      if (activeRoles.includes(Role.GARDENER)) {
-        throw new ConflictException(
-          'This account is already registered as a Gardener. An account cannot be both Farmer and Gardener at the same time.',
-        );
-      }
     }
 
     const currentRoles = existingUser.roles ?? [];
@@ -959,11 +954,6 @@ export class UsersService implements OnModuleInit {
     if (activeRoles.some((r) => FARM_STAFF_ROLES.includes(r))) {
       throw new ConflictException(
         'Farm Staff accounts (Supervisor and Labour Worker) cannot become Gardeners on the same mobile number.',
-      );
-    }
-    if (activeRoles.includes(Role.FARMER)) {
-      throw new ConflictException(
-        'This account is already registered as a Farmer. An account cannot be both Farmer and Gardener at the same time.',
       );
     }
 

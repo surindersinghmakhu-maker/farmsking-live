@@ -153,6 +153,16 @@ export async function getPlantDetails(id: string): Promise<Plant> {
   return data;
 }
 
+export async function updatePlant(id: string, payload: Partial<CreatePlantPayload>): Promise<Plant> {
+  const { data } = await apiClient.patch<Plant>(`/gardens/plants/${id}`, payload);
+  return data;
+}
+
+export async function deletePlant(id: string): Promise<{ deleted: boolean; id: string }> {
+  const { data } = await apiClient.delete<{ deleted: boolean; id: string }>(`/gardens/plants/${id}`);
+  return data;
+}
+
 export async function listCareTasks(dueToday?: boolean): Promise<PlantCareSchedule[]> {
   const { data } = await apiClient.get<PlantCareSchedule[]>('/gardens/care-tasks', {
     params: { dueToday: dueToday ? 'true' : undefined },
@@ -295,5 +305,41 @@ export async function prescribePlantCare(payload: PrescribePlantCarePayload): Pr
 
 export async function recordDoctorConsultationNote(payload: DoctorConsultationNotePayload): Promise<PlantHealthLog> {
   const { data } = await apiClient.post<PlantHealthLog>('/gardens/doctor/consultation-note', payload);
+  return data;
+}
+
+export interface PublicPlantShareResponse {
+  id: string;
+  name: string;
+  ownerName: string;
+  referralCode: string | null;
+  photos: { id: string; url: string; dateLabel: string }[];
+  viewCount: number;
+  earnedPoints: number;
+}
+
+export interface MyShareStatsResponse {
+  totalViews: number;
+  totalPoints: number;
+  perPlantViews: Record<string, number>;
+}
+
+export async function getPublicPlantShare(plantId: string, ref?: string): Promise<PublicPlantShareResponse> {
+  const { data } = await apiClient.get(`/gardens/public/plant-share/${encodeURIComponent(plantId)}`, {
+    params: ref ? { ref } : undefined,
+  });
+  return data;
+}
+
+export async function recordPublicPlantShareView(
+  plantId: string,
+  payload: { ref?: string; viewerKey?: string },
+): Promise<{ viewCount: number; credited: boolean; earnedPoints: number }> {
+  const { data } = await apiClient.post(`/gardens/public/plant-share/${encodeURIComponent(plantId)}/view`, payload);
+  return data;
+}
+
+export async function getMyShareStats(): Promise<MyShareStatsResponse> {
+  const { data } = await apiClient.get('/gardens/share-stats');
   return data;
 }

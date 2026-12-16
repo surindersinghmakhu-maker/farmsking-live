@@ -626,11 +626,13 @@ export const AdvisorDashboardView: React.FC = () => {
   }, [myPlans]);
 
   const sortedTabOrder = useMemo<TabKey[]>(() => {
-    return [...TAB_ORDER].sort((a, b) => {
+    // Keep 'SUBMISSIONS' (Requests) pinned on the far left regardless of badge count.
+    const rest = TAB_ORDER.filter((k) => k !== 'SUBMISSIONS').sort((a, b) => {
       const diff = (counts[b] ?? 0) - (counts[a] ?? 0);
       if (diff !== 0) return diff;
       return TAB_ORDER.indexOf(a) - TAB_ORDER.indexOf(b);
     });
+    return ['SUBMISSIONS', ...rest];
   }, [
     counts.SUBMISSIONS,
     counts.DELAYED,

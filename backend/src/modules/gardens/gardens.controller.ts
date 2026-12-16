@@ -3,6 +3,7 @@ import { Role } from '@prisma/client';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { Public } from '../../common/decorators/public.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { AuthUser } from '../../common/types/auth-user.type';
 import { GardensService } from './gardens.service';
@@ -19,6 +20,26 @@ import { DoctorConsultationNoteDto, PrescribePlantCareDto } from './dto/prescrib
 @Controller('gardens')
 export class GardensController {
   constructor(private readonly gardensService: GardensService) {}
+
+  @Public()
+  @Get('public/plant-share/:plantId')
+  getPublicPlantShare(@Param('plantId') plantId: string, @Query('ref') ref?: string) {
+    return this.gardensService.getPublicPlantShare(plantId, ref);
+  }
+
+  @Public()
+  @Post('public/plant-share/:plantId/view')
+  recordPublicPlantShareView(
+    @Param('plantId') plantId: string,
+    @Body() dto: { ref?: string; viewerKey?: string },
+  ) {
+    return this.gardensService.recordPublicPlantShareView(plantId, dto?.ref, dto?.viewerKey);
+  }
+
+  @Get('share-stats')
+  getMyShareStats(@CurrentUser() user: AuthUser) {
+    return this.gardensService.getMyShareStats(user);
+  }
 
   // ── Doctor / Advisor Studio Endpoints ──
   @Roles(Role.ADVISOR, Role.ADMIN, Role.SUPER_ADMIN)
@@ -69,6 +90,20 @@ export class GardensController {
   @Get('plants/:id')
   getPlantDetails(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.gardensService.getPlantOrThrow(user, id);
+  }
+
+  @Patch('plants/:id')
+  updatePlant(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: Partial<CreatePlantDto>,
+  ) {
+    return this.gardensService.updatePlant(user, id, dto);
+  }
+
+  @Delete('plants/:id')
+  deletePlant(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.gardensService.deletePlant(user, id);
   }
 
   // ── Care Schedules & Recurring Tasks ──

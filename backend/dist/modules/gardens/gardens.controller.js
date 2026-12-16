@@ -18,6 +18,7 @@ const client_1 = require("@prisma/client");
 const jwt_auth_guard_1 = require("../../common/guards/jwt-auth.guard");
 const roles_guard_1 = require("../../common/guards/roles.guard");
 const roles_decorator_1 = require("../../common/decorators/roles.decorator");
+const public_decorator_1 = require("../../common/decorators/public.decorator");
 const current_user_decorator_1 = require("../../common/decorators/current-user.decorator");
 const gardens_service_1 = require("./gardens.service");
 const create_garden_dto_1 = require("./dto/create-garden.dto");
@@ -30,6 +31,15 @@ const prescribe_plant_care_dto_1 = require("./dto/prescribe-plant-care.dto");
 let GardensController = class GardensController {
     constructor(gardensService) {
         this.gardensService = gardensService;
+    }
+    getPublicPlantShare(plantId, ref) {
+        return this.gardensService.getPublicPlantShare(plantId, ref);
+    }
+    recordPublicPlantShareView(plantId, dto) {
+        return this.gardensService.recordPublicPlantShareView(plantId, dto?.ref, dto?.viewerKey);
+    }
+    getMyShareStats(user) {
+        return this.gardensService.getMyShareStats(user);
     }
     getDoctorGardenDashboard(user) {
         return this.gardensService.getDoctorGardenDashboard(user);
@@ -57,6 +67,12 @@ let GardensController = class GardensController {
     }
     getPlantDetails(user, id) {
         return this.gardensService.getPlantOrThrow(user, id);
+    }
+    updatePlant(user, id, dto) {
+        return this.gardensService.updatePlant(user, id, dto);
+    }
+    deletePlant(user, id) {
+        return this.gardensService.deletePlant(user, id);
     }
     listCareTasks(user, dueToday) {
         return this.gardensService.listCareTasks(user, { dueToday: dueToday === 'true' });
@@ -102,6 +118,31 @@ let GardensController = class GardensController {
     }
 };
 exports.GardensController = GardensController;
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Get)('public/plant-share/:plantId'),
+    __param(0, (0, common_1.Param)('plantId')),
+    __param(1, (0, common_1.Query)('ref')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:returntype", void 0)
+], GardensController.prototype, "getPublicPlantShare", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)('public/plant-share/:plantId/view'),
+    __param(0, (0, common_1.Param)('plantId')),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", void 0)
+], GardensController.prototype, "recordPublicPlantShareView", null);
+__decorate([
+    (0, common_1.Get)('share-stats'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], GardensController.prototype, "getMyShareStats", null);
 __decorate([
     (0, roles_decorator_1.Roles)(client_1.Role.ADVISOR, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
     (0, common_1.Get)('doctor/dashboard'),
@@ -175,6 +216,23 @@ __decorate([
     __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", void 0)
 ], GardensController.prototype, "getPlantDetails", null);
+__decorate([
+    (0, common_1.Patch)('plants/:id'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:returntype", void 0)
+], GardensController.prototype, "updatePlant", null);
+__decorate([
+    (0, common_1.Delete)('plants/:id'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", void 0)
+], GardensController.prototype, "deletePlant", null);
 __decorate([
     (0, common_1.Get)('care-tasks'),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),

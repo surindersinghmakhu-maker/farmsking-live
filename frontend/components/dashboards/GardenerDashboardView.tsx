@@ -15,6 +15,7 @@ import {
   ActivityIndicator,
   PermissionsAndroid,
   ImageSourcePropType,
+  Share,
   useWindowDimensions,
   Animated,
   Easing,
@@ -22,7 +23,9 @@ import {
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
+import * as SecureStore from 'expo-secure-store';
 import * as Haptics from '@/src/utils/haptics';
+import { showAlert } from '@/src/utils/crossPlatformAlert';
 import { useRouter } from 'expo-router';
 import { scanPlantPhotoWithAi } from '@/src/utils/plantAiScan';
 import {
@@ -33,9 +36,17 @@ import {
 } from '@/src/utils/plantLifespan';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useQueryClient } from '@tanstack/react-query';
-import { apiClient } from '@/src/api/client';
+import { apiClient, resolveMediaUrl } from '@/src/api/client';
 import { getCurrentWeather } from '@/src/api/weather.api';
-import { addStandalonePlant, completeCareTask, skipCareTask } from '@/src/api/gardens.api';
+import {
+  addStandalonePlant,
+  completeCareTask,
+  getMyShareStats,
+  skipCareTask,
+  type MyShareStatsResponse,
+  type Plant as ApiPlant,
+} from '@/src/api/gardens.api';
+import { useAllPlants } from '@/src/hooks/useGardens';
 import { scheduleCareTaskReminder, cancelCareTaskReminder } from '@/src/utils/gardenReminders';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { useAuth } from '@/src/store/auth-context';
@@ -49,6 +60,7 @@ const PALM_THUMB = require('@/assets/images/gardener_palm_thumb.jpg');
 const BABY_PLANT_THUMB = require('@/assets/images/gardener_baby_plant.jpg');
 const SEED_GERMINATION_THUMB = require('@/assets/images/gardener_seed_germination.jpg');
 const TIMELINE_ORIGINAL_BANNER = require('@/assets/images/gardener_timeline_banner.webp');
+const FARMSKING_K_ICON = require('@/assets/images/farmsking_logo_icon.png');
 const AI_LEAF_SCANNER_VISIBLE = true;
 const AI_LEAF_SCANNER_ENABLED = false;
 
@@ -62,9 +74,11 @@ interface GrowthPhotoEntry {
   id: string;
   label: string;
   dateLabel: string;
+  timeLabel?: string;
   note: string;
   uri?: string;
   localSource?: ImageSourcePropType;
+  isUserUploaded?: boolean;
   icon: string;
   tint: string;
 }
@@ -98,6 +112,8 @@ interface PlantRecord {
   photos: GrowthPhotoEntry[];
   /** Permanent audit log of completed, skipped, and auto-skipped care tasks for this Planting. */
   taskLog?: { id: string; task: string; date: string; status: 'DONE' | 'SKIPPED' | 'AUTO_SKIPPED' }[];
+  /** Per-plant expense and income ledger entries. */
+  ledger?: { id: string; kind: 'EXPENSE' | 'INCOME'; title: string; amount: number; date: string }[];
 }
 
 type TaskStatus = 'PENDING' | 'DONE' | 'SKIPPED' | 'AUTO_SKIPPED';
@@ -194,6 +210,123 @@ const TREE_TYPE_OPTIONS: string[] = [
   'Other',
 ];
 
+function isApiTreePlant(plant: ApiPlant): boolean {
+  const text = `${plant?.name ?? ''} ${plant?.species ?? ''} ${plant?.healthNotes ?? ''}`.toLowerCase();
+  return (
+    text.includes('tree') ||
+    text.includes('mango') ||
+    text.includes('guava') ||
+    text.includes('neem') ||
+    text.includes('lemon') ||
+    text.includes('amla') ||
+    text.includes('papaya') ||
+    text.includes('banana') ||
+    text.includes('palm')
+  );
+}
+
+function mapApiSpaceKey(gardenType?: string | null): Exclude<SpaceFilter, 'ALL'> {
+  switch (gardenType) {
+    case 'KITCHEN_GARDEN':
+      return 'KITCHEN';
+    case 'LAWN':
+      return 'PARK';
+    case 'INDOOR':
+      return 'OFFICE';
+    default:
+      return 'HOME';
+  }
+}
+
+function mapApiPlantToRecord(p: ApiPlant): PlantRecord {
+  const tree = isApiTreePlant(p);
+  const category: PlantCategory = tree ? 'TREE' : p.gardenId || p.garden ? 'GARDEN' : 'SINGLE_PLANT';
+  const categoryLabel = category === 'TREE' ? 'Tree' : category === 'GARDEN' ? 'Garden' : 'Single Plant';
+  const createdMs = Date.parse(p.plantedDate || p.createdAt) || Date.now();
+  const createdDate = new Date(createdMs);
+  const purchaseDate = createdDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  const shortDate = `${String(createdDate.getMonth() + 1).padStart(2, '0')}/${String(createdDate.getDate()).padStart(2, '0')}`;
+  const dayCount = Math.max(1, Math.floor((Date.now() - createdMs) / 86400000) + 1);
+  const nextSchedule = (p.schedules ?? []).find((s) => s.isReminderActive !== false);
+  const isWater = !nextSchedule || nextSchedule.careType === 'WATERING' || nextSchedule.careType === 'MISTING';
+
+  const apiPhotos: GrowthPhotoEntry[] = [];
+  if (p.photoUrl) {
+    apiPhotos.push({
+      id: `api-ph-${p.id}`,
+      label: 'Day 1',
+      dateLabel: purchaseDate,
+      timeLabel: createdDate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
+      note: 'Added in My Garden',
+      uri: resolveMediaUrl(p.photoUrl) || p.photoUrl,
+      isUserUploaded: true,
+      icon: 'sprout',
+      tint: '#16a34a',
+    });
+  }
+  const sortedLogs = [...(p.healthLogs ?? [])].sort(
+    (a, b) => Date.parse(a.loggedAt) - Date.parse(b.loggedAt),
+  );
+  sortedLogs.forEach((log, idx) => {
+    if (!log.photoUrl || log.photoUrl === p.photoUrl) return;
+    const logDate = new Date(log.loggedAt);
+    apiPhotos.push({
+      id: log.id,
+      label: `Photo ${apiPhotos.length + 1}`,
+      dateLabel: logDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+      timeLabel: logDate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
+      note: log.notes || 'Growth gallery photo',
+      uri: resolveMediaUrl(log.photoUrl) || log.photoUrl,
+      isUserUploaded: true,
+      icon: 'camera-outline',
+      tint: idx % 2 === 0 ? '#16a34a' : '#0284c7',
+    });
+  });
+
+  return {
+    id: p.id,
+    name: p.customName || p.name,
+    category,
+    categoryLabel,
+    subcategory: p.species || (category === 'TREE' ? 'Tree' : category === 'GARDEN' ? 'Garden Space' : 'Home Plant'),
+    variety: p.variety || p.species || 'Home Variety',
+    spaceKey: mapApiSpaceKey(p.garden?.gardenType),
+    spaceLabel: p.garden?.name || 'Home Balcony',
+    nurseryName: 'My Garden',
+    purchaseDate,
+    shortDate,
+    price: 0,
+    dayCount,
+    plantingMethod: p.potSizeInches ? `${p.potSizeInches}-inch ${p.potType || 'pot'}` : p.potType || 'Home planter',
+    nurseryNotes: p.healthNotes || 'Added from My Garden.',
+    weeklyPhotosUploaded: apiPhotos.length,
+    nextCareLabel: nextSchedule?.title || 'Water Daily',
+    nextCareTone: isWater ? 'water' : 'fertilizer',
+    accentColor: category === 'TREE' ? '#15803d' : category === 'GARDEN' ? '#0284c7' : '#e11d48',
+    icon: category === 'TREE' ? 'tree-outline' : category === 'GARDEN' ? 'sprout-outline' : 'flower-tulip',
+    localThumb: p.name.toLowerCase().includes('rose')
+      ? ROSE_THUMB
+      : category === 'TREE'
+        ? PALM_THUMB
+        : category === 'GARDEN'
+          ? KITCHEN_THUMB
+          : BABY_PLANT_THUMB,
+    photos: apiPhotos,
+  };
+}
+
+function formatPlantAge(dayCount: number): string {
+  const days = Math.max(1, Math.floor(dayCount || 1));
+  if (days < 100) {
+    return days === 1 ? '1 day' : `${days} days`;
+  }
+  const months = Math.max(3, Math.floor(days / 30));
+  return `${months}+ months`;
+}
+
+const DEMO_ROSE_DELETED_KEY = 'fk_demo_rose_deleted_v1';
+const LAST_SEEN_SHARE_POINTS_KEY = 'fk_last_seen_share_points_v1';
+
 const INITIAL_PLANTS: PlantRecord[] = [
   {
     id: 'plant-1',
@@ -208,7 +341,7 @@ const INITIAL_PLANTS: PlantRecord[] = [
     purchaseDate: '30 Nov 2026',
     shortDate: '11/30',
     price: 180,
-    dayCount: 14,
+    dayCount: 49,
     plantingMethod: '12-inch clay pot with coco-peat & compost mix',
     nurseryNotes: 'Keep in morning sunlight for 5 hours. Water soil base, avoid wetting leaves.',
     weeklyPhotosUploaded: 2,
@@ -220,107 +353,66 @@ const INITIAL_PLANTS: PlantRecord[] = [
     photos: [
       {
         id: 'ph-1',
-        label: 'Day 1',
-        dateLabel: '30 Nov',
-        note: 'Baby plant brought from nursery',
+        label: 'Week 1',
+        dateLabel: '02 Nov',
+        note: 'Sapling planted in coco-peat & compost pot',
+        localSource: SEED_GERMINATION_THUMB,
+        icon: 'seed-outline',
+        tint: '#16a34a',
+      },
+      {
+        id: 'ph-2',
+        label: 'Week 2',
+        dateLabel: '09 Nov',
+        note: 'Strong root establishment and new green shoots',
         localSource: BABY_PLANT_THUMB,
         icon: 'sprout',
         tint: '#16a34a',
       },
       {
-        id: 'ph-2',
-        label: 'Week 1',
-        dateLabel: '06 Dec',
-        note: 'First fresh shoots and bud appeared',
+        id: 'ph-3',
+        label: 'Week 3',
+        dateLabel: '16 Nov',
+        note: 'Healthy branching with fresh leaves',
+        localSource: BABY_PLANT_THUMB,
+        icon: 'leaf',
+        tint: '#15803d',
+      },
+      {
+        id: 'ph-4',
+        label: 'Week 4',
+        dateLabel: '23 Nov',
+        note: 'First tight red flower buds appeared',
         localSource: ROSE_THUMB,
         icon: 'flower-outline',
         tint: '#e11d48',
       },
       {
-        id: 'ph-3',
-        label: 'Week 2',
-        dateLabel: '13 Dec',
-        note: 'Full vibrant bloom achieved',
+        id: 'ph-5',
+        label: 'Week 5',
+        dateLabel: '30 Nov',
+        note: 'First rose petals opening in morning sun',
         localSource: ROSE_THUMB,
+        icon: 'flower-tulip',
+        tint: '#e11d48',
+      },
+      {
+        id: 'ph-6',
+        label: 'Week 6',
+        dateLabel: '07 Dec',
+        note: 'Multiple vibrant blooms across branches',
+        localSource: FLORAL_HEADER_BG,
         icon: 'flower-tulip',
         tint: '#be123c',
       },
-    ],
-  },
-  {
-    id: 'plant-2',
-    name: 'Kitchen Garden',
-    category: 'GARDEN',
-    categoryLabel: 'Garden',
-    subcategory: 'Kitchen Garden',
-    variety: 'Mint & Cherry Tomato',
-    spaceKey: 'KITCHEN',
-    spaceLabel: 'Kitchen Garden',
-    nurseryName: 'City Garden Center',
-    purchaseDate: '20 Nov 2026',
-    shortDate: '11/20',
-    price: 120,
-    dayCount: 32,
-    plantingMethod: 'Raised balcony planter box with organic potting soil',
-    nurseryNotes: 'Add vermicompost every 15 days. Pinch top mint leaves for bushier growth.',
-    weeklyPhotosUploaded: 1,
-    nextCareLabel: 'Vermicompost Fri',
-    nextCareTone: 'fertilizer',
-    accentColor: '#d97706',
-    icon: 'sprout',
-    localThumb: KITCHEN_THUMB,
-    photos: [
       {
-        id: 'ph-4',
-        label: 'Day 1',
-        dateLabel: '20 Nov',
-        note: 'Sowed herb & tomato saplings',
-        localSource: BABY_PLANT_THUMB,
-        icon: 'seed-outline',
-        tint: '#d97706',
-      },
-      {
-        id: 'ph-5',
-        label: 'Week 3',
-        dateLabel: '10 Dec',
-        note: 'Ripe tomatoes and fresh mint ready',
-        localSource: KITCHEN_THUMB,
-        icon: 'leaf',
-        tint: '#16a34a',
-      },
-    ],
-  },
-  {
-    id: 'plant-3',
-    name: 'Office Palms',
-    category: 'SINGLE_PLANT',
-    categoryLabel: 'Single Plant',
-    subcategory: 'Indoor / Air Purifying',
-    variety: 'Indoor Areca Palm',
-    spaceKey: 'OFFICE',
-    spaceLabel: 'Office Palms',
-    nurseryName: 'Nature Hub Nursery',
-    purchaseDate: '22 Nov 2026',
-    shortDate: '11/22',
-    price: 450,
-    dayCount: 23,
-    plantingMethod: 'Ceramic indoor planter with drainage stones',
-    nurseryNotes: 'Bright indirect light only. Mist leaves twice a week during dry weather.',
-    weeklyPhotosUploaded: 0,
-    nextCareLabel: 'Mist Leaves Tue',
-    nextCareTone: 'water',
-    accentColor: '#0284c7',
-    icon: 'palm-tree',
-    localThumb: PALM_THUMB,
-    photos: [
-      {
-        id: 'ph-6',
-        label: 'Day 1',
-        dateLabel: '22 Nov',
-        note: 'Placed near sunlit office window',
-        localSource: PALM_THUMB,
-        icon: 'palm-tree',
-        tint: '#0284c7',
+        id: 'ph-7',
+        label: 'Week 7',
+        dateLabel: '14 Dec',
+        note: 'Full lush bloom and healthy foliage',
+        localSource: ROSE_THUMB,
+        icon: 'flower-tulip',
+        tint: '#be123c',
       },
     ],
   },
@@ -336,30 +428,6 @@ const INITIAL_ALERTS: CareAlertItem[] = [
     type: 'water',
     completed: true,
     status: 'DONE',
-  },
-  {
-    id: 'al-2',
-    plantName: 'Kitchen Garden',
-    task: 'Neem Cake • Kitchen Garden',
-    time: '14 Dec',
-    dueDateIso: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
-    type: 'fertilizer',
-    completed: false,
-    status: 'PENDING',
-    assignedByAdvisor: true,
-    dose: '50g / planter',
-    storeItemName: 'Organic Neem Cake',
-    couponCode: 'ADV10',
-  },
-  {
-    id: 'al-3',
-    plantName: 'Office Palms',
-    task: 'Mist leaves • Office Palms',
-    time: '11 Dec',
-    dueDateIso: new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10),
-    type: 'water',
-    completed: false,
-    status: 'PENDING',
   },
 ];
 
@@ -385,6 +453,8 @@ export const GardenerDashboardView: React.FC = () => {
   const bannerImgHeight = Math.round(bannerImgWidth * (438 / 1024));
   const bannerHeight = Math.round(bannerImgHeight * 0.66);
 
+  const { data: apiPlants = [], isLoading: isApiPlantsLoading } = useAllPlants();
+  const deletedPlantIdsRef = useRef<Set<string>>(new Set());
   const [dashboardData, setDashboardData] = useState<any>(null);
   const [weeklyPhotoLimit, setWeeklyPhotoLimit] = useState<number>(DEFAULT_WEEKLY_PHOTO_LIMIT);
   const [selectedSpace, setSelectedSpace] = useState<SpaceFilter>('ALL');
@@ -497,12 +567,96 @@ export const GardenerDashboardView: React.FC = () => {
   };
 
   useEffect(() => {
+    if (isApiPlantsLoading || !user?.id) return;
+    if (apiPlants.length === 0) {
+      const seedKey = `fk_demo_rose_seeded_${user.id}`;
+      (async () => {
+        try {
+          const alreadySeeded =
+            Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage
+              ? window.localStorage.getItem(seedKey)
+              : await SecureStore.getItemAsync(seedKey);
+          if (alreadySeeded === 'true') {
+            setPlants([]);
+            setActivePlantId('');
+            return;
+          }
+          if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
+            window.localStorage.setItem(seedKey, 'true');
+          } else {
+            await SecureStore.setItemAsync(seedKey, 'true');
+          }
+          await addStandalonePlant({
+            name: 'Red Rose',
+            species: 'Flowering',
+            potSizeInches: 12,
+            potType: 'Clay Pot',
+            healthNotes: 'Starter demo plant. Keep in morning sunlight.',
+          });
+          await queryClient.invalidateQueries({ queryKey: ['all-plants'] });
+        } catch {
+          // Keep offline fallback if API unavailable
+        }
+      })();
+      return;
+    }
+
+    const mapped = apiPlants
+      .filter((p) => !deletedPlantIdsRef.current.has(p.id) && !String(p.healthStatus || '').startsWith('FINISHED:'))
+      .map(mapApiPlantToRecord);
+    setPlants(mapped);
+    setActivePlantId((prev) => (mapped.some((m) => m.id === prev) ? prev : mapped[0]?.id || ''));
+  }, [apiPlants, isApiPlantsLoading, user?.id]);
+
+  useEffect(() => {
     detectLocalWeather();
   }, []);
 
   // Smooth breathing + sunlight shimmer animation for the original 5-stage banner
   const bannerBreathAnim = useRef(new Animated.Value(0)).current;
   const bannerShimmerAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (isApiPlantsLoading || !user?.id) return;
+    if (apiPlants.length === 0) {
+      const seedKey = `fk_demo_rose_seeded_${user.id}`;
+      (async () => {
+        try {
+          const alreadySeeded =
+            Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage
+              ? window.localStorage.getItem(seedKey)
+              : await SecureStore.getItemAsync(seedKey);
+          if (alreadySeeded === 'true') {
+            setPlants([]);
+            setActivePlantId('');
+            return;
+          }
+          if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
+            window.localStorage.setItem(seedKey, 'true');
+          } else {
+            await SecureStore.setItemAsync(seedKey, 'true');
+          }
+          await addStandalonePlant({
+            name: 'Red Rose',
+            species: 'Flowering',
+            potSizeInches: 12,
+            potType: 'Clay Pot',
+            healthNotes: 'Starter demo plant. Keep in morning sunlight.',
+          });
+          await queryClient.invalidateQueries({ queryKey: ['all-plants'] });
+        } catch {
+          // Keep offline fallback if API unavailable
+        }
+      })();
+      return;
+    }
+
+    const mapped = apiPlants
+      .filter((p) => !deletedPlantIdsRef.current.has(p.id) && !String(p.healthStatus || '').startsWith('FINISHED:'))
+      .map(mapApiPlantToRecord);
+    setPlants(mapped);
+    setActivePlantId((prev) => (mapped.some((m) => m.id === prev) ? prev : mapped[0]?.id || ''));
+  }, [apiPlants, isApiPlantsLoading, user?.id]);
 
   useEffect(() => {
     const breathLoop = Animated.loop(
@@ -541,12 +695,17 @@ export const GardenerDashboardView: React.FC = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showAddTaskModal, setShowAddTaskModal] = useState(false);
   const [detailPlant, setDetailPlant] = useState<PlantRecord | null>(null);
+  const [timelineGalleryPlant, setTimelineGalleryPlant] = useState<PlantRecord | null>(null);
+  const [shareStats, setShareStats] = useState<MyShareStatsResponse | null>(null);
+  const [shareBonusGift, setShareBonusGift] = useState<{ points: number; views: number } | null>(null);
 
-  // Add Care Task form fields
+  // Add Care Task / Expense / Income form fields
+  const [taskEntryMode, setTaskEntryMode] = useState<'TASK' | 'EXPENSE' | 'INCOME'>('TASK');
   const [taskPlantName, setTaskPlantName] = useState(INITIAL_PLANTS[0].name);
   const [taskTitle, setTaskTitle] = useState('');
   const [taskDose, setTaskDose] = useState('');
   const [taskTime, setTaskTime] = useState('6:30 PM');
+  const [taskAmount, setTaskAmount] = useState('');
 
   // Add Plant form fields
   const [formCategory, setFormCategory] = useState<PlantCategory>('SINGLE_PLANT');
@@ -609,6 +768,47 @@ export const GardenerDashboardView: React.FC = () => {
     }
   };
 
+  const persistDemoRoseDeleted = async () => {
+    try {
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(DEMO_ROSE_DELETED_KEY, 'true');
+      } else {
+        await SecureStore.setItemAsync(DEMO_ROSE_DELETED_KEY, 'true');
+      }
+    } catch {
+      // Ignore storage errors on restricted environments
+    }
+  };
+
+  const handleDeletePlant = (target: PlantRecord) => {
+    showAlert(
+      'Delete Plant?',
+      `Remove "${target.name}" from your garden?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            const remaining = plants.filter((p) => p.id !== target.id);
+            deletedPlantIdsRef.current.add(target.id);
+            setPlants(remaining);
+            setAlerts((prev) => prev.filter((a) => a.plantName !== target.name));
+            if (activePlantId === target.id) {
+              setActivePlantId(remaining[0]?.id || '');
+            }
+            if (detailPlant?.id === target.id) {
+              setDetailPlant(null);
+            }
+            if (target.id === 'plant-1') {
+              void persistDemoRoseDeleted();
+            }
+          },
+        },
+      ],
+    );
+  };
+
   const handleConfirmFinishPlant = () => {
     if (!finishTarget) return;
     if (!finishReason) {
@@ -628,8 +828,84 @@ export const GardenerDashboardView: React.FC = () => {
   };
 
   useEffect(() => {
+    if (isApiPlantsLoading || !user?.id) return;
+    if (apiPlants.length === 0) {
+      const seedKey = `fk_demo_rose_seeded_${user.id}`;
+      (async () => {
+        try {
+          const alreadySeeded =
+            Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage
+              ? window.localStorage.getItem(seedKey)
+              : await SecureStore.getItemAsync(seedKey);
+          if (alreadySeeded === 'true') {
+            setPlants([]);
+            setActivePlantId('');
+            return;
+          }
+          if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
+            window.localStorage.setItem(seedKey, 'true');
+          } else {
+            await SecureStore.setItemAsync(seedKey, 'true');
+          }
+          await addStandalonePlant({
+            name: 'Red Rose',
+            species: 'Flowering',
+            potSizeInches: 12,
+            potType: 'Clay Pot',
+            healthNotes: 'Starter demo plant. Keep in morning sunlight.',
+          });
+          await queryClient.invalidateQueries({ queryKey: ['all-plants'] });
+        } catch {
+          // Keep offline fallback if API unavailable
+        }
+      })();
+      return;
+    }
+
+    const mapped = apiPlants
+      .filter((p) => !deletedPlantIdsRef.current.has(p.id) && !String(p.healthStatus || '').startsWith('FINISHED:'))
+      .map(mapApiPlantToRecord);
+    setPlants(mapped);
+    setActivePlantId((prev) => (mapped.some((m) => m.id === prev) ? prev : mapped[0]?.id || ''));
+  }, [apiPlants, isApiPlantsLoading, user?.id]);
+
+  useEffect(() => {
     let mounted = true;
     (async () => {
+      try {
+        const deletedFlag =
+          Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage
+            ? window.localStorage.getItem(DEMO_ROSE_DELETED_KEY)
+            : await SecureStore.getItemAsync(DEMO_ROSE_DELETED_KEY);
+        if (mounted && deletedFlag === 'true') {
+          setPlants((prev) => prev.filter((p) => p.id !== 'plant-1'));
+          setAlerts((prev) => prev.filter((a) => a.id !== 'al-1'));
+          setActivePlantId((prev) => (prev === 'plant-1' ? '' : prev));
+        }
+      } catch {
+        // Ignore storage read errors
+      }
+      try {
+        const stats = await getMyShareStats();
+        if (mounted && stats) {
+          setShareStats(stats);
+          if (stats.totalPoints > 0) {
+            const seenRaw =
+              Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage
+                ? window.localStorage.getItem(LAST_SEEN_SHARE_POINTS_KEY)
+                : await SecureStore.getItemAsync(LAST_SEEN_SHARE_POINTS_KEY).catch(() => null);
+            const seenVal = parseFloat(seenRaw || '0') || 0;
+            if (stats.totalPoints > seenVal) {
+              setShareBonusGift({
+                points: Number((stats.totalPoints - seenVal).toFixed(2)),
+                views: stats.totalViews,
+              });
+            }
+          }
+        }
+      } catch {
+        // Ignore share stats fetch errors offline
+      }
       try {
         const { data } = await apiClient.get('/dashboards/gardener');
         if (mounted && data) {
@@ -866,12 +1142,15 @@ export const GardenerDashboardView: React.FC = () => {
 
     pickImage((uri) => {
       const nextCount = plant.weeklyPhotosUploaded + 1;
+      const now = new Date();
       const newPhoto: GrowthPhotoEntry = {
         id: `ph-${Date.now()}`,
         label: `Week ${Math.max(1, plant.photos.length)}`,
-        dateLabel: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }),
+        dateLabel: now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+        timeLabel: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
         note: 'New growth progress photo added',
         uri,
+        isUserUploaded: true,
         icon: 'camera-outline',
         tint: plant.accentColor,
       };
@@ -899,6 +1178,48 @@ export const GardenerDashboardView: React.FC = () => {
   };
 
   // Auto-skip pending tasks whose due date is 3+ days overdue and save into Planting taskLog
+  useEffect(() => {
+    if (isApiPlantsLoading || !user?.id) return;
+    if (apiPlants.length === 0) {
+      const seedKey = `fk_demo_rose_seeded_${user.id}`;
+      (async () => {
+        try {
+          const alreadySeeded =
+            Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage
+              ? window.localStorage.getItem(seedKey)
+              : await SecureStore.getItemAsync(seedKey);
+          if (alreadySeeded === 'true') {
+            setPlants([]);
+            setActivePlantId('');
+            return;
+          }
+          if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
+            window.localStorage.setItem(seedKey, 'true');
+          } else {
+            await SecureStore.setItemAsync(seedKey, 'true');
+          }
+          await addStandalonePlant({
+            name: 'Red Rose',
+            species: 'Flowering',
+            potSizeInches: 12,
+            potType: 'Clay Pot',
+            healthNotes: 'Starter demo plant. Keep in morning sunlight.',
+          });
+          await queryClient.invalidateQueries({ queryKey: ['all-plants'] });
+        } catch {
+          // Keep offline fallback if API unavailable
+        }
+      })();
+      return;
+    }
+
+    const mapped = apiPlants
+      .filter((p) => !deletedPlantIdsRef.current.has(p.id) && !String(p.healthStatus || '').startsWith('FINISHED:'))
+      .map(mapApiPlantToRecord);
+    setPlants(mapped);
+    setActivePlantId((prev) => (mapped.some((m) => m.id === prev) ? prev : mapped[0]?.id || ''));
+  }, [apiPlants, isApiPlantsLoading, user?.id]);
+
   useEffect(() => {
     const nowMs = Date.now();
     const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
@@ -1114,66 +1435,13 @@ export const GardenerDashboardView: React.FC = () => {
       </ImageBackground>
 
       <View style={[styles.content, { paddingTop: 10 }, isDesktop && styles.contentDesktop]}>
-        {/* Original 5-Stage Plant Growth Banner — 100% Fit & Responsive on Mobile & Desktop Web */}
-        <TouchableOpacity
-          activeOpacity={0.94}
-          onPress={() => {
-            tap();
-            router.push('/(user)/(tabs)/garden' as any);
-          }}
-          style={[
-            {
-              width: bannerWidth,
-              height: bannerHeight,
-              alignSelf: 'center',
-              borderRadius: 16,
-              overflow: 'hidden',
-              marginBottom: 10,
-              position: 'relative',
-            },
-            premiumShadow('#16a34a', 'sm'),
-          ]}
-        >
-          <Animated.Image
-            source={TIMELINE_ORIGINAL_BANNER}
-            resizeMode="contain"
-            style={{
-              width: bannerImgWidth,
-              height: bannerImgHeight,
-              marginLeft: -Math.round((bannerImgWidth - bannerWidth) / 2),
-              marginTop: -Math.round(bannerImgHeight * 0.19),
-            }}
-          />
-
-          {/* Smooth Diagonal Sunlight Shimmer Sweep */}
-          <Animated.View
-            pointerEvents="none"
-            style={{
-              position: 'absolute',
-              top: 0,
-              bottom: 0,
-              width: 90,
-              backgroundColor: 'rgba(255,255,255,0.28)',
-              transform: [
-                {
-                  translateX: bannerShimmerAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [-140, isDesktop ? 820 : width + 80],
-                  }),
-                },
-                { skewX: '-22deg' },
-              ],
-            }}
-          />
-        </TouchableOpacity>
-
         {/* Glossy Gradient CTA Row */}
         <View style={styles.ctaRow}>
           <TouchableOpacity
             activeOpacity={0.9}
             onPress={() => {
               tap();
-              setShowAddModal(true);
+              router.push('/(user)/plant-guide' as any);
             }}
             style={styles.addPlantWrap}
           >
@@ -1190,10 +1458,10 @@ export const GardenerDashboardView: React.FC = () => {
                 style={[styles.addPlantCta, { justifyContent: 'center' }]}
               >
                 <View style={[styles.addPlusCircle, { width: 28, height: 28, borderRadius: 14 }]}>
-                  <Ionicons name="add" size={20} color="#15803d" />
+                  <Ionicons name="book" size={16} color="#15803d" />
                 </View>
                 <Text style={[styles.addPlantTitle, { fontSize: 13.5 }]} numberOfLines={1}>
-                  Add Plant
+                  Plant Guide
                 </Text>
               </LinearGradient>
             </ImageBackground>
@@ -1227,60 +1495,21 @@ export const GardenerDashboardView: React.FC = () => {
           ) : null}
         </View>
 
-        {/* Plant Encyclopedia & Benefits Guide Entry Card */}
-        <TouchableOpacity
-          activeOpacity={0.86}
-          onPress={() => {
-            tap();
-            router.push('/(user)/plant-guide' as any);
-          }}
-          style={[
-            {
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 12,
-              padding: 12,
-              borderRadius: 16,
-              borderWidth: 1,
-              marginBottom: 14,
-            },
-            cardSurface,
-            premiumShadow('#16a34a', 'xs'),
-          ]}
-        >
-          <View
-            style={{
-              width: 42,
-              height: 42,
-              borderRadius: 12,
-              backgroundColor: isDark ? 'rgba(34,197,94,0.18)' : '#dcfce7',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Ionicons name="book" size={20} color="#16a34a" />
-          </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: titleColor }} numberOfLines={1}>
-              Plant Encyclopedia &amp; Benefits
-            </Text>
-            <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: mutedColor }} numberOfLines={1}>
-              NASA Air Purifiers • Oxygen Boosters • Fruit Nutrition
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={mutedColor} />
-        </TouchableOpacity>
-
         {/* My Plants & Spaces */}
         <View style={styles.sectionBlock}>
           <View style={styles.sectionHeaderRow}>
             <View style={styles.sectionTitleWithIcon}>
               <Ionicons name="leaf" size={19} color="#16a34a" />
-              <Text style={[styles.sectionTitle, { color: titleColor }]}>My Plants</Text>
+              <Text style={[styles.sectionTitle, { color: titleColor }]}>My Plantings</Text>
             </View>
+            {visiblePlants.length > (isDesktop ? 4 : 3) ? (
+              <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: mutedColor }}>
+                Swipe →
+              </Text>
+            ) : null}
           </View>
 
-          {/* Single-Line Shadowed 3-Tab Segmented Bar: Plant | Tree | Garden */}
+          {/* Single-Line Shadowed 3-Tab Segmented Bar: Plants | Trees | Gardens */}
           <View
             style={[
               {
@@ -1299,7 +1528,14 @@ export const GardenerDashboardView: React.FC = () => {
             {CATEGORY_OPTIONS.filter((cat) => cat.key !== 'OTHER').map((cat) => {
               const count = plants.filter((p) => p.category === cat.key).length;
               const active = selectedCategory === cat.key;
-              const tabLabel = cat.key === 'SINGLE_PLANT' ? 'Plant' : cat.label;
+              const tabLabel =
+                cat.key === 'SINGLE_PLANT'
+                  ? 'Plants'
+                  : cat.key === 'TREE'
+                    ? 'Trees'
+                    : cat.key === 'GARDEN'
+                      ? 'Gardens'
+                      : cat.label;
               return (
                 <TouchableOpacity
                   key={cat.key}
@@ -1346,14 +1582,23 @@ export const GardenerDashboardView: React.FC = () => {
             <View style={[styles.emptyCard, cardSurface]}>
               <MaterialCommunityIcons name="flower-outline" size={30} color={mutedColor} />
               <Text style={[styles.emptyText, { color: mutedColor }]}>
-                No plants in this space yet. Tap "Add New Plant" to create a record.
+                No plants in this space yet. Add plants from the My Garden tab.
               </Text>
             </View>
           ) : (
-            <View style={styles.plantsGrid}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{
+                flexDirection: 'row',
+                gap: 8,
+                paddingVertical: 2,
+              }}
+            >
               {visiblePlants.map((plant) => {
                 const isSelected = plant.id === featuredPlant?.id;
                 const imageSource = getPlantIconSource(plant);
+                const tileWidth = Math.max(96, Math.floor((bannerWidth - 16) / (isDesktop ? 4.2 : 3.15)));
 
                 return (
                   <TouchableOpacity
@@ -1364,384 +1609,347 @@ export const GardenerDashboardView: React.FC = () => {
                       setActivePlantId(plant.id);
                     }}
                     style={[
-                      styles.plantCard,
                       {
-                        flexBasis: plantCardBasis,
-                        minWidth: isDesktop ? 220 : '100%',
+                        width: tileWidth,
+                        borderRadius: 14,
+                        padding: 6,
                         borderColor: isSelected ? '#16a34a' : isDark ? 'rgba(148,163,184,0.22)' : '#e2e8f0',
-                        borderWidth: isSelected ? 1.5 : 1,
+                        borderWidth: isSelected ? 2 : 1,
                         backgroundColor: isSelected
                           ? isDark
-                            ? 'rgba(22,163,74,0.14)'
+                            ? 'rgba(22,163,74,0.16)'
                             : '#f0fdf4'
                           : cardSurface.backgroundColor,
+                        gap: 5,
+                        position: 'relative',
                       },
                       premiumShadow('#0f172a', 'sm'),
                     ]}
                   >
-                    <View style={styles.plantCardTop}>
+                    {isSelected ? (
+                      <View
+                        style={{
+                          position: 'absolute',
+                          top: 8,
+                          right: 8,
+                          zIndex: 4,
+                          width: 20,
+                          height: 20,
+                          borderRadius: 10,
+                          backgroundColor: '#16a34a',
+                          borderWidth: 1.5,
+                          borderColor: '#ffffff',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Ionicons name="checkmark" size={12} color="#ffffff" />
+                      </View>
+                    ) : null}
+
+                    <View
+                      style={{
+                        width: '100%',
+                        aspectRatio: 1,
+                        borderRadius: 10,
+                        overflow: 'hidden',
+                        backgroundColor: `${plant.accentColor}1A`,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
                       {imageSource ? (
                         <Image
                           source={imageSource}
-                          style={[
-                            styles.plantThumbImg,
-                            isSelected && { borderWidth: 1.5, borderColor: '#16a34a' },
-                          ]}
+                          resizeMode="cover"
+                          style={{ width: '100%', height: '100%' }}
                         />
                       ) : (
-                        <View
-                          style={[
-                            styles.plantThumbFallback,
-                            { backgroundColor: `${plant.accentColor}1A` },
-                            isSelected && { borderWidth: 1.5, borderColor: '#16a34a' },
-                          ]}
-                        >
-                          <MaterialCommunityIcons
-                            name={plant.icon as any}
-                            size={22}
-                            color={plant.accentColor}
-                          />
-                        </View>
-                      )}
-
-                      <View style={[styles.flexMin, { justifyContent: 'center', gap: 3 }]}>
-                        <Text
-                          style={[styles.plantCardTitle, { color: titleColor }]}
-                          numberOfLines={1}
-                        >
-                          {plant.name}{' '}
-                          <Text style={[styles.plantCardVariety, { color: mutedColor }]}>
-                            ({plant.subcategory})
-                          </Text>
-                        </Text>
-
-                        <View style={styles.plantMetaLine}>
-                          <View style={[styles.dateMetaRow, { marginTop: 0, flexShrink: 0 }]}>
-                            <Ionicons name="calendar-outline" size={11} color={mutedColor} />
-                            <Text style={[styles.plantCardMeta, { color: mutedColor }]} numberOfLines={1}>
-                              {plant.purchaseDate}
-                            </Text>
-                          </View>
-
-                          {(() => {
-                            const exp = getPlantExpiryStatus(plant.nurseryNotes, plant.expiryDateIso);
-                            if (!exp.expiryIso) return null;
-                            return (
-                              <View
-                                style={[
-                                  styles.nextCarePill,
-                                  {
-                                    backgroundColor: exp.isExpired
-                                      ? isDark
-                                        ? 'rgba(220,38,38,0.25)'
-                                        : '#fee2e2'
-                                      : isDark
-                                        ? 'rgba(22,163,74,0.22)'
-                                        : '#dcfce7',
-                                  },
-                                ]}
-                              >
-                                <Text
-                                  style={{
-                                    fontSize: 9.5,
-                                    fontFamily: FONT.extraBold,
-                                    color: exp.isExpired
-                                      ? isDark
-                                        ? '#fca5a5'
-                                        : '#dc2626'
-                                      : isDark
-                                        ? '#86efac'
-                                        : '#15803d',
-                                  }}
-                                >
-                                  {exp.isExpired ? 'Expired' : `${exp.daysLeft}d life`}
-                                </Text>
-                              </View>
-                            );
-                          })()}
-
-                          <View
-                            style={[
-                              styles.nextCarePill,
-                              {
-                                flexShrink: 1,
-                                minWidth: 0,
-                                backgroundColor:
-                                  plant.nextCareTone === 'water'
-                                    ? isDark
-                                      ? 'rgba(2,132,199,0.22)'
-                                      : '#e0f2fe'
-                                    : isDark
-                                      ? 'rgba(217,119,6,0.22)'
-                                      : '#fef3c7',
-                              },
-                            ]}
-                          >
-                            <Ionicons
-                              name={plant.nextCareTone === 'water' ? 'water' : 'leaf'}
-                              size={10}
-                              color={
-                                plant.nextCareTone === 'water'
-                                  ? isDark
-                                    ? '#7dd3fc'
-                                    : '#0284c7'
-                                  : isDark
-                                    ? '#fde68a'
-                                    : '#d97706'
-                              }
-                            />
-                            <Text
-                              style={[
-                                styles.nextCareText,
-                                {
-                                  flexShrink: 1,
-                                  color:
-                                    plant.nextCareTone === 'water'
-                                      ? isDark
-                                        ? '#7dd3fc'
-                                        : '#0369a1'
-                                      : isDark
-                                        ? '#fde68a'
-                                        : '#92400e',
-                                },
-                              ]}
-                              numberOfLines={1}
-                            >
-                              {plant.nextCareLabel}
-                            </Text>
-                          </View>
-                        </View>
-                      </View>
-
-                      <View
-                        style={[
-                          styles.photoQuotaBadge,
-                          {
-                            flexShrink: 0,
-                            backgroundColor: isDark ? 'rgba(34,197,94,0.18)' : '#dcfce7',
-                          },
-                        ]}
-                      >
-                        <Ionicons
-                          name="camera"
-                          size={10}
-                          color={isDark ? '#86efac' : '#15803d'}
+                        <MaterialCommunityIcons
+                          name={plant.icon as any}
+                          size={28}
+                          color={plant.accentColor}
                         />
-                        <Text
-                          style={[
-                            styles.photoQuotaText,
-                            { color: isDark ? '#bbf7d0' : '#166534' },
-                          ]}
-                        >
-                          {plant.weeklyPhotosUploaded}/{weeklyPhotoLimit}
-                        </Text>
-                      </View>
+                      )}
+                    </View>
+
+                    <Text
+                      style={{
+                        fontSize: 11.5,
+                        fontFamily: FONT.extraBold,
+                        color: titleColor,
+                      }}
+                      numberOfLines={1}
+                    >
+                      {plant.name}
+                    </Text>
+
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                      <Ionicons name="time-outline" size={10} color={isSelected ? '#16a34a' : mutedColor} />
+                      <Text
+                        style={{
+                          fontSize: 10,
+                          fontFamily: FONT.bold,
+                          color: isSelected ? '#16a34a' : mutedColor,
+                          flexShrink: 1,
+                        }}
+                        numberOfLines={1}
+                      >
+                        {formatPlantAge(plant.dayCount)}
+                      </Text>
                     </View>
                   </TouchableOpacity>
                 );
               })}
-            </View>
+            </ScrollView>
           )}
 
         </View>
 
-        {/* Growth Timeline (Real Photos + Dotted Green Connectors) */}
-        {featuredPlant ? (
-          <View style={[styles.sectionCard, cardSurface, premiumShadow('#0f172a', 'sm'), { overflow: 'hidden' }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flex: 1, minWidth: 0 }}>
-                <Ionicons name="trending-up" size={17} color="#16a34a" />
-                <Text style={[styles.sectionTitle, { color: titleColor, fontSize: 14.5, flexShrink: 1 }]} numberOfLines={1}>
-                  {featuredPlant.name} • Timeline
+        {/* Original-Style Growth Timeline Banner (Shows ONLY User-Uploaded Photos + Left/Right Scroll) */}
+        {featuredPlant ? (() => {
+          const stageColors = ['#16a34a', '#0284c7', '#f59e0b', '#9333ea', '#db2777'];
+          const timelinePhotos = featuredPlant.photos;
+          const thumbSource = getPlantIconSource(featuredPlant);
+          return (
+            <View style={{ width: bannerWidth, alignSelf: 'center', marginBottom: 12 }}>
+              {/* Selected Planting Pill — 2px above Timeline card so border remains clearly visible */}
+              <View
+                style={{
+                  alignSelf: 'flex-start',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  marginBottom: 2,
+                  paddingHorizontal: 10,
+                  paddingVertical: 4,
+                  borderRadius: 999,
+                  borderWidth: 1,
+                  borderColor: isDark ? 'rgba(134, 239, 172, 0.3)' : '#bbf7d0',
+                  backgroundColor: isDark ? '#0f172a' : '#ffffff',
+                }}
+              >
+                {thumbSource ? (
+                  <Image
+                    source={thumbSource}
+                    style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: '#16a34a' }}
+                  />
+                ) : (
+                  <Ionicons name="leaf" size={13} color="#16a34a" />
+                )}
+                <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: titleColor }} numberOfLines={1}>
+                  Selected: {featuredPlant.name}
                 </Text>
               </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() => {
-                    tap();
-                    setDetailPlant(featuredPlant);
-                  }}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 3,
-                    paddingHorizontal: 8,
-                    paddingVertical: 4,
-                    borderRadius: 999,
-                    backgroundColor: isDark ? 'rgba(22,163,74,0.2)' : '#dcfce7',
-                  }}
-                >
-                  <Ionicons name="images-outline" size={12} color={isDark ? '#86efac' : '#15803d'} />
-                  <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: isDark ? '#86efac' : '#15803d' }}>
-                    Gallery
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() => {
-                    tap();
-                    const targetTab =
-                      featuredPlant.category === 'TREE'
-                        ? 'TREE'
-                        : featuredPlant.category === 'GARDEN'
-                          ? 'GARDEN'
-                          : 'SINGLE_PLANT';
-                    router.push({
-                      pathname: '/(user)/(tabs)/garden',
-                      params: { tab: targetTab, itemId: featuredPlant.id },
-                    } as any);
-                  }}
-                >
-                  <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#16a34a' }}>
-                    Log →
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
 
-            {/* Quick selected Planting summary strip right inside Growth Timeline */}
-            <View
-              style={{
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                gap: 5,
-              }}
-            >
-              <View
+              <LinearGradient
+                colors={isDark ? ['#052e16', '#064e3b', '#065f46'] : ['#d9f99d', '#bbf7d0', '#dcfce7']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
                 style={[
-                  styles.weeklyLimitYellowPill,
-                  { backgroundColor: isDark ? 'rgba(245,158,11,0.22)' : '#fef08a', paddingVertical: 2.5, paddingHorizontal: 8 },
+                  {
+                    width: '100%',
+                    borderRadius: 18,
+                    overflow: 'hidden',
+                    position: 'relative',
+                    paddingHorizontal: 12,
+                    paddingVertical: 10,
+                    gap: 8,
+                    borderWidth: 1.5,
+                    borderColor: isDark ? 'rgba(134, 239, 172, 0.35)' : '#16a34a',
+                  },
+                  premiumShadow('#16a34a', 'sm'),
                 ]}
               >
-                <Text
-                  style={[
-                    styles.weeklyLimitYellowText,
-                    { color: isDark ? '#fde68a' : '#854d0e', fontSize: 9.5 },
-                  ]}
-                >
-                  Limit: {weeklyPhotoLimit}/wk
-                </Text>
-              </View>
-              <View style={{ paddingHorizontal: 8, paddingVertical: 2.5, borderRadius: 999, backgroundColor: subtleBg }}>
-                <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: mutedColor }}>
-                  {featuredPlant.subcategory}
-                </Text>
-              </View>
-              <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: subtleBg }}>
-                <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: mutedColor }}>
-                  {featuredPlant.purchaseDate} • ₹{featuredPlant.price}
-                </Text>
-              </View>
-              <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: subtleBg }}>
-                <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: mutedColor }}>
-                  {featuredPlant.nurseryName}
-                </Text>
-              </View>
-            </View>
+                <Animated.Image
+                  source={TIMELINE_ORIGINAL_BANNER}
+                  resizeMode="cover"
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    width: '100%',
+                    height: '100%',
+                    opacity: isDark ? 0.12 : 0.16,
+                  }}
+                />
 
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.timelineRow}
-            >
-              {featuredPlant.photos.map((entry) => {
-                const src = entry.uri ? { uri: entry.uri } : entry.localSource;
-                return (
-                  <View key={entry.id} style={styles.timelineNodeWrap}>
-                    <TouchableOpacity
-                      activeOpacity={0.85}
-                      onPress={() => setDetailPlant(featuredPlant)}
-                      style={styles.timelineNode}
-                    >
-                      {src ? (
-                        <Image source={src} style={styles.timelinePhoto} />
-                      ) : (
-                        <View style={[styles.timelineIconBox, { backgroundColor: `${entry.tint}1F` }]}>
-                          <MaterialCommunityIcons name={entry.icon as any} size={26} color={entry.tint} />
+                {/* Smooth Diagonal Sunlight Shimmer Sweep */}
+                <Animated.View
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    bottom: 0,
+                    width: 90,
+                    backgroundColor: 'rgba(255,255,255,0.28)',
+                    transform: [
+                      {
+                        translateX: bannerShimmerAnim.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [-140, isDesktop ? 820 : width + 80],
+                        }),
+                      },
+                      { skewX: '-22deg' },
+                    ],
+                  }}
+                />
+
+                {timelinePhotos.length === 0 ? (
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={() => setTimelineGalleryPlant(featuredPlant)}
+                    style={{
+                      paddingVertical: 18,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderRadius: 14,
+                      backgroundColor: isDark ? 'rgba(15, 23, 42, 0.45)' : 'rgba(255, 255, 255, 0.65)',
+                    }}
+                  >
+                    <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: titleColor }}>
+                      No photos yet for {featuredPlant.name}. Tap to view or share.
+                    </Text>
+                  </TouchableOpacity>
+                ) : (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      paddingTop: 4,
+                      paddingBottom: 2,
+                      paddingHorizontal: 2,
+                    }}
+                  >
+                    {timelinePhotos.map((entry, idx) => {
+                      const src = entry.uri ? { uri: entry.uri } : entry.localSource;
+                      const stageColor = stageColors[idx % stageColors.length];
+                      const isLast = idx === timelinePhotos.length - 1;
+                      return (
+                        <View
+                          key={entry.id}
+                          style={{ flexDirection: 'row', alignItems: 'center' }}
+                        >
+                          <TouchableOpacity
+                            activeOpacity={0.86}
+                            onPress={() => {
+                              tap();
+                              setTimelineGalleryPlant(featuredPlant);
+                            }}
+                            style={{
+                              position: 'relative',
+                              paddingTop: 4,
+                              paddingLeft: 2,
+                            }}
+                          >
+                            {/* Numbered stage badge (1, 2, 3, ...) */}
+                            <View
+                              style={{
+                                position: 'absolute',
+                                top: 0,
+                                left: 0,
+                                zIndex: 3,
+                                width: 24,
+                                height: 24,
+                                borderRadius: 12,
+                                backgroundColor: stageColor,
+                                borderWidth: 2,
+                                borderColor: '#ffffff',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#ffffff' }}>
+                                {idx + 1}
+                              </Text>
+                            </View>
+
+                            {/* Circular glass-rim photo dome */}
+                            <View
+                              style={[
+                                {
+                                  width: 82,
+                                  height: 82,
+                                  borderRadius: 41,
+                                  borderWidth: 3,
+                                  borderColor: stageColor,
+                                  backgroundColor: '#ffffff',
+                                  padding: 2,
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  overflow: 'hidden',
+                                },
+                                premiumShadow(stageColor, 'sm'),
+                              ]}
+                            >
+                              {src ? (
+                                <Image
+                                  source={src}
+                                  resizeMode="cover"
+                                  style={{ width: '100%', height: '100%', borderRadius: 37 }}
+                                />
+                              ) : (
+                                <View
+                                  style={{
+                                    width: '100%',
+                                    height: '100%',
+                                    borderRadius: 37,
+                                    backgroundColor: `${stageColor}1F`,
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                  }}
+                                >
+                                  <MaterialCommunityIcons name={entry.icon as any} size={30} color={stageColor} />
+                                </View>
+                              )}
+                            </View>
+                          </TouchableOpacity>
+
+                          {/* Circular green '>' chevron connector between stages */}
+                          {!isLast ? (
+                            <View
+                              style={{
+                                width: 22,
+                                height: 22,
+                                borderRadius: 11,
+                                backgroundColor: 'rgba(255, 255, 255, 0.92)',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                marginHorizontal: 6,
+                                borderWidth: 1,
+                                borderColor: 'rgba(22, 163, 74, 0.25)',
+                              }}
+                            >
+                              <Ionicons name="chevron-forward" size={14} color="#16a34a" />
+                            </View>
+                          ) : null}
                         </View>
-                      )}
-                      <Text style={[styles.timelineLabel, { color: titleColor }]} numberOfLines={1}>
-                        {entry.label}
-                      </Text>
-                    </TouchableOpacity>
-                    <View style={styles.dottedConnector}>
-                      <View style={styles.greenDot} />
-                      <View style={styles.greenDot} />
-                      <View style={styles.greenDot} />
-                    </View>
-                  </View>
-                );
-              })}
-
-              <TouchableOpacity
-                activeOpacity={0.82}
-                onPress={() => handleUploadGrowthPhoto(featuredPlant)}
-                style={styles.timelineAddWrap}
-              >
-                <View
-                  style={[
-                    styles.timelineAddBox,
-                    {
-                      borderColor:
-                        featuredPlant.weeklyPhotosUploaded >= weeklyPhotoLimit
-                          ? '#94a3b8'
-                          : '#16a34a',
-                      backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#f0fdf4',
-                    },
-                  ]}
-                >
-                  <Ionicons
-                    name="add"
-                    size={28}
-                    color={
-                      featuredPlant.weeklyPhotosUploaded >= weeklyPhotoLimit
-                        ? '#94a3b8'
-                        : '#16a34a'
-                    }
-                  />
-                </View>
-                <Text style={[styles.timelineLabel, { color: titleColor }]}>Add</Text>
-              </TouchableOpacity>
-            </ScrollView>
-          </View>
-        ) : null}
-
-        {/* Get Consult Banner (opens certified Advisors list with star ratings & fees) */}
-        <TouchableOpacity
-          activeOpacity={0.92}
-          onPress={() => {
-            tap();
-            router.push('/garden/advisors');
-          }}
-        >
-          <ImageBackground
-            source={FLORAL_HEADER_BG}
-            resizeMode="cover"
-            style={[styles.advisorCardBg, premiumShadow('#16a34a', 'md')]}
-            imageStyle={{ borderRadius: 18 }}
-          >
-            <LinearGradient
-              colors={['rgba(101,163,13,0.88)', 'rgba(22,163,74,0.90)', 'rgba(13,148,136,0.92)']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={[styles.advisorCard, { paddingVertical: 14 }]}
-            >
-              <View style={styles.advisorTopRow}>
-                <View style={styles.advisorHeadsetBox}>
-                  <Ionicons name="headset" size={22} color="#ffffff" />
-                </View>
-                <Text style={[styles.advisorHeading, styles.flexMin]}>Get Consult</Text>
-                <View style={styles.getHelpWhiteBtn}>
-                  <Text style={styles.getHelpWhiteText}>→</Text>
-                </View>
-              </View>
-            </LinearGradient>
-          </ImageBackground>
-        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                )}
+              </LinearGradient>
+            </View>
+          );
+        })() : null}
 
         {/* Today's Care Alerts */}
-        <View style={[styles.sectionCard, cardSurface, premiumShadow('#0f172a', 'sm'), { overflow: 'hidden' }]}>
+        <View
+          style={[
+            styles.sectionCard,
+            cardSurface,
+            premiumShadow('#16a34a', 'sm'),
+            {
+              overflow: 'hidden',
+              borderWidth: 1.5,
+              borderColor: isDark ? 'rgba(34,197,94,0.35)' : '#86efac',
+            },
+          ]}
+        >
           <View style={styles.sectionHeaderRow}>
             <View style={styles.sectionTitleWithIcon}>
               <Image source={BABY_PLANT_THUMB} style={styles.alertCornerThumb} />
@@ -1754,8 +1962,7 @@ export const GardenerDashboardView: React.FC = () => {
               activeOpacity={0.8}
               onPress={() => {
                 tap();
-                setTaskPlantName(plants[0]?.name ?? 'My Garden');
-                setShowAddTaskModal(true);
+                router.push('/(user)/(tabs)/garden' as any);
               }}
               style={{
                 flexDirection: 'row',
@@ -1767,9 +1974,8 @@ export const GardenerDashboardView: React.FC = () => {
                 backgroundColor: isDark ? 'rgba(22,163,74,0.2)' : '#dcfce7',
               }}
             >
-              <Ionicons name="add" size={14} color={isDark ? '#86efac' : '#15803d'} />
               <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: isDark ? '#86efac' : '#15803d' }}>
-                Add Task
+                My Garden →
               </Text>
             </TouchableOpacity>
           </View>
@@ -1983,10 +2189,65 @@ export const GardenerDashboardView: React.FC = () => {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalSheet, cardSurface]}>
             <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: titleColor }]}>Add Care Task</Text>
+              <Text style={[styles.modalTitle, { color: titleColor }]}>
+                {taskEntryMode === 'TASK' ? 'Add Care Task' : taskEntryMode === 'EXPENSE' ? 'Add Plant Expense' : 'Add Plant Income'}
+              </Text>
               <TouchableOpacity onPress={() => setShowAddTaskModal(false)}>
                 <Ionicons name="close-circle" size={26} color={mutedColor} />
               </TouchableOpacity>
+            </View>
+
+            {/* Uniform-height mode tabs: Task Only | Expense | Income */}
+            <View
+              style={{
+                flexDirection: 'row',
+                gap: 6,
+                padding: 4,
+                borderRadius: 12,
+                backgroundColor: subtleBg,
+                borderWidth: 1,
+                borderColor: cardSurface.borderColor,
+                marginBottom: 10,
+              }}
+            >
+              {(
+                [
+                  { key: 'TASK', label: 'Task Only', color: '#16a34a' },
+                  { key: 'EXPENSE', label: 'Expense', color: '#dc2626' },
+                  { key: 'INCOME', label: 'Income', color: '#0284c7' },
+                ] as const
+              ).map((tab) => {
+                const active = taskEntryMode === tab.key;
+                return (
+                  <TouchableOpacity
+                    key={tab.key}
+                    activeOpacity={0.82}
+                    onPress={() => {
+                      tap();
+                      setTaskEntryMode(tab.key);
+                      if (tab.key === 'TASK') setTaskAmount('');
+                    }}
+                    style={{
+                      flex: 1,
+                      paddingVertical: 8,
+                      borderRadius: 9,
+                      alignItems: 'center',
+                      backgroundColor: active ? tab.color : 'transparent',
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 12,
+                        fontFamily: FONT.extraBold,
+                        color: active ? '#ffffff' : titleColor,
+                      }}
+                      numberOfLines={1}
+                    >
+                      {tab.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
 
             <Text style={[styles.inputLabel, { color: titleColor, marginTop: 0 }]}>Select Planting</Text>
@@ -2013,10 +2274,18 @@ export const GardenerDashboardView: React.FC = () => {
               })}
             </View>
 
-            <Text style={[styles.inputLabel, { color: titleColor }]}>Task *</Text>
+            <Text style={[styles.inputLabel, { color: titleColor }]}>
+              {taskEntryMode === 'TASK' ? 'Task *' : taskEntryMode === 'EXPENSE' ? 'Expense Item *' : 'Income Source *'}
+            </Text>
             <TextInput
               style={[styles.input, { color: titleColor, backgroundColor: subtleBg, borderColor: cardSurface.borderColor }]}
-              placeholder="e.g. Water soil base, Prune dry leaves"
+              placeholder={
+                taskEntryMode === 'TASK'
+                  ? 'e.g. Water soil base, Prune dry leaves'
+                  : taskEntryMode === 'EXPENSE'
+                    ? 'e.g. Compost bag, Clay pot, Neem oil'
+                    : 'e.g. Rose cuttings sold, Harvest sale'
+              }
               placeholderTextColor={mutedColor}
               value={taskTitle}
               onChangeText={setTaskTitle}
@@ -2045,13 +2314,74 @@ export const GardenerDashboardView: React.FC = () => {
               </View>
             </View>
 
+            {/* Always-visible Amount field (disabled in Task Only mode to keep box height uniform across tabs) */}
+            <Text style={[styles.inputLabel, { color: taskEntryMode === 'TASK' ? mutedColor : titleColor }]}>
+              Amount (₹) {taskEntryMode === 'TASK' ? '(Disabled for Task)' : '*'}
+            </Text>
+            <TextInput
+              editable={taskEntryMode !== 'TASK'}
+              keyboardType="numeric"
+              style={[
+                styles.input,
+                {
+                  color: taskEntryMode === 'TASK' ? mutedColor : titleColor,
+                  backgroundColor: subtleBg,
+                  borderColor: cardSurface.borderColor,
+                  opacity: taskEntryMode === 'TASK' ? 0.48 : 1,
+                },
+              ]}
+              placeholder={taskEntryMode === 'TASK' ? 'Amount not needed for task' : 'e.g. 250'}
+              placeholderTextColor={mutedColor}
+              value={taskEntryMode === 'TASK' ? '' : taskAmount}
+              onChangeText={setTaskAmount}
+            />
+
             <TouchableOpacity
               activeOpacity={0.88}
               onPress={() => {
                 if (!taskTitle.trim()) {
-                  Alert.alert('Task Required', 'Please enter a care task.');
+                  showAlert('Title Required', `Please enter a ${taskEntryMode === 'TASK' ? 'care task' : 'description'}.`);
                   return;
                 }
+                if (taskEntryMode !== 'TASK') {
+                  const parsedAmount = parseFloat(taskAmount);
+                  if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+                    showAlert('Amount Required', 'Please enter a valid amount greater than 0.');
+                    return;
+                  }
+                  tap();
+                  const entryId = `led-${Date.now()}`;
+                  const todayLabel = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+                  const newEntry = {
+                    id: entryId,
+                    kind: taskEntryMode,
+                    title: taskTitle.trim(),
+                    amount: parsedAmount,
+                    date: todayLabel,
+                  };
+                  setPlants((prev) =>
+                    prev.map((pl) =>
+                      pl.name === taskPlantName
+                        ? { ...pl, ledger: [newEntry, ...(pl.ledger ?? [])] }
+                        : pl,
+                    ),
+                  );
+                  setDetailPlant((prev) =>
+                    prev && prev.name === taskPlantName
+                      ? { ...prev, ledger: [newEntry, ...(prev.ledger ?? [])] }
+                      : prev,
+                  );
+                  setTaskTitle('');
+                  setTaskDose('');
+                  setTaskAmount('');
+                  setShowAddTaskModal(false);
+                  showAlert(
+                    taskEntryMode === 'EXPENSE' ? 'Expense Added' : 'Income Added',
+                    `₹${parsedAmount} ${taskEntryMode.toLowerCase()} saved for ${taskPlantName}.`,
+                  );
+                  return;
+                }
+
                 tap();
                 const newTaskId = `al-u-${Date.now()}`;
                 const timeMatch = taskTime.match(/(\d{1,2}):(\d{2})/);
@@ -2083,11 +2413,18 @@ export const GardenerDashboardView: React.FC = () => {
                 }).catch(() => {});
                 setTaskTitle('');
                 setTaskDose('');
+                setTaskAmount('');
                 setShowAddTaskModal(false);
               }}
-              style={styles.saveBtn}
+              style={[
+                styles.saveBtn,
+                taskEntryMode === 'EXPENSE' && { backgroundColor: '#dc2626' },
+                taskEntryMode === 'INCOME' && { backgroundColor: '#0284c7' },
+              ]}
             >
-              <Text style={styles.saveBtnText}>Save Task</Text>
+              <Text style={styles.saveBtnText}>
+                {taskEntryMode === 'TASK' ? 'Save Task' : taskEntryMode === 'EXPENSE' ? 'Save Expense' : 'Save Income'}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -2587,6 +2924,181 @@ export const GardenerDashboardView: React.FC = () => {
         </TouchableOpacity>
       </Modal>
 
+      {/* Timeline Photo Gallery Modal (Large Photos + Upload Date + Share Planting + View/Point Stats) */}
+      <Modal visible={Boolean(timelineGalleryPlant)} animationType="fade" transparent>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalSheet, cardSurface, { maxHeight: '88%' }]}>
+            {timelineGalleryPlant ? (() => {
+              const plantViews = shareStats?.perPlantViews?.[timelineGalleryPlant.id] ?? 0;
+              const plantPoints = (plantViews * 0.01).toFixed(2);
+              const userRefCode = ((user as any)?.referralCode || (user as any)?.kingId) as string | undefined;
+              const refParam = userRefCode ? `ref=${encodeURIComponent(userRefCode)}&` : '';
+              const shareUrl = `https://farmsking.in/plant-share/${encodeURIComponent(timelineGalleryPlant.id)}?${refParam}name=${encodeURIComponent(timelineGalleryPlant.name)}`;
+              const handleShare = async () => {
+                tap();
+                const message = `Check out my ${timelineGalleryPlant.name} growth gallery on FarmsKing! Download the FarmsKing app using my link to get cashback:\n${shareUrl}`;
+                if (Platform.OS === 'web' && typeof navigator !== 'undefined') {
+                  if (typeof navigator.share === 'function') {
+                    await navigator.share({ title: `${timelineGalleryPlant.name} • FarmsKing`, text: message, url: shareUrl }).catch(() => {});
+                    return;
+                  }
+                  if (navigator.clipboard?.writeText) {
+                    await navigator.clipboard.writeText(shareUrl).catch(() => {});
+                    showAlert('Share Link Copied', `Share this link with friends:\n${shareUrl}`);
+                    return;
+                  }
+                }
+                await Share.share({ message, url: shareUrl }).catch(() => {});
+              };
+              return (
+                <>
+                  <View style={styles.modalHeader}>
+                    <Text style={[styles.modalTitle, { color: titleColor }]} numberOfLines={1}>
+                      {timelineGalleryPlant.name} • Gallery
+                    </Text>
+                    <TouchableOpacity onPress={() => setTimelineGalleryPlant(null)}>
+                      <Ionicons name="close-circle" size={26} color={mutedColor} />
+                    </TouchableOpacity>
+                  </View>
+
+                  <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
+                    {timelineGalleryPlant.photos.length === 0 ? (
+                      <Text style={{ fontSize: 13, fontFamily: FONT.medium, color: mutedColor, textAlign: 'center', paddingVertical: 20 }}>
+                        No photos uploaded yet for {timelineGalleryPlant.name}.
+                      </Text>
+                    ) : (
+                      timelineGalleryPlant.photos.map((p) => {
+                        const src = p.uri ? { uri: p.uri } : p.localSource;
+                        return (
+                          <View
+                            key={p.id}
+                            style={{
+                              borderRadius: 14,
+                              overflow: 'hidden',
+                              borderWidth: 1,
+                              borderColor: cardSurface.borderColor,
+                              backgroundColor: subtleBg,
+                            }}
+                          >
+                            {src ? (
+                              <View style={{ position: 'relative' }}>
+                                <Image source={src} resizeMode="cover" style={{ width: '100%', height: 220 }} />
+                                <View
+                                  style={{
+                                    position: 'absolute',
+                                    top: 10,
+                                    right: 10,
+                                    width: 28,
+                                    height: 28,
+                                    borderRadius: 14,
+                                    backgroundColor: 'rgba(255,255,255,0.92)',
+                                    padding: 3,
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                  }}
+                                >
+                                  <Image source={FARMSKING_K_ICON} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
+                                </View>
+                              </View>
+                            ) : null}
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6 }}>
+                              <Ionicons name="time-outline" size={12} color="#16a34a" />
+                              <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: mutedColor }}>
+                                {p.dateLabel}{p.timeLabel ? ` • ${p.timeLabel}` : ''}
+                              </Text>
+                            </View>
+                          </View>
+                        );
+                      })
+                    )}
+
+                    {/* Share Planting & Referral Stats Card */}
+                    <View
+                      style={{
+                        borderRadius: 14,
+                        borderWidth: 1,
+                        borderColor: '#16a34a',
+                        backgroundColor: isDark ? 'rgba(22,163,74,0.14)' : '#f0fdf4',
+                        padding: 12,
+                        gap: 8,
+                      }}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                          <Ionicons name="eye-outline" size={15} color="#0284c7" />
+                          <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: titleColor }}>
+                            Opened: {plantViews} times
+                          </Text>
+                        </View>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                          <Ionicons name="wallet-outline" size={15} color="#16a34a" />
+                          <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: '#16a34a' }}>
+                            Earned: {plantPoints} pts (₹{plantPoints})
+                          </Text>
+                        </View>
+                      </View>
+                      <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: mutedColor }}>
+                        Earn 1/100 point (₹0.01) each time a friend opens your shared plant link, plus a referral bonus when they download FarmsKing. Minimum 1 point (₹1) required to redeem in payments.
+                      </Text>
+                      <TouchableOpacity
+                        activeOpacity={0.88}
+                        onPress={() => void handleShare()}
+                        style={styles.saveBtn}
+                      >
+                        <Text style={styles.saveBtnText}>Share Planting Link</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </ScrollView>
+                </>
+              );
+            })() : null}
+          </View>
+        </View>
+      </Modal>
+
+      {/* Sharing Bonus Gift Modal */}
+      <Modal visible={Boolean(shareBonusGift)} animationType="fade" transparent>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalSheet, cardSurface, { alignItems: 'center', gap: 10 }]}>
+            <View
+              style={{
+                width: 56,
+                height: 56,
+                borderRadius: 28,
+                backgroundColor: '#dcfce7',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Ionicons name="gift" size={28} color="#16a34a" />
+            </View>
+            <Text style={[styles.modalTitle, { color: titleColor, textAlign: 'center' }]}>
+              Sharing Bonus Gift!
+            </Text>
+            <Text style={{ fontSize: 13, fontFamily: FONT.medium, color: mutedColor, textAlign: 'center' }}>
+              You earned ₹{shareBonusGift?.points.toFixed(2)} ({shareBonusGift?.points.toFixed(2)} points) in your wallet from sharing your plant gallery ({shareBonusGift?.views} total opens). Redeemable in any payment once you have at least 1 point (₹1).
+            </Text>
+            <TouchableOpacity
+              activeOpacity={0.88}
+              onPress={async () => {
+                const totalStr = String(shareStats?.totalPoints ?? shareBonusGift?.points ?? 0);
+                try {
+                  if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
+                    window.localStorage.setItem(LAST_SEEN_SHARE_POINTS_KEY, totalStr);
+                  } else {
+                    await SecureStore.setItemAsync(LAST_SEEN_SHARE_POINTS_KEY, totalStr);
+                  }
+                } catch {}
+                setShareBonusGift(null);
+              }}
+              style={[styles.saveBtn, { width: '100%' }]}
+            >
+              <Text style={styles.saveBtnText}>Awesome, Got It!</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
       {/* Plant Detail & Weekly Gallery Modal */}
       <Modal visible={Boolean(detailPlant)} animationType="fade" transparent>
         <View style={styles.modalOverlay}>
@@ -2642,23 +3154,17 @@ export const GardenerDashboardView: React.FC = () => {
                     </View>
                   </View>
 
-                  {detailPlant.photos.map((p, idx) => {
+                  {detailPlant.photos.map((p) => {
                     const src = p.uri ? { uri: p.uri } : p.localSource;
-                    const isLatest = idx === detailPlant.photos.length - 1;
-                    const isActiveIcon = detailPlant.coverPhotoId
-                      ? detailPlant.coverPhotoId === p.id
-                      : isLatest;
                     return (
-                      <TouchableOpacity
+                      <View
                         key={p.id}
-                        activeOpacity={0.82}
-                        onPress={() => handleSelectCoverPhoto(detailPlant.id, p.id)}
                         style={[
                           styles.logItem,
                           {
                             backgroundColor: subtleBg,
-                            borderColor: isActiveIcon ? '#16a34a' : cardSurface.borderColor,
-                            borderWidth: isActiveIcon ? 1.5 : 1,
+                            borderColor: cardSurface.borderColor,
+                            borderWidth: 1,
                           },
                         ]}
                       >
@@ -2675,73 +3181,89 @@ export const GardenerDashboardView: React.FC = () => {
                           </Text>
                           <Text style={[styles.plantCardVariety, { color: mutedColor }]}>{p.note}</Text>
                         </View>
-                        <View
-                          style={{
-                            paddingHorizontal: 8,
-                            paddingVertical: 4,
-                            borderRadius: 999,
-                            backgroundColor: isActiveIcon
-                              ? '#16a34a'
-                              : isDark
-                                ? 'rgba(255,255,255,0.1)'
-                                : '#e2e8f0',
-                          }}
-                        >
-                          <Text
-                            style={{
-                              fontSize: 10,
-                              fontFamily: FONT.extraBold,
-                              color: isActiveIcon ? '#ffffff' : titleColor,
-                            }}
-                          >
-                            {isActiveIcon ? 'Icon ✓' : 'Set Icon'}
-                          </Text>
-                        </View>
-                      </TouchableOpacity>
+                      </View>
                     );
                   })}
 
-                  <TouchableOpacity
-                    activeOpacity={0.88}
-                    onPress={() => handleUploadGrowthPhoto(detailPlant)}
-                    style={[
-                      styles.saveBtn,
-                      detailPlant.weeklyPhotosUploaded >= weeklyPhotoLimit && { backgroundColor: '#64748b' },
-                    ]}
-                  >
-                    <Text style={styles.saveBtnText}>
-                      {detailPlant.weeklyPhotosUploaded >= weeklyPhotoLimit
-                        ? `Weekly Limit Reached (${weeklyPhotoLimit}/${weeklyPhotoLimit})`
-                        : '+ Upload Weekly Growth Photo'}
-                    </Text>
-                  </TouchableOpacity>
+                  {/* Read-only Per-Plant Expense & Income Summary */}
+                  {(() => {
+                    const ledger = detailPlant.ledger ?? [];
+                    const totalExp = ledger.filter((e) => e.kind === 'EXPENSE').reduce((s, e) => s + e.amount, 0);
+                    const totalInc = ledger.filter((e) => e.kind === 'INCOME').reduce((s, e) => s + e.amount, 0);
+                    return (
+                      <View
+                        style={{
+                          marginTop: 10,
+                          padding: 10,
+                          borderRadius: 12,
+                          borderWidth: 1,
+                          borderColor: cardSurface.borderColor,
+                          backgroundColor: subtleBg,
+                          gap: 8,
+                        }}
+                      >
+                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                          <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: mutedColor }}>Expense</Text>
+                            <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: '#dc2626' }}>
+                              ₹{totalExp.toLocaleString('en-IN')}
+                            </Text>
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: mutedColor }}>Income</Text>
+                            <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: '#0284c7' }}>
+                              ₹{totalInc.toLocaleString('en-IN')}
+                            </Text>
+                          </View>
+                        </View>
+                        {ledger.slice(0, 4).map((item) => (
+                          <View
+                            key={item.id}
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              paddingTop: 4,
+                              borderTopWidth: 1,
+                              borderTopColor: cardSurface.borderColor,
+                            }}
+                          >
+                            <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: titleColor, flex: 1 }} numberOfLines={1}>
+                              {item.title} • {item.date}
+                            </Text>
+                            <Text
+                              style={{
+                                fontSize: 11.5,
+                                fontFamily: FONT.extraBold,
+                                color: item.kind === 'EXPENSE' ? '#dc2626' : '#0284c7',
+                              }}
+                            >
+                              {item.kind === 'EXPENSE' ? `-₹${item.amount}` : `+₹${item.amount}`}
+                            </Text>
+                          </View>
+                        ))}
+                      </View>
+                    );
+                  })()}
 
                   <TouchableOpacity
-                    activeOpacity={0.85}
+                    activeOpacity={0.88}
                     onPress={() => {
-                      const target = detailPlant;
+                      const targetTab =
+                        detailPlant.category === 'TREE'
+                          ? 'TREE'
+                          : detailPlant.category === 'GARDEN'
+                            ? 'GARDEN'
+                            : 'SINGLE_PLANT';
                       setDetailPlant(null);
-                      setFinishTarget(target);
-                      setFinishReason('');
-                      setFinishNote('');
+                      router.push({
+                        pathname: '/(user)/(tabs)/garden',
+                        params: { tab: targetTab, itemId: detailPlant.id },
+                      } as any);
                     }}
-                    style={{
-                      marginTop: 8,
-                      minHeight: 44,
-                      borderRadius: 12,
-                      backgroundColor: isDark ? '#1e293b' : '#f1f5f9',
-                      borderWidth: 1,
-                      borderColor: isDark ? '#334155' : '#cbd5e1',
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 6,
-                    }}
+                    style={[styles.saveBtn, { marginTop: 12 }]}
                   >
-                    <Ionicons name="archive-outline" size={16} color={mutedColor} />
-                    <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: titleColor }}>
-                      Finish Plant (Select Reason)
-                    </Text>
+                    <Text style={styles.saveBtnText}>Manage in My Garden →</Text>
                   </TouchableOpacity>
 
                   {/* Permanent Task History Log (Done, Skipped & Auto-Skipped) */}
@@ -2891,13 +3413,13 @@ const styles = StyleSheet.create({
   },
   floralOverlay: {
     paddingHorizontal: SPACING.md,
-    paddingTop: 14,
-    paddingBottom: 24,
+    paddingTop: 12,
+    paddingBottom: 10,
   },
   floralOverlayDesktop: {
     paddingHorizontal: SPACING.xl,
-    paddingTop: 16,
-    paddingBottom: 26,
+    paddingTop: 14,
+    paddingBottom: 12,
   },
   headerMainRow: {
     flexDirection: 'row',

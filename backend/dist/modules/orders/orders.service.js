@@ -205,7 +205,7 @@ let OrdersService = class OrdersService {
                     }),
                 ]);
                 const walletBalance = Math.max(0, Number(credits._sum.amount ?? 0) - Number(debits._sum.amount ?? 0));
-                if (walletBalance > 0) {
+                if (walletBalance >= 1) {
                     const taxEnabled = settings?.walletTaxEnabled ?? true;
                     let feeRate = 0;
                     let gstRate = 0;

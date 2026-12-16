@@ -971,4 +971,92 @@ export declare class GardensService {
             totalEarnings: number;
         };
     }>;
+    updatePlant(user: AuthUser, id: string, dto: Partial<CreatePlantDto>): Promise<{
+        garden: {
+            id: string;
+            name: string;
+            gardenType: import(".prisma/client").$Enums.GardenType;
+        } | null;
+        schedules: {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            title: string;
+            status: string;
+            gardenerId: string;
+            assignedById: string | null;
+            nextDueDate: Date;
+            gardenId: string | null;
+            plantId: string;
+            careType: import(".prisma/client").$Enums.PlantCareType;
+            instructions: string | null;
+            intervalDays: number;
+            lastCompletedDate: Date | null;
+            lastSkippedDate: Date | null;
+            reminderTime: string | null;
+            storeProductId: string | null;
+            advisorCoupon: string | null;
+            doseInstructions: string | null;
+            isReminderActive: boolean;
+        }[];
+        healthLogs: {
+            id: string;
+            photoUrl: string;
+            notes: string | null;
+            loggedAt: Date;
+            plantId: string;
+            conditionStatus: string;
+        }[];
+    } & {
+        id: string;
+        name: string;
+        photoUrl: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+        deletedAt: Date | null;
+        category: string | null;
+        gardenerId: string | null;
+        gardenId: string | null;
+        variety: string | null;
+        customName: string | null;
+        species: string | null;
+        locationType: string | null;
+        potSizeInches: number | null;
+        potType: string | null;
+        healthStatus: string;
+        plantedDate: Date | null;
+        healthNotes: string | null;
+        subcategory: string | null;
+        plantingType: string | null;
+        purchasePrice: import("@prisma/client/runtime/library").Decimal | null;
+        nurserySource: string | null;
+        coverPhotoUrl: string | null;
+    }>;
+    deletePlant(user: AuthUser, id: string): Promise<{
+        deleted: boolean;
+        id: string;
+    }>;
+    getPublicPlantShare(plantId: string, ref?: string): Promise<{
+        id: string;
+        name: string;
+        ownerName: string;
+        referralCode: string | null;
+        photos: {
+            id: string;
+            url: string;
+            dateLabel: string;
+        }[];
+        viewCount: number;
+        earnedPoints: number;
+    }>;
+    recordPublicPlantShareView(plantId: string, ref?: string, viewerKey?: string): Promise<{
+        viewCount: number;
+        credited: boolean;
+        earnedPoints: number;
+    }>;
+    getMyShareStats(user: AuthUser): Promise<{
+        totalViews: number;
+        totalPoints: number;
+        perPlantViews: Record<string, number>;
+    }>;
 }

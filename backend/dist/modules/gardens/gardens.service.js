@@ -706,6 +706,169 @@ let GardensService = class GardensService {
             wallet: { balance: Math.max(0, balance), totalEarnings: Number(credits._sum.amount) || 0 },
         };
     }
+    async updatePlant(user, id, dto) {
+        await this.getPlantOrThrow(user, id);
+        return this.prisma.plant.update({
+            where: { id },
+            data: {
+                ...(dto.name?.trim() ? { name: dto.name.trim() } : {}),
+                ...(dto.species !== undefined ? { species: dto.species?.trim() || null } : {}),
+                ...(dto.variety !== undefined ? { variety: dto.variety?.trim() || null } : {}),
+                ...(dto.potSizeInches !== undefined ? { potSizeInches: dto.potSizeInches } : {}),
+                ...(dto.potType !== undefined ? { potType: dto.potType?.trim() || null } : {}),
+                ...(dto.healthNotes !== undefined ? { healthNotes: dto.healthNotes?.trim() || null } : {}),
+            },
+            include: {
+                garden: { select: { id: true, name: true, gardenType: true } },
+                schedules: { orderBy: { nextDueDate: 'asc' } },
+                healthLogs: { orderBy: { loggedAt: 'desc' }, take: 20 },
+            },
+        });
+    }
+    async deletePlant(user, id) {
+        const plant = await this.getPlantOrThrow(user, id);
+        const createdMs = new Date(plant.plantedDate || plant.createdAt).getTime();
+        const ageDays = Math.floor((Date.now() - createdMs) / 86400000);
+        if (ageDays > 5) {
+            throw new common_1.BadRequestException('Plantings older than 5 days cannot be deleted. Please use Finish Plant to preserve history.');
+        }
+        await this.prisma.plant.delete({ where: { id } });
+        return { deleted: true, id };
+    }
+    async getPublicPlantShare(plantId, ref) {
+        const plant = await this.prisma.plant
+            .findUnique({
+            where: { id: plantId },
+            include: {
+                gardener: { select: { id: true, name: true, kingId: true } },
+                healthLogs: {
+                    orderBy: { loggedAt: 'asc' },
+                },
+            },
+        })
+            .catch(() => null);
+        let owner = plant?.gardener ?? null;
+        if (!owner && ref) {
+            owner = await this.prisma.user
+                .findFirst({
+                where: { kingId: ref.trim().toUpperCase() },
+                select: { id: true, name: true, kingId: true },
+            })
+                .catch(() => null);
+        }
+        const viewCount = owner
+            ? await this.prisma.walletTransaction.count({
+                where: {
+                    userId: owner.id,
+                    type: 'CREDIT',
+                    reason: { contains: `[plant:${plantId}]` },
+                },
+            })
+            : 0;
+        const formatStamp = (d) => `${d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} • ${d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}`;
+        const photos = [];
+        if (plant?.photoUrl) {
+            photos.push({
+                id: `cover-${plant.id}`,
+                url: plant.photoUrl,
+                dateLabel: formatStamp(new Date(plant.plantedDate || plant.createdAt)),
+            });
+        }
+        for (const log of plant?.healthLogs ?? []) {
+            if (log.photoUrl && log.photoUrl !== plant?.photoUrl) {
+                photos.push({
+                    id: log.id,
+                    url: log.photoUrl,
+                    dateLabel: formatStamp(new Date(log.loggedAt)),
+                });
+            }
+        }
+        return {
+            id: plant?.id ?? plantId,
+            name: plant?.customName || plant?.name || 'Garden Plant',
+            ownerName: owner?.name || 'FarmsKing Gardener',
+            referralCode: owner?.kingId || ref?.trim().toUpperCase() || null,
+            photos,
+            viewCount,
+            earnedPoints: Number((viewCount * 0.01).toFixed(2)),
+        };
+    }
+    async recordPublicPlantShareView(plantId, ref, viewerKey) {
+        const plant = await this.prisma.plant
+            .findUnique({
+            where: { id: plantId },
+            select: { id: true, name: true, customName: true, gardenerId: true },
+        })
+            .catch(() => null);
+        let ownerId = plant?.gardenerId ?? null;
+        if (!ownerId && ref) {
+            const refUser = await this.prisma.user
+                .findFirst({
+                where: { kingId: ref.trim().toUpperCase() },
+                select: { id: true },
+            })
+                .catch(() => null);
+            ownerId = refUser?.id ?? null;
+        }
+        const safeViewer = (viewerKey || 'anon').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48) || 'anon';
+        const marker = `[plant:${plantId}][v:${safeViewer}]`;
+        let credited = false;
+        if (ownerId) {
+            const existing = await this.prisma.walletTransaction.findFirst({
+                where: { userId: ownerId, type: 'CREDIT', reason: { contains: marker } },
+                select: { id: true },
+            });
+            if (!existing) {
+                await this.prisma.walletTransaction.create({
+                    data: {
+                        userId: ownerId,
+                        type: 'CREDIT',
+                        amount: 0.01,
+                        reason: `Plant Share Bonus (${plant?.customName || plant?.name || 'Plant'}) ${marker}`,
+                    },
+                });
+                credited = true;
+            }
+        }
+        const viewCount = ownerId
+            ? await this.prisma.walletTransaction.count({
+                where: {
+                    userId: ownerId,
+                    type: 'CREDIT',
+                    reason: { contains: `[plant:${plantId}]` },
+                },
+            })
+            : 0;
+        return {
+            viewCount,
+            credited,
+            earnedPoints: Number((viewCount * 0.01).toFixed(2)),
+        };
+    }
+    async getMyShareStats(user) {
+        const txs = await this.prisma.walletTransaction.findMany({
+            where: {
+                userId: user.id,
+                type: 'CREDIT',
+                reason: { startsWith: 'Plant Share Bonus' },
+            },
+            select: { reason: true, amount: true },
+        });
+        const perPlantViews = {};
+        let totalPoints = 0;
+        for (const tx of txs) {
+            totalPoints += Number(tx.amount ?? 0);
+            const match = tx.reason.match(/\[plant:([^\]]+)\]/);
+            if (match?.[1]) {
+                perPlantViews[match[1]] = (perPlantViews[match[1]] || 0) + 1;
+            }
+        }
+        return {
+            totalViews: txs.length,
+            totalPoints: Number(totalPoints.toFixed(2)),
+            perPlantViews,
+        };
+    }
 };
 exports.GardensService = GardensService;
 exports.GardensService = GardensService = __decorate([

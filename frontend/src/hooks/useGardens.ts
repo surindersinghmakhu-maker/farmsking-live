@@ -87,6 +87,29 @@ export function useAddStandalonePlant() {
   });
 }
 
+export function useUpdatePlant() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: Partial<api.CreatePlantPayload> }) =>
+      api.updatePlant(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['all-plants'] });
+      queryClient.invalidateQueries({ queryKey: ['my-gardens'] });
+    },
+  });
+}
+
+export function useDeletePlant() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.deletePlant(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['all-plants'] });
+      queryClient.invalidateQueries({ queryKey: ['my-gardens'] });
+    },
+  });
+}
+
 export function useAddCareSchedule() {
   const queryClient = useQueryClient();
   return useMutation({

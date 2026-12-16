@@ -22,4 +22,6 @@ export declare class AutomationCronService {
     handleDailyMorningWeatherPush(): Promise<void>;
     handleDailyLabourEntryAlert(): Promise<void>;
     handleCropHarmfulWeatherAlerts(): Promise<void>;
+    private dispatchWorkerMorningBalanceReminders;
+    handleWorkerMorningBalanceReminder(): Promise<void>;
 }

@@ -24,6 +24,8 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
 import * as SecureStore from 'expo-secure-store';
+import * as Sharing from 'expo-sharing';
+import { captureRef } from 'react-native-view-shot';
 import * as Haptics from '@/src/utils/haptics';
 import { showAlert } from '@/src/utils/crossPlatformAlert';
 import { useRouter } from 'expo-router';
@@ -324,6 +326,190 @@ function formatPlantAge(dayCount: number): string {
   return `${months}+ months`;
 }
 
+function getAwardTier(streak: number): { label: string; color: string; bg: string } {
+  if (streak >= 7) return { label: 'Master Plant Parent', color: '#d97706', bg: '#fef3c7' };
+  if (streak >= 3) return { label: 'Bloom Champion', color: '#15803d', bg: '#dcfce7' };
+  return { label: 'Sprout Keeper', color: '#0284c7', bg: '#e0f2fe' };
+}
+
+function BeforeAfterComparisonSlider({
+  beforePhoto,
+  afterPhoto,
+  isDark,
+  borderColor,
+  mutedColor,
+}: {
+  beforePhoto: GrowthPhotoEntry;
+  afterPhoto: GrowthPhotoEntry;
+  isDark: boolean;
+  borderColor: string;
+  mutedColor: string;
+}) {
+  const [containerWidth, setContainerWidth] = useState(0);
+  const [ratio, setRatio] = useState(0.5);
+
+  const beforeSrc = beforePhoto.uri ? { uri: beforePhoto.uri } : beforePhoto.localSource;
+  const afterSrc = afterPhoto.uri ? { uri: afterPhoto.uri } : afterPhoto.localSource;
+  if (!beforeSrc || !afterSrc) return null;
+
+  const updateFromX = (x: number) => {
+    if (containerWidth <= 0) return;
+    const clamped = Math.max(0.08, Math.min(0.92, x / containerWidth));
+    setRatio(clamped);
+  };
+
+  const splitPx = containerWidth * ratio;
+  const handleLeft = Math.max(16, Math.min(containerWidth - 16, splitPx)) - 16;
+
+  return (
+    <View style={{ gap: 8, width: '100%', minWidth: 0 }}>
+      <View
+        onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
+        onStartShouldSetResponder={() => true}
+        onMoveShouldSetResponder={() => true}
+        onResponderGrant={(e) => updateFromX(e.nativeEvent.locationX)}
+        onResponderMove={(e) => updateFromX(e.nativeEvent.locationX)}
+        style={{
+          width: '100%',
+          height: 210,
+          borderRadius: 14,
+          overflow: 'hidden',
+          borderWidth: 1,
+          borderColor,
+          backgroundColor: isDark ? '#0f172a' : '#f1f5f9',
+          position: 'relative',
+        }}
+      >
+        {/* After (Latest) full background */}
+        {containerWidth > 0 ? (
+          <>
+            <Image
+              source={afterSrc}
+              resizeMode="cover"
+              style={{ width: containerWidth, height: 210, position: 'absolute', top: 0, left: 0 }}
+            />
+            {/* Before (Earliest) clipped to splitPx */}
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: splitPx,
+                height: 210,
+                overflow: 'hidden',
+              }}
+            >
+              <Image
+                source={beforeSrc}
+                resizeMode="cover"
+                style={{ width: containerWidth, height: 210 }}
+              />
+            </View>
+
+            {/* Vertical divider */}
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: 0,
+                bottom: 0,
+                left: splitPx - 1,
+                width: 2,
+                backgroundColor: '#ffffff',
+              }}
+            />
+
+            {/* Clamped circular handle — never clips at edges */}
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: 89,
+                left: handleLeft,
+                width: 32,
+                height: 32,
+                borderRadius: 16,
+                backgroundColor: '#16a34a',
+                borderWidth: 2,
+                borderColor: '#ffffff',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Ionicons name="swap-horizontal" size={16} color="#ffffff" />
+            </View>
+          </>
+        ) : null}
+
+        {/* Before / After corner pills */}
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            bottom: 8,
+            left: 8,
+            paddingHorizontal: 8,
+            paddingVertical: 3,
+            borderRadius: 999,
+            backgroundColor: 'rgba(15, 23, 42, 0.72)',
+          }}
+        >
+          <Text style={{ fontSize: 10, fontFamily: FONT.extraBold, color: '#ffffff' }}>
+            Before • {beforePhoto.dateLabel}
+          </Text>
+        </View>
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            bottom: 8,
+            right: 8,
+            paddingHorizontal: 8,
+            paddingVertical: 3,
+            borderRadius: 999,
+            backgroundColor: 'rgba(22, 163, 74, 0.88)',
+          }}
+        >
+          <Text style={{ fontSize: 10, fontFamily: FONT.extraBold, color: '#ffffff' }}>
+            After • {afterPhoto.dateLabel}
+          </Text>
+        </View>
+      </View>
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+        <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: mutedColor }}>
+          Drag slider to compare Before & After
+        </Text>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {[
+            { label: 'Before', val: 0.9 },
+            { label: '50/50', val: 0.5 },
+            { label: 'After', val: 0.1 },
+          ].map((preset) => (
+            <TouchableOpacity
+              key={preset.label}
+              onPress={() => setRatio(preset.val)}
+              style={{
+                paddingHorizontal: 8,
+                paddingVertical: 4,
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor,
+                backgroundColor: isDark ? '#1e293b' : '#ffffff',
+              }}
+            >
+              <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? '#e2e8f0' : '#0f172a' }}>
+                {preset.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}
+
 const DEMO_ROSE_DELETED_KEY = 'fk_demo_rose_deleted_v1';
 const LAST_SEEN_SHARE_POINTS_KEY = 'fk_last_seen_share_points_v1';
 
@@ -453,7 +639,7 @@ export const GardenerDashboardView: React.FC = () => {
   const bannerImgHeight = Math.round(bannerImgWidth * (438 / 1024));
   const bannerHeight = Math.round(bannerImgHeight * 0.66);
 
-  const { data: apiPlants = [], isLoading: isApiPlantsLoading } = useAllPlants();
+  const { data: apiPlants, isLoading: isApiPlantsLoading } = useAllPlants();
   const deletedPlantIdsRef = useRef<Set<string>>(new Set());
   const [dashboardData, setDashboardData] = useState<any>(null);
   const [weeklyPhotoLimit, setWeeklyPhotoLimit] = useState<number>(DEFAULT_WEEKLY_PHOTO_LIMIT);
@@ -568,7 +754,7 @@ export const GardenerDashboardView: React.FC = () => {
 
   useEffect(() => {
     if (isApiPlantsLoading || !user?.id) return;
-    if (apiPlants.length === 0) {
+    if (!apiPlants || apiPlants.length === 0) {
       const seedKey = `fk_demo_rose_seeded_${user.id}`;
       (async () => {
         try {
@@ -577,8 +763,8 @@ export const GardenerDashboardView: React.FC = () => {
               ? window.localStorage.getItem(seedKey)
               : await SecureStore.getItemAsync(seedKey);
           if (alreadySeeded === 'true') {
-            setPlants([]);
-            setActivePlantId('');
+            setPlants((prev) => (prev.length === 0 ? prev : []));
+            setActivePlantId((prev) => (prev === '' ? prev : ''));
             return;
           }
           if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
@@ -618,7 +804,7 @@ export const GardenerDashboardView: React.FC = () => {
 
   useEffect(() => {
     if (isApiPlantsLoading || !user?.id) return;
-    if (apiPlants.length === 0) {
+    if (!apiPlants || apiPlants.length === 0) {
       const seedKey = `fk_demo_rose_seeded_${user.id}`;
       (async () => {
         try {
@@ -627,8 +813,8 @@ export const GardenerDashboardView: React.FC = () => {
               ? window.localStorage.getItem(seedKey)
               : await SecureStore.getItemAsync(seedKey);
           if (alreadySeeded === 'true') {
-            setPlants([]);
-            setActivePlantId('');
+            setPlants((prev) => (prev.length === 0 ? prev : []));
+            setActivePlantId((prev) => (prev === '' ? prev : ''));
             return;
           }
           if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
@@ -698,6 +884,7 @@ export const GardenerDashboardView: React.FC = () => {
   const [timelineGalleryPlant, setTimelineGalleryPlant] = useState<PlantRecord | null>(null);
   const [shareStats, setShareStats] = useState<MyShareStatsResponse | null>(null);
   const [shareBonusGift, setShareBonusGift] = useState<{ points: number; views: number } | null>(null);
+  const awardCardRef = useRef<View | null>(null);
 
   // Add Care Task / Expense / Income form fields
   const [taskEntryMode, setTaskEntryMode] = useState<'TASK' | 'EXPENSE' | 'INCOME'>('TASK');
@@ -829,7 +1016,7 @@ export const GardenerDashboardView: React.FC = () => {
 
   useEffect(() => {
     if (isApiPlantsLoading || !user?.id) return;
-    if (apiPlants.length === 0) {
+    if (!apiPlants || apiPlants.length === 0) {
       const seedKey = `fk_demo_rose_seeded_${user.id}`;
       (async () => {
         try {
@@ -838,8 +1025,8 @@ export const GardenerDashboardView: React.FC = () => {
               ? window.localStorage.getItem(seedKey)
               : await SecureStore.getItemAsync(seedKey);
           if (alreadySeeded === 'true') {
-            setPlants([]);
-            setActivePlantId('');
+            setPlants((prev) => (prev.length === 0 ? prev : []));
+            setActivePlantId((prev) => (prev === '' ? prev : ''));
             return;
           }
           if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
@@ -1180,7 +1367,7 @@ export const GardenerDashboardView: React.FC = () => {
   // Auto-skip pending tasks whose due date is 3+ days overdue and save into Planting taskLog
   useEffect(() => {
     if (isApiPlantsLoading || !user?.id) return;
-    if (apiPlants.length === 0) {
+    if (!apiPlants || apiPlants.length === 0) {
       const seedKey = `fk_demo_rose_seeded_${user.id}`;
       (async () => {
         try {
@@ -1189,8 +1376,8 @@ export const GardenerDashboardView: React.FC = () => {
               ? window.localStorage.getItem(seedKey)
               : await SecureStore.getItemAsync(seedKey);
           if (alreadySeeded === 'true') {
-            setPlants([]);
-            setActivePlantId('');
+            setPlants((prev) => (prev.length === 0 ? prev : []));
+            setActivePlantId((prev) => (prev === '' ? prev : ''));
             return;
           }
           if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
@@ -1957,6 +2144,29 @@ export const GardenerDashboardView: React.FC = () => {
               <Text style={[styles.plantCardMeta, { color: '#16a34a', marginLeft: 4 }]}>
                 {alerts.filter((a) => a.completed).length}/{alerts.length}
               </Text>
+              {(() => {
+                const streak = Math.max(1, alerts.filter((a) => a.completed).length);
+                const tier = getAwardTier(streak);
+                return (
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 4,
+                      paddingHorizontal: 8,
+                      paddingVertical: 3,
+                      borderRadius: 999,
+                      backgroundColor: tier.bg,
+                      marginLeft: 4,
+                    }}
+                  >
+                    <Ionicons name="flame" size={11} color={tier.color} />
+                    <Text style={{ fontSize: 10, fontFamily: FONT.extraBold, color: tier.color }}>
+                      {streak}d • {tier.label}
+                    </Text>
+                  </View>
+                );
+              })()}
             </View>
             <TouchableOpacity
               activeOpacity={0.8}
@@ -2962,6 +3172,16 @@ export const GardenerDashboardView: React.FC = () => {
                   </View>
 
                   <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
+                    {timelineGalleryPlant.photos.length >= 2 ? (
+                      <BeforeAfterComparisonSlider
+                        beforePhoto={timelineGalleryPlant.photos[0]}
+                        afterPhoto={timelineGalleryPlant.photos[timelineGalleryPlant.photos.length - 1]}
+                        isDark={isDark}
+                        borderColor={cardSurface.borderColor}
+                        mutedColor={mutedColor}
+                      />
+                    ) : null}
+
                     {timelineGalleryPlant.photos.length === 0 ? (
                       <Text style={{ fontSize: 13, fontFamily: FONT.medium, color: mutedColor, textAlign: 'center', paddingVertical: 20 }}>
                         No photos uploaded yet for {timelineGalleryPlant.name}.
@@ -3011,6 +3231,132 @@ export const GardenerDashboardView: React.FC = () => {
                         );
                       })
                     )}
+
+                    {/* Shareable Digital Award & Transformation Card for WhatsApp Status / Social */}
+                    {(() => {
+                      const streak = Math.max(1, alerts.filter((a) => a.completed).length);
+                      const tier = getAwardTier(streak);
+                      const firstPhoto = timelineGalleryPlant.photos[0];
+                      const latestPhoto = timelineGalleryPlant.photos[timelineGalleryPlant.photos.length - 1];
+                      const firstSrc = firstPhoto?.uri ? { uri: firstPhoto.uri } : firstPhoto?.localSource;
+                      const latestSrc = latestPhoto?.uri ? { uri: latestPhoto.uri } : latestPhoto?.localSource;
+
+                      const handleShareAwardCard = async () => {
+                        tap();
+                        const statusMsg = `I earned the "${tier.label}" award on FarmsKing for caring for my ${timelineGalleryPlant.name} (${timelineGalleryPlant.dayCount} days)! Join FarmsKing with my link for Cashback:\n${shareUrl}`;
+                        try {
+                          if (Platform.OS !== 'web' && awardCardRef.current) {
+                            const uri = await captureRef(awardCardRef, { format: 'png', quality: 0.95 });
+                            if (await Sharing.isAvailableAsync()) {
+                              await Sharing.shareAsync(uri, {
+                                dialogTitle: 'Share Award to WhatsApp Status',
+                                mimeType: 'image/png',
+                              });
+                              return;
+                            }
+                          }
+                        } catch {
+                          // Fall back to standard text + link share
+                        }
+                        if (Platform.OS === 'web' && typeof navigator !== 'undefined') {
+                          if (typeof navigator.share === 'function') {
+                            await navigator.share({ title: `${tier.label} • FarmsKing`, text: statusMsg, url: shareUrl }).catch(() => {});
+                            return;
+                          }
+                          if (navigator.clipboard?.writeText) {
+                            await navigator.clipboard.writeText(statusMsg).catch(() => {});
+                            showAlert('Award Message Copied', 'Paste this on your WhatsApp Status or social media!');
+                            return;
+                          }
+                        }
+                        await Share.share({ message: statusMsg, url: shareUrl }).catch(() => {});
+                      };
+
+                      return (
+                        <View style={{ gap: 8 }}>
+                          <View
+                            ref={awardCardRef}
+                            collapsable={false}
+                            style={{
+                              borderRadius: 16,
+                              borderWidth: 1.5,
+                              borderColor: '#16a34a',
+                              backgroundColor: isDark ? '#052e16' : '#f0fdf4',
+                              padding: 14,
+                              gap: 10,
+                            }}
+                          >
+                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
+                                <View
+                                  style={{
+                                    width: 30,
+                                    height: 30,
+                                    borderRadius: 15,
+                                    backgroundColor: '#ffffff',
+                                    padding: 3,
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                  }}
+                                >
+                                  <Image source={FARMSKING_K_ICON} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
+                                </View>
+                                <View style={{ flex: 1, minWidth: 0 }}>
+                                  <Text style={{ fontSize: 12.5, fontFamily: FONT.extraBold, color: isDark ? '#ffffff' : '#14532d' }} numberOfLines={1}>
+                                    Plant Parent Award
+                                  </Text>
+                                  <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#86efac' : '#15803d' }} numberOfLines={1}>
+                                    {profileName} • {timelineGalleryPlant.name}
+                                  </Text>
+                                </View>
+                              </View>
+                              <View style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, backgroundColor: tier.bg }}>
+                                <Text style={{ fontSize: 10, fontFamily: FONT.extraBold, color: tier.color }}>
+                                  {tier.label}
+                                </Text>
+                              </View>
+                            </View>
+
+                            {firstSrc && latestSrc && timelineGalleryPlant.photos.length >= 2 ? (
+                              <View style={{ flexDirection: 'row', gap: 8 }}>
+                                <View style={{ flex: 1, borderRadius: 10, overflow: 'hidden', backgroundColor: '#ffffff' }}>
+                                  <Image source={firstSrc} resizeMode="cover" style={{ width: '100%', height: 90 }} />
+                                  <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#0f172a', padding: 4, textAlign: 'center' }} numberOfLines={1}>
+                                    Before • {firstPhoto.dateLabel}
+                                  </Text>
+                                </View>
+                                <View style={{ flex: 1, borderRadius: 10, overflow: 'hidden', backgroundColor: '#ffffff' }}>
+                                  <Image source={latestSrc} resizeMode="cover" style={{ width: '100%', height: 90 }} />
+                                  <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#15803d', padding: 4, textAlign: 'center' }} numberOfLines={1}>
+                                    After • {latestPhoto.dateLabel}
+                                  </Text>
+                                </View>
+                              </View>
+                            ) : null}
+
+                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                              <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#bbf7d0' : '#166534' }}>
+                                {timelineGalleryPlant.dayCount} Days Cared • {streak}d Care Streak
+                              </Text>
+                              <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: isDark ? '#86efac' : '#15803d' }}>
+                                {userRefCode ? `Code: ${userRefCode}` : 'FarmsKing App'}
+                              </Text>
+                            </View>
+                            <Text style={{ fontSize: 10, fontFamily: FONT.medium, color: isDark ? '#bbf7d0' : '#166534', textAlign: 'center' }}>
+                              Grown with FarmsKing — Join via my link for Cashback
+                            </Text>
+                          </View>
+
+                          <TouchableOpacity
+                            activeOpacity={0.88}
+                            onPress={() => void handleShareAwardCard()}
+                            style={[styles.saveBtn, { backgroundColor: '#15803d', minHeight: 44 }]}
+                          >
+                            <Text style={styles.saveBtnText}>Share Award to Status</Text>
+                          </TouchableOpacity>
+                        </View>
+                      );
+                    })()}
 
                     {/* Share Planting & Referral Stats Card */}
                     <View

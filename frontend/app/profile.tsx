@@ -1260,7 +1260,8 @@ export default function ProfileScreen() {
                   </View>
                 </View>
 
-                {/* UPI ID for Farmer Sale Bill QR Code */}
+                {/* UPI ID for Farmer Sale Bill QR Code — shown only in Farmer profile */}
+                {role === 'FARMER' ? (
                 <View style={{ marginTop: 8, marginBottom: 4 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
                     <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#475569' }}>UPI ID (VPA) for Sale Bill QR</Text>
@@ -1339,6 +1340,7 @@ export default function ProfileScreen() {
                     Your sale bill QR code is generated directly from this UPI ID for buyers to scan and pay you. If left blank, bills display a blank box.
                   </Text>
                 </View>
+                ) : null}
 
                 {/* ── Security & Account Login Password Card ── */}
                 <View style={{ marginTop: 10, padding: 12, borderRadius: RADIUS.md, backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#e2e8f0', gap: 8 }}>

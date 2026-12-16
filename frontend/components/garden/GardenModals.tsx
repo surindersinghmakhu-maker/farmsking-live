@@ -1,7 +1,9 @@
 import React from 'react';
 import {
   ActivityIndicator,
+  Image,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,6 +15,18 @@ import { Ionicons } from '@expo/vector-icons';
 import { FONT, RADIUS } from '@/constants/theme';
 import { Garden, GardenType, Plant, PlantCareType } from '@/src/api/gardens.api';
 import { PLANT_LIFESPAN_PRESETS } from '@/src/utils/plantLifespan';
+
+const FARMSKING_K_ICON = require('@/assets/images/farmsking_logo_icon.png');
+
+export type AddPlantCategory = 'PLANT' | 'TREE' | 'GARDEN';
+
+function formatModalAge(isoDate: string): string {
+  const ms = Date.parse(isoDate);
+  if (!Number.isFinite(ms)) return '1 day';
+  const days = Math.max(1, Math.floor((Date.now() - ms) / 86400000) + 1);
+  if (days < 100) return days === 1 ? '1 day' : `${days} days`;
+  return `${Math.max(3, Math.floor(days / 30))}+ months`;
+}
 
 export interface PastPlantingEntry {
   id: string;
@@ -63,6 +77,14 @@ export const AddPlantModal: React.FC<
     visible: boolean;
     onClose: () => void;
     gardens: Garden[];
+    plantCategory: AddPlantCategory;
+    setPlantCategory: (v: AddPlantCategory) => void;
+    photoUri: string | null;
+    photoTimestamp: string | null;
+    onPickPhoto: (source: 'camera' | 'gallery') => void;
+    onClearPhoto: () => void;
+    plantedDateIso: string;
+    setPlantedDateIso: (v: string) => void;
     plantName: string;
     setPlantName: (v: string) => void;
     plantVariety: string;
@@ -84,6 +106,21 @@ export const AddPlantModal: React.FC<
   const sheetBg = p.isDark ? '#0f172a' : '#ffffff';
   const border = p.isDark ? 'rgba(255,255,255,0.12)' : '#e2e8f0';
   const inputBg = p.isDark ? '#1e293b' : '#f8fafc';
+  const [showCalendar, setShowCalendar] = React.useState(false);
+  const [calMonthDate, setCalMonthDate] = React.useState(() => new Date());
+  const todayIso = new Date().toISOString().slice(0, 10);
+
+  const calYear = calMonthDate.getFullYear();
+  const calMonth = calMonthDate.getMonth();
+  const firstDayOffset = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const monthLabel = calMonthDate.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+  const displayPlantedDate = (() => {
+    const d = new Date(`${p.plantedDateIso}T00:00:00`);
+    return Number.isNaN(d.getTime())
+      ? p.plantedDateIso
+      : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  })();
 
   return (
     <Modal visible={p.visible} animationType="slide" transparent onRequestClose={p.onClose}>
@@ -91,8 +128,8 @@ export const AddPlantModal: React.FC<
         <View style={[styles.sheet, { backgroundColor: sheetBg, borderColor: border }]}>
           <View style={styles.header}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[styles.title, { color: p.titleColor }]}>Add Plant</Text>
-              <Text style={[styles.sub, { color: p.mutedColor }]}>Add a new plant, tree, or pot</Text>
+              <Text style={[styles.title, { color: p.titleColor }]}>Add Planting</Text>
+              <Text style={[styles.sub, { color: p.mutedColor }]}>Select category, photo, and planting date</Text>
             </View>
             <TouchableOpacity onPress={p.onClose} style={styles.closeBtn}>
               <Ionicons name="close-circle" size={26} color={p.mutedColor} />
@@ -100,7 +137,46 @@ export const AddPlantModal: React.FC<
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.body}>
-            {/* AI Photo Scan Card */}
+            {/* Step 1: Category First (Plant | Tree | Garden) */}
+            <Text style={[styles.label, { color: p.titleColor }]}>1. Category *</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {(
+                [
+                  { key: 'PLANT', label: 'Plant', icon: 'flower-outline' },
+                  { key: 'TREE', label: 'Tree', icon: 'leaf-outline' },
+                  { key: 'GARDEN', label: 'Garden', icon: 'grid-outline' },
+                ] as const
+              ).map((cat) => {
+                const active = p.plantCategory === cat.key;
+                return (
+                  <TouchableOpacity
+                    key={cat.key}
+                    onPress={() => p.setPlantCategory(cat.key)}
+                    style={[
+                      styles.pill,
+                      {
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 5,
+                        borderColor: border,
+                        backgroundColor: inputBg,
+                      },
+                      active && styles.pillActive,
+                    ]}
+                  >
+                    <Ionicons name={cat.icon} size={14} color={active ? '#ffffff' : p.titleColor} />
+                    <Text style={[styles.pillText, { color: p.titleColor }, active && styles.pillTextActive]}>
+                      {cat.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {/* Step 2: Photo Upload / Live Camera with Preview + Current Date */}
+            <Text style={[styles.label, { color: p.titleColor }]}>2. Planting Photo (Live or Gallery)</Text>
             <View
               style={[
                 styles.aiBox,
@@ -110,35 +186,218 @@ export const AddPlantModal: React.FC<
                 },
               ]}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Ionicons name="sparkles" size={16} color="#16a34a" />
-                <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: p.titleColor, flex: 1 }}>
-                  AI Photo Scan
-                </Text>
-                {p.isScanning ? <ActivityIndicator size="small" color="#16a34a" /> : null}
-              </View>
-              <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: p.mutedColor }}>
-                Scan a leaf or plant to fill name automatically.
-              </Text>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <TouchableOpacity
-                  disabled={p.isScanning}
-                  onPress={() => p.onAiScan('camera')}
+                  onPress={() => p.onPickPhoto('camera')}
                   style={styles.aiPrimaryBtn}
                 >
                   <Ionicons name="camera" size={16} color="#ffffff" />
-                  <Text style={styles.aiPrimaryText}>{p.isScanning ? 'Scanning...' : 'Camera'}</Text>
+                  <Text style={styles.aiPrimaryText}>Live Camera</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  disabled={p.isScanning}
-                  onPress={() => p.onAiScan('gallery')}
+                  onPress={() => p.onPickPhoto('gallery')}
                   style={[styles.aiSecondaryBtn, { backgroundColor: p.isDark ? '#1e293b' : '#ffffff' }]}
                 >
                   <Ionicons name="images" size={16} color="#16a34a" />
                   <Text style={styles.aiSecondaryText}>Gallery</Text>
                 </TouchableOpacity>
               </View>
+
+              {p.photoUri ? (
+                <View style={{ borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: border, backgroundColor: sheetBg }}>
+                  <View style={{ position: 'relative' }}>
+                    <Image source={{ uri: p.photoUri }} resizeMode="cover" style={{ width: '100%', height: 150 }} />
+                    <View
+                      style={{
+                        position: 'absolute',
+                        top: 8,
+                        right: 8,
+                        width: 26,
+                        height: 26,
+                        borderRadius: 13,
+                        backgroundColor: 'rgba(255,255,255,0.92)',
+                        padding: 3,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Image source={FARMSKING_K_ICON} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
+                    </View>
+                    <TouchableOpacity
+                      onPress={p.onClearPhoto}
+                      style={{
+                        position: 'absolute',
+                        top: 8,
+                        left: 8,
+                        width: 26,
+                        height: 26,
+                        borderRadius: 13,
+                        backgroundColor: 'rgba(15,23,42,0.72)',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Ionicons name="close" size={15} color="#ffffff" />
+                    </TouchableOpacity>
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6 }}>
+                    <Ionicons name="time-outline" size={12} color="#16a34a" />
+                    <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: p.mutedColor }}>
+                      {p.photoTimestamp || 'Captured today'}
+                    </Text>
+                  </View>
+                </View>
+              ) : (
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: p.mutedColor, flex: 1 }}>
+                    Photo preview & current date will appear here.
+                  </Text>
+                  <TouchableOpacity
+                    disabled={p.isScanning}
+                    onPress={() => p.onAiScan('gallery')}
+                    style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: sheetBg, borderWidth: 1, borderColor: border }}
+                  >
+                    <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: '#16a34a' }}>
+                      {p.isScanning ? 'Scanning...' : 'AI Name Scan'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
+
+            {/* Step 3: Planting Date Calendar + Auto-Calculated Age */}
+            <Text style={[styles.label, { color: p.titleColor }]}>3. Planting Date & Auto Age *</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              {Platform.OS === 'web' ? (
+                <View style={{ flex: 1 }}>
+                  {React.createElement('input', {
+                    type: 'date',
+                    value: p.plantedDateIso,
+                    max: todayIso,
+                    onChange: (e: any) => {
+                      if (e?.target?.value) p.setPlantedDateIso(e.target.value);
+                    },
+                    style: {
+                      width: '100%',
+                      padding: '10px 12px',
+                      borderRadius: 12,
+                      border: `1px solid ${p.isDark ? '#334155' : '#cbd5e1'}`,
+                      backgroundColor: p.isDark ? '#1e293b' : '#f8fafc',
+                      color: p.isDark ? '#f8fafc' : '#0f172a',
+                      fontSize: 13,
+                      fontWeight: '600',
+                      boxSizing: 'border-box',
+                    },
+                  })}
+                </View>
+              ) : (
+                <TouchableOpacity
+                  onPress={() => setShowCalendar((prev) => !prev)}
+                  style={[
+                    styles.input,
+                    {
+                      flex: 1,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      backgroundColor: inputBg,
+                      borderColor: border,
+                    },
+                  ]}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Ionicons name="calendar-outline" size={16} color="#16a34a" />
+                    <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: p.titleColor }}>
+                      {displayPlantedDate}
+                    </Text>
+                  </View>
+                  <Ionicons name={showCalendar ? 'chevron-up' : 'chevron-down'} size={16} color={p.mutedColor} />
+                </TouchableOpacity>
+              )}
+              <View
+                style={{
+                  paddingHorizontal: 12,
+                  paddingVertical: 10,
+                  borderRadius: 12,
+                  backgroundColor: p.isDark ? 'rgba(22,163,74,0.18)' : '#dcfce7',
+                  borderWidth: 1,
+                  borderColor: '#86efac',
+                }}
+              >
+                <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: p.isDark ? '#86efac' : '#15803d' }}>
+                  {formatModalAge(p.plantedDateIso)}
+                </Text>
+              </View>
+            </View>
+
+            {Platform.OS !== 'web' && showCalendar ? (
+              <View
+                style={{
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  borderColor: border,
+                  backgroundColor: inputBg,
+                  padding: 10,
+                  gap: 8,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <TouchableOpacity
+                    onPress={() => setCalMonthDate(new Date(calYear, calMonth - 1, 1))}
+                    style={{ padding: 6 }}
+                  >
+                    <Ionicons name="chevron-back" size={18} color={p.titleColor} />
+                  </TouchableOpacity>
+                  <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: p.titleColor }}>{monthLabel}</Text>
+                  <TouchableOpacity
+                    onPress={() => setCalMonthDate(new Date(calYear, calMonth + 1, 1))}
+                    style={{ padding: 6 }}
+                  >
+                    <Ionicons name="chevron-forward" size={18} color={p.titleColor} />
+                  </TouchableOpacity>
+                </View>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                  {Array.from({ length: firstDayOffset }).map((_, i) => (
+                    <View key={`empty-${i}`} style={{ width: '14.28%', height: 32 }} />
+                  ))}
+                  {Array.from({ length: daysInMonth }).map((_, idx) => {
+                    const dayNum = idx + 1;
+                    const iso = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                    const isFuture = iso > todayIso;
+                    const isSelected = iso === p.plantedDateIso;
+                    return (
+                      <TouchableOpacity
+                        key={iso}
+                        disabled={isFuture}
+                        onPress={() => {
+                          p.setPlantedDateIso(iso);
+                          setShowCalendar(false);
+                        }}
+                        style={{
+                          width: '14.28%',
+                          height: 32,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          borderRadius: 16,
+                          backgroundColor: isSelected ? '#16a34a' : 'transparent',
+                          opacity: isFuture ? 0.3 : 1,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 12,
+                            fontFamily: isSelected ? FONT.extraBold : FONT.medium,
+                            color: isSelected ? '#ffffff' : p.titleColor,
+                          }}
+                        >
+                          {dayNum}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
 
             <Text style={[styles.label, { color: p.titleColor }]}>Plant Name *</Text>
             <TextInput

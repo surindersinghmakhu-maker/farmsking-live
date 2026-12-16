@@ -34,7 +34,7 @@ export const ROLE_TABS: Record<string, { tabs: TabName[] }> = {
   NURSERY_OWNER: { tabs: ['index', 'wallet', 'more'] },
   SUPERVISOR: { tabs: ['index', 'farm', 'records', 'wallet', 'more'] },
   OPERATOR: { tabs: ['index', 'orders', 'wallet', 'more'] },
-  LABOUR: { tabs: ['index', 'wallet', 'more'] },
+  LABOUR: { tabs: ['index', 'shop', 'more'] },
   TECHNICAL_TRAINER: { tabs: ['index', 'trainer-dashboard', 'shop', 'wallet', 'more'] },
 };
 

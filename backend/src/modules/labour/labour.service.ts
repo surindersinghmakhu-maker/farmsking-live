@@ -1,6 +1,7 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { PaymentMode, Role } from '@prisma/client';
+import { NotificationType, PaymentMode, Role } from '@prisma/client';
+import { NotificationsService } from '../notifications/notifications.service';
 import type { AuthUser } from '../../common/types/auth-user.type';
 import { CreateLabourWorkerDto, UpdateLabourWorkerDto } from './dto/create-labour-worker.dto';
 import { CreateWorkEntryDto } from './dto/create-work-entry.dto';
@@ -11,7 +12,10 @@ import { assertSupervisorPermission } from '../../common/utils/supervisor-permis
 
 @Injectable()
 export class LabourService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly notificationsService?: NotificationsService,
+  ) {}
 
   /**
    * Search registered worker profiles & user account by 10-digit mobile number.
@@ -166,11 +170,19 @@ export class LabourService {
 
       const existingUser = await this.prisma.user.findFirst({
         where: { mobile: cleanMobile, deletedAt: null },
-        select: { id: true },
+        select: { id: true, role: true, roles: true },
       });
 
       if (existingUser) {
         userId = existingUser.id;
+        const nextRoles = Array.from(new Set([...(existingUser.roles || []), existingUser.role, Role.LABOUR].filter(Boolean)));
+        await this.prisma.user.update({
+          where: { id: existingUser.id },
+          data: {
+            roles: nextRoles,
+            ...(existingUser.role === Role.CUSTOMER ? { role: Role.LABOUR } : {}),
+          },
+        });
       }
 
       // Share address from existing worker under same mobile if available
@@ -399,6 +411,24 @@ export class LabourService {
       }
     }
 
+    if (worker.userId && this.notificationsService) {
+      try {
+        const farmer = await this.prisma.user.findUnique({
+          where: { id: farmerId },
+          select: { name: true },
+        });
+        await this.notificationsService.create(
+          worker.userId,
+          NotificationType.SYSTEM,
+          'New Work Entry Recorded',
+          `${farmer?.name || 'Farmer'} recorded ${dto.workType} (${dto.quantity} ${dto.unit}) for ₹${totalAmount}.`,
+          { kind: 'LABOUR_WORK_ENTRY', route: '/(user)/(tabs)' },
+        );
+      } catch {
+        // Non-blocking notification
+      }
+    }
+
     return workEntry;
   }
 
@@ -456,7 +486,7 @@ export class LabourService {
       throw new BadRequestException('Labour worker not found.');
     }
 
-    return this.prisma.labourPayment.create({
+    const payment = await this.prisma.labourPayment.create({
       data: {
         farmerId,
         workerId: dto.workerId,
@@ -470,6 +500,26 @@ export class LabourService {
         worker: { select: { id: true, name: true } },
       },
     });
+
+    if (worker.userId && this.notificationsService) {
+      try {
+        const farmer = await this.prisma.user.findUnique({
+          where: { id: farmerId },
+          select: { name: true },
+        });
+        await this.notificationsService.create(
+          worker.userId,
+          NotificationType.SYSTEM,
+          'Payment Entry Recorded',
+          `${farmer?.name || 'Farmer'} recorded a payment of ₹${dto.amount} (${dto.paymentMode || 'CASH'}).`,
+          { kind: 'LABOUR_PAYMENT_ENTRY', route: '/(user)/(tabs)' },
+        );
+      } catch {
+        // Non-blocking notification
+      }
+    }
+
+    return payment;
   }
 
   /** Update an existing labour payment */

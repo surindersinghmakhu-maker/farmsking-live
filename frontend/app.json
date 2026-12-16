@@ -2,7 +2,7 @@
   "expo": {
     "name": "FarmsKing",
     "slug": "farmsking",
-    "version": "3.0.45",
+    "version": "3.1.2",
     "platforms": [
       "ios",
       "android",
@@ -30,7 +30,7 @@
     "android": {
       "jsEngine": "hermes",
       "package": "com.farmsking.app",
-      "versionCode": 15,
+      "versionCode": 16,
       "targetSdkVersion": 35,
       "compileSdkVersion": 35,
       "adaptiveIcon": {
@@ -121,7 +121,7 @@
     "experiments": {
       "typedRoutes": true
     },
-    "runtimeVersion": "3.0.0",
+    "runtimeVersion": "3.1.0",
     "updates": {
       "url": "https://u.expo.dev/ad9bd2ac-409b-4f76-b6cb-37bf1bec59dd",
       "fallbackToCacheTimeout": 3000,

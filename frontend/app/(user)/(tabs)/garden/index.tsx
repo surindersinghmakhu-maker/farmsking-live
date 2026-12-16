@@ -50,6 +50,7 @@ import { GardenTaskItem, GardenTodayTasksCard } from '@/components/garden/Garden
 import { GardenPlantCard } from '@/components/garden/GardenPlantCard';
 import {
   AddCareTaskModal,
+  AddPlantCategory,
   AddPlantModal,
   AddSpaceModal,
   FinishPlantModal,
@@ -120,6 +121,10 @@ export default function GardensScreen() {
   const [finishPlant, setFinishPlant] = useState<Plant | null>(null);
 
   // Add Plant form
+  const [plantCategory, setPlantCategory] = useState<AddPlantCategory>('PLANT');
+  const [newPlantPhotoUri, setNewPlantPhotoUri] = useState<string | null>(null);
+  const [newPlantPhotoStamp, setNewPlantPhotoStamp] = useState<string | null>(null);
+  const [plantedDateIso, setPlantedDateIso] = useState(() => new Date().toISOString().slice(0, 10));
   const [plantName, setPlantName] = useState('');
   const [plantVariety, setPlantVariety] = useState('');
   const [targetGardenId, setTargetGardenId] = useState('');
@@ -378,6 +383,46 @@ export default function GardensScreen() {
     }
   };
 
+  const handlePickAddPlantPhoto = async (source: 'camera' | 'gallery') => {
+    try {
+      if (source === 'camera') {
+        const perm = await ImagePicker.requestCameraPermissionsAsync();
+        if (!perm.granted) {
+          notifyAlert('Please allow camera access to take a live plant photo.', 'Permission Needed');
+          return;
+        }
+      } else {
+        const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!perm.granted) {
+          notifyAlert('Please allow photo library access to pick a plant photo.', 'Permission Needed');
+          return;
+        }
+      }
+
+      const result =
+        source === 'camera'
+          ? await ImagePicker.launchCameraAsync({
+              mediaTypes: ['images'],
+              allowsEditing: true,
+              quality: 0.72,
+            })
+          : await ImagePicker.launchImageLibraryAsync({
+              mediaTypes: ['images'],
+              allowsEditing: true,
+              quality: 0.72,
+            });
+
+      if (result.canceled || !result.assets?.[0]?.uri) return;
+      const optimizedUri = await resizeWebImageIfNeeded(result.assets[0].uri);
+      const now = new Date();
+      const stamp = `${now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} • ${now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}`;
+      setNewPlantPhotoUri(optimizedUri);
+      setNewPlantPhotoStamp(stamp);
+    } catch {
+      notifyAlert('Could not capture photo right now.', 'Photo Error');
+    }
+  };
+
   const handleSavePlant = async () => {
     if (!plantName.trim()) {
       notifyAlert('Please enter a plant name.', 'Name Required');
@@ -385,21 +430,52 @@ export default function GardensScreen() {
     }
     setIsSubmittingPlant(true);
     try {
+      let uploadedPhotoUrl: string | undefined;
+      if (newPlantPhotoUri) {
+        const uploaded = await uploadPhoto(newPlantPhotoUri);
+        uploadedPhotoUrl = uploaded.fileUrl;
+      }
+
+      let resolvedGardenId = targetGardenId || undefined;
+      if (plantCategory === 'GARDEN' && !resolvedGardenId) {
+        if (gardens.length > 0) {
+          resolvedGardenId = gardens[0].id;
+        } else {
+          const created = await createGarden.mutateAsync({
+            name: 'Home Garden',
+            gardenType: 'BALCONY',
+            location: 'Home',
+          });
+          resolvedGardenId = created.id;
+        }
+      }
+
+      let resolvedSpecies = plantVariety.trim() || undefined;
+      if (plantCategory === 'TREE' && !String(resolvedSpecies || '').toLowerCase().includes('tree')) {
+        resolvedSpecies = resolvedSpecies ? `${resolvedSpecies} Tree` : 'Tree';
+      }
+
       const expiryIso = computePlantExpiryIso(lifespanDays);
       const payload = {
         name: plantName.trim(),
-        species: plantVariety.trim() || undefined,
+        species: resolvedSpecies,
+        photoUrl: uploadedPhotoUrl,
+        plantedDate: plantedDateIso ? `${plantedDateIso}T09:00:00.000Z` : undefined,
         potSizeInches: potSize ? parseFloat(potSize) : undefined,
         potType: selectedPotType,
-        gardenId: targetGardenId || undefined,
+        gardenId: resolvedGardenId,
         healthNotes: attachLifeTagToNotes(undefined, expiryIso),
       };
-      if (targetGardenId) {
-        await addPlantToGarden.mutateAsync({ gardenId: targetGardenId, payload });
+      if (resolvedGardenId) {
+        await addPlantToGarden.mutateAsync({ gardenId: resolvedGardenId, payload });
       } else {
         await addStandalonePlant.mutateAsync(payload);
       }
       setShowAddPlant(false);
+      setPlantCategory('PLANT');
+      setNewPlantPhotoUri(null);
+      setNewPlantPhotoStamp(null);
+      setPlantedDateIso(new Date().toISOString().slice(0, 10));
       setPlantName('');
       setPlantVariety('');
       setTargetGardenId('');
@@ -684,6 +760,17 @@ export default function GardensScreen() {
         visible={showAddPlant}
         onClose={() => setShowAddPlant(false)}
         gardens={gardens}
+        plantCategory={plantCategory}
+        setPlantCategory={setPlantCategory}
+        photoUri={newPlantPhotoUri}
+        photoTimestamp={newPlantPhotoStamp}
+        onPickPhoto={handlePickAddPlantPhoto}
+        onClearPhoto={() => {
+          setNewPlantPhotoUri(null);
+          setNewPlantPhotoStamp(null);
+        }}
+        plantedDateIso={plantedDateIso}
+        setPlantedDateIso={setPlantedDateIso}
         plantName={plantName}
         setPlantName={setPlantName}
         plantVariety={plantVariety}

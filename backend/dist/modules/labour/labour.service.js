@@ -8,17 +8,22 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.LabourService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../prisma/prisma.service");
 const client_1 = require("@prisma/client");
+const notifications_service_1 = require("../notifications/notifications.service");
 const effective_farmer_util_1 = require("../../common/utils/effective-farmer.util");
 const auth_user_util_1 = require("../../common/utils/auth-user.util");
 const supervisor_permission_util_1 = require("../../common/utils/supervisor-permission.util");
 let LabourService = class LabourService {
-    constructor(prisma) {
+    constructor(prisma, notificationsService) {
         this.prisma = prisma;
+        this.notificationsService = notificationsService;
     }
     async searchByMobile(mobile) {
         const rawDigits = mobile ? mobile.replace(/\D/g, '') : '';
@@ -144,10 +149,18 @@ let LabourService = class LabourService {
             }
             const existingUser = await this.prisma.user.findFirst({
                 where: { mobile: cleanMobile, deletedAt: null },
-                select: { id: true },
+                select: { id: true, role: true, roles: true },
             });
             if (existingUser) {
                 userId = existingUser.id;
+                const nextRoles = Array.from(new Set([...(existingUser.roles || []), existingUser.role, client_1.Role.LABOUR].filter(Boolean)));
+                await this.prisma.user.update({
+                    where: { id: existingUser.id },
+                    data: {
+                        roles: nextRoles,
+                        ...(existingUser.role === client_1.Role.CUSTOMER ? { role: client_1.Role.LABOUR } : {}),
+                    },
+                });
             }
             if (!sharedAddress) {
                 const existingWithAddress = await this.prisma.labourWorker.findFirst({
@@ -348,6 +361,17 @@ let LabourService = class LabourService {
                 console.error('Failed to auto-record crop expense for labour work entry:', err);
             }
         }
+        if (worker.userId && this.notificationsService) {
+            try {
+                const farmer = await this.prisma.user.findUnique({
+                    where: { id: farmerId },
+                    select: { name: true },
+                });
+                await this.notificationsService.create(worker.userId, client_1.NotificationType.SYSTEM, 'New Work Entry Recorded', `${farmer?.name || 'Farmer'} recorded ${dto.workType} (${dto.quantity} ${dto.unit}) for ₹${totalAmount}.`, { kind: 'LABOUR_WORK_ENTRY', route: '/(user)/(tabs)' });
+            }
+            catch {
+            }
+        }
         return workEntry;
     }
     async getWorkEntries(farmerId, workerId) {
@@ -396,7 +420,7 @@ let LabourService = class LabourService {
         if (!worker) {
             throw new common_1.BadRequestException('Labour worker not found.');
         }
-        return this.prisma.labourPayment.create({
+        const payment = await this.prisma.labourPayment.create({
             data: {
                 farmerId,
                 workerId: dto.workerId,
@@ -410,6 +434,18 @@ let LabourService = class LabourService {
                 worker: { select: { id: true, name: true } },
             },
         });
+        if (worker.userId && this.notificationsService) {
+            try {
+                const farmer = await this.prisma.user.findUnique({
+                    where: { id: farmerId },
+                    select: { name: true },
+                });
+                await this.notificationsService.create(worker.userId, client_1.NotificationType.SYSTEM, 'Payment Entry Recorded', `${farmer?.name || 'Farmer'} recorded a payment of ₹${dto.amount} (${dto.paymentMode || 'CASH'}).`, { kind: 'LABOUR_PAYMENT_ENTRY', route: '/(user)/(tabs)' });
+            }
+            catch {
+            }
+        }
+        return payment;
     }
     async updatePayment(farmerId, id, dto) {
         const existing = await this.prisma.labourPayment.findFirst({
@@ -591,6 +627,8 @@ let LabourService = class LabourService {
 exports.LabourService = LabourService;
 exports.LabourService = LabourService = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [prisma_service_1.PrismaService])
+    __param(1, (0, common_1.Optional)()),
+    __metadata("design:paramtypes", [prisma_service_1.PrismaService,
+        notifications_service_1.NotificationsService])
 ], LabourService);
 //# sourceMappingURL=labour.service.js.map

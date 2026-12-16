@@ -1,11 +1,13 @@
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import type { AuthUser } from '../../common/types/auth-user.type';
 import { CreateLabourWorkerDto, UpdateLabourWorkerDto } from './dto/create-labour-worker.dto';
 import { CreateWorkEntryDto } from './dto/create-work-entry.dto';
 import { CreateLabourPaymentDto } from './dto/create-labour-payment.dto';
 export declare class LabourService {
     private readonly prisma;
-    constructor(prisma: PrismaService);
+    private readonly notificationsService?;
+    constructor(prisma: PrismaService, notificationsService?: NotificationsService | undefined);
     searchByMobile(mobile: string): Promise<{
         exists: boolean;
         user: {

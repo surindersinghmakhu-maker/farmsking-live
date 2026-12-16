@@ -118,14 +118,16 @@ export default function TermsOfServiceScreen() {
               </View>
               <Text style={[styles.bodyText, isDay ? styles.bodyTextDay : styles.bodyTextNight]}>
                 {activeRole === 'GARDENER'
-                  ? 'As a Gardener, these Terms govern your home garden & plant records, weekly plant photo logs, AI Plant Doctor leaf scans, and Gardener Subscription Plans (Free, Pro, and VIP).'
+                  ? 'As a Gardener, these Terms govern your home garden & planting records, 5-day deletion vs finish history rules, growth photo uploads, shareable plant galleries (earning 0.01 wallet point per unique open, redeemable from 1 point = ₹1), AI Plant Doctor leaf scans, and Gardener Subscription Plans.'
                   : activeRole === 'GARDEN_ADVISOR'
                     ? 'As a Garden Consultant, these Terms govern your horticultural advisory scope, custom 30-day care schedules, dosage guidance, and Store coupon recommendations.'
                     : activeRole === 'FARMER'
-                      ? 'As a Farmer, these Terms govern your farm records, Bahi-Khata ledger, satellite telemetry, and Crop Care advisory subscriptions.'
-                      : activeRole === 'SELLER'
-                        ? 'As a Store Partner, these Terms govern your product listings, pricing accuracy, GST invoicing, and order fulfillment.'
-                        : 'These Terms govern your FarmsKing platform access, marketplace orders, and account usage.'}
+                      ? 'As a Farmer, these Terms govern your farm & crop records, digital Bahi-Khata & Arhtiya ledger, farm labour attendance & wage entries, sale bills with your Farmer UPI ID QR code, satellite telemetry, GPS-based weather alerts, and Crop Care advisory subscriptions.'
+                      : activeRole === 'LABOUR'
+                        ? 'As a Worker, these Terms govern your view-only work & wage ledger recorded by your linked farmer(s), entry & balance notifications, and Store access.'
+                        : activeRole === 'SELLER'
+                          ? 'As a Store Partner, these Terms govern your product listings, pricing accuracy, GST invoicing, and order fulfillment.'
+                          : 'These Terms govern your FarmsKing platform access, marketplace orders, and account usage.'}
               </Text>
             </View>
           )}

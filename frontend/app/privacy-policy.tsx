@@ -238,10 +238,14 @@ export default function PrivacyPolicyScreen() {
               </Text>
               <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#047857', marginTop: 2, lineHeight: 16 }}>
                 {activeRole === 'GARDENER'
-                  ? 'Your plant photos, AI Plant Doctor scans, and garden logs are private to you and only shared with your actively assigned Garden Consultant (with your mobile number masked).'
+                  ? 'Your plant photos, AI Plant Doctor scans, and garden logs are private to you and only shared with your actively assigned Garden Consultant (with your mobile number masked), or publicly when you explicitly share a plant gallery link.'
                   : activeRole === 'GARDEN_ADVISOR'
                     ? 'You only receive botanical profiles and masked gardener identifiers for active assignments; client contact details remain protected.'
-                    : 'Only data required for your active FarmsKing role is processed under strict access controls.'}
+                    : activeRole === 'FARMER'
+                      ? 'Your Farmer UPI ID is used solely for Sale Bill QR generation, your saved delivery addresses are shared across your King ID account, and weather alerts use your current GPS location.'
+                      : activeRole === 'LABOUR'
+                        ? 'Your Worker account only accesses work & wage entries linked to your mobile number or King ID by your employer farmer(s).'
+                        : 'Only data required for your active FarmsKing role is processed under strict access controls.'}
               </Text>
             </View>
           )}

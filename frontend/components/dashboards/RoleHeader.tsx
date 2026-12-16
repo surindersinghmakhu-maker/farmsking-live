@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, ImageBackground, Platform, useWindowDimensions, Alert } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Image, ImageBackground, Platform, PermissionsAndroid, useWindowDimensions, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -13,6 +13,7 @@ import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { useAuth } from '@/src/store/auth-context';
 import { useLanguage } from '@/src/store/language-context';
+import { getCurrentWeather } from '@/src/api/weather.api';
 
 interface RoleHeaderProps {
   currentRole: UserRole;
@@ -107,8 +108,99 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
     subtitle.trim().toLowerCase() === roleMeta.label.toLowerCase();
 
   const isGardener = currentRole === 'GARDENER';
+  const [workerWeather, setWorkerWeather] = useState<{ tempC: number | null; condition: string; icon: 'sunny' | 'partly-sunny' | 'cloudy' | 'rainy' }>({
+    tempC: null,
+    condition: 'Locating...',
+    icon: 'partly-sunny',
+  });
+
+  const detectWorkerLocationWeather = async () => {
+    const fallbackBackend = () => {
+      getCurrentWeather()
+        .then((cw) => {
+          if (!cw || typeof cw.temperatureC !== 'number') return;
+          const lower = (cw.condition || '').toLowerCase();
+          const icon: 'sunny' | 'partly-sunny' | 'cloudy' | 'rainy' =
+            cw.isRaining || lower.includes('rain')
+              ? 'rainy'
+              : lower.includes('cloud')
+                ? 'partly-sunny'
+                : 'sunny';
+          setWorkerWeather({
+            tempC: Math.round(cw.temperatureC),
+            condition: cw.condition || 'Sunny',
+            icon,
+          });
+        })
+        .catch(() => {});
+    };
+
+    if (Platform.OS === 'android') {
+      try {
+        const fine = PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION;
+        const coarse = PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION;
+        const hasFine = await PermissionsAndroid.check(fine);
+        const hasCoarse = await PermissionsAndroid.check(coarse);
+        if (!hasFine && !hasCoarse) {
+          const granted = await PermissionsAndroid.requestMultiple([fine, coarse]);
+          if (
+            granted[fine] !== PermissionsAndroid.RESULTS.GRANTED &&
+            granted[coarse] !== PermissionsAndroid.RESULTS.GRANTED
+          ) {
+            fallbackBackend();
+            return;
+          }
+        }
+      } catch {}
+    }
+
+    const geo = (globalThis as any)?.navigator?.geolocation;
+    if (geo && typeof geo.getCurrentPosition === 'function') {
+      geo.getCurrentPosition(
+        async (pos: any) => {
+          try {
+            const lat = pos?.coords?.latitude;
+            const lon = pos?.coords?.longitude;
+            if (typeof lat !== 'number' || typeof lon !== 'number') {
+              fallbackBackend();
+              return;
+            }
+            const res = await fetch(
+              `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`,
+            );
+            const json = await res.json();
+            const temp = json?.current?.temperature_2m;
+            const code = Number(json?.current?.weather_code ?? 0);
+            if (typeof temp === 'number') {
+              const icon: 'sunny' | 'partly-sunny' | 'cloudy' | 'rainy' =
+                code >= 51 ? 'rainy' : code >= 45 ? 'cloudy' : code >= 1 && code <= 3 ? 'partly-sunny' : 'sunny';
+              const condition =
+                code >= 51 ? 'Rainy' : code >= 45 ? 'Cloudy' : code >= 1 && code <= 3 ? 'Partly Cloudy' : 'Sunny';
+              setWorkerWeather({ tempC: Math.round(temp), condition, icon });
+              return;
+            }
+          } catch {}
+          fallbackBackend();
+        },
+        () => fallbackBackend(),
+        { enableHighAccuracy: false, timeout: 6000, maximumAge: 300000 },
+      );
+      return;
+    }
+    fallbackBackend();
+  };
+
+  useEffect(() => {
+    if (currentRole !== 'LABOUR') return;
+    void detectWorkerLocationWeather();
+  }, [currentRole]);
+
   const hasRightActions =
-    isDoctorRole || secondaryAvatarUrl !== undefined || Boolean(secondaryName) || Boolean(planBadge);
+    isDoctorRole ||
+    secondaryAvatarUrl !== undefined ||
+    Boolean(secondaryName) ||
+    Boolean(planBadge) ||
+    currentRole === 'LABOUR';
 
   const innerContent = (
     <View style={[styles.userHeaderBlock, isDesktop && styles.userHeaderBlockDesktop]}>
@@ -122,6 +214,7 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
             style={[
               styles.freshProfilePill,
               {
+                maxWidth: isDesktop ? 420 : hasRightActions ? '75%' : '100%',
                 backgroundColor: isDark
                   ? 'rgba(13, 35, 24, 0.82)'
                   : 'rgba(255, 255, 255, 0.90)',
@@ -212,6 +305,32 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
                 <Text style={styles.headerMessengerBtnText} numberOfLines={1}>Messenger</Text>
               </TouchableOpacity>
             )}
+            {currentRole === 'LABOUR' ? (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => void detectWorkerLocationWeather()}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  paddingHorizontal: 10,
+                  paddingVertical: 7,
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  borderColor: isDark ? 'rgba(114, 203, 138, 0.35)' : 'rgba(255, 255, 255, 0.95)',
+                  backgroundColor: isDark ? 'rgba(13, 35, 24, 0.85)' : 'rgba(255, 255, 255, 0.92)',
+                }}
+              >
+                <Ionicons
+                  name={workerWeather.icon}
+                  size={16}
+                  color={workerWeather.icon === 'rainy' ? '#0284c7' : '#f59e0b'}
+                />
+                <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: isDark ? '#f1f7f3' : '#0d2216' }}>
+                  {workerWeather.tempC !== null ? `${workerWeather.tempC}°C` : '--°C'}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
             {secondaryAvatarUrl !== undefined || secondaryName ? (
               <View style={styles.secondaryAvatarBlock}>
                 <TouchableOpacity
@@ -315,6 +434,32 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
                 <Text style={styles.headerMessengerBtnText} numberOfLines={1}>Messenger</Text>
               </TouchableOpacity>
             )}
+            {currentRole === 'LABOUR' ? (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => void detectWorkerLocationWeather()}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  paddingHorizontal: 10,
+                  paddingVertical: 7,
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  borderColor: isDark ? 'rgba(114, 203, 138, 0.35)' : 'rgba(255, 255, 255, 0.95)',
+                  backgroundColor: isDark ? 'rgba(13, 35, 24, 0.85)' : 'rgba(255, 255, 255, 0.92)',
+                }}
+              >
+                <Ionicons
+                  name={workerWeather.icon}
+                  size={16}
+                  color={workerWeather.icon === 'rainy' ? '#0284c7' : '#f59e0b'}
+                />
+                <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: isDark ? '#f1f7f3' : '#0d2216' }}>
+                  {workerWeather.tempC !== null ? `${workerWeather.tempC}°C` : '--°C'}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
             {secondaryAvatarUrl !== undefined || secondaryName ? (
               <View style={styles.secondaryAvatarBlock}>
                 <TouchableOpacity
@@ -345,7 +490,11 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
   if (isFreshNature) {
     return (
       <ImageBackground
-        source={require('@/assets/images/hero_farm_bg.jpg')}
+        source={
+          currentRole === 'LABOUR'
+            ? require('@/assets/images/worker_farm_header.jpg')
+            : require('@/assets/images/hero_farm_bg.jpg')
+        }
         resizeMode="cover"
         style={[
           styles.headerContainer,

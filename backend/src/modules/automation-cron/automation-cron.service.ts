@@ -670,13 +670,11 @@ export class AutomationCronService {
           notificationsEnabled: true,
           morningWeatherAlertEnabled: true,
           pushToken: { not: null },
-          role: { in: [Role.FARMER, Role.GARDENER] },
+          role: { in: [Role.FARMER, Role.GARDENER, Role.LABOUR] },
           NOT: { mobile: { contains: '_del_' } },
-          OR: [
-            { gpsLat: { not: null }, gpsLng: { not: null } },
-            { pincode: { not: null } },
-            { district: { not: null } },
-          ],
+          OR: undefined,
+          gpsLat: { not: null },
+          gpsLng: { not: null },
         },
         select: {
           id: true,
@@ -707,7 +705,11 @@ export class AutomationCronService {
           });
           if (alreadySent) continue;
 
-          const weather = await this.weatherService.getWeatherForUserRecord(user);
+          const weather = await this.weatherService.getWeatherForUserRecord({
+            gpsLat: user.gpsLat,
+            gpsLng: user.gpsLng,
+            gpsLocationName: user.gpsLocationName,
+          });
           if (!weather) continue;
 
           const isSpraySafe = !weather.isRaining && (weather.windSpeedMs ?? 0) < 5.5 && weather.temperatureC < 38;
@@ -742,7 +744,7 @@ export class AutomationCronService {
           notificationsEnabled: true,
           dailyLabourAlertEnabled: true,
           pushToken: { not: null },
-          role: { in: [Role.FARMER, Role.GARDENER] },
+          role: { in: [Role.FARMER, Role.GARDENER, Role.LABOUR] },
           NOT: { mobile: { contains: '_del_' } },
         },
         select: { id: true, preferredLanguage: true },
@@ -803,13 +805,11 @@ export class AutomationCronService {
           notificationsEnabled: true,
           cropWeatherAlertEnabled: true,
           pushToken: { not: null },
-          role: { in: [Role.FARMER, Role.GARDENER] },
+          role: { in: [Role.FARMER, Role.GARDENER, Role.LABOUR] },
           NOT: { mobile: { contains: '_del_' } },
-          OR: [
-            { gpsLat: { not: null }, gpsLng: { not: null } },
-            { pincode: { not: null } },
-            { district: { not: null } },
-          ],
+          OR: undefined,
+          gpsLat: { not: null },
+          gpsLng: { not: null },
           farms: {
             some: {
               deletedAt: null,
@@ -870,7 +870,11 @@ export class AutomationCronService {
           );
           if (cropNames.length === 0) continue;
 
-          const weather = await this.weatherService.getWeatherForUserRecord(user);
+          const weather = await this.weatherService.getWeatherForUserRecord({
+            gpsLat: user.gpsLat,
+            gpsLng: user.gpsLng,
+            gpsLocationName: user.gpsLocationName,
+          });
           if (!weather) continue;
 
           const maxTemp = user.weatherAlertMaxTempC ?? 40;
@@ -920,6 +924,69 @@ export class AutomationCronService {
       }
     } catch (err: any) {
       this.logger.warn(`[Crop Weather Cron] Failed: ${err?.message}`);
+    }
+  }
+
+  private async dispatchWorkerMorningBalanceReminders() {
+    const todayStartIst = getTodayStartIst();
+    const workers = await this.prisma.labourWorker.findMany({
+      where: {
+        deletedAt: null,
+        userId: { not: null },
+        user: { notificationsEnabled: true, NOT: { mobile: { contains: '_del_' } } },
+      },
+      select: {
+        id: true,
+        userId: true,
+        farmer: { select: { name: true } },
+        workEntries: { where: { deletedAt: null }, select: { totalAmount: true } },
+        payments: { where: { deletedAt: null }, select: { amount: true } },
+      },
+      take: 500,
+    });
+
+    for (const w of workers) {
+      if (!w.userId) continue;
+      const earned = w.workEntries.reduce((s, e) => s + Number(e.totalAmount || 0), 0);
+      const paid = w.payments.reduce((s, p) => s + Number(p.amount || 0), 0);
+      const net = earned - paid;
+      if (net === 0) continue;
+
+      const isReceivable = net > 0;
+      const kind = isReceivable ? 'WORKER_RECEIVABLE_MORNING' : 'WORKER_PAYABLE_MORNING';
+      const alreadySent = await this.prisma.notification.findFirst({
+        where: {
+          userId: w.userId,
+          type: NotificationType.SYSTEM,
+          createdAt: { gte: todayStartIst },
+          data: { path: ['kind'], equals: kind },
+        },
+        select: { id: true },
+      });
+      if (alreadySent) continue;
+
+      const farmerName = w.farmer?.name || 'Farmer';
+      const amount = Math.round(Math.abs(net));
+      const title = isReceivable ? 'Pending Payment Reminder' : 'Advance Balance Reminder';
+      const body = isReceivable
+        ? `You have ₹${amount.toLocaleString('en-IN')} pending to receive from ${farmerName}.`
+        : `You have ₹${amount.toLocaleString('en-IN')} advance balance to settle with ${farmerName}.`;
+
+      await this.notificationsService.create(w.userId, NotificationType.SYSTEM, title, body, {
+        kind,
+        workerId: w.id,
+        route: '/(user)/(tabs)',
+      });
+    }
+  }
+
+  /** Daily 8:30 AM IST: notify workers of pending receivable or advance/payable balance. */
+  @Cron('30 8 * * *', { timeZone: 'Asia/Kolkata' })
+  async handleWorkerMorningBalanceReminder() {
+    try {
+      await this.dispatchWorkerMorningBalanceReminders();
+    } catch (err: any) {
+      this.logger.warn(`[Worker Morning Cron] Failed: ${err?.message}`);
     }
   }
 }

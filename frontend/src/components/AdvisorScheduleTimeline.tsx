@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from '@/src/utils/haptics';
 import { Platform } from 'react-native';
 import { RoleThemes } from '@/constants/Colors';
+import { DatePickerField } from '@/src/components/DatePickerField';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useBulkCreateSchedules, useDeleteSchedule, useSchedulesForCropCycle, useUpdateSchedule } from '@/src/hooks/useCropActivitySchedules';
 import { useMySprayItemTemplates } from '@/src/hooks/useSprayItemTemplates';
@@ -365,12 +366,11 @@ export function AdvisorScheduleTimeline({ cropCycleId, cropName, farmerName }: A
               />
 
               <Text style={styles.label}>Scheduled Date</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="YYYY-MM-DD"
-                placeholderTextColor="#94a3b8"
+              <DatePickerField
                 value={scheduledDate}
-                onChangeText={setScheduledDate}
+                onChange={setScheduledDate}
+                title="Select Scheduled Date"
+                style={styles.input}
               />
 
               {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -479,12 +479,11 @@ export function AdvisorScheduleTimeline({ cropCycleId, cropName, farmerName }: A
               />
 
               <Text style={styles.label}>Scheduled Date</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="YYYY-MM-DD"
-                placeholderTextColor="#94a3b8"
+              <DatePickerField
                 value={scheduledDate}
-                onChangeText={setScheduledDate}
+                onChange={setScheduledDate}
+                title="Select Scheduled Date"
+                style={styles.input}
               />
 
               {error ? <Text style={styles.errorText}>{error}</Text> : null}

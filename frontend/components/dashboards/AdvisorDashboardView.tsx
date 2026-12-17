@@ -47,8 +47,28 @@ import { useMyWallet } from '@/src/hooks/useWallet';
 import { useDoctorSettings } from '@/src/hooks/useDoctorSettings';
 import { AdvisorScheduleTimeline } from '@/src/components/AdvisorScheduleTimeline';
 import { showAppToast } from '@/src/components/GlobalToastHost';
+import { DatePickerField } from '@/src/components/DatePickerField';
 
 type TabKey = 'SUBMISSIONS' | 'DELAYED' | 'TODAY' | 'WEATHER' | 'NO_SCHEDULE' | 'PROBLEMS' | 'RENEWAL';
+
+const EDIT_AREA_UNITS: { value: string; label: string }[] = [
+  { value: 'ACRE', label: 'Acre / Killa' },
+  { value: 'KANAL', label: 'Kanal' },
+  { value: 'MARLA', label: 'Marla' },
+  { value: 'BIGHA', label: 'Bigha' },
+  { value: 'BISWA', label: 'Biswa' },
+  { value: 'KATTHA', label: 'Kattha' },
+  { value: 'HECTARE', label: 'Hectare' },
+  { value: 'GUNTA', label: 'Gunta' },
+  { value: 'SQ_FT', label: 'Sq Ft / Gaj' },
+];
+
+const EDIT_GROWTH_STAGES: { value: string; label: string }[] = [
+  { value: 'PLANTATION', label: 'Planting' },
+  { value: 'VEGETATIVE', label: 'Vegetative' },
+  { value: 'FLOWERING', label: 'Flowering' },
+  { value: 'HARVESTING', label: 'Harvesting' },
+];
 
 function isScheduleFinishedOrMissing(crop: AdvisorReviewCropCycle): boolean {
   if (!crop.assignedSchedule || !crop.assignedSchedule.trim()) {
@@ -207,6 +227,7 @@ export interface AuditTableRow {
   title: string;
   details: string;
   dateStr: string;
+  timeStr: string;
   dateTimestamp: number;
   status: string;
   severity?: string;
@@ -268,24 +289,33 @@ export const AdvisorDashboardView: React.FC = () => {
   const updateCropMutation = useUpdateCrop();
   const [isEditingReviewCrop, setIsEditingReviewCrop] = useState(false);
   const [editCategory, setEditCategory] = useState<string>('GRAINS');
+  const [isEditCategoryDropdownOpen, setIsEditCategoryDropdownOpen] = useState(false);
   const [editCropName, setEditCropName] = useState('');
   const [editVariety, setEditVariety] = useState('');
   const [editArea, setEditArea] = useState('');
   const [editUnit, setEditUnit] = useState('ACRE');
+  const [isEditUnitDropdownOpen, setIsEditUnitDropdownOpen] = useState(false);
   const [editSowingDate, setEditSowingDate] = useState('');
   const [editStage, setEditStage] = useState<string>('VEGETATIVE');
+  const [isEditStageDropdownOpen, setIsEditStageDropdownOpen] = useState(false);
   const [editHarvestType, setEditHarvestType] = useState<'ONE_TIME' | 'CONTINUOUS'>('ONE_TIME');
   const [editPlantCount, setEditPlantCount] = useState('');
   const [editNotes, setEditNotes] = useState('');
 
   useEffect(() => {
     setIsEditingReviewCrop(false);
+    setIsEditCategoryDropdownOpen(false);
+    setIsEditUnitDropdownOpen(false);
+    setIsEditStageDropdownOpen(false);
     if (selectedReviewCrop) {
       setEditCategory(selectedReviewCrop.category || 'GRAINS');
       setEditCropName(selectedReviewCrop.cropName || '');
       setEditVariety(selectedReviewCrop.variety || '');
-      setEditArea(selectedReviewCrop.area != null ? String(selectedReviewCrop.area) : '');
-      setEditUnit(selectedReviewCrop.plot?.areaUnit || 'ACRE');
+      // Prefer crop-level area, falling back to plot-level area so existing value always pre-fills
+      const resolvedArea = selectedReviewCrop.area ?? selectedReviewCrop.plot?.area;
+      setEditArea(resolvedArea != null ? String(resolvedArea) : '');
+      // Prefer crop-level unit, falling back to plot-level areaUnit
+      setEditUnit(selectedReviewCrop.unit || selectedReviewCrop.plot?.areaUnit || 'ACRE');
       setEditSowingDate(
         selectedReviewCrop.sowingDate ? new Date(selectedReviewCrop.sowingDate).toISOString().slice(0, 10) : '',
       );
@@ -316,6 +346,9 @@ export const AdvisorDashboardView: React.FC = () => {
   const [resolvedHistoryPage, setResolvedHistoryPage] = useState<number>(1);
   const [problemResponseText, setProblemResponseText] = useState('');
   const [problemProductText, setProblemProductText] = useState('');
+  const [problemFollowUpDate, setProblemFollowUpDate] = useState(() =>
+    new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+  );
   const [viewingProblemPhoto, setViewingProblemPhoto] = useState<string | null>(null);
 
   const [pendingFarmerToConfirm, setPendingFarmerToConfirm] = useState<any | null>(null);
@@ -383,6 +416,18 @@ export const AdvisorDashboardView: React.FC = () => {
     return resolvedProblems.slice(start, start + RESOLVED_PAGE_SIZE);
   }, [resolvedProblems, resolvedHistoryPage]);
 
+  // Formats request timestamp into separate date/time strings for the left-aligned DATE & TIME column
+  const formatRequestDateTime = (primary?: string | Date | null, fallback?: string | Date | null) => {
+    const raw = primary || fallback;
+    const parsed = raw ? new Date(raw) : new Date();
+    const safeDate = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+    return {
+      dateStr: safeDate.toLocaleDateString('en-IN'),
+      timeStr: safeDate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
+      dateTimestamp: safeDate.getTime(),
+    };
+  };
+
   // Unified Request & Audit Rows: PENDING
   const pendingTableRows = useMemo<AuditTableRow[]>(() => {
     const rows: AuditTableRow[] = [];
@@ -391,11 +436,11 @@ export const AdvisorDashboardView: React.FC = () => {
     (pendingCrops ?? []).forEach((crop) => {
       const farmer = crop.plot?.farm?.owner;
       const loc = [farmer?.village, farmer?.district].filter(Boolean).join(', ') || crop.plot?.farm?.name || crop.plot?.name;
-      const dateObj = crop.createdAt ? new Date(crop.createdAt) : crop.sowingDate ? new Date(crop.sowingDate) : new Date();
+      const dt = formatRequestDateTime(crop.createdAt, crop.sowingDate);
       rows.push({
         id: `crop-${crop.id}`,
         type: 'CROPS',
-        typeLabel: 'Crop Review',
+        typeLabel: 'Review Crop',
         typeIcon: 'leaf',
         typeColor: '#38bdf8',
         farmerName: farmer?.name || 'Farmer',
@@ -404,8 +449,7 @@ export const AdvisorDashboardView: React.FC = () => {
         location: loc,
         title: crop.cropName + (crop.variety ? ` (${crop.variety})` : ''),
         details: `${crop.category || 'General Crop'}${crop.sowingDate ? ` · Sown: ${new Date(crop.sowingDate).toLocaleDateString('en-IN')}` : ''}`,
-        dateStr: dateObj.toLocaleDateString('en-IN'),
-        dateTimestamp: dateObj.getTime(),
+        ...dt,
         status: 'Awaiting Audit',
         raw: crop,
       });
@@ -414,11 +458,11 @@ export const AdvisorDashboardView: React.FC = () => {
     // 2. Pending Calls
     (pendingCallRequests ?? []).forEach((call) => {
       const loc = [(call.farmer as any)?.village, (call.farmer as any)?.district].filter(Boolean).join(', ');
-      const dateObj = call.createdAt ? new Date(call.createdAt) : new Date();
+      const dt = formatRequestDateTime(call.createdAt);
       rows.push({
         id: `call-${call.id}`,
         type: 'CALLS',
-        typeLabel: 'Call Request',
+        typeLabel: 'Answer Call',
         typeIcon: 'call',
         typeColor: '#f59e0b',
         farmerName: call.farmer?.name || 'Farmer',
@@ -427,8 +471,7 @@ export const AdvisorDashboardView: React.FC = () => {
         location: loc,
         title: (call as any).topic || (call as any).reason || 'Advisory Call Consultation',
         details: (call as any).notes || 'Requested phone assistance',
-        dateStr: dateObj.toLocaleDateString('en-IN'),
-        dateTimestamp: dateObj.getTime(),
+        ...dt,
         status: 'Call Pending',
         raw: call,
       });
@@ -438,11 +481,11 @@ export const AdvisorDashboardView: React.FC = () => {
     (pendingFarmerRequests ?? []).forEach((req: any) => {
       const farmer = req.farmer;
       const loc = [farmer?.village, farmer?.district, farmer?.state].filter(Boolean).join(', ');
-      const dateObj = req.createdAt ? new Date(req.createdAt) : new Date();
+      const dt = formatRequestDateTime(req.createdAt);
       rows.push({
         id: `farmer-${req.id}`,
         type: 'FARMERS',
-        typeLabel: 'Farmer Hire',
+        typeLabel: 'Approve Farmer',
         typeIcon: 'person-add',
         typeColor: '#10b981',
         farmerName: farmer?.name || 'Farmer',
@@ -451,8 +494,7 @@ export const AdvisorDashboardView: React.FC = () => {
         location: loc,
         title: 'Farmer Advisory Attachment',
         details: `Tier: ${req.tier || 'Crop Care Package'}`,
-        dateStr: dateObj.toLocaleDateString('en-IN'),
-        dateTimestamp: dateObj.getTime(),
+        ...dt,
         status: 'New Request',
         raw: req,
       });
@@ -461,11 +503,11 @@ export const AdvisorDashboardView: React.FC = () => {
     // 4. Pending Problems
     (pendingProblems ?? []).forEach((prob) => {
       const loc = [(prob.reportedBy as any)?.village, (prob.reportedBy as any)?.district].filter(Boolean).join(', ');
-      const dateObj = prob.createdAt ? new Date(prob.createdAt) : new Date();
+      const dt = formatRequestDateTime(prob.createdAt);
       rows.push({
         id: `prob-${prob.id}`,
         type: 'PROBLEMS',
-        typeLabel: 'Crop Problem',
+        typeLabel: 'Prescribe Fix',
         typeIcon: 'alert-circle',
         typeColor: '#ef4444',
         farmerName: prob.reportedBy?.name || 'Farmer',
@@ -474,8 +516,7 @@ export const AdvisorDashboardView: React.FC = () => {
         location: loc,
         title: prob.title,
         details: `${prob.cropCycle?.cropName ? prob.cropCycle.cropName + ' · ' : ''}${prob.description || 'Reported crop issue'}`,
-        dateStr: dateObj.toLocaleDateString('en-IN'),
-        dateTimestamp: dateObj.getTime(),
+        ...dt,
         status: prob.severity || 'Reported',
         severity: prob.severity ?? undefined,
         raw: prob,
@@ -493,7 +534,7 @@ export const AdvisorDashboardView: React.FC = () => {
     (acceptedCrops ?? []).forEach((crop) => {
       const farmer = crop.plot?.farm?.owner;
       const loc = [farmer?.village, farmer?.district].filter(Boolean).join(', ') || crop.plot?.farm?.name || crop.plot?.name;
-      const dateObj = crop.updatedAt ? new Date(crop.updatedAt) : crop.createdAt ? new Date(crop.createdAt) : new Date();
+      const dt = formatRequestDateTime(crop.updatedAt, crop.createdAt);
       rows.push({
         id: `crop-${crop.id}`,
         type: 'CROPS',
@@ -506,8 +547,7 @@ export const AdvisorDashboardView: React.FC = () => {
         location: loc,
         title: crop.cropName + (crop.variety ? ` (${crop.variety})` : ''),
         details: `Field: ${crop.plot?.name || 'Main Plot'} · Verified & Monitored`,
-        dateStr: dateObj.toLocaleDateString('en-IN'),
-        dateTimestamp: dateObj.getTime(),
+        ...dt,
         status: 'Audited & Active',
         raw: crop,
       });
@@ -516,7 +556,7 @@ export const AdvisorDashboardView: React.FC = () => {
     // 2. Resolved Calls
     (callRequests ?? []).filter((r) => r.status !== 'PENDING').forEach((call) => {
       const loc = [(call.farmer as any)?.village, (call.farmer as any)?.district].filter(Boolean).join(', ');
-      const dateObj = (call as any).updatedAt ? new Date((call as any).updatedAt) : call.createdAt ? new Date(call.createdAt) : new Date();
+      const dt = formatRequestDateTime((call as any).updatedAt, call.createdAt);
       rows.push({
         id: `call-${call.id}`,
         type: 'CALLS',
@@ -529,8 +569,7 @@ export const AdvisorDashboardView: React.FC = () => {
         location: loc,
         title: (call as any).topic || 'Voice Advisory Call',
         details: call.resolvedComment || 'Call completed and documented',
-        dateStr: dateObj.toLocaleDateString('en-IN'),
-        dateTimestamp: dateObj.getTime(),
+        ...dt,
         status: 'Resolved',
         raw: call,
       });
@@ -539,7 +578,7 @@ export const AdvisorDashboardView: React.FC = () => {
     // 3. Resolved Problems
     (resolvedProblems ?? []).forEach((prob) => {
       const loc = [(prob.reportedBy as any)?.village, (prob.reportedBy as any)?.district].filter(Boolean).join(', ');
-      const dateObj = prob.updatedAt ? new Date(prob.updatedAt) : prob.createdAt ? new Date(prob.createdAt) : new Date();
+      const dt = formatRequestDateTime(prob.updatedAt, prob.createdAt);
       rows.push({
         id: `prob-${prob.id}`,
         type: 'PROBLEMS',
@@ -552,8 +591,7 @@ export const AdvisorDashboardView: React.FC = () => {
         location: loc,
         title: prob.title,
         details: prob.advisorResponse || prob.diagnosis || 'Prescription provided & resolved',
-        dateStr: dateObj.toLocaleDateString('en-IN'),
-        dateTimestamp: dateObj.getTime(),
+        ...dt,
         status: 'Resolved',
         raw: prob,
       });
@@ -1024,16 +1062,15 @@ export const AdvisorDashboardView: React.FC = () => {
                           </Text>
                         </View>
                       ) : (
-                        <ScrollView horizontal showsHorizontalScrollIndicator={true} contentContainerStyle={{ minWidth: isDesktop ? '100%' : 920 }}>
+                        <ScrollView horizontal showsHorizontalScrollIndicator={true} contentContainerStyle={{ minWidth: isDesktop ? '100%' : 720 }}>
                           <View style={{ flex: 1 }}>
                             {/* Table Header Row */}
                             <View style={[styles.tableHeaderRow, { backgroundColor: isLight ? '#f1f5f9' : '#03140c', borderBottomColor: isLight ? '#cbd5e1' : 'rgba(0, 255, 135, 0.15)' }]}>
-                              <Text style={[styles.tableHeaderCell, { width: 140, color: isLight ? '#0f172a' : '#00ff87' }]}>REQUEST TYPE</Text>
-                              <Text style={[styles.tableHeaderCell, { width: 190, color: isLight ? '#0f172a' : '#00ff87' }]}>FARMER & CONTACT</Text>
-                              <Text style={[styles.tableHeaderCell, { flex: 1, minWidth: 220, color: isLight ? '#0f172a' : '#00ff87' }]}>REQUEST DETAILS</Text>
-                              <Text style={[styles.tableHeaderCell, { width: 100, color: isLight ? '#0f172a' : '#00ff87' }]}>DATE</Text>
-                              <Text style={[styles.tableHeaderCell, { width: 110, color: isLight ? '#0f172a' : '#00ff87' }]}>STATUS</Text>
-                              <Text style={[styles.tableHeaderCell, { width: 220, textAlign: 'right', color: isLight ? '#0f172a' : '#00ff87' }]}>ACTIONS</Text>
+                              <Text style={[styles.tableHeaderCell, { width: 100, color: isLight ? '#0f172a' : '#00ff87' }]}>DATE & TIME</Text>
+                              <Text style={[styles.tableHeaderCell, { width: 175, color: isLight ? '#0f172a' : '#00ff87' }]}>FARMER & CONTACT</Text>
+                              <Text style={[styles.tableHeaderCell, { flex: 1, minWidth: 150, maxWidth: 230, color: isLight ? '#0f172a' : '#00ff87' }]}>REQUEST DETAILS</Text>
+                              <Text style={[styles.tableHeaderCell, { width: 132, textAlign: 'left', color: isLight ? '#0f172a' : '#00ff87' }]}>ACTIONS</Text>
+                              <Text style={[styles.tableHeaderCell, { width: 105, textAlign: 'right', color: isLight ? '#0f172a' : '#00ff87' }]}>STATUS</Text>
                             </View>
 
                             {/* Table Body Rows */}
@@ -1052,18 +1089,14 @@ export const AdvisorDashboardView: React.FC = () => {
                                     },
                                   ]}
                                 >
-                                  {/* Type Column */}
-                                  <View style={[styles.tableCell, { width: 140 }]}>
-                                    <View style={[styles.typeBadge, { backgroundColor: `${row.typeColor}18`, borderColor: `${row.typeColor}44` }]}>
-                                      <Ionicons name={row.typeIcon} size={12} color={row.typeColor} />
-                                      <Text style={[styles.typeBadgeText, { color: row.typeColor }]}>
-                                        {row.typeLabel}
-                                      </Text>
-                                    </View>
+                                  {/* Date & Time Column (leftmost) */}
+                                  <View style={[styles.tableCell, { width: 100, gap: 2 }]}>
+                                    <Text style={[styles.tableDateText, { color: textColor }]} numberOfLines={1}>{row.dateStr}</Text>
+                                    <Text style={[styles.tableTimeText, { color: subTextColor }]} numberOfLines={1}>{row.timeStr}</Text>
                                   </View>
 
                                   {/* Farmer & Contact Column */}
-                                  <View style={[styles.tableCell, { width: 190, gap: 1 }]}>
+                                  <View style={[styles.tableCell, { width: 175, gap: 1 }]}>
                                     <Text style={[styles.tableFarmerName, { color: textColor }]} numberOfLines={1}>
                                       {row.farmerName}
                                     </Text>
@@ -1086,7 +1119,7 @@ export const AdvisorDashboardView: React.FC = () => {
                                   </View>
 
                                   {/* Details Column */}
-                                  <View style={[styles.tableCell, { flex: 1, minWidth: 220, gap: 2 }]}>
+                                  <View style={[styles.tableCell, { flex: 1, minWidth: 150, maxWidth: 230, gap: 2 }]}>
                                     <Text style={[styles.tableTitleText, { color: textColor }]} numberOfLines={1}>
                                       {row.title}
                                     </Text>
@@ -1095,14 +1128,155 @@ export const AdvisorDashboardView: React.FC = () => {
                                     </Text>
                                   </View>
 
-                                  {/* Date Column */}
-                                  <View style={[styles.tableCell, { width: 100 }]}>
-                                    <Text style={[styles.tableDateText, { color: subTextColor }]}>{row.dateStr}</Text>
+                                  {/* Actions Column */}
+                                  <View style={[styles.tableCell, { width: 132, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 5 }]}>
+                                    {requestsAuditTab === 'PENDING' ? (
+                                      row.type === 'CROPS' ? (
+                                        <View style={{ width: '100%', gap: 4 }}>
+                                          <TouchableOpacity
+                                            style={[
+                                              styles.tableSecondaryBtn,
+                                              {
+                                                justifyContent: 'center',
+                                                backgroundColor: isLight ? '#eff6ff' : 'rgba(59, 130, 246, 0.14)',
+                                                borderColor: isLight ? '#bfdbfe' : 'rgba(96, 165, 250, 0.35)',
+                                              },
+                                            ]}
+                                            onPress={() => setSelectedReviewCrop(row.raw)}
+                                            activeOpacity={0.8}
+                                            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                                          >
+                                            <Ionicons name="eye-outline" size={11} color={isLight ? '#2563eb' : '#60a5fa'} />
+                                            <Text style={[styles.tableSecondaryBtnText, { color: isLight ? '#1d4ed8' : '#93c5fd' }]}>Review</Text>
+                                          </TouchableOpacity>
+
+                                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                                            <TouchableOpacity
+                                              style={[styles.tableActionBtn, { flex: 1, justifyContent: 'center', backgroundColor: '#059669' }]}
+                                              disabled={acceptCrop.isPending || rejectCrop.isPending}
+                                              onPress={() => handleInitiateAcceptCrop(row.raw)}
+                                              activeOpacity={0.8}
+                                              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                                            >
+                                              <Ionicons name="checkmark" size={11} color="#ffffff" />
+                                              <Text style={styles.tableActionBtnText}>Accept</Text>
+                                            </TouchableOpacity>
+
+                                            <TouchableOpacity
+                                              style={[styles.tableIconActionBtn, { backgroundColor: isLight ? '#fef2f2' : 'rgba(239, 68, 68, 0.12)', borderColor: isLight ? '#fecaca' : 'rgba(239, 68, 68, 0.32)' }]}
+                                              disabled={rejectCrop.isPending || acceptCrop.isPending}
+                                              onPress={() => handleReject(row.raw.id, row.raw.cropName)}
+                                              activeOpacity={0.8}
+                                              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                                            >
+                                              <Ionicons name="close" size={12} color={isLight ? '#dc2626' : '#f87171'} />
+                                            </TouchableOpacity>
+                                          </View>
+                                        </View>
+                                      ) : row.type === 'CALLS' ? (
+                                        <>
+                                          <TouchableOpacity
+                                            style={[
+                                              styles.tableSecondaryBtn,
+                                              {
+                                                backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.14)',
+                                                borderColor: isLight ? '#a7f3d0' : 'rgba(52, 211, 153, 0.35)',
+                                              },
+                                            ]}
+                                            onPress={() => Linking.openURL(`tel:${row.farmerMobile}`)}
+                                            activeOpacity={0.8}
+                                            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                                          >
+                                            <Ionicons name="call-outline" size={11} color={isLight ? '#059669' : '#34d399'} />
+                                            <Text style={[styles.tableSecondaryBtnText, { color: isLight ? '#047857' : '#6ee7b7' }]}>Call</Text>
+                                          </TouchableOpacity>
+
+                                          <TouchableOpacity
+                                            style={[styles.tableActionBtn, { backgroundColor: '#0284c7' }]}
+                                            onPress={() => {
+                                              setResolvingCallReq(row.raw);
+                                              setResolvingCallComment('');
+                                            }}
+                                            activeOpacity={0.8}
+                                            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                                          >
+                                            <Ionicons name="checkmark-done" size={11} color="#ffffff" />
+                                            <Text style={styles.tableActionBtnText}>Resolve</Text>
+                                          </TouchableOpacity>
+                                        </>
+                                      ) : row.type === 'FARMERS' ? (
+                                        <>
+                                          <TouchableOpacity
+                                            style={[styles.tableActionBtn, { backgroundColor: '#059669' }]}
+                                            disabled={acceptAssignment.isPending || rejectAssignment.isPending}
+                                            onPress={() => {
+                                              setSelectedCropCareTier((user as any)?.isSeniorDoctor ? 'CROP_DOCTOR_5' : 'CROP_ADVISOR_5');
+                                              setPendingFarmerToConfirm(row.raw);
+                                            }}
+                                            activeOpacity={0.8}
+                                            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                                          >
+                                            <Ionicons name="checkmark" size={11} color="#ffffff" />
+                                            <Text style={styles.tableActionBtnText}>Confirm</Text>
+                                          </TouchableOpacity>
+
+                                          <TouchableOpacity
+                                            style={[styles.tableIconActionBtn, { backgroundColor: isLight ? '#fef2f2' : 'rgba(239, 68, 68, 0.12)', borderColor: isLight ? '#fecaca' : 'rgba(239, 68, 68, 0.32)' }]}
+                                            disabled={rejectAssignment.isPending || acceptAssignment.isPending}
+                                            onPress={() => rejectAssignment.mutate({ id: row.raw.id })}
+                                            activeOpacity={0.8}
+                                            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                                          >
+                                            <Ionicons name="close" size={12} color={isLight ? '#dc2626' : '#f87171'} />
+                                          </TouchableOpacity>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <TouchableOpacity
+                                            style={[styles.tableActionBtn, { backgroundColor: '#e11d48' }]}
+                                            onPress={() => {
+                                              setSelectedProblemToRespond(row.raw);
+                                              setProblemResponseText(row.raw.advisorResponse || '');
+                                              setProblemProductText(row.raw.recommendedProduct || '');
+                                            }}
+                                            activeOpacity={0.8}
+                                            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                                          >
+                                            <Ionicons name="medical" size={11} color="#ffffff" />
+                                            <Text style={styles.tableActionBtnText}>Prescribe</Text>
+                                          </TouchableOpacity>
+                                        </>
+                                      )
+                                    ) : (
+                                      /* History Actions */
+                                      <TouchableOpacity
+                                        style={[
+                                          styles.tableSecondaryBtn,
+                                          {
+                                            backgroundColor: isLight ? '#f1f5f9' : 'rgba(255, 255, 255, 0.08)',
+                                            borderColor: isLight ? '#cbd5e1' : 'rgba(255, 255, 255, 0.18)',
+                                          },
+                                        ]}
+                                        onPress={() => {
+                                          if (row.type === 'CROPS') setSelectedReviewCrop(row.raw);
+                                          else if (row.type === 'PROBLEMS') setSelectedProblemToRespond(row.raw);
+                                          else if (row.type === 'CALLS' && row.raw.resolvedComment) {
+                                            Platform.OS === 'web' ? showAppToast(`Call Summary: ${row.raw.resolvedComment}`, 'info') : showAlert('Call Summary', row.raw.resolvedComment);
+                                          }
+                                        }}
+                                        activeOpacity={0.8}
+                                        hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                                      >
+                                        <Ionicons name="eye-outline" size={11} color={isLight ? '#475569' : '#cbd5e1'} />
+                                        <Text style={[styles.tableSecondaryBtnText, { color: isLight ? '#334155' : '#e2e8f0' }]}>View</Text>
+                                      </TouchableOpacity>
+                                    )}
                                   </View>
 
-                                  {/* Status Column */}
-                                  <View style={[styles.tableCell, { width: 110 }]}>
+                                  {/* Status Column (right of Actions) */}
+                                  <View style={[styles.tableCell, { width: 105, alignItems: 'flex-end' }]}>
                                     <View style={[styles.statusBadge, {
+                                      alignSelf: 'flex-end',
                                       backgroundColor: row.status.includes('ACTIVE') || row.status.includes('Resolved') || row.status.includes('Audited')
                                         ? 'rgba(16, 185, 129, 0.15)'
                                         : row.severity === 'HIGH' || row.severity === 'CRITICAL'
@@ -1124,128 +1298,6 @@ export const AdvisorDashboardView: React.FC = () => {
                                         {row.status}
                                       </Text>
                                     </View>
-                                  </View>
-
-                                  {/* Actions Column */}
-                                  <View style={[styles.tableCell, { width: 220, flexDirection: 'row', justifyContent: 'flex-end', gap: 5 }]}>
-                                    {requestsAuditTab === 'PENDING' ? (
-                                      row.type === 'CROPS' ? (
-                                        <>
-                                          <TouchableOpacity
-                                            style={[styles.tableActionBtn, { backgroundColor: '#2563eb' }]}
-                                            onPress={() => setSelectedReviewCrop(row.raw)}
-                                            activeOpacity={0.8}
-                                          >
-                                            <Ionicons name="eye" size={11} color="#ffffff" />
-                                            <Text style={styles.tableActionBtnText}>Review</Text>
-                                          </TouchableOpacity>
-
-                                          <TouchableOpacity
-                                            style={[styles.tableActionBtn, { backgroundColor: '#059669' }]}
-                                            disabled={acceptCrop.isPending || rejectCrop.isPending}
-                                            onPress={() => handleInitiateAcceptCrop(row.raw)}
-                                            activeOpacity={0.8}
-                                          >
-                                            <Ionicons name="checkmark" size={11} color="#ffffff" />
-                                            <Text style={styles.tableActionBtnText}>Accept</Text>
-                                          </TouchableOpacity>
-
-                                          <TouchableOpacity
-                                            style={[styles.tableIconActionBtn, { backgroundColor: 'rgba(239, 68, 68, 0.15)', borderColor: 'rgba(239, 68, 68, 0.3)' }]}
-                                            disabled={rejectCrop.isPending || acceptCrop.isPending}
-                                            onPress={() => handleReject(row.raw.id, row.raw.cropName)}
-                                            activeOpacity={0.8}
-                                          >
-                                            <Ionicons name="close" size={12} color="#f87171" />
-                                          </TouchableOpacity>
-                                        </>
-                                      ) : row.type === 'CALLS' ? (
-                                        <>
-                                          <TouchableOpacity
-                                            style={[styles.tableActionBtn, { backgroundColor: '#10b981' }]}
-                                            onPress={() => Linking.openURL(`tel:${row.farmerMobile}`)}
-                                            activeOpacity={0.8}
-                                          >
-                                            <Ionicons name="call" size={11} color="#ffffff" />
-                                            <Text style={styles.tableActionBtnText}>Call</Text>
-                                          </TouchableOpacity>
-
-                                          <TouchableOpacity
-                                            style={[styles.tableActionBtn, { backgroundColor: '#0284c7' }]}
-                                            onPress={() => {
-                                              setResolvingCallReq(row.raw);
-                                              setResolvingCallComment('');
-                                            }}
-                                            activeOpacity={0.8}
-                                          >
-                                            <Ionicons name="checkmark-done" size={11} color="#ffffff" />
-                                            <Text style={styles.tableActionBtnText}>Resolve</Text>
-                                          </TouchableOpacity>
-                                        </>
-                                      ) : row.type === 'FARMERS' ? (
-                                        <>
-                                          <TouchableOpacity
-                                            style={[styles.tableActionBtn, { backgroundColor: '#059669' }]}
-                                            disabled={acceptAssignment.isPending || rejectAssignment.isPending}
-                                            onPress={() => {
-                                              setSelectedCropCareTier((user as any)?.isSeniorDoctor ? 'CROP_DOCTOR_5' : 'CROP_ADVISOR_5');
-                                              setPendingFarmerToConfirm(row.raw);
-                                            }}
-                                            activeOpacity={0.8}
-                                          >
-                                            <Ionicons name="checkmark" size={11} color="#ffffff" />
-                                            <Text style={styles.tableActionBtnText}>Confirm</Text>
-                                          </TouchableOpacity>
-
-                                          <TouchableOpacity
-                                            style={[styles.tableIconActionBtn, { backgroundColor: 'rgba(239, 68, 68, 0.15)', borderColor: 'rgba(239, 68, 68, 0.3)' }]}
-                                            disabled={rejectAssignment.isPending || acceptAssignment.isPending}
-                                            onPress={() => rejectAssignment.mutate({ id: row.raw.id })}
-                                            activeOpacity={0.8}
-                                          >
-                                            <Ionicons name="close" size={12} color="#f87171" />
-                                          </TouchableOpacity>
-                                        </>
-                                      ) : (
-                                        <>
-                                          <TouchableOpacity
-                                            style={[styles.tableActionBtn, { backgroundColor: '#e11d48' }]}
-                                            onPress={() => {
-                                              setSelectedProblemToRespond(row.raw);
-                                              setProblemResponseText(row.raw.advisorResponse || '');
-                                              setProblemProductText(row.raw.recommendedProduct || '');
-                                            }}
-                                            activeOpacity={0.8}
-                                          >
-                                            <Ionicons name="medical" size={11} color="#ffffff" />
-                                            <Text style={styles.tableActionBtnText}>Prescribe</Text>
-                                          </TouchableOpacity>
-                                        </>
-                                      )
-                                    ) : (
-                                      /* History Actions */
-                                      <TouchableOpacity
-                                        style={[
-                                          styles.tableActionBtn,
-                                          {
-                                            backgroundColor: isLight ? '#f1f5f9' : 'rgba(255, 255, 255, 0.08)',
-                                            borderWidth: 1,
-                                            borderColor: isLight ? '#cbd5e1' : 'rgba(255, 255, 255, 0.2)',
-                                          },
-                                        ]}
-                                        onPress={() => {
-                                          if (row.type === 'CROPS') setSelectedReviewCrop(row.raw);
-                                          else if (row.type === 'PROBLEMS') setSelectedProblemToRespond(row.raw);
-                                          else if (row.type === 'CALLS' && row.raw.resolvedComment) {
-                                            Platform.OS === 'web' ? showAppToast(`Call Summary: ${row.raw.resolvedComment}`, 'info') : showAlert('Call Summary', row.raw.resolvedComment);
-                                          }
-                                        }}
-                                        activeOpacity={0.8}
-                                      >
-                                        <Ionicons name="eye-outline" size={11} color={isLight ? '#475569' : '#cbd5e1'} />
-                                        <Text style={[styles.tableActionBtnText, { color: isLight ? '#334155' : '#e2e8f0' }]}>View Record</Text>
-                                      </TouchableOpacity>
-                                    )}
                                   </View>
                                 </View>
                               );
@@ -1950,33 +2002,134 @@ export const AdvisorDashboardView: React.FC = () => {
                       {/* Crop Category */}
                       <View style={{ gap: 4 }}>
                         <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: subTextColor }}>Crop Category</Text>
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                          {CROP_CATEGORIES.map((cat) => {
-                            const selected = editCategory === cat.value;
-                            return (
-                              <TouchableOpacity
-                                key={cat.value}
-                                style={{
-                                  flexDirection: 'row',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  paddingHorizontal: 9,
-                                  paddingVertical: 5,
-                                  borderRadius: RADIUS.pill,
-                                  borderWidth: 1,
-                                  borderColor: selected ? '#16a34a' : (isLight ? '#cbd5e1' : '#334155'),
-                                  backgroundColor: selected ? '#16a34a' : (isLight ? '#ffffff' : '#0b291a'),
-                                }}
-                                onPress={() => setEditCategory(cat.value)}
-                              >
-                                <Ionicons name={cat.icon} size={11} color={selected ? '#ffffff' : subTextColor} />
-                                <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: selected ? '#ffffff' : textColor }}>
-                                  {cat.label}
+                        <TouchableOpacity
+                          activeOpacity={0.75}
+                          onPress={() => setIsEditCategoryDropdownOpen(true)}
+                          style={{
+                            borderWidth: 1,
+                            borderColor: isLight ? '#cbd5e1' : '#334155',
+                            backgroundColor: isLight ? '#ffffff' : '#0b291a',
+                            borderRadius: RADIUS.sm,
+                            paddingHorizontal: 10,
+                            paddingVertical: 9,
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 8,
+                          }}
+                        >
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                            <Ionicons
+                              name={
+                                CROP_CATEGORIES.find((c) => c.value === editCategory)?.icon || 'leaf'
+                              }
+                              size={15}
+                              color="#16a34a"
+                            />
+                            <Text
+                              numberOfLines={1}
+                              style={{
+                                flex: 1,
+                                fontSize: 12.5,
+                                fontFamily: FONT.semiBold,
+                                color: textColor,
+                              }}
+                            >
+                              {CROP_CATEGORIES.find((c) => c.value === editCategory)?.label ||
+                                editCategory ||
+                                'Select Category'}
+                            </Text>
+                          </View>
+                          <Ionicons name="chevron-down" size={14} color={subTextColor} />
+                        </TouchableOpacity>
+                        <Modal
+                          visible={isEditCategoryDropdownOpen}
+                          transparent
+                          animationType="fade"
+                          onRequestClose={() => setIsEditCategoryDropdownOpen(false)}
+                        >
+                          <TouchableOpacity
+                            activeOpacity={1}
+                            onPress={() => setIsEditCategoryDropdownOpen(false)}
+                            style={{
+                              flex: 1,
+                              backgroundColor: 'rgba(0,0,0,0.55)',
+                              justifyContent: 'center',
+                              alignItems: 'center',
+                              padding: 20,
+                            }}
+                          >
+                            <TouchableOpacity
+                              activeOpacity={1}
+                              onPress={() => {}}
+                              style={{
+                                width: '100%',
+                                maxWidth: 340,
+                                maxHeight: '75%',
+                                backgroundColor: isLight ? '#ffffff' : '#0f291e',
+                                borderRadius: RADIUS.lg,
+                                borderWidth: 1,
+                                borderColor: isLight ? '#e2e8f0' : '#1e3a2f',
+                                padding: 14,
+                                gap: 8,
+                              }}
+                            >
+                              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                                <Text style={{ fontSize: 14, fontFamily: FONT.extraBold, color: textColor }}>
+                                  Select Crop Category
                                 </Text>
-                              </TouchableOpacity>
-                            );
-                          })}
-                        </View>
+                                <TouchableOpacity onPress={() => setIsEditCategoryDropdownOpen(false)} hitSlop={8}>
+                                  <Ionicons name="close" size={18} color={subTextColor} />
+                                </TouchableOpacity>
+                              </View>
+                              <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 4 }}>
+                                {CROP_CATEGORIES.map((cat) => {
+                                  const isSelected = editCategory === cat.value;
+                                  return (
+                                    <TouchableOpacity
+                                      key={cat.value}
+                                      onPress={() => {
+                                        setEditCategory(cat.value);
+                                        setIsEditCategoryDropdownOpen(false);
+                                      }}
+                                      style={{
+                                        flexDirection: 'row',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        paddingVertical: 10,
+                                        paddingHorizontal: 12,
+                                        borderRadius: RADIUS.sm,
+                                        backgroundColor: isSelected
+                                          ? isLight ? '#ecfdf5' : 'rgba(16,185,129,0.18)'
+                                          : 'transparent',
+                                        borderWidth: 1,
+                                        borderColor: isSelected ? '#10b981' : 'transparent',
+                                      }}
+                                    >
+                                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                                        <Ionicons
+                                          name={cat.icon}
+                                          size={15}
+                                          color={isSelected ? '#10b981' : subTextColor}
+                                        />
+                                        <Text
+                                          style={{
+                                            fontSize: 13,
+                                            fontFamily: isSelected ? FONT.extraBold : FONT.semiBold,
+                                            color: isSelected ? '#10b981' : textColor,
+                                          }}
+                                        >
+                                          {cat.label}
+                                        </Text>
+                                      </View>
+                                      {isSelected && <Ionicons name="checkmark-circle" size={16} color="#10b981" />}
+                                    </TouchableOpacity>
+                                  );
+                                })}
+                              </ScrollView>
+                            </TouchableOpacity>
+                          </TouchableOpacity>
+                        </Modal>
                       </View>
 
                       {/* Crop Name & Variety */}
@@ -2046,25 +2199,117 @@ export const AdvisorDashboardView: React.FC = () => {
                             }}
                           />
                         </View>
-                        <View style={{ flex: 1, minWidth: 90, gap: 4 }}>
+                        <View style={{ flex: 1, minWidth: 110, gap: 4 }}>
                           <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: subTextColor }}>Unit</Text>
-                          <TextInput
-                            value={editUnit}
-                            onChangeText={setEditUnit}
-                            placeholder="ACRE"
-                            placeholderTextColor={subTextColor}
+                          <TouchableOpacity
+                            activeOpacity={0.75}
+                            onPress={() => setIsEditUnitDropdownOpen(true)}
                             style={{
                               borderWidth: 1,
                               borderColor: isLight ? '#cbd5e1' : '#334155',
                               backgroundColor: isLight ? '#ffffff' : '#0b291a',
-                              color: textColor,
                               borderRadius: RADIUS.sm,
                               paddingHorizontal: 10,
-                              paddingVertical: 8,
-                              fontSize: 12.5,
-                              fontFamily: FONT.semiBold,
+                              paddingVertical: 9,
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: 6,
                             }}
-                          />
+                          >
+                            <Text
+                              numberOfLines={1}
+                              style={{
+                                flex: 1,
+                                fontSize: 12.5,
+                                fontFamily: FONT.semiBold,
+                                color: textColor,
+                              }}
+                            >
+                              {EDIT_AREA_UNITS.find(
+                                (u) => u.value.toUpperCase() === editUnit.trim().toUpperCase(),
+                              )?.label || editUnit || 'Select Unit'}
+                            </Text>
+                            <Ionicons name="chevron-down" size={14} color={subTextColor} />
+                          </TouchableOpacity>
+                          <Modal
+                            visible={isEditUnitDropdownOpen}
+                            transparent
+                            animationType="fade"
+                            onRequestClose={() => setIsEditUnitDropdownOpen(false)}
+                          >
+                            <TouchableOpacity
+                              activeOpacity={1}
+                              onPress={() => setIsEditUnitDropdownOpen(false)}
+                              style={{
+                                flex: 1,
+                                backgroundColor: 'rgba(0,0,0,0.55)',
+                                justifyContent: 'center',
+                                alignItems: 'center',
+                                padding: 20,
+                              }}
+                            >
+                              <TouchableOpacity
+                                activeOpacity={1}
+                                onPress={() => {}}
+                                style={{
+                                  width: '100%',
+                                  maxWidth: 340,
+                                  backgroundColor: isLight ? '#ffffff' : '#0f291e',
+                                  borderRadius: RADIUS.lg,
+                                  borderWidth: 1,
+                                  borderColor: isLight ? '#e2e8f0' : '#1e3a2f',
+                                  padding: 14,
+                                  gap: 6,
+                                }}
+                              >
+                                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                                  <Text style={{ fontSize: 14, fontFamily: FONT.extraBold, color: textColor }}>
+                                    Select Land Area Unit
+                                  </Text>
+                                  <TouchableOpacity onPress={() => setIsEditUnitDropdownOpen(false)} hitSlop={8}>
+                                    <Ionicons name="close" size={18} color={subTextColor} />
+                                  </TouchableOpacity>
+                                </View>
+                                {EDIT_AREA_UNITS.map((unitOpt) => {
+                                  const isSelected = editUnit.trim().toUpperCase() === unitOpt.value.toUpperCase();
+                                  return (
+                                    <TouchableOpacity
+                                      key={unitOpt.value}
+                                      onPress={() => {
+                                        setEditUnit(unitOpt.value);
+                                        setIsEditUnitDropdownOpen(false);
+                                      }}
+                                      style={{
+                                        flexDirection: 'row',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        paddingVertical: 10,
+                                        paddingHorizontal: 12,
+                                        borderRadius: RADIUS.sm,
+                                        backgroundColor: isSelected
+                                          ? isLight ? '#ecfdf5' : 'rgba(16,185,129,0.18)'
+                                          : 'transparent',
+                                        borderWidth: 1,
+                                        borderColor: isSelected ? '#10b981' : 'transparent',
+                                      }}
+                                    >
+                                      <Text
+                                        style={{
+                                          fontSize: 13,
+                                          fontFamily: isSelected ? FONT.extraBold : FONT.semiBold,
+                                          color: isSelected ? '#10b981' : textColor,
+                                        }}
+                                      >
+                                        {unitOpt.label}
+                                      </Text>
+                                      {isSelected && <Ionicons name="checkmark-circle" size={16} color="#10b981" />}
+                                    </TouchableOpacity>
+                                  );
+                                })}
+                              </TouchableOpacity>
+                            </TouchableOpacity>
+                          </Modal>
                         </View>
                         <View style={{ flex: 1, minWidth: 100, gap: 4 }}>
                           <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: subTextColor }}>Plants Count</Text>
@@ -2092,58 +2337,130 @@ export const AdvisorDashboardView: React.FC = () => {
                       {/* Sowing / Planting Date */}
                       <View style={{ gap: 4 }}>
                         <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: subTextColor }}>
-                          Planting / Sowing Date (YYYY-MM-DD)
+                          Planting / Sowing Date
                         </Text>
-                        <TextInput
+                        <DatePickerField
                           value={editSowingDate}
-                          onChangeText={setEditSowingDate}
-                          placeholder="YYYY-MM-DD"
-                          placeholderTextColor={subTextColor}
-                          style={{
-                            borderWidth: 1,
-                            borderColor: isLight ? '#cbd5e1' : '#334155',
-                            backgroundColor: isLight ? '#ffffff' : '#0b291a',
-                            color: textColor,
-                            borderRadius: RADIUS.sm,
-                            paddingHorizontal: 10,
-                            paddingVertical: 8,
-                            fontSize: 12.5,
-                            fontFamily: FONT.semiBold,
-                          }}
+                          onChange={setEditSowingDate}
+                          title="Select Sowing Date"
+                          backgroundColor={isLight ? '#ffffff' : '#0b291a'}
+                          borderColor={isLight ? '#cbd5e1' : '#334155'}
+                          textColor={textColor}
                         />
                       </View>
 
                       {/* Growth Stage */}
                       <View style={{ gap: 4 }}>
                         <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: subTextColor }}>Growth Stage</Text>
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                          {[
-                            { value: 'PLANTATION', label: 'Planting' },
-                            { value: 'VEGETATIVE', label: 'Vegetative' },
-                            { value: 'FLOWERING', label: 'Flowering' },
-                            { value: 'HARVESTING', label: 'Harvesting' },
-                          ].map((st) => {
-                            const selected = editStage === st.value;
-                            return (
-                              <TouchableOpacity
-                                key={st.value}
-                                style={{
-                                  paddingHorizontal: 10,
-                                  paddingVertical: 6,
-                                  borderRadius: RADIUS.pill,
-                                  borderWidth: 1,
-                                  borderColor: selected ? '#16a34a' : (isLight ? '#cbd5e1' : '#334155'),
-                                  backgroundColor: selected ? '#16a34a' : (isLight ? '#ffffff' : '#0b291a'),
-                                }}
-                                onPress={() => setEditStage(st.value)}
-                              >
-                                <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: selected ? '#ffffff' : textColor }}>
-                                  {st.label}
+                        <TouchableOpacity
+                          activeOpacity={0.75}
+                          onPress={() => setIsEditStageDropdownOpen(true)}
+                          style={{
+                            borderWidth: 1,
+                            borderColor: isLight ? '#cbd5e1' : '#334155',
+                            backgroundColor: isLight ? '#ffffff' : '#0b291a',
+                            borderRadius: RADIUS.sm,
+                            paddingHorizontal: 10,
+                            paddingVertical: 9,
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 8,
+                          }}
+                        >
+                          <Text
+                            numberOfLines={1}
+                            style={{
+                              flex: 1,
+                              fontSize: 12.5,
+                              fontFamily: FONT.semiBold,
+                              color: textColor,
+                            }}
+                          >
+                            {EDIT_GROWTH_STAGES.find((st) => st.value === editStage)?.label ||
+                              editStage ||
+                              'Select Growth Stage'}
+                          </Text>
+                          <Ionicons name="chevron-down" size={14} color={subTextColor} />
+                        </TouchableOpacity>
+                        <Modal
+                          visible={isEditStageDropdownOpen}
+                          transparent
+                          animationType="fade"
+                          onRequestClose={() => setIsEditStageDropdownOpen(false)}
+                        >
+                          <TouchableOpacity
+                            activeOpacity={1}
+                            onPress={() => setIsEditStageDropdownOpen(false)}
+                            style={{
+                              flex: 1,
+                              backgroundColor: 'rgba(0,0,0,0.55)',
+                              justifyContent: 'center',
+                              alignItems: 'center',
+                              padding: 20,
+                            }}
+                          >
+                            <TouchableOpacity
+                              activeOpacity={1}
+                              onPress={() => {}}
+                              style={{
+                                width: '100%',
+                                maxWidth: 340,
+                                backgroundColor: isLight ? '#ffffff' : '#0f291e',
+                                borderRadius: RADIUS.lg,
+                                borderWidth: 1,
+                                borderColor: isLight ? '#e2e8f0' : '#1e3a2f',
+                                padding: 14,
+                                gap: 6,
+                              }}
+                            >
+                              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                                <Text style={{ fontSize: 14, fontFamily: FONT.extraBold, color: textColor }}>
+                                  Select Growth Stage
                                 </Text>
-                              </TouchableOpacity>
-                            );
-                          })}
-                        </View>
+                                <TouchableOpacity onPress={() => setIsEditStageDropdownOpen(false)} hitSlop={8}>
+                                  <Ionicons name="close" size={18} color={subTextColor} />
+                                </TouchableOpacity>
+                              </View>
+                              {EDIT_GROWTH_STAGES.map((st) => {
+                                const isSelected = editStage === st.value;
+                                return (
+                                  <TouchableOpacity
+                                    key={st.value}
+                                    onPress={() => {
+                                      setEditStage(st.value);
+                                      setIsEditStageDropdownOpen(false);
+                                    }}
+                                    style={{
+                                      flexDirection: 'row',
+                                      alignItems: 'center',
+                                      justifyContent: 'space-between',
+                                      paddingVertical: 10,
+                                      paddingHorizontal: 12,
+                                      borderRadius: RADIUS.sm,
+                                      backgroundColor: isSelected
+                                        ? isLight ? '#ecfdf5' : 'rgba(16,185,129,0.18)'
+                                        : 'transparent',
+                                      borderWidth: 1,
+                                      borderColor: isSelected ? '#10b981' : 'transparent',
+                                    }}
+                                  >
+                                    <Text
+                                      style={{
+                                        fontSize: 13,
+                                        fontFamily: isSelected ? FONT.extraBold : FONT.semiBold,
+                                        color: isSelected ? '#10b981' : textColor,
+                                      }}
+                                    >
+                                      {st.label}
+                                    </Text>
+                                    {isSelected && <Ionicons name="checkmark-circle" size={16} color="#10b981" />}
+                                  </TouchableOpacity>
+                                );
+                              })}
+                            </TouchableOpacity>
+                          </TouchableOpacity>
+                        </Modal>
                       </View>
 
                       {/* Harvest Type */}
@@ -2246,6 +2563,7 @@ export const AdvisorDashboardView: React.FC = () => {
                                     cropName: updated.cropName ?? editCropName.trim(),
                                     variety: updated.variety ?? (editVariety.trim() || null),
                                     area: updated.area ?? (editArea.trim() ? Number(editArea) : prev.area),
+                                    unit: updated.unit ?? (editUnit.trim() || prev.unit),
                                     plantCount: updated.plantCount ?? (editPlantCount.trim() ? Number(editPlantCount) : prev.plantCount),
                                     sowingDate: updated.sowingDate ?? (editSowingDate.trim() || prev.sowingDate),
                                     stage: updated.stage ?? (editStage as any),
@@ -2288,7 +2606,7 @@ export const AdvisorDashboardView: React.FC = () => {
                     <View style={[styles.proGridBox, { backgroundColor: isLight ? '#ffffff' : '#0b291a', borderColor: isLight ? '#e2e8f0' : 'rgba(0, 255, 135, 0.15)' }]}>
                       <Text style={[styles.proGridLabel, { color: subTextColor }]}>📐 Plot & Land Area</Text>
                       <Text style={[styles.proGridVal, { color: textColor }]}>
-                        {selectedReviewCrop.plot?.name} ({selectedReviewCrop.area || selectedReviewCrop.plot?.area || '—'} {selectedReviewCrop.plot?.areaUnit || 'ACRE'})
+                        {selectedReviewCrop.plot?.name} ({selectedReviewCrop.area || selectedReviewCrop.plot?.area || '—'} {selectedReviewCrop.unit || selectedReviewCrop.plot?.areaUnit || 'ACRE'})
                       </Text>
                     </View>
 
@@ -2336,95 +2654,6 @@ export const AdvisorDashboardView: React.FC = () => {
                   ) : null}
                     </>
                   )}
-                </View>
-
-                {/* Section 2: Farmer Land & Soil/Water Profile */}
-                <View style={[styles.proCardSection, { backgroundColor: isLight ? '#f0fdf4' : '#072414', borderColor: isLight ? '#bbf7d0' : 'rgba(0, 255, 135, 0.15)' }]}>
-                  <View style={[styles.proCardSectionHeader, { borderBottomColor: isLight ? '#bbf7d0' : 'rgba(255, 255, 255, 0.08)' }]}>
-                    <Ionicons name="earth-outline" size={14} color="#15803d" />
-                    <Text style={[styles.proCardSectionTitle, { color: '#15803d' }]}>
-                      Land, Soil & Water Audit
-                    </Text>
-                  </View>
-
-                  <View style={{ gap: 6 }}>
-                    <View style={[styles.proHighlightRow, { backgroundColor: isLight ? '#ffffff' : '#0b291a', borderColor: isLight ? '#dcfce7' : 'rgba(0, 255, 135, 0.15)' }]}>
-                      <Text style={[styles.proHighlightLabel, { color: subTextColor }]}>🌱 Soil Type:</Text>
-                      <Text style={styles.proHighlightValGreen}>
-                        {formatSoil(selectedReviewCrop.plot?.soilType)}
-                      </Text>
-                    </View>
-
-                    <View style={[styles.proHighlightRow, { backgroundColor: isLight ? '#ffffff' : '#0b291a', borderColor: isLight ? '#dcfce7' : 'rgba(0, 255, 135, 0.15)' }]}>
-                      <Text style={[styles.proHighlightLabel, { color: subTextColor }]}>💧 Irrigation Source:</Text>
-                      <Text style={styles.proHighlightValBlue}>
-                        {formatWater(selectedReviewCrop.plot?.waterSource)}
-                      </Text>
-                    </View>
-
-                    <View style={[styles.proHighlightRow, { backgroundColor: isLight ? '#ffffff' : '#0b291a', borderColor: isLight ? '#dcfce7' : 'rgba(0, 255, 135, 0.15)' }]}>
-                      <Text style={[styles.proHighlightLabel, { color: subTextColor }]}>🧪 Water Quality:</Text>
-                      <Text style={styles.proHighlightValSlate}>
-                        {selectedReviewCrop.plot?.waterQuality || 'Normal TDS / Potable'}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-
-                {/* Section 2.5: Farmer Live Weather Telemetry */}
-                <CropReviewWeatherSection
-                  farmerId={selectedReviewCrop.plot?.farm?.ownerId || (selectedReviewCrop as any).farmerId}
-                  isLight={isLight}
-                  textColor={textColor}
-                  subTextColor={subTextColor}
-                />
-
-                {/* Section 3: Live Satellite Field Scan & Health Report */}
-                <View style={[styles.proCardSection, { backgroundColor: '#eff6ff', borderColor: '#bfdbfe' }]}>
-                  <View style={styles.proCardSectionHeader}>
-                    <Ionicons name="planet" size={14} color="#1d4ed8" />
-                    <Text style={[styles.proCardSectionTitle, { color: '#1d4ed8' }]}>
-                      Satellite Field Health Scan & NDVI Report
-                    </Text>
-                  </View>
-
-                  <View style={{ gap: 6, marginTop: 2 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#475569' }}>🟢 Vegetation NDVI Index:</Text>
-                      <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#16a34a' }}>0.82 (High Healthy Peak)</Text>
-                    </View>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#475569' }}>💧 Soil Hydration Level:</Text>
-                      <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#0284c7' }}>48.3% Average Moisture</Text>
-                    </View>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#475569' }}>🔬 Disease & Rust Risk:</Text>
-                      <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#dc2626' }}>84% Puccinia Rust Index</Text>
-                    </View>
-
-                    <TouchableOpacity
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 6,
-                        backgroundColor: '#1d4ed8',
-                        borderRadius: RADIUS.md,
-                        paddingVertical: 9,
-                        marginTop: 4,
-                      }}
-                      activeOpacity={0.85}
-                      onPress={() => {
-                        setSelectedReviewCrop(null);
-                        router.push('/(partner)/(tabs)/satellite-map' as any);
-                      }}
-                    >
-                      <Ionicons name="planet-outline" size={16} color="#ffffff" />
-                      <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#ffffff' }}>
-                        🛰️ Inspect Full Satellite Heatmap & Advise Farmer
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
                 </View>
 
                 {/* Section 4: Crop Activities Detail (Sprays, Fertilizers, Irrigation & Field Tasks - Strictly Agronomy Only) */}
@@ -2779,19 +3008,13 @@ export const AdvisorDashboardView: React.FC = () => {
                 <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: textColor }}>
                   Scheduled Application Date
                 </Text>
-                <TextInput
-                  style={[
-                    styles.proModalInput,
-                    {
-                      backgroundColor: isLight ? '#f8fafc' : '#04180d',
-                      borderColor: isLight ? '#cbd5e1' : 'rgba(255, 255, 255, 0.15)',
-                      color: textColor,
-                    },
-                  ]}
+                <DatePickerField
                   value={solutionDate}
-                  onChangeText={setSolutionDate}
-                  placeholder="YYYY-MM-DD"
-                  placeholderTextColor={subTextColor}
+                  onChange={setSolutionDate}
+                  title="Select Dose Date"
+                  backgroundColor={isLight ? '#f8fafc' : '#04180d'}
+                  borderColor={isLight ? '#cbd5e1' : 'rgba(255, 255, 255, 0.15)'}
+                  textColor={textColor}
                 />
               </View>
 
@@ -2998,6 +3221,49 @@ export const AdvisorDashboardView: React.FC = () => {
                       />
                     </View>
 
+                    <View style={{ gap: 6 }}>
+                      <Text style={[styles.proGridLabel, { color: subTextColor }]}>
+                        Recommended Dose Date (Added to Farmer Schedule):
+                      </Text>
+                      <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                        {[
+                          { label: 'Today', offset: 0 },
+                          { label: 'Tomorrow', offset: 1 },
+                          { label: '+3 Days', offset: 3 },
+                        ].map((opt) => {
+                          const targetStr = new Date(Date.now() + opt.offset * 86400000).toISOString().slice(0, 10);
+                          const active = problemFollowUpDate === targetStr;
+                          return (
+                            <TouchableOpacity
+                              key={opt.label}
+                              activeOpacity={0.8}
+                              onPress={() => setProblemFollowUpDate(targetStr)}
+                              style={{
+                                paddingHorizontal: 10,
+                                paddingVertical: 5,
+                                borderRadius: RADIUS.pill,
+                                borderWidth: 1,
+                                borderColor: active ? '#16a34a' : (isLight ? '#cbd5e1' : 'rgba(0,255,135,0.25)'),
+                                backgroundColor: active ? '#16a34a' : (isLight ? '#f8fafc' : '#0a1a12'),
+                              }}
+                            >
+                              <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: active ? '#ffffff' : textColor }}>
+                                {opt.label}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                      <DatePickerField
+                        value={problemFollowUpDate}
+                        onChange={setProblemFollowUpDate}
+                        title="Select Recommended Dose Date"
+                        backgroundColor={isLight ? '#f8fafc' : '#0a1a12'}
+                        borderColor={isLight ? '#cbd5e1' : 'rgba(0, 255, 135, 0.25)'}
+                        textColor={textColor}
+                      />
+                    </View>
+
                     <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
                       <TouchableOpacity
                         style={[styles.rejectCropBtn, { flex: 1, height: 38 }]}
@@ -3011,17 +3277,24 @@ export const AdvisorDashboardView: React.FC = () => {
                         disabled={respondProblem.isPending}
                         onPress={() => {
                           if (!problemResponseText.trim()) return;
+                          const parsedFollowUp = problemFollowUpDate.trim() ? new Date(problemFollowUpDate.trim()) : null;
+                          const followUpIso =
+                            parsedFollowUp && !Number.isNaN(parsedFollowUp.getTime())
+                              ? parsedFollowUp.toISOString()
+                              : undefined;
                           respondProblem.mutate({
                             id: selectedProblemToRespond.id,
                             payload: {
                               advisorResponse: problemResponseText.trim(),
                               recommendedProduct: problemProductText.trim() || undefined,
+                              followUpDate: followUpIso,
                               status: 'ADVISOR_RESPONDED',
                             },
                           });
                           setSelectedProblemToRespond(null);
                           setProblemResponseText('');
                           setProblemProductText('');
+                          setProblemFollowUpDate(new Date(Date.now() + 86400000).toISOString().slice(0, 10));
                         }}
                       >
                         {respondProblem.isPending ? (
@@ -4531,6 +4804,11 @@ const styles = StyleSheet.create({
     fontFamily: FONT.medium,
     color: '#cbd5e1',
   },
+  tableTimeText: {
+    fontSize: 10,
+    fontFamily: FONT.regular,
+    color: '#94a3b8',
+  },
   statusBadge: {
     paddingHorizontal: 6,
     paddingVertical: 2,
@@ -4546,20 +4824,40 @@ const styles = StyleSheet.create({
   tableActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
+    gap: 3.5,
+    paddingHorizontal: 9,
     paddingVertical: 4.5,
-    borderRadius: 5,
+    borderRadius: 999,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.14,
+    shadowRadius: 2,
+    elevation: 1,
   },
   tableActionBtnText: {
     fontSize: 10.5,
     fontFamily: FONT.bold,
     color: '#ffffff',
+    letterSpacing: 0.15,
+  },
+  tableSecondaryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3.5,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  tableSecondaryBtnText: {
+    fontSize: 10.5,
+    fontFamily: FONT.semiBold,
+    letterSpacing: 0.1,
   },
   tableIconActionBtn: {
     width: 24,
     height: 24,
-    borderRadius: 5,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,

@@ -636,6 +636,7 @@ export interface CropProblem {
   farmerRating?: number | null;
   farmerFeedback?: string | null;
   followUpDate?: string | null;
+  doseCompleted?: boolean;
   resolvedAt?: string | null;
   createdAt: string;
   updatedAt: string;

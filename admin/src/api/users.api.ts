@@ -166,6 +166,7 @@ export interface AdminUpdateUserPayload {
   seniorDoctorId?: string;
   doctorConsultationFee?: number;
   employerFarmerId?: string | null;
+  maxActiveCrops?: number | null;
 }
 
 export async function adminUpdateUser(id: string, payload: AdminUpdateUserPayload): Promise<AdminUser> {

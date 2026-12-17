@@ -84,4 +84,9 @@ __decorate([
     (0, class_validator_1.Min)(1),
     __metadata("design:type", Number)
 ], InitiateFarmerPlanPaymentDto.prototype, "monthlyPlanTier", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsBoolean)(),
+    __metadata("design:type", Boolean)
+], InitiateFarmerPlanPaymentDto.prototype, "isUpgrade", void 0);
 //# sourceMappingURL=initiate-farmer-plan-payment.dto.js.map

@@ -477,6 +477,21 @@ export class LabourService {
     });
   }
 
+  /** Soft delete a labour work entry */
+  async deleteWorkEntry(farmerId: string, id: string) {
+    const existing = await this.prisma.labourWorkEntry.findFirst({
+      where: { id, farmerId, deletedAt: null },
+    });
+    if (!existing) {
+      throw new NotFoundException('Labour work entry not found.');
+    }
+    await this.prisma.labourWorkEntry.update({
+      where: { id },
+      data: { deletedAt: new Date() },
+    });
+    return { deleted: true, id };
+  }
+
   /** Record payment made to labour worker */
   async createPayment(farmerId: string, recordedById: string, dto: CreateLabourPaymentDto) {
     const worker = await this.prisma.labourWorker.findFirst({
@@ -543,6 +558,21 @@ export class LabourService {
         worker: { select: { id: true, name: true } },
       },
     });
+  }
+
+  /** Soft delete a labour payment entry */
+  async deletePayment(farmerId: string, id: string) {
+    const existing = await this.prisma.labourPayment.findFirst({
+      where: { id, farmerId, deletedAt: null },
+    });
+    if (!existing) {
+      throw new NotFoundException('Labour payment entry not found.');
+    }
+    await this.prisma.labourPayment.update({
+      where: { id },
+      data: { deletedAt: new Date() },
+    });
+    return { deleted: true, id };
   }
 
   /** Get payments filterable by worker */

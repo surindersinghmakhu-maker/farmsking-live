@@ -174,8 +174,11 @@ export function AllPartiesSection() {
       const bal = Number(p.balance || 0);
       let cat: 'BUYER' | 'SUPPLIER' | 'PARTY' = 'PARTY';
       const lowerName = (p.name || '').toLowerCase();
-      if (lowerName.includes('trader') || lowerName.includes('supplier') || lowerName.includes('kisan') || lowerName.includes('mandi')) {
+      const upperAddr = (p.address || '').toUpperCase();
+      if (upperAddr.includes('[SUPPLIER]') || lowerName.includes('trader') || lowerName.includes('supplier') || lowerName.includes('kisan') || lowerName.includes('mandi')) {
         cat = 'SUPPLIER';
+      } else if (upperAddr.includes('[BUYER]')) {
+        cat = 'BUYER';
       } else if (bal > 0) {
         cat = 'BUYER';
       } else if (bal < 0) {
@@ -304,10 +307,11 @@ export function AllPartiesSection() {
           address: newAddress.trim() || undefined,
         });
       } else {
+        const baseAddr = newAddress.trim() || 'Local Party';
         await createParty.mutateAsync({
           name: newName.trim(),
           mobile: newMobile.trim() || undefined,
-          address: newAddress.trim() || '',
+          address: `${baseAddr} [${newPartyType}]`,
         });
       }
       setShowCreateModal(false);

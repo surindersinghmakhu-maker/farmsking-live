@@ -41,6 +41,134 @@ export class FarmerPlanPaymentsService {
     @Optional() private readonly referralsService?: ReferralsService,
   ) {}
 
+  private resolveMonthlyTierMeta(
+    doctor: { feeVipMonthly?: any; feeAdditionalCropMonthly?: any; monthlyIncludedCrops?: number | null },
+    docSettings: Record<string, any>,
+    tierNum = 1,
+  ): { tier: 1 | 2 | 3; fee: number; cropsLimit: number } {
+    const parseFee = (val: unknown): number => {
+      if (val === null || val === undefined || val === '') return 0;
+      const num = Number(val);
+      return Number.isFinite(num) && num >= 0 ? num : 0;
+    };
+    const p1Fee =
+      parseFee(docSettings.monthlyPlan1Fee) ||
+      parseFee(docSettings.monthlyFee) ||
+      parseFee(doctor.feeVipMonthly) ||
+      parseFee((doctor as any).monthlyFee);
+    const p2Fee = parseFee(docSettings.monthlyPlan2Fee);
+    const p3Fee = parseFee(docSettings.monthlyPlan3Fee);
+    const fallbackAny = p1Fee || p2Fee || p3Fee || parseFee(doctor.feeAdditionalCropMonthly) || 299;
+
+    if (tierNum === 3) {
+      return {
+        tier: 3,
+        fee: p3Fee || p2Fee || fallbackAny,
+        cropsLimit: Number(docSettings.monthlyPlan3CropsLimit ?? 10),
+      };
+    }
+    if (tierNum === 2) {
+      return {
+        tier: 2,
+        fee: p2Fee || fallbackAny,
+        cropsLimit: Number(docSettings.monthlyPlan2CropsLimit ?? 5),
+      };
+    }
+    return {
+      tier: 1,
+      fee: p1Fee || fallbackAny,
+      cropsLimit: Number(docSettings.monthlyPlan1CropsLimit ?? doctor.monthlyIncludedCrops ?? 3),
+    };
+  }
+
+  /**
+   * Option A (Pro-rated credit + fresh cycle) quote for upgrading a Crop Care Monthly Plan
+   * from a smaller crop-limit tier to a larger tier while preserving all existing linked crops.
+   */
+  async getCropCareUpgradeQuote(farmerId: string, doctorId: string, monthlyPlanTier = 1, billingPeriodDays = 30) {
+    if (!doctorId) {
+      throw new BadRequestException('doctorId is required.');
+    }
+    const doctor = await this.prisma.user.findFirst({
+      where: { id: doctorId, deletedAt: null },
+      select: {
+        id: true,
+        feeVipMonthly: true,
+        feeAdditionalCropMonthly: true,
+        monthlyIncludedCrops: true,
+      },
+    });
+    if (!doctor) {
+      throw new NotFoundException('Selected Crop Doctor was not found.');
+    }
+
+    const appSettings = await this.appSettingsService.get();
+    const docSettings = ((appSettings?.featureFlags as any)?.doctorSettings?.[doctor.id] as any) || {};
+    const targetMeta = this.resolveMonthlyTierMeta(doctor, docSettings, monthlyPlanTier);
+    const monthsMultiplier = Math.max(1, Math.round((billingPeriodDays || 30) / 30));
+    const targetTierFee = targetMeta.fee * monthsMultiplier;
+
+    const now = new Date();
+    const activeSub = await this.prisma.advisorSubscription.findFirst({
+      where: {
+        farmerId,
+        status: 'ACTIVE' as any,
+        endDate: { gt: now },
+        advisorAssignment: { advisorId: doctor.id },
+      },
+      orderBy: { endDate: 'desc' },
+      select: { id: true, startDate: true, endDate: true, notes: true },
+    });
+
+    let isUpgrade = false;
+    let daysRemaining = 0;
+    let currentTier = 0;
+    let currentCropsLimit = 0;
+    let currentTierFee = 0;
+    let unusedCredit = 0;
+
+    if (activeSub?.endDate && activeSub.endDate > now) {
+      const match = activeSub.notes?.match(/\[(?:MONTHLY|UPGRADE)_TIER:(\d+)\|CROPS:(\d+)(?:\|FEE:([\d.]+))?\]/);
+      currentTier = match ? Number(match[1]) : 1;
+      const currentMeta = this.resolveMonthlyTierMeta(doctor, docSettings, currentTier);
+      currentCropsLimit = match ? Number(match[2]) : currentMeta.cropsLimit;
+      currentTierFee = match?.[3] ? Number(match[3]) : currentMeta.fee;
+
+      if (targetMeta.cropsLimit > currentCropsLimit || targetMeta.tier > currentTier) {
+        isUpgrade = true;
+        daysRemaining = Math.max(0, Math.ceil((activeSub.endDate.getTime() - now.getTime()) / DAY_MS));
+        const startMs = activeSub.startDate ? activeSub.startDate.getTime() : now.getTime() - 30 * DAY_MS;
+        const totalDays = Math.max(1, Math.round((activeSub.endDate.getTime() - startMs) / DAY_MS));
+        const rawCredit = (daysRemaining / totalDays) * currentTierFee;
+        unusedCredit = Math.round(Math.min(rawCredit, targetTierFee) * 100) / 100;
+      }
+    }
+
+    const netAdvisorFee = Math.max(0, Math.round((targetTierFee - unusedCredit) * 100) / 100);
+    const platformFeePct = Number(appSettings?.advisorPlatformFeePercent ?? 10);
+    const platformFee = netAdvisorFee > 0 ? Math.max(1, Math.round((netAdvisorFee * platformFeePct) / 100)) : 0;
+    const taxableBase = netAdvisorFee + platformFee;
+    const gstTax = netAdvisorFee > 0 ? Math.max(1, Math.round((taxableBase * 18) / 100)) : 0;
+    const totalPayable = taxableBase + gstTax;
+
+    return {
+      isUpgrade,
+      currentTier,
+      currentCropsLimit,
+      currentTierFee,
+      daysRemaining,
+      targetTier: targetMeta.tier,
+      targetCropsLimit: targetMeta.cropsLimit,
+      targetTierFee,
+      unusedCredit,
+      netAdvisorFee,
+      platformFee,
+      gstTax,
+      totalPayable,
+      billingPeriodDays: monthsMultiplier * 30,
+    };
+  }
+
   /** Farmer (or their advisor) taps "Upgrade" and picks BASIC/STANDARD/PREMIUM — generates a fixed-amount UPI link and opens a pending payment claim. */
   async initiate(user: AuthUser, dto: InitiateFarmerPlanPaymentDto, farmerId?: string) {
     const targetFarmerId = farmerId ?? user.id;
@@ -106,6 +234,7 @@ export class FarmerPlanPaymentsService {
     } | null = null;
     const explicitDoctorOrAdvisorId = dto.selectedDoctorId || dto.selectedAdvisorId || undefined;
 
+    let monthlyUpgradeMetaTag = '';
     if (explicitDoctorOrAdvisorId) {
       const doctor = await this.prisma.user.findFirst({
         where: { id: explicitDoctorOrAdvisorId, deletedAt: null },
@@ -139,18 +268,32 @@ export class FarmerPlanPaymentsService {
 
       let advisorFee = 0;
       if (inferredModel === 'INCLUDED_FREE') {
-        const activeAssign = await this.prisma.advisorAssignment.findFirst({
-          where: { farmerId: targetFarmerId, advisorId: doctor.id, status: 'ACTIVE', deletedAt: null },
-          select: { id: true },
-        });
-        const includedCap = Number(doctor.monthlyIncludedCrops ?? 3);
+        const [activeAssign, activeSub] = await Promise.all([
+          this.prisma.advisorAssignment.findFirst({
+            where: { farmerId: targetFarmerId, advisorId: doctor.id, status: 'ACTIVE', deletedAt: null },
+            select: { id: true },
+          }),
+          this.prisma.advisorSubscription.findFirst({
+            where: {
+              farmerId: targetFarmerId,
+              status: 'ACTIVE' as any,
+              endDate: { gt: new Date() },
+              advisorAssignment: { advisorId: doctor.id },
+            },
+            select: { notes: true },
+          }),
+        ]);
+        const tierCropsMatch = activeSub?.notes?.match(/\[(?:MONTHLY|UPGRADE)_TIER:\d+\|CROPS:(\d+)/);
+        const includedCap = tierCropsMatch ? Number(tierCropsMatch[1]) : Number(doctor.monthlyIncludedCrops ?? 3);
         const activeUnderDoc = await this.prisma.cropCycle.count({
           where: {
             deletedAt: null,
             assignedAdvisorId: doctor.id,
             advisorReviewStatus: { in: [CropAdvisorReviewStatus.PENDING, CropAdvisorReviewStatus.ACCEPTED] },
             status: { notIn: ['COMPLETED', 'DEACTIVE', 'FAILED'] as any },
-            plot: { farm: { ownerId: targetFarmerId } },
+            stage: { not: 'COMPLETED' as any },
+            hiringModel: 'MONTHLY_SUBSCRIPTION' as any,
+            plot: { farm: { ownerId: targetFarmerId, deletedAt: null } },
           },
         });
         if (activeAssign && activeUnderDoc < includedCap) {
@@ -168,32 +311,20 @@ export class FarmerPlanPaymentsService {
         }
       } else if (inferredModel === 'MONTHLY_SUBSCRIPTION') {
         const docSettings = ((appSettings?.featureFlags as any)?.doctorSettings?.[doctor.id] as any) || {};
-        const plan1Fallback =
-          parseStrictFee(docSettings.monthlyPlan1Fee) ||
-          parseStrictFee(docSettings.monthlyFee) ||
-          parseStrictFee(doctor.feeVipMonthly) ||
-          parseStrictFee((doctor as any).monthlyFee);
-        const plan2Fallback = parseStrictFee(docSettings.monthlyPlan2Fee);
-        const plan3Fallback = parseStrictFee(docSettings.monthlyPlan3Fee);
-        const anyConfiguredMonthly = plan1Fallback || plan2Fallback || plan3Fallback;
-
-        let tierFee = 0;
-        if (dto.monthlyPlanTier === 2) {
-          tierFee = plan2Fallback || anyConfiguredMonthly;
-        } else if (dto.monthlyPlanTier === 3) {
-          tierFee = plan3Fallback || plan2Fallback || anyConfiguredMonthly;
-        } else {
-          tierFee = anyConfiguredMonthly;
-        }
-
-        if (tierFee <= 0 && docSettings.monthlyPlanEnabled !== false) {
-          tierFee = parseStrictFee(doctor.feeAdditionalCropMonthly) || 299;
-        }
-
-        advisorFee = tierFee;
-        if (advisorFee <= 0) {
+        if (docSettings.monthlyPlanEnabled === false) {
           throw new BadRequestException('Selected doctor does not offer Monthly Care Plan.');
         }
+        const quote = await this.getCropCareUpgradeQuote(
+          targetFarmerId,
+          doctor.id,
+          dto.monthlyPlanTier ?? 1,
+          daysGranted,
+        );
+        if (quote.targetTierFee <= 0) {
+          throw new BadRequestException('Selected doctor does not offer Monthly Care Plan.');
+        }
+        advisorFee = quote.isUpgrade ? quote.netAdvisorFee : quote.targetTierFee;
+        monthlyUpgradeMetaTag = `[${quote.isUpgrade ? 'UPGRADE_TIER' : 'MONTHLY_TIER'}:${quote.targetTier}|CROPS:${quote.targetCropsLimit}|FEE:${quote.targetTierFee}]`;
       } else if (inferredModel === 'PAY_PER_CONSULTATION') {
         const hasMonthlyWithDoc = await this.prisma.advisorAssignment.findFirst({
           where: {
@@ -287,13 +418,13 @@ export class FarmerPlanPaymentsService {
     // NOTE: Points are held logically and ONLY debited once payment confirms inside fulfillPaymentRequest().
     let walletPointsUsed = 0;
     if (dto.useWalletPoints) {
-      if (dto.selectedDoctorId || dto.selectedAdvisorId) {
-        throw new BadRequestException('Wallet balance can only be used for Shopping and Farmer Plan.');
-      }
       const currentWalletPoints = await this.walletService.getBalance(targetFarmerId);
       if (currentWalletPoints > 0 && amount > 0) {
-        const maxTenPercent = Math.round(amount * 0.10 * 100) / 100;
-        walletPointsUsed = Math.min(currentWalletPoints, maxTenPercent);
+        // Crop Care (Doctor) plans allow up to 100% wallet balance; Farmer Plan keeps 10% points cap
+        const maxRedeemable = explicitDoctorOrAdvisorId
+          ? amount
+          : Math.round(amount * 0.10 * 100) / 100;
+        walletPointsUsed = Math.min(currentWalletPoints, maxRedeemable);
         if (walletPointsUsed > 0) {
           amount = Math.max(0, Math.round((amount - walletPointsUsed) * 100) / 100);
         }
@@ -304,6 +435,7 @@ export class FarmerPlanPaymentsService {
     const utrMetaTags = [
       walletPointsUsed > 0 ? `[WALLET_HOLD:${walletPointsUsed}]` : '',
       docBaseFee > 0 ? `[DOC_FEE:${docBaseFee}]` : '',
+      monthlyUpgradeMetaTag,
     ]
       .filter(Boolean)
       .join(' ');
@@ -715,12 +847,18 @@ export class FarmerPlanPaymentsService {
         const liveBal = Math.max(0, Number(credits._sum.amount ?? 0) - Number(debits._sum.amount ?? 0));
         const actualDebit = Math.min(liveBal, heldPoints);
         if (actualDebit > 0) {
+          const docId = request.selectedDoctorId || request.selectedAdvisorId;
+          let debitReason = `Redeemed ₹${actualDebit} FarmsKing Points (max 10% of bill) for ${request.targetPlan} Plan (PlanPayRef: ${requestId})`;
+          if (docId) {
+            const docUser = await tx.user.findUnique({ where: { id: docId }, select: { name: true } });
+            debitReason = `Paid ₹${actualDebit} from Wallet for Crop Care (${request.daysGranted} Days) with Dr. ${docUser?.name || 'Doctor'} (PlanPayRef: ${requestId})`;
+          }
           await tx.walletTransaction.create({
             data: {
               userId: request.farmerId,
               type: WalletTransactionType.DEBIT,
               amount: actualDebit,
-              reason: `Redeemed ${actualDebit} FarmsKing Points (max 10% of bill) for ${request.targetPlan} Plan (PlanPayRef: ${requestId})`,
+              reason: debitReason,
               relatedUserId: request.farmerId,
             },
           });
@@ -782,6 +920,63 @@ export class FarmerPlanPaymentsService {
       coupon.id,
       targetAdvisorOrDoctorId,
     );
+
+    // Activate or upgrade AdvisorSubscription for Monthly Crop Care Plan while keeping existing linked crops intact
+    const tierTagMatch = request.utr?.match(/\[(?:MONTHLY|UPGRADE)_TIER:(\d+)\|CROPS:(\d+)(?:\|FEE:([\d.]+))?\]/);
+    if (targetAdvisorOrDoctorId && (tierTagMatch || request.daysGranted >= 28)) {
+      let assignment = await this.prisma.advisorAssignment.findFirst({
+        where: { farmerId: request.farmerId, advisorId: targetAdvisorOrDoctorId, deletedAt: null },
+        orderBy: { startDate: 'desc' },
+      });
+      if (!assignment) {
+        assignment = await this.prisma.advisorAssignment.create({
+          data: {
+            farmerId: request.farmerId,
+            advisorId: targetAdvisorOrDoctorId,
+            status: 'ACTIVE' as any,
+            startDate: now,
+            notes: 'Monthly Crop Care Plan activated',
+          },
+        });
+      } else if (assignment.status !== ('ACTIVE' as any)) {
+        assignment = await this.prisma.advisorAssignment.update({
+          where: { id: assignment.id },
+          data: { status: 'ACTIVE' as any, startDate: now },
+        });
+      }
+
+      const subEndDate = new Date(now.getTime() + request.daysGranted * DAY_MS);
+      const cleanTierNote = tierTagMatch ? `[MONTHLY_TIER:${tierTagMatch[1]}|CROPS:${tierTagMatch[2]}${tierTagMatch[3] ? `|FEE:${tierTagMatch[3]}` : ''}]` : '';
+      const existingSub = await this.prisma.advisorSubscription.findFirst({
+        where: { farmerId: request.farmerId, advisorAssignment: { id: assignment.id } },
+        orderBy: { endDate: 'desc' },
+      });
+      if (existingSub) {
+        const cleanedExistingNotes = (existingSub.notes || '').replace(/\[(?:MONTHLY|UPGRADE)_TIER:[^\]]+\]/g, '').trim();
+        await this.prisma.advisorSubscription.update({
+          where: { id: existingSub.id },
+          data: {
+            status: 'ACTIVE' as any,
+            startDate: now,
+            endDate: subEndDate,
+            planId: result.plan.id,
+            notes: [cleanedExistingNotes, cleanTierNote].filter(Boolean).join(' ').trim() || null,
+          },
+        });
+      } else {
+        await this.prisma.advisorSubscription.create({
+          data: {
+            farmerId: request.farmerId,
+            advisorAssignment: { connect: { id: assignment.id } },
+            planId: result.plan.id,
+            status: 'ACTIVE' as any,
+            startDate: now,
+            endDate: subEndDate,
+            notes: cleanTierNote || null,
+          },
+        });
+      }
+    }
 
     // Activate any CropCycle tagged with [PENDING_PLAN_PAYMENT:${requestId}|...] -> submit to Doctor's PENDING queue
     const pendingTaggedCrops = await this.prisma.cropCycle.findMany({

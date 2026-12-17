@@ -179,7 +179,7 @@ export declare class FarmerPlansService implements OnModuleInit {
     getMyPlan(user: AuthUser): Promise<{
         hasUsedTrial: boolean;
         limits: {
-            maxTotalCrops: number | null;
+            maxTotalCrops: null;
             maxActiveCrops: number | null;
             maxAdvisorCrops: null;
             fullCompletedCropDetails: boolean;
@@ -332,6 +332,7 @@ export declare class FarmerPlansService implements OnModuleInit {
     private payoutCommissions;
     getPricing(): import(".prisma/client").Prisma.PrismaPromise<{
         id: string;
+        maxActiveCrops: number | null;
         createdAt: Date;
         updatedAt: Date;
         updatedById: string | null;
@@ -352,7 +353,6 @@ export declare class FarmerPlansService implements OnModuleInit {
         partnerGenerationCostPercent: import("@prisma/client/runtime/library").Decimal | null;
         advisorGenerationCostPercent: import("@prisma/client/runtime/library").Decimal | null;
         maxTotalCrops: number | null;
-        maxActiveCrops: number | null;
         maxDoctorCrops: number | null;
         seniorDoctorShareValue: import("@prisma/client/runtime/library").Decimal | null;
         advisorIncluded: boolean;
@@ -361,6 +361,7 @@ export declare class FarmerPlansService implements OnModuleInit {
     }[]>;
     updatePricing(admin: AuthUser, plan: FarmerSubscriptionPlan, dto: UpdateFarmerPlanPricingDto): Promise<{
         id: string;
+        maxActiveCrops: number | null;
         createdAt: Date;
         updatedAt: Date;
         updatedById: string | null;
@@ -381,7 +382,6 @@ export declare class FarmerPlansService implements OnModuleInit {
         partnerGenerationCostPercent: import("@prisma/client/runtime/library").Decimal | null;
         advisorGenerationCostPercent: import("@prisma/client/runtime/library").Decimal | null;
         maxTotalCrops: number | null;
-        maxActiveCrops: number | null;
         maxDoctorCrops: number | null;
         seniorDoctorShareValue: import("@prisma/client/runtime/library").Decimal | null;
         advisorIncluded: boolean;
@@ -390,6 +390,7 @@ export declare class FarmerPlansService implements OnModuleInit {
     } | null>;
     deletePricing(admin: AuthUser, id: string): Promise<{
         id: string;
+        maxActiveCrops: number | null;
         createdAt: Date;
         updatedAt: Date;
         updatedById: string | null;
@@ -410,7 +411,6 @@ export declare class FarmerPlansService implements OnModuleInit {
         partnerGenerationCostPercent: import("@prisma/client/runtime/library").Decimal | null;
         advisorGenerationCostPercent: import("@prisma/client/runtime/library").Decimal | null;
         maxTotalCrops: number | null;
-        maxActiveCrops: number | null;
         maxDoctorCrops: number | null;
         seniorDoctorShareValue: import("@prisma/client/runtime/library").Decimal | null;
         advisorIncluded: boolean;

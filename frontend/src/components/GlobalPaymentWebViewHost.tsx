@@ -126,26 +126,39 @@ export function GlobalPaymentWebViewHost() {
         status: rawStatus || undefined,
       };
 
-      try {
-        if (planPaymentId) {
-          const res = await verifyFarmerPlanPayment(planPaymentId);
-          const st = String(res?.status || '').toUpperCase();
-          result = {
-            ...result,
-            verified: Boolean(res?.verified || st === 'CONFIRMED'),
-            status: st || result.status,
-          };
-        } else if (rawOrderId) {
-          const res = await verifyCashfreePayment(rawOrderId);
-          const st = String(res?.orderStatus || res?.status || '').toUpperCase();
-          result = {
-            ...result,
-            verified: st === 'PAID' || st === 'SUCCESS' || st === 'COMPLETED',
-            status: st || result.status,
-          };
+      // Poll up to 5 times (every 2s) when gateway is still settling so payment is confirmed before closing/redirecting
+      const maxAttempts = 5;
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+          if (planPaymentId) {
+            const res = await verifyFarmerPlanPayment(planPaymentId);
+            const st = String(res?.status || '').toUpperCase();
+            result = {
+              ...result,
+              verified: Boolean(res?.verified || st === 'CONFIRMED'),
+              status: st || result.status,
+            };
+          } else if (rawOrderId) {
+            const res = await verifyCashfreePayment(rawOrderId);
+            const st = String(res?.orderStatus || res?.status || '').toUpperCase();
+            result = {
+              ...result,
+              verified: st === 'PAID' || st === 'SUCCESS' || st === 'COMPLETED',
+              status: st || result.status,
+            };
+          } else {
+            break;
+          }
+        } catch {
+          // Retry on transient network error
         }
-      } catch {
-        // Keep status best-effort and let caller callback retry if needed
+
+        const upperStatus = String(result.status || '').toUpperCase();
+        const isTerminalFailure = upperStatus === 'FAILED' || upperStatus === 'CANCELLED' || upperStatus === 'REJECTED';
+        if (result.verified || isTerminalFailure || attempt === maxAttempts) {
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 2000));
       }
 
       await finishAndClose(result);

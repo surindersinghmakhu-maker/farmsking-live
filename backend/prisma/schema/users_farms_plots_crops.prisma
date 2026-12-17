@@ -49,6 +49,7 @@ model User {
   sprayTankSizeL          Int?
   soilType                SoilType?
   waterType               WaterType?
+  maxActiveCrops          Int?
   specialization          String?
   bio                     String?
   yearsExperience         Int?

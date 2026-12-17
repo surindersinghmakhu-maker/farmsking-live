@@ -31,7 +31,8 @@ import { UserSessionService } from './user-session.service';
       useFactory: (configService: ConfigService): JwtModuleOptions => ({
         secret: configService.getOrThrow<string>('JWT_SECRET'),
         signOptions: {
-          expiresIn: configService.get<string>('JWT_EXPIRATION', '7d') as NonNullable<
+          // Keep users logged in across app updates until they explicitly log out (10y)
+          expiresIn: configService.get<string>('JWT_EXPIRATION', '3650d') as NonNullable<
             JwtModuleOptions['signOptions']
           >['expiresIn'],
         },

@@ -68,6 +68,18 @@ export function useUpdateWorkEntry() {
   });
 }
 
+export function useDeleteWorkEntry() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => labourApi.deleteWorkEntry(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['labour-workers'] });
+      queryClient.invalidateQueries({ queryKey: ['labour-work-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['labour-worker-statement'] });
+    },
+  });
+}
+
 export function useLabourWorkEntries(workerId?: string) {
   return useQuery({
     queryKey: ['labour-work-entries', workerId],
@@ -92,6 +104,18 @@ export function useUpdateLabourPayment() {
   return useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: Partial<labourApi.CreateLabourPaymentPayload> }) =>
       labourApi.updateLabourPayment(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['labour-workers'] });
+      queryClient.invalidateQueries({ queryKey: ['labour-payments'] });
+      queryClient.invalidateQueries({ queryKey: ['labour-worker-statement'] });
+    },
+  });
+}
+
+export function useDeleteLabourPayment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => labourApi.deleteLabourPayment(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['labour-workers'] });
       queryClient.invalidateQueries({ queryKey: ['labour-payments'] });

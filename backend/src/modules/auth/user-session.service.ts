@@ -11,8 +11,8 @@ export interface UserSession {
   deviceInfo?: string;
 }
 
-const SESSION_TTL_SEC = 7 * 24 * 60 * 60; // 7 days
-const REVOKED_TTL_SEC = 7 * 24 * 60 * 60;
+const SESSION_TTL_SEC = 365 * 24 * 60 * 60; // 1 year — keep users logged in until explicit logout
+const REVOKED_TTL_SEC = 365 * 24 * 60 * 60;
 const IDLE_TOUCH_SYNC_INTERVAL_MS = 60 * 1000; // throttle Redis writes to at most 1/min per user session
 const PRESENCE_DB_SYNC_INTERVAL_MS = 60 * 1000; // throttle DB presence writes to at most 1/min per user
 const ACTIVE_SESSION_WINDOW_MS = 5 * 60 * 1000;
@@ -197,7 +197,22 @@ export class UserSessionService {
 
     const sessions = this.userSessions.get(userId)!;
     const session = sessions.find((s) => s.sessionId === sessionId);
-    if (!session) return false;
+    if (!session) {
+      // For regular app users & advisors, re-hydrate if Redis/memory cache evicted it and it was never explicitly revoked
+      if (!isStaffOrPartner) {
+        const rehydrated: UserSession = {
+          sessionId,
+          userId,
+          createdAt: Date.now(),
+          lastActiveAt: Date.now(),
+        };
+        const nextSessions = [...sessions, rehydrated];
+        this.userSessions.set(userId, nextSessions);
+        this.persistUserSessions(userId, nextSessions);
+        return true;
+      }
+      return false;
+    }
 
     // Advisors stay logged in permanently with no inactivity timeout
     if (isAdvisor) {

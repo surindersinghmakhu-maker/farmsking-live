@@ -27,6 +27,7 @@ export function useUpdateSprayScheduleItem() {
     onSuccess: (item) => {
       queryClient.invalidateQueries({ queryKey: ['spray-schedules', 'crop', item.cropCycleId] });
       queryClient.invalidateQueries({ queryKey: ['crop-full-activities', item.cropCycleId] });
+      queryClient.invalidateQueries({ queryKey: ['crop-problems'] });
     },
   });
 }

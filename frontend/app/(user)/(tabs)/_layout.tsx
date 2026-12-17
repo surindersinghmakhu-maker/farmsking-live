@@ -17,6 +17,7 @@ import { useMyAdvisor } from '@/src/hooks/useAdvisorAssignments';
 import { useFarmerProfileStatus } from '@/src/hooks/useFarmerProfile';
 import { useChatUnreadCount, useGlobalChatUnreadSync } from '@/src/hooks/useChat';
 import { useUnreadNotificationCount } from '@/src/hooks/useNotifications';
+import { useAccountsAccess } from '@/src/hooks/useAccountsAccess';
 import { TranslationKey } from '@/src/constants/translations';
 import { useCart } from '@/src/store/cart-context';
 import { BrandLogo } from '@/src/components/BrandLogo';
@@ -128,6 +129,7 @@ export default function TabLayout() {
   const mobileTopInset = Platform.OS === 'web' ? 0 : Math.max(insets.top, Platform.OS === 'android' ? (RNStatusBar.currentHeight ?? 24) : 0);
 
   const { role } = useRole();
+  const { isAccountsLocked, promptAddCropForAccounts } = useAccountsAccess();
   const { t, language, setLanguage } = useLanguage();
   const { user, logout } = useAuth();
   const { data: unreadNotifData } = useUnreadNotificationCount();
@@ -235,6 +237,10 @@ export default function TabLayout() {
   }, [activeTabKey, pathname, layoutVersion, role]);
 
   const handleTabPress = (tabItem: RoleTabItem) => {
+    if (tabItem.tabName === 'records' && isAccountsLocked) {
+      promptAddCropForAccounts();
+      return;
+    }
     animatePillToKey(tabItem.tabName);
     triggerTabsAnimation();
     router.push(tabItem.path as any);
@@ -420,6 +426,7 @@ export default function TabLayout() {
                     style={[
                       desktopStyles.navMenuItem,
                       isActive && desktopStyles.navMenuItemActiveZ,
+                      tab.tabName === 'records' && isAccountsLocked && { opacity: 0.45 },
                     ]}
                     onPress={() => handleTabPress(tab)}
                     activeOpacity={0.8}

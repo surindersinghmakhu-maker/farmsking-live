@@ -13,6 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
+import { DatePickerField } from '@/src/components/DatePickerField';
 import {
   useMyConnections,
   usePendingConnections,
@@ -635,11 +636,12 @@ function PaymentRequestsTab({ myId }: { myId: string }) {
         <View style={s.modalOverlay}>
           <View style={s.modalBox}>
             <Text style={s.modalTitle}>📅 Postpone Payment</Text>
-            <TextInput
-              style={s.modalInput}
-              placeholder="New date (YYYY-MM-DD)"
+            <DatePickerField
               value={postponeModal.date}
-              onChangeText={(v) => setPostponeModal((p) => ({ ...p, date: v }))}
+              onChange={(v) => setPostponeModal((p) => ({ ...p, date: v }))}
+              placeholder="Select new date"
+              title="Select Postpone Date"
+              accentColor="#7c3aed"
             />
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
               <TouchableOpacity

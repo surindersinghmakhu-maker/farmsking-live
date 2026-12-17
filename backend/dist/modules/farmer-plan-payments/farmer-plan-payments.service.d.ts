@@ -25,6 +25,23 @@ export declare class FarmerPlanPaymentsService {
     private readonly referralsService?;
     private readonly logger;
     constructor(prisma: PrismaService, advisorAssignmentService: AdvisorAssignmentService, notificationsService: NotificationsService, appSettingsService: AppSettingsService, farmerPlansService: FarmerPlansService, walletService: WalletService, cashfreeService: CashfreeService, razorpayService: RazorpayService, phonePeService: PhonePeService, referralsService?: ReferralsService | undefined);
+    private resolveMonthlyTierMeta;
+    getCropCareUpgradeQuote(farmerId: string, doctorId: string, monthlyPlanTier?: number, billingPeriodDays?: number): Promise<{
+        isUpgrade: boolean;
+        currentTier: number;
+        currentCropsLimit: number;
+        currentTierFee: number;
+        daysRemaining: number;
+        targetTier: 1 | 2 | 3;
+        targetCropsLimit: number;
+        targetTierFee: number;
+        unusedCredit: number;
+        netAdvisorFee: number;
+        platformFee: number;
+        gstTax: number;
+        totalPayable: number;
+        billingPeriodDays: number;
+    }>;
     initiate(user: AuthUser, dto: InitiateFarmerPlanPaymentDto, farmerId?: string): Promise<{
         status: string;
         confirmed: boolean;

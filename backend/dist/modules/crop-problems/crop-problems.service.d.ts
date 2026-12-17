@@ -239,7 +239,8 @@ export declare class CropProblemsService {
         refundAmount: import("@prisma/client/runtime/library").Decimal | null;
         closedAt: Date | null;
     }>;
-    findAllForFarmer(user: AuthUser): import(".prisma/client").Prisma.PrismaPromise<({
+    findAllForFarmer(user: AuthUser): Promise<{
+        doseCompleted: boolean;
         cropCycle: {
             plot: {
                 id: string;
@@ -318,7 +319,6 @@ export declare class CropProblemsService {
             uploadedAt: Date;
             cropProblemId: string;
         }[];
-    } & {
         id: string;
         createdAt: Date;
         updatedAt: Date;
@@ -348,7 +348,7 @@ export declare class CropProblemsService {
         refundedAt: Date | null;
         refundAmount: import("@prisma/client/runtime/library").Decimal | null;
         closedAt: Date | null;
-    })[]>;
+    }[]>;
     findAllForAdvisor(user: AuthUser): Promise<({
         cropCycle: {
             plot: {

@@ -1596,6 +1596,9 @@ function EditUserForm({ user, onDone }: { user: AdminUser; onDone: () => void })
   // Farmer-only
   const [soilType, setSoilType] = useState(user.soilType ?? '');
   const [waterType, setWaterType] = useState(user.waterType ?? '');
+  const [maxActiveCrops, setMaxActiveCrops] = useState(
+    user.maxActiveCrops != null ? String(user.maxActiveCrops) : '',
+  );
 
   // Agent / Advisor payout profile
   const [upiId, setUpiId] = useState(user.upiId ?? '');
@@ -1641,6 +1644,9 @@ function EditUserForm({ user, onDone }: { user: AdminUser; onDone: () => void })
             ? {
               soilType: soilType || undefined,
               waterType: waterType || undefined,
+              maxActiveCrops: maxActiveCrops.trim()
+                ? Math.max(1, parseInt(maxActiveCrops.trim(), 10) || 1)
+                : null,
             }
             : {}),
           ...(showPayoutFields
@@ -1761,6 +1767,15 @@ function EditUserForm({ user, onDone }: { user: AdminUser; onDone: () => void })
           <TextInput style={styles.input} value={soilType} onChangeText={(v) => setSoilType(v as any)} placeholder="e.g. ALLUVIAL" placeholderTextColor="#94a3b8" autoCapitalize="characters" />
           <Text style={styles.label}>Water Type</Text>
           <TextInput style={styles.input} value={waterType} onChangeText={(v) => setWaterType(v as any)} placeholder="e.g. BOREWELL_TUBEWELL" placeholderTextColor="#94a3b8" autoCapitalize="characters" />
+          <Text style={styles.label}>Max Active Crops Limit</Text>
+          <TextInput
+            style={styles.input}
+            value={maxActiveCrops}
+            onChangeText={(v) => setMaxActiveCrops(v.replace(/[^0-9]/g, ''))}
+            keyboardType="number-pad"
+            placeholder="Blank = Plan Default (Unlimited)"
+            placeholderTextColor="#94a3b8"
+          />
         </>
       ) : null}
 

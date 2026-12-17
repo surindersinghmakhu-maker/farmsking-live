@@ -328,6 +328,10 @@ export declare class LabourController {
         workDate: Date;
         rate: import("@prisma/client/runtime/library").Decimal;
     }>;
+    deleteWorkEntry(user: AuthUser, id: string): Promise<{
+        deleted: boolean;
+        id: string;
+    }>;
     createPayment(user: AuthUser, dto: CreateLabourPaymentDto): Promise<{
         worker: {
             id: string;
@@ -381,6 +385,10 @@ export declare class LabourController {
         recordedById: string;
         paymentDate: Date;
         workerId: string;
+    }>;
+    deletePayment(user: AuthUser, id: string): Promise<{
+        deleted: boolean;
+        id: string;
     }>;
     getWorkerStatement(user: AuthUser, workerId: string): Promise<{
         worker: {

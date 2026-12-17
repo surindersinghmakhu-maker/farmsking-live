@@ -413,6 +413,19 @@ let LabourService = class LabourService {
             },
         });
     }
+    async deleteWorkEntry(farmerId, id) {
+        const existing = await this.prisma.labourWorkEntry.findFirst({
+            where: { id, farmerId, deletedAt: null },
+        });
+        if (!existing) {
+            throw new common_1.NotFoundException('Labour work entry not found.');
+        }
+        await this.prisma.labourWorkEntry.update({
+            where: { id },
+            data: { deletedAt: new Date() },
+        });
+        return { deleted: true, id };
+    }
     async createPayment(farmerId, recordedById, dto) {
         const worker = await this.prisma.labourWorker.findFirst({
             where: { id: dto.workerId, farmerId, deletedAt: null },
@@ -466,6 +479,19 @@ let LabourService = class LabourService {
                 worker: { select: { id: true, name: true } },
             },
         });
+    }
+    async deletePayment(farmerId, id) {
+        const existing = await this.prisma.labourPayment.findFirst({
+            where: { id, farmerId, deletedAt: null },
+        });
+        if (!existing) {
+            throw new common_1.NotFoundException('Labour payment entry not found.');
+        }
+        await this.prisma.labourPayment.update({
+            where: { id },
+            data: { deletedAt: new Date() },
+        });
+        return { deleted: true, id };
     }
     async getPayments(farmerId, workerId) {
         return this.prisma.labourPayment.findMany({

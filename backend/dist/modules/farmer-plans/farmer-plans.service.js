@@ -126,7 +126,7 @@ exports.PLAN_RANK = {
     ROYAL: 5,
 };
 exports.EXPIRY_WARNING_DAYS = 5;
-exports.DEFAULT_FARMER_VIP_PROMO_END = new Date('2026-12-12T18:29:59.999Z');
+exports.DEFAULT_FARMER_VIP_PROMO_END = new Date('2027-01-31T18:29:59.999Z');
 exports.GRACE_PERIOD_DAYS = 2;
 exports.RENEW_HISTORY_MONTHS = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -431,12 +431,16 @@ let FarmerPlansService = class FarmerPlansService {
         });
     }
     async getMyPlan(user) {
-        const effective = await this.getEffectivePlan(user.id);
+        const [effective, farmerUser] = await Promise.all([
+            this.getEffectivePlan(user.id),
+            this.prisma.user.findUnique({ where: { id: user.id }, select: { maxActiveCrops: true } }),
+        ]);
         const planPricing = await this.prisma.farmerPlanPricing.findFirst({
             where: { plan: effective.plan },
         });
-        const maxTotalCrops = planPricing?.maxTotalCrops ?? (effective.plan === client_1.FarmerSubscriptionPlan.FREE ? exports.FREE_PLAN_MAX_CROPS : null);
-        const maxActiveCrops = planPricing?.maxActiveCrops ?? (effective.plan === client_1.FarmerSubscriptionPlan.FREE ? exports.FREE_PLAN_MAX_ACTIVE_CROPS : null);
+        const planMaxActiveCrops = planPricing?.maxActiveCrops ?? (effective.plan === client_1.FarmerSubscriptionPlan.FREE ? exports.FREE_PLAN_MAX_ACTIVE_CROPS : null);
+        const maxTotalCrops = null;
+        const maxActiveCrops = farmerUser?.maxActiveCrops ?? planMaxActiveCrops;
         const trialHistory = await this.prisma.farmerPlanHistory.findFirst({
             where: {
                 farmerId: user.id,

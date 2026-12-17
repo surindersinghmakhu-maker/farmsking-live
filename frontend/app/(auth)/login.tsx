@@ -15,15 +15,7 @@ import {
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as WebBrowser from 'expo-web-browser';
-import * as Google from 'expo-auth-session/providers/google';
-import * as AuthSession from 'expo-auth-session';
 import * as Haptics from '@/src/utils/haptics';
-import {
-  GoogleAuthProvider,
-  signInWithPopup,
-} from 'firebase/auth';
-import { auth } from '@/src/lib/firebase';
 import { useFirebasePhoneAuth } from '@/src/hooks/useFirebasePhoneAuth';
 import { useAuth } from '@/src/store/auth-context';
 import { useAppSettings } from '@/src/hooks/useAppSettings';
@@ -54,17 +46,6 @@ const INDIAN_STATES = [
   'Andaman and Nicobar', 'Chandigarh', 'Dadra and Nagar Haveli', 'Delhi',
   'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry'
 ];
-
-if (Platform.OS !== 'web') {
-  WebBrowser.maybeCompleteAuthSession();
-}
-
-const GOOGLE_CLIENT_ID =
-  process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ||
-  '742233980320-ito7h8q3iq5vdon6b93qc08q5l8c3v9v.apps.googleusercontent.com';
-const GOOGLE_ANDROID_CLIENT_ID =
-  process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID ||
-  '742233980320-ss8c62oo6oevn0145hla46n68rjih81e.apps.googleusercontent.com';
 
 interface ShowcaseBenefit {
   icon: React.ComponentProps<typeof Ionicons>['name'];
@@ -139,7 +120,16 @@ const ONBOARDING_ROLE_CARDS: Array<{
   title: string;
   badge?: string;
   desc: string;
+  readOnly?: boolean;
 }> = [
+  {
+    role: 'CUSTOMER',
+    icon: 'cart',
+    title: 'Buyer',
+    badge: 'INCLUDED',
+    desc: 'Seeds, sprays & farm tools store',
+    readOnly: true,
+  },
   {
     role: 'FARMER',
     icon: 'leaf',
@@ -150,20 +140,14 @@ const ONBOARDING_ROLE_CARDS: Array<{
   {
     role: 'GARDENER',
     icon: 'flower',
-    title: 'Home Gardener',
+    title: 'Gardener',
     desc: 'Kitchen garden, pots & home plants',
-  },
-  {
-    role: 'CUSTOMER',
-    icon: 'cart',
-    title: 'Shop Buyer Only',
-    desc: 'Seeds, sprays & farm tools store',
   },
 ];
 
 export default function LoginScreen() {
   const { refreshing, onRefresh } = usePullToRefresh();
-  const { user, login, googleLogin, sendLoginOtp, otpLogin, completeOtpRegistration, firebaseLogin, logout } = useAuth();
+  const { user, login, sendLoginOtp, otpLogin, completeOtpRegistration, firebaseLogin, logout } = useAuth();
   const { data: appSettings } = useAppSettings();
   const { setLanguage } = useLanguage();
   const router = useRouter();
@@ -195,21 +179,13 @@ export default function LoginScreen() {
     return '/(user)/(tabs)';
   };
 
-  const [portalMode, setPortalMode] = useState<'CLIENT' | 'PARTNER'>(() =>
-    String(portal || '').toLowerCase() === 'partner' ? 'PARTNER' : 'CLIENT',
-  );
+  const [portalMode, setPortalMode] = useState<'CLIENT' | 'PARTNER'>('CLIENT');
   const portalModeRef = useRef<'CLIENT' | 'PARTNER'>(portalMode);
   portalModeRef.current = portalMode;
   const [partnerAuthMethod, setPartnerAuthMethod] = useState<'OTP' | 'PASSWORD'>('OTP');
   const [partnerIdentifier, setPartnerIdentifier] = useState('');
   const [partnerPassword, setPartnerPassword] = useState('');
   const [showPartnerPassword, setShowPartnerPassword] = useState(false);
-
-  useEffect(() => {
-    if (String(portal || '').toLowerCase() === 'partner') {
-      router.replace('/partner-login' as any);
-    }
-  }, [portal]);
 
   // Enforce English as default language for Login and Auth
   useEffect(() => {
@@ -252,18 +228,26 @@ export default function LoginScreen() {
       ),
     );
 
-    if (portalMode === 'CLIENT') {
-      router.replace('/(user)/(tabs)');
+    const partnerTabRoles = ['AGENT', 'ADVISOR', 'FARM_ADVISOR', 'GARDEN_ADVISOR', 'TECHNICAL_TRAINER'];
+    const primaryRole = String(targetUser?.role || '').toUpperCase();
+    if (primaryRole === 'SELLER') {
+      router.replace('/seller-dashboard' as any);
       return;
     }
-
-    const partnerTabRoles = ['AGENT', 'ADVISOR', 'FARM_ADVISOR', 'GARDEN_ADVISOR'];
-    if (activeRoles.some((r) => partnerTabRoles.includes(r))) {
+    if (partnerTabRoles.includes(primaryRole)) {
       router.replace('/(partner)/(tabs)');
+      return;
+    }
+    if (['FARMER', 'GARDENER', 'CUSTOMER', 'SUPERVISOR', 'LABOUR'].includes(primaryRole)) {
+      router.replace('/(user)/(tabs)');
       return;
     }
     if (activeRoles.includes('SELLER')) {
       router.replace('/seller-dashboard' as any);
+      return;
+    }
+    if (activeRoles.some((r) => partnerTabRoles.includes(r))) {
+      router.replace('/(partner)/(tabs)');
       return;
     }
     router.replace('/(user)/(tabs)');
@@ -310,24 +294,22 @@ export default function LoginScreen() {
   });
 
   const [focusedField, setFocusedField] = useState<'mobile' | 'otp' | 'name' | 'partnerId' | 'partnerPass' | 'clientPass' | null>(null);
-  const [googleLoading, setGoogleLoading] = useState(false);
 
-  // New User Role Selection State (supports selecting both FARMER and GARDENER)
+  // New User Role Selection State (Buyer is always included; supports selecting Farmer & Gardener)
   const [isNewUserModal, setIsNewUserModal] = useState(false);
-  const [selectedRoles, setSelectedRoles] = useState<('CUSTOMER' | 'FARMER' | 'GARDENER')[]>(['FARMER']);
+  const [selectedRoles, setSelectedRoles] = useState<('CUSTOMER' | 'FARMER' | 'GARDENER')[]>(['CUSTOMER', 'FARMER']);
 
   const toggleOnboardingRole = (target: 'CUSTOMER' | 'FARMER' | 'GARDENER') => {
-    if (target === 'CUSTOMER') {
-      setSelectedRoles(['CUSTOMER']);
-      return;
-    }
+    // Buyer (CUSTOMER) is read-only and always included for every user
+    if (target === 'CUSTOMER') return;
     setSelectedRoles((prev) => {
-      const withoutCustomer = prev.filter((r) => r !== 'CUSTOMER');
-      if (withoutCustomer.includes(target)) {
-        const next = withoutCustomer.filter((r) => r !== target);
-        return next.length > 0 ? next : ['CUSTOMER'];
+      const hasTarget = prev.includes(target);
+      const next = hasTarget ? prev.filter((r) => r !== target) : [...prev, target];
+      const withCustomer = Array.from(new Set<'CUSTOMER' | 'FARMER' | 'GARDENER'>(['CUSTOMER', ...next]));
+      if (!hasTarget && target === 'FARMER' && !newUserPincode && !newUserState && !isLocating) {
+        void handleAutoDetectLocation();
       }
-      return [...withoutCustomer, target];
+      return withCustomer;
     });
   };
   const [newUserName, setNewUserName] = useState('');
@@ -448,10 +430,13 @@ export default function LoginScreen() {
 
   const handleClientPasswordLogin = async () => {
     setError(null);
-    const cleanNum = mobile.trim().replace(/\D/g, '').slice(-10);
+    const rawId = mobile.trim();
+    const digitsOnly = rawId.replace(/\D/g, '');
+    const isPhoneInput = /^[+\d\s-]+$/.test(rawId) && digitsOnly.length >= 10;
+    const loginIdentifier = isPhoneInput ? digitsOnly.slice(-10) : rawId;
     const pass = clientPassword.trim();
-    if (!cleanNum || cleanNum.length !== 10) {
-      setError('Please enter a valid 10-digit mobile number.');
+    if (!loginIdentifier || loginIdentifier.length < 3) {
+      setError('Please enter your 10-digit mobile number, email, or Partner ID.');
       return;
     }
     if (!pass) {
@@ -461,10 +446,10 @@ export default function LoginScreen() {
     if (isSubmitting) return;
     setIsSubmitting(true);
     try {
-      const loggedInUser = await login({ mobile: cleanNum, password: pass, portal: 'CLIENT' });
+      const loggedInUser = await login({ mobile: loginIdentifier, password: pass });
       handleSuccessNavigation(false, loggedInUser);
     } catch (err: any) {
-      const msg = err?.response?.data?.message ?? err?.message ?? 'Login failed. Invalid mobile number or password.';
+      const msg = err?.response?.data?.message ?? err?.message ?? 'Login failed. Invalid credentials or password.';
       setError(Array.isArray(msg) ? msg.join(', ') : String(msg));
     } finally {
       setIsSubmitting(false);
@@ -628,110 +613,6 @@ export default function LoginScreen() {
       cancelAnimationFrame(animId);
     };
   }, [isDesktop]);
-
-  // Google OAuth setup
-  const [request, response, promptAsync] = Google.useAuthRequest({
-    webClientId: GOOGLE_CLIENT_ID,
-    androidClientId: GOOGLE_ANDROID_CLIENT_ID,
-    scopes: ['openid', 'profile', 'email'],
-    prompt: AuthSession.Prompt.SelectAccount,
-  });
-
-  useEffect(() => {
-    if (!response) return;
-    if (response.type === 'success') {
-      const { authentication } = response;
-      if (authentication?.accessToken) {
-        setGoogleLoading(true);
-        fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-          headers: { Authorization: `Bearer ${authentication.accessToken}` },
-        })
-          .then((res) => res.json())
-          .then(async (userInfo) => {
-            if (!userInfo?.email) {
-              setError('Google login failed: Email not provided.');
-              return;
-            }
-            const loggedInUser = await googleLogin({
-              email: userInfo.email,
-              name: userInfo.name || userInfo.given_name || userInfo.email.split('@')[0],
-              photoUrl: userInfo.picture,
-              googleId: userInfo.sub,
-              accessToken: authentication.accessToken,
-              portal: portalModeRef.current,
-              referralCode: sanitizeReferralCode(newUserReferralCodeRef.current) || undefined,
-            });
-            handleSuccessNavigation(loggedInUser.isProfileIncomplete, loggedInUser.user);
-          })
-          .catch((err) => {
-            const msg = err?.response?.data?.message ?? err?.message ?? 'Google Sign-In failed.';
-            setError(Array.isArray(msg) ? msg.join(', ') : String(msg));
-          })
-          .finally(() => setGoogleLoading(false));
-      }
-    } else if (response.type === 'error') {
-      setError('Google Sign-In error: ' + (response.error?.message || 'Please retry.'));
-    }
-  }, [response]);
-
-  const handleGoogleSignIn = async () => {
-    setError(null);
-    const activePortal = portalMode;
-    try {
-      if (Platform.OS === 'web') {
-        setGoogleLoading(true);
-        let idToken: string | undefined;
-        let credUser: any = null;
-        try {
-          const provider = new GoogleAuthProvider();
-          provider.setCustomParameters({ prompt: 'select_account' });
-          const cred = await signInWithPopup(auth, provider);
-          credUser = cred.user;
-          idToken = await cred.user.getIdToken();
-        } catch (fbErr: any) {
-          if (fbErr?.code === 'auth/popup-closed-by-user') {
-            setGoogleLoading(false);
-            return;
-          }
-          if (request) {
-            await promptAsync();
-          } else {
-            setError('Google Sign-In error: ' + (fbErr?.message || 'Please retry.'));
-          }
-          setGoogleLoading(false);
-          return;
-        }
-
-        try {
-          const res = await googleLogin({
-            idToken,
-            email: credUser?.email || undefined,
-            name: credUser?.displayName || undefined,
-            photoUrl: credUser?.photoURL || undefined,
-            googleId: credUser?.uid,
-            portal: activePortal,
-            referralCode: sanitizeReferralCode(newUserReferralCodeRef.current) || undefined,
-          });
-          handleSuccessNavigation(res.isProfileIncomplete, res.user);
-        } catch (apiErr: any) {
-          const msg = apiErr?.response?.data?.message ?? apiErr?.message ?? 'Google Sign-In failed.';
-          setError(Array.isArray(msg) ? msg.join(', ') : String(msg));
-        } finally {
-          setGoogleLoading(false);
-        }
-      } else {
-        if (request) {
-          await promptAsync();
-        } else {
-          setError('Google Sign-In is initializing. Please tap again.');
-        }
-      }
-    } catch (err: any) {
-      const msg = err?.response?.data?.message ?? err?.message ?? 'Please retry.';
-      setError('Google Sign-In failed: ' + (Array.isArray(msg) ? msg.join(', ') : String(msg)));
-      setGoogleLoading(false);
-    }
-  };
 
   // Step 1: Request Mobile OTP via centralized FarmsKing Firebase Phone Auth
   const handleSendOtp = async () => {
@@ -905,8 +786,9 @@ export default function LoginScreen() {
     if (isNewUserModal) {
       setOnboardingStep(1);
       setModalError(null);
-      if (!newUserPincode && !newUserState) {
-        handleAutoDetectLocation();
+      // Auto-detect weather location when Farmer is selected
+      if (selectedRoles.includes('FARMER') && !newUserPincode && !newUserState) {
+        void handleAutoDetectLocation();
       }
     }
   }, [isNewUserModal]);
@@ -918,14 +800,8 @@ export default function LoginScreen() {
       setModalError('Please enter your full name to continue.');
       return;
     }
-    const trimmedPin = newUserPincode.trim();
-    if (!trimmedPin && !newUserState.trim()) {
-      setModalError('Please enter your 6-digit Postal PIN Code or select your State.');
-      return;
-    }
-    if (trimmedPin && trimmedPin.length !== 6) {
-      setModalError('Postal PIN Code must be exactly 6 digits.');
-      return;
+    if (selectedRoles.includes('FARMER') && !newUserPincode && !newUserState && !isLocating) {
+      void handleAutoDetectLocation();
     }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setOnboardingStep(2);
@@ -945,14 +821,6 @@ export default function LoginScreen() {
       return;
     }
     const trimmedPin = newUserPincode.trim();
-    if (!trimmedPin && !newUserState.trim()) {
-      setModalError('Please enter your 6-digit Postal PIN Code or select your State.');
-      return;
-    }
-    if (trimmedPin && trimmedPin.length !== 6) {
-      setModalError('Postal PIN Code must be exactly 6 digits.');
-      return;
-    }
     const pass = newUserPassword.trim();
     const confirmPass = newUserConfirmPassword.trim();
     if (!pass) {
@@ -1403,25 +1271,6 @@ export default function LoginScreen() {
                       </Text>
                     </TouchableOpacity>
                   )}
-                  {((error.includes('Agent Login') || error.includes('Partner Login') || error.includes('Partner'))) && (
-                    <TouchableOpacity
-                      onPress={() => router.push('/partner-login' as any)}
-                      activeOpacity={0.85}
-                      style={[
-                        styles.portalSwitchHintBtn,
-                        { borderColor: 'rgba(245, 158, 11, 0.45)', backgroundColor: 'rgba(245, 158, 11, 0.14)' },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.portalSwitchHintText,
-                          { color: '#fbbf24' },
-                        ]}
-                      >
-                        Open Partner Login Screen →
-                      </Text>
-                    </TouchableOpacity>
-                  )}
                 </View>
               </View>
             ) : null}
@@ -1589,7 +1438,7 @@ export default function LoginScreen() {
                   /* ── CLIENT SECURE LOGIN VIEW ── */
                   <View style={{ gap: 12, marginBottom: 12 }}>
                     <View>
-                      <Text style={styles.fieldLabel}>Your Registered Mobile Number</Text>
+                      <Text style={styles.fieldLabel}>Mobile Number, Email, or Partner ID</Text>
                       <View
                         style={[
                           styles.mobileInputWrap,
@@ -1597,13 +1446,13 @@ export default function LoginScreen() {
                         ]}
                       >
                         <View style={styles.countryCodeBadge}>
-                          <Text style={styles.countryCodeText}>+91</Text>
+                          <Ionicons name="person" size={16} color="#10b981" />
                         </View>
                         <TextInput
                           style={styles.mobileInput}
-                          keyboardType="phone-pad"
-                          maxLength={10}
-                          placeholder="Enter 10-digit mobile number"
+                          keyboardType="default"
+                          autoCapitalize="none"
+                          placeholder="Mobile, Email, or Partner ID (e.g. FK-...)"
                           placeholderTextColor="#64748b"
                           value={mobile}
                           onChangeText={setMobile}
@@ -1662,11 +1511,11 @@ export default function LoginScreen() {
 
                     <TouchableOpacity
                       onPress={handleClientPasswordLogin}
-                      disabled={isSubmitting || mobile.trim().replace(/\D/g, '').length !== 10 || !clientPassword.trim()}
+                      disabled={isSubmitting || mobile.trim().length < 3 || !clientPassword.trim()}
                       activeOpacity={0.88}
                       style={[
                         styles.primaryActionBtn,
-                        (mobile.trim().replace(/\D/g, '').length !== 10 || !clientPassword.trim() || isSubmitting) && {
+                        (mobile.trim().length < 3 || !clientPassword.trim() || isSubmitting) && {
                           opacity: 0.55,
                         },
                       ]}
@@ -1682,7 +1531,7 @@ export default function LoginScreen() {
                         ) : (
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                             <Ionicons name="shield-checkmark" size={16} color="#ffffff" />
-                            <Text style={styles.buttonText}>Secure Login</Text>
+                            <Text style={styles.buttonText}>Login</Text>
                           </View>
                         )}
                       </LinearGradient>
@@ -1792,7 +1641,7 @@ export default function LoginScreen() {
                             >
                               {portalMode === 'PARTNER'
                                 ? 'Send Agent OTP Code'
-                                : 'Send OTP on Mobile'}
+                                : 'Send OTP'}
                             </Text>
                           </View>
                         )}
@@ -1914,17 +1763,6 @@ export default function LoginScreen() {
               </View>
             )}
 
-            {/* Compact Partner Login Button */}
-            <View style={[styles.smallPartnerBottomCard, { justifyContent: 'center', alignItems: 'center' }]}>
-              <TouchableOpacity
-                style={[styles.smallPartnerLinkBtn, { alignSelf: 'center' }]}
-                onPress={() => router.push('/partner-login' as any)}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.smallPartnerLinkText}>Partner Login →</Text>
-              </TouchableOpacity>
-            </View>
-
             {/* Statutory Corporate Identity Footer */}
             <View style={[styles.statutoryFooter, { justifyContent: 'center' }]}>
               <Ionicons name="shield-checkmark" size={13} color="#10b981" />
@@ -2010,14 +1848,11 @@ export default function LoginScreen() {
                 />
               </View>
 
-              <Text style={[styles.modalTitle, isCompactMobile && { fontSize: 16.5 }]}>
-                {onboardingStep === 1 ? 'Tell Us Who You Are' : 'Set Password & Finish'}
-              </Text>
-              <Text style={[styles.modalSubtitle, { marginTop: 2 }]} numberOfLines={2}>
-                {onboardingStep === 1
-                  ? 'Enter your name, PIN code, and choose your profile.'
-                  : 'Create a secure password and accept terms to open your dashboard.'}
-              </Text>
+              {onboardingStep === 2 ? (
+                <Text style={[styles.modalTitle, isCompactMobile && { fontSize: 16.5 }]}>
+                  Create Password
+                </Text>
+              ) : null}
             </View>
 
             {/* Scrollable Body — Fits Every Mobile Screen Without Clipping */}
@@ -2061,83 +1896,11 @@ export default function LoginScreen() {
                     />
                   </View>
 
-                  {/* Mandatory Postal PIN Code & State with Auto-Detect */}
-                  <View style={{ marginBottom: 12 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5, gap: 6, flexWrap: 'wrap' }}>
-                      <Text style={styles.fieldLabel}>
-                        PIN Code &amp; State <Text style={{ color: '#ef4444' }}>*</Text>
-                      </Text>
-                      <TouchableOpacity
-                        style={styles.autoLocateBtn}
-                        onPress={handleAutoDetectLocation}
-                        disabled={isLocating}
-                        activeOpacity={0.8}
-                      >
-                        {isLocating ? (
-                          <ActivityIndicator size="small" color="#10b981" />
-                        ) : (
-                          <>
-                            <Ionicons name="navigate" size={13} color="#10b981" />
-                            <Text style={styles.autoLocateBtnText}>Auto-Detect</Text>
-                          </>
-                        )}
-                      </TouchableOpacity>
-                    </View>
-
-                    <View style={styles.pincodeInputRow}>
-                      <View style={{ flex: 1, minWidth: 0, position: 'relative' }}>
-                        <TextInput
-                          style={styles.modalInput}
-                          placeholder="6-Digit PIN (144601)"
-                          placeholderTextColor="#64748b"
-                          keyboardType="number-pad"
-                          maxLength={6}
-                          value={newUserPincode}
-                          onChangeText={handlePincodeChange}
-                        />
-                        {isPincodeVerifying ? (
-                          <View style={styles.pincodeSpinner}>
-                            <ActivityIndicator size="small" color="#10b981" />
-                          </View>
-                        ) : null}
-                      </View>
-
-                      <TouchableOpacity
-                        style={[styles.statePickerBtn, { borderColor: newUserState ? '#10b981' : 'rgba(255, 255, 255, 0.12)' }]}
-                        onPress={() => setShowStatePicker(true)}
-                        activeOpacity={0.8}
-                      >
-                        <Text style={[styles.statePickerBtnText, { color: newUserState ? '#ffffff' : '#94a3b8' }]} numberOfLines={1}>
-                          {newUserState || 'Select State'}
-                        </Text>
-                        <Ionicons name="chevron-down" size={14} color="#94a3b8" />
-                      </TouchableOpacity>
-                    </View>
-
-                    {/* Verified Location Badge */}
-                    {locationNotice ? (
-                      <View style={styles.locationBadgeRow}>
-                        <Ionicons name="checkmark-circle" size={14} color="#10b981" />
-                        <Text style={[styles.locationBadgeText, { flex: 1 }]} numberOfLines={1}>{locationNotice}</Text>
-                        <TouchableOpacity onPress={() => setShowStatePicker(true)}>
-                          <Text style={styles.locationChangeLink}>(Change)</Text>
-                        </TouchableOpacity>
-                      </View>
-                    ) : (
-                      <Text style={styles.locationHelpText}>
-                        Used for local weather, mandi rates &amp; crop advisory.
-                      </Text>
-                    )}
-                  </View>
-
-                  {/* Compact Role Selection Cards (Multi-select Farmer + Gardener) */}
+                  {/* Compact Role Selection Cards (Buyer read-only + Farmer + Gardener) */}
                   <View style={{ gap: 8 }}>
                     <Text style={styles.fieldLabel}>Select Your Profile (Multi-Select)</Text>
-                    <Text style={[styles.locationHelpText, { marginTop: -4 }]}>
-                      If you are both a Farmer &amp; Home Gardener, select both to switch dashboards anytime from More.
-                    </Text>
                     {ONBOARDING_ROLE_CARDS.map((card) => {
-                      const active = selectedRoles.includes(card.role);
+                      const active = card.readOnly ? true : selectedRoles.includes(card.role);
                       return (
                         <TouchableOpacity
                           key={card.role}
@@ -2145,9 +1908,11 @@ export default function LoginScreen() {
                             styles.roleCard,
                             { padding: 10, gap: 10 },
                             active && styles.roleCardActive,
+                            card.readOnly && { opacity: 0.9 },
                           ]}
                           onPress={() => toggleOnboardingRole(card.role)}
-                          activeOpacity={0.85}
+                          disabled={Boolean(card.readOnly)}
+                          activeOpacity={card.readOnly ? 1 : 0.85}
                         >
                           <View style={[styles.roleCardIcon, { width: 34, height: 34 }]}>
                             <Ionicons
@@ -2170,21 +1935,30 @@ export default function LoginScreen() {
                             <Text style={styles.roleCardDesc} numberOfLines={1}>{card.desc}</Text>
                           </View>
                           <Ionicons
-                            name={active ? 'checkbox' : 'square-outline'}
+                            name={card.readOnly ? 'lock-closed' : active ? 'checkbox' : 'square-outline'}
                             size={19}
                             color={active ? '#10b981' : '#475569'}
                           />
                         </TouchableOpacity>
                       );
                     })}
+                    {selectedRoles.includes('FARMER') ? (
+                      <Text style={styles.locationHelpText}>
+                        {isLocating
+                          ? 'Detecting location for local weather...'
+                          : locationNotice
+                            ? `${locationNotice} (Change anytime from Home)`
+                            : 'Weather location will be auto-detected for Farmer (changeable from Home).'}
+                      </Text>
+                    ) : null}
                   </View>
                 </>
               ) : (
                 <>
-                  {/* Step 2: Password Creation + Confirm + Referral + Legal Consent */}
+                  {/* Step 2: Password Creation + Repeat + Legal Consent (referral runs silently in background) */}
                   <View style={{ marginBottom: 12 }}>
                     <Text style={styles.fieldLabel}>
-                      Create Password (Min 8 chars) <Text style={{ color: '#ef4444' }}>*</Text>
+                      Create New Password (Min 8 chars) <Text style={{ color: '#ef4444' }}>*</Text>
                     </Text>
                     <View style={{ position: 'relative' }}>
                       <TextInput
@@ -2215,7 +1989,7 @@ export default function LoginScreen() {
                   <View style={{ marginBottom: 12 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                       <Text style={styles.fieldLabel}>
-                        Confirm Password <Text style={{ color: '#ef4444' }}>*</Text>
+                        Repeat New Password <Text style={{ color: '#ef4444' }}>*</Text>
                       </Text>
                       {newUserConfirmPassword.length > 0 ? (
                         <Text
@@ -2242,38 +2016,21 @@ export default function LoginScreen() {
                     />
                   </View>
 
-                  {/* Optional Invite / Referral King ID */}
-                  <View style={{ marginBottom: 12 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
-                      <Text style={styles.fieldLabel}>Referral King ID (Optional)</Text>
-                      {sanitizeReferralCode(newUserReferralCode) ? (
-                        <View style={{ backgroundColor: 'rgba(16, 185, 129, 0.16)', borderColor: '#10b981', borderWidth: 1, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 }}>
-                          <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#34d399' }}>Invite Linked</Text>
-                        </View>
-                      ) : null}
-                    </View>
-                    <TextInput
-                      style={styles.modalInput}
-                      placeholder="Enter friend's King ID (if invited)"
-                      placeholderTextColor="#64748b"
-                      value={newUserReferralCode}
-                      onChangeText={(t) => setNewUserReferralCode(t.trim())}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                    />
-                  </View>
-
-                  {/* Mandatory Legal & DPDPA 2023 Consent */}
+                  {/* Mandatory Legal & DPDPA 2023 Consent — highlighted when unchecked */}
                   <View
                     style={{
                       flexDirection: 'row',
-                      alignItems: 'flex-start',
+                      alignItems: 'center',
                       gap: 10,
-                      padding: 10,
+                      padding: 11,
                       borderRadius: 10,
-                      backgroundColor: termsAccepted ? 'rgba(16, 185, 129, 0.08)' : 'rgba(15, 23, 42, 0.65)',
-                      borderWidth: 1,
-                      borderColor: termsAccepted ? 'rgba(16, 185, 129, 0.45)' : '#1e293b',
+                      backgroundColor: termsAccepted
+                        ? 'rgba(16, 185, 129, 0.12)'
+                        : 'rgba(245, 158, 11, 0.12)',
+                      borderWidth: 1.5,
+                      borderColor: termsAccepted
+                        ? '#10b981'
+                        : '#f59e0b',
                     }}
                   >
                     <TouchableOpacity
@@ -2282,17 +2039,21 @@ export default function LoginScreen() {
                         if (modalError) setModalError(null);
                       }}
                       activeOpacity={0.7}
-                      style={{ marginTop: 1, ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
+                      style={{
+                        padding: 2,
+                        borderRadius: 6,
+                        ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
+                      }}
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: termsAccepted }}
                     >
                       <Ionicons
                         name={termsAccepted ? 'checkbox' : 'square-outline'}
-                        size={19}
-                        color={termsAccepted ? '#10b981' : '#64748b'}
+                        size={22}
+                        color={termsAccepted ? '#10b981' : '#fbbf24'}
                       />
                     </TouchableOpacity>
-                    <Text style={{ flex: 1, fontSize: 11.5, lineHeight: 17, color: '#cbd5e1' }}>
+                    <Text style={{ flex: 1, fontSize: 12, lineHeight: 17, color: '#e2e8f0', fontFamily: FONT.semiBold }}>
                       <Text
                         onPress={() => {
                           setTermsAccepted((v) => !v);
@@ -2310,7 +2071,7 @@ export default function LoginScreen() {
                           setShowLegalModal(true);
                         }}
                       >
-                        Terms of Service
+                        Terms
                       </Text>
                       <Text
                         onPress={() => {
@@ -2329,7 +2090,7 @@ export default function LoginScreen() {
                           setShowLegalModal(true);
                         }}
                       >
-                        Privacy Policy
+                        Privacy
                       </Text>
                       <Text
                         onPress={() => {
@@ -2350,15 +2111,7 @@ export default function LoginScreen() {
                       >
                         Refund Policy
                       </Text>
-                      <Text
-                        onPress={() => {
-                          setTermsAccepted((v) => !v);
-                          if (modalError) setModalError(null);
-                        }}
-                        style={{ ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
-                      >
-                        {' '}of FARMSKING TECHNOLOGIES PRIVATE LIMITED.
-                      </Text>
+                      <Text style={{ color: '#ef4444' }}> *</Text>
                     </Text>
                   </View>
                 </>
@@ -2416,7 +2169,7 @@ export default function LoginScreen() {
                     ) : (
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <Ionicons name="checkmark-done" size={18} color="#fff" />
-                        <Text style={styles.buttonText}>Start Using FarmsKing</Text>
+                        <Text style={styles.buttonText}>Finish</Text>
                       </View>
                     )}
                   </LinearGradient>

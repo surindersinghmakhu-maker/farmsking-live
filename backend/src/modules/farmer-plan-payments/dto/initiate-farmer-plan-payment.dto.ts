@@ -56,4 +56,8 @@ export class InitiateFarmerPlanPaymentDto {
   @IsInt()
   @Min(1)
   monthlyPlanTier?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isUpgrade?: boolean;
 }

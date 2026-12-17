@@ -19,6 +19,7 @@ import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { useLanguage } from '@/src/store/language-context';
 import { useRole } from '@/src/store/role-context';
+import { useAccountsAccess } from '@/src/hooks/useAccountsAccess';
 import { getTabsForRole, RoleTabItem } from '@/constants/RoleTabs';
 
 export function AnimatedPurpleBottomBar({
@@ -31,6 +32,7 @@ export function AnimatedPurpleBottomBar({
   const { isDark, isFreshNature, colors } = useExecutiveTheme();
   const { t } = useLanguage();
   const { role } = useRole();
+  const { isAccountsLocked, promptAddCropForAccounts } = useAccountsAccess();
   const roleTabs = getTabsForRole(role);
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const isDesktop = windowWidth >= 768;
@@ -298,7 +300,14 @@ export function AnimatedPurpleBottomBar({
               ? options.title
               : route.name;
 
+          const baseRouteName = normalizeTabName(route.name);
+          const isLockedAccountsTab = baseRouteName === 'records' && isAccountsLocked;
+
           const onPress = () => {
+            if (isLockedAccountsTab) {
+              promptAddCropForAccounts();
+              return;
+            }
             if (Platform.OS !== 'web') {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             }
@@ -337,6 +346,7 @@ export function AnimatedPurpleBottomBar({
               label={getTranslatedLabel(route.name, typeof label === 'string' ? label : route.name)}
               onPress={onPress}
               onLayout={handleTabLayout}
+              isDisabled={isLockedAccountsTab}
             />
           );
         })}
@@ -355,6 +365,7 @@ function TabItemButton({
   label,
   onPress,
   onLayout,
+  isDisabled,
 }: {
   isFocused: boolean;
   isDark: boolean;
@@ -365,6 +376,7 @@ function TabItemButton({
   label: string;
   onPress: () => void;
   onLayout: (e: LayoutChangeEvent) => void;
+  isDisabled?: boolean;
 }) {
   const animValue = useRef(new Animated.Value(isFocused ? 1 : 0)).current;
 
@@ -426,6 +438,7 @@ function TabItemButton({
       onLayout={onLayout}
       style={({ pressed }) => [
         styles.tabItem,
+        isDisabled && { opacity: 0.42 },
         pressed && { transform: [{ scale: 0.92 }] },
       ]}
     >

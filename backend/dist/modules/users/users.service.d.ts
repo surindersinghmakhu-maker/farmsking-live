@@ -88,6 +88,7 @@ export declare class UsersService implements OnModuleInit {
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
             waterType: import(".prisma/client").$Enums.WaterType | null;
+            maxActiveCrops: number | null;
             advisorType: import(".prisma/client").$Enums.AdvisorType | null;
             upiId: string | null;
             billPrintingAddress: string | null;
@@ -178,6 +179,7 @@ export declare class UsersService implements OnModuleInit {
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
             waterType: import(".prisma/client").$Enums.WaterType | null;
+            maxActiveCrops: number | null;
             advisorType: import(".prisma/client").$Enums.AdvisorType | null;
             upiId: string | null;
             billPrintingAddress: string | null;
@@ -262,6 +264,7 @@ export declare class UsersService implements OnModuleInit {
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
             waterType: import(".prisma/client").$Enums.WaterType | null;
+            maxActiveCrops: number | null;
             advisorType: import(".prisma/client").$Enums.AdvisorType | null;
             upiId: string | null;
             billPrintingAddress: string | null;
@@ -345,6 +348,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         upiId: string | null;
         billPrintingAddress: string | null;
@@ -427,6 +431,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         upiId: string | null;
         billPrintingAddress: string | null;
@@ -535,6 +540,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         upiId: string | null;
         billPrintingAddress: string | null;
@@ -617,6 +623,7 @@ export declare class UsersService implements OnModuleInit {
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
             waterType: import(".prisma/client").$Enums.WaterType | null;
+            maxActiveCrops: number | null;
             advisorType: import(".prisma/client").$Enums.AdvisorType | null;
             upiId: string | null;
             billPrintingAddress: string | null;
@@ -701,6 +708,7 @@ export declare class UsersService implements OnModuleInit {
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
             waterType: import(".prisma/client").$Enums.WaterType | null;
+            maxActiveCrops: number | null;
             advisorType: import(".prisma/client").$Enums.AdvisorType | null;
             upiId: string | null;
             billPrintingAddress: string | null;
@@ -784,6 +792,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         upiId: string | null;
         billPrintingAddress: string | null;
@@ -865,6 +874,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         upiId: string | null;
         billPrintingAddress: string | null;
@@ -947,6 +957,7 @@ export declare class UsersService implements OnModuleInit {
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
             waterType: import(".prisma/client").$Enums.WaterType | null;
+            maxActiveCrops: number | null;
             advisorType: import(".prisma/client").$Enums.AdvisorType | null;
             upiId: string | null;
             billPrintingAddress: string | null;
@@ -1031,6 +1042,7 @@ export declare class UsersService implements OnModuleInit {
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
             waterType: import(".prisma/client").$Enums.WaterType | null;
+            maxActiveCrops: number | null;
             advisorType: import(".prisma/client").$Enums.AdvisorType | null;
             upiId: string | null;
             billPrintingAddress: string | null;
@@ -1115,6 +1127,7 @@ export declare class UsersService implements OnModuleInit {
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
             waterType: import(".prisma/client").$Enums.WaterType | null;
+            maxActiveCrops: number | null;
             advisorType: import(".prisma/client").$Enums.AdvisorType | null;
             upiId: string | null;
             billPrintingAddress: string | null;
@@ -1198,6 +1211,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         upiId: string | null;
         billPrintingAddress: string | null;
@@ -1280,6 +1294,7 @@ export declare class UsersService implements OnModuleInit {
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
             waterType: import(".prisma/client").$Enums.WaterType | null;
+            maxActiveCrops: number | null;
             advisorType: import(".prisma/client").$Enums.AdvisorType | null;
             upiId: string | null;
             billPrintingAddress: string | null;
@@ -1424,6 +1439,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         upiId: string | null;
         billPrintingAddress: string | null;
@@ -1505,6 +1521,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         upiId: string | null;
         billPrintingAddress: string | null;
@@ -1589,6 +1606,7 @@ export declare class UsersService implements OnModuleInit {
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
             waterType: import(".prisma/client").$Enums.WaterType | null;
+            maxActiveCrops: number | null;
             advisorType: import(".prisma/client").$Enums.AdvisorType | null;
             upiId: string | null;
             billPrintingAddress: string | null;
@@ -1671,6 +1689,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         upiId: string | null;
         billPrintingAddress: string | null;
@@ -1771,6 +1790,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         upiId: string | null;
         billPrintingAddress: string | null;
@@ -1852,6 +1872,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         upiId: string | null;
         billPrintingAddress: string | null;
@@ -1942,6 +1963,7 @@ export declare class UsersService implements OnModuleInit {
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
             waterType: import(".prisma/client").$Enums.WaterType | null;
+            maxActiveCrops: number | null;
             specialization: string | null;
             bio: string | null;
             yearsExperience: number | null;
@@ -2080,6 +2102,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         specialization: string | null;
         bio: string | null;
         yearsExperience: number | null;
@@ -2185,6 +2208,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         specialization: string | null;
         bio: string | null;
         yearsExperience: number | null;
@@ -2289,6 +2313,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         upiId: string | null;
         billPrintingAddress: string | null;
@@ -2373,6 +2398,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         upiId: string | null;
         billPrintingAddress: string | null;
@@ -2454,6 +2480,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         upiId: string | null;
         billPrintingAddress: string | null;
@@ -2535,6 +2562,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         upiId: string | null;
         billPrintingAddress: string | null;
@@ -2616,6 +2644,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         upiId: string | null;
         billPrintingAddress: string | null;
@@ -2707,6 +2736,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         specialization: string | null;
         bio: string | null;
         yearsExperience: number | null;
@@ -2821,6 +2851,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         upiId: string | null;
         billPrintingAddress: string | null;
@@ -2934,6 +2965,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         upiId: string | null;
         billPrintingAddress: string | null;
@@ -3033,6 +3065,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         upiId: string | null;
         billPrintingAddress: string | null;
@@ -3114,6 +3147,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         upiId: string | null;
         billPrintingAddress: string | null;
@@ -3195,6 +3229,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         upiId: string | null;
         billPrintingAddress: string | null;
@@ -3276,6 +3311,7 @@ export declare class UsersService implements OnModuleInit {
         sprayTankSizeL: number | null;
         soilType: import(".prisma/client").$Enums.SoilType | null;
         waterType: import(".prisma/client").$Enums.WaterType | null;
+        maxActiveCrops: number | null;
         advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         upiId: string | null;
         billPrintingAddress: string | null;
@@ -3610,6 +3646,7 @@ export declare class UsersService implements OnModuleInit {
             sprayTankSizeL: number | null;
             soilType: import(".prisma/client").$Enums.SoilType | null;
             waterType: import(".prisma/client").$Enums.WaterType | null;
+            maxActiveCrops: number | null;
             advisorType: import(".prisma/client").$Enums.AdvisorType | null;
             upiId: string | null;
             billPrintingAddress: string | null;

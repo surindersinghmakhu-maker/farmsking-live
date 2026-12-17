@@ -172,10 +172,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           try {
             setUser(normalizeSessionUserRoles(JSON.parse(storedUser)));
           } catch (e) {
-            console.warn('Corrupt user session in storage, resetting:', e);
-            await SecureStore.deleteItemAsync(TOKEN_KEY);
-            await SecureStore.deleteItemAsync(USER_KEY);
-            await SecureStore.deleteItemAsync(PORTAL_KEY);
+            console.warn('Corrupt user session in storage, attempting recovery via /users/me:', e);
+            try {
+              const fresh = normalizeSessionUserRoles(await getMe());
+              await SecureStore.setItemAsync(USER_KEY, JSON.stringify(fresh));
+              setUser(fresh);
+            } catch {
+              // Keep token intact on transient network failure; only clear if token is rejected (401)
+            }
+          }
+        } else if (token && !storedUser) {
+          try {
+            const fresh = normalizeSessionUserRoles(await getMe());
+            await SecureStore.setItemAsync(USER_KEY, JSON.stringify(fresh));
+            setUser(fresh);
+          } catch {
+            // Keep token intact on transient network failure
           }
         }
       } catch (err) {
@@ -211,7 +223,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // If user is already on auth / login routes, do NOT popup false session expired warnings
       if (Platform.OS === 'web' && typeof window !== 'undefined') {
         const path = window.location.pathname || '';
-        if (path.includes('/login') || path.includes('/partner-login') || path.includes('/verify-mobile')) {
+        if (path.includes('/login') || path.includes('/verify-mobile')) {
           return;
         }
       }
@@ -227,7 +239,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             {
               text: 'Sign In Again',
               onPress: () => {
-                router.replace('/(auth)/partner-login');
+                router.replace('/(auth)/login');
               },
             },
           ]
@@ -294,7 +306,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               {
                 text: 'Sign In Again',
                 onPress: () => {
-                  router.replace('/(auth)/partner-login');
+                  router.replace('/(auth)/login');
                 },
               },
             ]

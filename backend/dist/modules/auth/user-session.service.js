@@ -50,8 +50,8 @@ const common_1 = require("@nestjs/common");
 const crypto = __importStar(require("crypto"));
 const redis_service_1 = require("../redis/redis.service");
 const prisma_service_1 = require("../prisma/prisma.service");
-const SESSION_TTL_SEC = 7 * 24 * 60 * 60;
-const REVOKED_TTL_SEC = 7 * 24 * 60 * 60;
+const SESSION_TTL_SEC = 365 * 24 * 60 * 60;
+const REVOKED_TTL_SEC = 365 * 24 * 60 * 60;
 const IDLE_TOUCH_SYNC_INTERVAL_MS = 60 * 1000;
 const PRESENCE_DB_SYNC_INTERVAL_MS = 60 * 1000;
 const ACTIVE_SESSION_WINDOW_MS = 5 * 60 * 1000;
@@ -182,8 +182,21 @@ let UserSessionService = class UserSessionService {
         }
         const sessions = this.userSessions.get(userId);
         const session = sessions.find((s) => s.sessionId === sessionId);
-        if (!session)
+        if (!session) {
+            if (!isStaffOrPartner) {
+                const rehydrated = {
+                    sessionId,
+                    userId,
+                    createdAt: Date.now(),
+                    lastActiveAt: Date.now(),
+                };
+                const nextSessions = [...sessions, rehydrated];
+                this.userSessions.set(userId, nextSessions);
+                this.persistUserSessions(userId, nextSessions);
+                return true;
+            }
             return false;
+        }
         if (isAdvisor) {
             return true;
         }

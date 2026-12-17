@@ -63,32 +63,15 @@ export default function PlotDetailScreen() {
     const effectivePlan = freshPlanRes.data?.plan ?? plan;
     const effectiveLimits = freshPlanRes.data?.limits ?? limits;
 
-    const maxTotalCrops = effectiveLimits?.maxTotalCrops;
     const maxActiveCrops = effectiveLimits?.maxActiveCrops;
-    const totalCropsCount = myCrops?.length ?? 0;
 
     const planDisplayName =
       effectivePlan === 'PRO' ? 'Farmer Basic' : effectivePlan === 'SMART' ? 'Farmer Pro' : (effectivePlan === 'SUPER' || effectivePlan === 'VIP') ? 'Farmer VIP' : 'Free Plan';
 
-    if (maxTotalCrops != null && maxTotalCrops > 0 && totalCropsCount >= maxTotalCrops) {
-      const message = `Your current plan (${planDisplayName}) allows adding a maximum of ${maxTotalCrops} crop(s). Please upgrade your plan to add more crops.`;
-      if (Platform.OS === 'web') {
-        if (confirm(`🔒 Upgrade Your Plan\n\n${message}\n\nWould you like to view plan comparison table & upgrade now?`)) {
-          setIsUpgradeModalOpen(true);
-        }
-      } else {
-        Alert.alert('🔒 Upgrade Your Plan', message, [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Upgrade Plan 👑', onPress: () => setIsUpgradeModalOpen(true) },
-        ]);
-      }
-      return;
-    }
-
     if (maxActiveCrops != null && maxActiveCrops > 0) {
       const activeCropsCount = (myCrops ?? []).filter((c: any) => c.status === 'ACTIVE' || c.status === 'PLANNED' || c.status === 'HARVESTING').length;
       if (activeCropsCount >= maxActiveCrops) {
-        const message = `Your current plan (${planDisplayName}) allows a maximum of ${maxActiveCrops} active crop(s) at a time. Please upgrade your plan to add more active crops.`;
+        const message = `Your account/plan (${planDisplayName}) allows a maximum of ${maxActiveCrops} active crop(s) at a time. Please complete an existing crop or upgrade your plan to add more active crops.`;
         if (Platform.OS === 'web') {
           if (confirm(`🔒 Upgrade Your Plan\n\n${message}\n\nWould you like to view plan comparison table & upgrade now?`)) {
             setIsUpgradeModalOpen(true);

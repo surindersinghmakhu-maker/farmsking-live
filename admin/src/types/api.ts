@@ -74,6 +74,7 @@ export interface User {
   sprayTankSizeL?: SprayTankSizeL | null;
   soilType?: SoilType | null;
   waterType?: WaterType | null;
+  maxActiveCrops?: number | null;
   upiId?: string | null;
   locationPreference?: string | null;
   gpsLat?: string | null;
@@ -160,6 +161,7 @@ export interface AdminUser {
   sprayTankSizeL?: SprayTankSizeL | null;
   soilType?: SoilType | null;
   waterType?: WaterType | null;
+  maxActiveCrops?: number | null;
   // Agent / Advisor payout profile
   alternativeMobile?: string | null;
   panNumber?: string | null;
@@ -276,6 +278,7 @@ export interface FarmerBasic {
   sprayTankSizeL?: SprayTankSizeL | null;
   soilType?: SoilType | null;
   waterType?: WaterType | null;
+  maxActiveCrops?: number | null;
   farmerPlan?: { plan: 'FREE' | 'BASIC' | 'STANDARD' | 'PREMIUM'; endDate: string | null; expiredAt: string | null } | null;
   rating?: number | null;
   ratingCount?: number;

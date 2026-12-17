@@ -22,6 +22,22 @@ export class FarmerPlanPaymentsController {
   }
 
   @Roles(Role.FARMER, Role.ADVISOR)
+  @Get('crop-care-upgrade-quote')
+  getCropCareUpgradeQuote(
+    @CurrentUser() user: AuthUser,
+    @Query('doctorId') doctorId: string,
+    @Query('monthlyPlanTier') monthlyPlanTier?: string,
+    @Query('billingPeriodDays') billingPeriodDays?: string,
+  ) {
+    return this.farmerPlanPaymentsService.getCropCareUpgradeQuote(
+      user.id,
+      doctorId,
+      monthlyPlanTier ? Number(monthlyPlanTier) : 1,
+      billingPeriodDays ? Number(billingPeriodDays) : 30,
+    );
+  }
+
+  @Roles(Role.FARMER, Role.ADVISOR)
   @Get('mine')
   listMine(@CurrentUser() user: AuthUser) {
     return this.farmerPlanPaymentsService.listMine(user);

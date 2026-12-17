@@ -156,6 +156,9 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
                                                 deletedAt: null,
                                                 status: { notIn: [client_1.CropStatus.COMPLETED, client_1.CropStatus.DEACTIVE, client_1.CropStatus.FAILED] },
                                                 stage: { not: client_1.CropCycleStage.COMPLETED },
+                                                ...(!(0, auth_user_util_1.hasActiveRole)(user, client_1.Role.ADMIN) && !(0, auth_user_util_1.hasActiveRole)(user, client_1.Role.SUPER_ADMIN)
+                                                    ? { assignedAdvisorId: user.id }
+                                                    : {}),
                                             },
                                         },
                                     },
@@ -518,13 +521,18 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
             let quotaStatus = 'NOT_SUBSCRIBED';
             let freeSlotsRemaining = 0;
             let activeCropsUnderAdvisor = 0;
-            const maxIncluded = advisor.monthlyIncludedCrops ?? 3;
+            const tierCropsMatch = activeSub?.notes?.match(/\[(?:MONTHLY|UPGRADE)_TIER:\d+\|CROPS:(\d+)/);
+            const maxIncluded = tierCropsMatch ? Number(tierCropsMatch[1]) : (advisor.monthlyIncludedCrops ?? 3);
             if (activeSub) {
                 activeCropsUnderAdvisor = await this.prisma.cropCycle.count({
                     where: {
                         assignedAdvisorId: advisor.id,
+                        plot: { farm: { ownerId: user.id, deletedAt: null } },
                         deletedAt: null,
-                        status: { notIn: [client_1.CropStatus.COMPLETED, client_1.CropStatus.FAILED] },
+                        status: { notIn: [client_1.CropStatus.COMPLETED, client_1.CropStatus.DEACTIVE, client_1.CropStatus.FAILED] },
+                        stage: { not: client_1.CropCycleStage.COMPLETED },
+                        hiringModel: client_1.HiringModelType.MONTHLY_SUBSCRIPTION,
+                        advisorReviewStatus: { in: [client_1.CropAdvisorReviewStatus.PENDING, client_1.CropAdvisorReviewStatus.ACCEPTED] },
                     },
                 });
                 freeSlotsRemaining = Math.max(0, maxIncluded - activeCropsUnderAdvisor);

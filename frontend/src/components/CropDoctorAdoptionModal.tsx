@@ -553,10 +553,16 @@ export function CropDoctorAdoptionModal({
               }
               const linkedCount =
                 lockedCareType === 'MONTHLY_SUBSCRIPTION' ? Math.max(1, selectedMonthlyCropIds.length) : 1;
-              const message = `Payment confirmed! Link request sent to Dr. ${selectedDoctor.name} for ${linkedCount} crop(s). Once Dr. ${selectedDoctor.name} approves, your crops will be linked!`;
+              const message = `Payment confirmed! Service activated and link request sent to Dr. ${selectedDoctor.name} for ${linkedCount} crop(s).`;
               if (Platform.OS === 'web') showAppToast(message, 'success');
-              else Alert.alert('Link Request Sent', message);
+              else Alert.alert('Payment Confirmed & Service Activated', message);
               onClose();
+            } else {
+              const failMsg = gatewayReturn?.closedManually
+                ? 'Payment was not completed. If money was deducted, tap Pay again or wait a moment for auto-verification.'
+                : 'Payment could not be confirmed yet. Please check your connection and try again.';
+              if (Platform.OS === 'web') showAppToast(failMsg, 'info');
+              else Alert.alert('Payment Not Confirmed', failMsg);
             }
           });
           return;

@@ -87,6 +87,22 @@ export declare class FarmerPlanPaymentsController {
         selectedAdvisorId: string | null;
         rejectedAt: Date | null;
     }>;
+    getCropCareUpgradeQuote(user: AuthUser, doctorId: string, monthlyPlanTier?: string, billingPeriodDays?: string): Promise<{
+        isUpgrade: boolean;
+        currentTier: number;
+        currentCropsLimit: number;
+        currentTierFee: number;
+        daysRemaining: number;
+        targetTier: 1 | 2 | 3;
+        targetCropsLimit: number;
+        targetTierFee: number;
+        unusedCredit: number;
+        netAdvisorFee: number;
+        platformFee: number;
+        gstTax: number;
+        totalPayable: number;
+        billingPeriodDays: number;
+    }>;
     listMine(user: AuthUser): import(".prisma/client").Prisma.PrismaPromise<({
         farmer: {
             id: string;

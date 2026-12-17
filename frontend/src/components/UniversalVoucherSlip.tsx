@@ -54,6 +54,8 @@ export interface UniversalVoucherData {
   description?: string;
   previousBalance?: number;
   newBalance?: number;
+  paidNowAmount?: number;
+  creditAmount?: number;
   items?: VoucherItemDetail[];
 }
 
@@ -245,6 +247,16 @@ export function UniversalVoucherSlipModal({ visible, data, onClose }: UniversalV
                   <span>Voucher Amount:</span>
                   <span class="amount-main">₹${data.amount.toLocaleString('en-IN')}</span>
                 </div>
+                ${typeof data.paidNowAmount === 'number' && data.paidNowAmount > 0 ? `
+                <div class="amount-row" style="margin-top:4px; font-size:12px; color:#16a34a;">
+                  <span>Paid Now:</span>
+                  <span style="font-weight:bold;">₹${data.paidNowAmount.toLocaleString('en-IN')}</span>
+                </div>` : ''}
+                ${typeof data.creditAmount === 'number' && data.creditAmount > 0 ? `
+                <div class="amount-row" style="margin-top:4px; font-size:12px; color:#dc2626;">
+                  <span>Credit Balance (Payable):</span>
+                  <span style="font-weight:bold;">₹${data.creditAmount.toLocaleString('en-IN')}</span>
+                </div>` : ''}
                 ${data.description ? `<div style="font-size:11px; color:#475569; margin-top:4px;">Memo: ${data.description}</div>` : ''}
                 ${typeof data.previousBalance === 'number' ? `
                 <div class="amount-row" style="margin-top:6px; font-size:11px; border-top:1px dashed #cbd5e1; padding-top:4px;">
@@ -378,6 +390,24 @@ export function UniversalVoucherSlipModal({ visible, data, onClose }: UniversalV
                   <Text style={styles.summaryLabelMain}>Total Voucher Amount:</Text>
                   <Text style={[styles.summaryValueMain, { color: themeColor }]}>{formatInr(data.amount)}</Text>
                 </View>
+
+                {typeof data.paidNowAmount === 'number' && data.paidNowAmount > 0 && (
+                  <View style={styles.balanceRow}>
+                    <Text style={styles.balanceLabel}>Paid Now:</Text>
+                    <Text style={[styles.balanceValue, { color: '#16a34a', fontFamily: FONT.bold }]}>
+                      {formatInr(data.paidNowAmount)}
+                    </Text>
+                  </View>
+                )}
+
+                {typeof data.creditAmount === 'number' && data.creditAmount > 0 && (
+                  <View style={styles.balanceRow}>
+                    <Text style={styles.balanceLabel}>Credit Balance (Payable):</Text>
+                    <Text style={[styles.balanceValue, { color: '#dc2626', fontFamily: FONT.extraBold }]}>
+                      {formatInr(data.creditAmount)}
+                    </Text>
+                  </View>
+                )}
 
                 {data.description ? (
                   <Text style={styles.memoText}>📝 Memo: {data.description}</Text>

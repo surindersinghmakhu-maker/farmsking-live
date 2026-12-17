@@ -2,6 +2,7 @@ import React, { useState, useMemo, useRef } from 'react';
 import ViewShot, { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import * as Print from 'expo-print';
+import { DatePickerField } from '@/src/components/DatePickerField';
 import {
   A4_ASPECT_RATIO,
   A4_JPG_MAX_ROWS,
@@ -34,9 +35,11 @@ import {
   useDeleteLabourWorker,
   useCreateWorkEntry,
   useUpdateWorkEntry,
+  useDeleteWorkEntry,
   useLabourWorkEntries,
   useCreateLabourPayment,
   useUpdateLabourPayment,
+  useDeleteLabourPayment,
   useLabourPayments,
   useLabourWorkerStatement,
   useSearchWorkersByMobile,
@@ -1125,12 +1128,11 @@ export function LabourManagementSection() {
                 {/* WORK DATE ON RIGHT SIDE OF SELECT WORKER */}
                 <View style={{ flex: 1 }}>
                   <Text style={styles.label}>Work Date *</Text>
-                  <TextInput
-                    style={[styles.input, { height: 40 }]}
-                    placeholder="YYYY-MM-DD"
-                    placeholderTextColor={isDark ? '#64748b' : '#94a3b8'}
+                  <DatePickerField
                     value={workDate}
-                    onChangeText={setWorkDate}
+                    onChange={setWorkDate}
+                    title="Select Work Date"
+                    style={{ height: 40 }}
                   />
                 </View>
               </View>
@@ -1559,12 +1561,11 @@ export function LabourManagementSection() {
                 {/* PAYMENT DATE ON RIGHT SIDE OF SELECT WORKER */}
                 <View style={{ flex: 1 }}>
                   <Text style={styles.label}>Payment Date *</Text>
-                  <TextInput
-                    style={[styles.input, { height: 40 }]}
-                    placeholder="YYYY-MM-DD"
-                    placeholderTextColor={isDark ? '#64748b' : '#94a3b8'}
+                  <DatePickerField
                     value={paymentDate}
-                    onChangeText={setPaymentDate}
+                    onChange={setPaymentDate}
+                    title="Select Payment Date"
+                    style={{ height: 40 }}
                   />
                 </View>
               </View>
@@ -1673,6 +1674,14 @@ export function WorkerStatementModal({
   const { height: windowHeight } = useWindowDimensions();
   const { user } = useAuth();
   const { data: statement, isLoading, isError, refetch } = useLabourWorkerStatement(workerId || undefined);
+  const updateWorkMutation = useUpdateWorkEntry();
+  const deleteWorkMutation = useDeleteWorkEntry();
+  const updatePaymentMutation = useUpdateLabourPayment();
+  const deletePaymentMutation = useDeleteLabourPayment();
+  const [editingStmtRow, setEditingStmtRow] = useState<any | null>(null);
+  const [editStmtDate, setEditStmtDate] = useState('');
+  const [editStmtAmount, setEditStmtAmount] = useState('');
+  const [editStmtNotes, setEditStmtNotes] = useState('');
   const statementShotRef = useRef<any>(null);
   const [isDownloadingJpg, setIsDownloadingJpg] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
@@ -2028,6 +2037,9 @@ export function WorkerStatementModal({
                       <Text style={{ width: 58, fontSize: 9, fontFamily: FONT.bold, color: '#ffffff', textAlign: 'right' }} numberOfLines={1}>
                         Balance
                       </Text>
+                      <Text style={{ width: 44, fontSize: 9, fontFamily: FONT.bold, color: '#cbd5e1', textAlign: 'right' }} numberOfLines={1}>
+                        Edit
+                      </Text>
                     </View>
 
                     {miniTimeline.length === 0 ? (
@@ -2101,6 +2113,48 @@ export function WorkerStatementModal({
                             >
                               ₹{row.runningBalance.toLocaleString('en-IN')}
                             </Text>
+
+                            <View style={{ width: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
+                              <TouchableOpacity
+                                hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                                onPress={() => {
+                                  tap();
+                                  setEditingStmtRow(row);
+                                  setEditStmtDate(row.date ? new Date(row.date).toISOString().slice(0, 10) : '');
+                                  setEditStmtAmount(String(row.amount ?? ''));
+                                  setEditStmtNotes(row.notes || '');
+                                }}
+                              >
+                                <Ionicons name="create-outline" size={13} color="#2563eb" />
+                              </TouchableOpacity>
+                              <TouchableOpacity
+                                hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                                onPress={() => {
+                                  tap();
+                                  const doDelete = async () => {
+                                    try {
+                                      if (isWork) await deleteWorkMutation.mutateAsync(row.id);
+                                      else await deletePaymentMutation.mutateAsync(row.id);
+                                      refetch();
+                                    } catch {
+                                      Alert.alert('Error', 'Could not delete this entry.');
+                                    }
+                                  };
+                                  if (Platform.OS === 'web') {
+                                    if (typeof window !== 'undefined' && window.confirm('Delete this statement entry?')) {
+                                      void doDelete();
+                                    }
+                                  } else {
+                                    Alert.alert('Delete Entry', 'Are you sure you want to delete this entry?', [
+                                      { text: 'Cancel', style: 'cancel' },
+                                      { text: 'Delete', style: 'destructive', onPress: () => void doDelete() },
+                                    ]);
+                                  }
+                                }}
+                              >
+                                <Ionicons name="trash-outline" size={13} color="#dc2626" />
+                              </TouchableOpacity>
+                            </View>
                           </View>
                         );
                       })
@@ -2127,6 +2181,114 @@ export function WorkerStatementModal({
                   </View>
                 </View>
               </ViewShot>
+
+              {/* Edit Statement Entry Sub-Modal */}
+              <Modal
+                visible={Boolean(editingStmtRow)}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setEditingStmtRow(null)}
+              >
+                <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', alignItems: 'center', padding: 16 }}>
+                  <View style={{ width: '100%', maxWidth: 360, backgroundColor: isDark ? '#0b1628' : '#ffffff', borderRadius: 14, padding: 16, gap: 10 }}>
+                    <Text style={{ fontSize: 15, fontFamily: FONT.extraBold, color: isDark ? '#ffffff' : '#0f172a' }}>
+                      Edit {editingStmtRow?.type === 'WORK' ? 'Work Entry' : 'Payment Entry'}
+                    </Text>
+                    <View style={{ gap: 4 }}>
+                      <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: isDark ? '#94a3b8' : '#475569' }}>Date</Text>
+                      <DatePickerField value={editStmtDate} onChange={setEditStmtDate} title="Select Entry Date" />
+                    </View>
+                    <View style={{ gap: 4 }}>
+                      <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: isDark ? '#94a3b8' : '#475569' }}>
+                        {editingStmtRow?.type === 'WORK' ? 'Total Wage Amount (₹)' : 'Payment Amount (₹)'}
+                      </Text>
+                      <TextInput
+                        style={{
+                          borderWidth: 1,
+                          borderColor: isDark ? '#334155' : '#cbd5e1',
+                          borderRadius: RADIUS.md,
+                          paddingHorizontal: 10,
+                          height: 38,
+                          fontSize: 13.5,
+                          fontFamily: FONT.bold,
+                          color: isDark ? '#ffffff' : '#0f172a',
+                          backgroundColor: isDark ? '#0f172a' : '#f8fafc',
+                        }}
+                        keyboardType="numeric"
+                        value={editStmtAmount}
+                        onChangeText={setEditStmtAmount}
+                      />
+                    </View>
+                    <View style={{ gap: 4 }}>
+                      <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: isDark ? '#94a3b8' : '#475569' }}>Notes</Text>
+                      <TextInput
+                        style={{
+                          borderWidth: 1,
+                          borderColor: isDark ? '#334155' : '#cbd5e1',
+                          borderRadius: RADIUS.md,
+                          paddingHorizontal: 10,
+                          height: 38,
+                          fontSize: 12.5,
+                          color: isDark ? '#ffffff' : '#0f172a',
+                          backgroundColor: isDark ? '#0f172a' : '#f8fafc',
+                        }}
+                        placeholder="Optional notes..."
+                        placeholderTextColor="#94a3b8"
+                        value={editStmtNotes}
+                        onChangeText={setEditStmtNotes}
+                      />
+                    </View>
+                    <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+                      <TouchableOpacity
+                        style={{ flex: 1, paddingVertical: 10, borderRadius: RADIUS.md, backgroundColor: isDark ? '#1e293b' : '#f1f5f9', alignItems: 'center' }}
+                        onPress={() => setEditingStmtRow(null)}
+                      >
+                        <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: isDark ? '#cbd5e1' : '#334155' }}>Cancel</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={{ flex: 1, paddingVertical: 10, borderRadius: RADIUS.md, backgroundColor: '#16a34a', alignItems: 'center' }}
+                        disabled={updateWorkMutation.isPending || updatePaymentMutation.isPending}
+                        onPress={async () => {
+                          if (!editingStmtRow) return;
+                          const amt = Number(editStmtAmount);
+                          if (isNaN(amt) || amt <= 0) {
+                            Alert.alert('Invalid Amount', 'Please enter a valid positive amount.');
+                            return;
+                          }
+                          try {
+                            if (editingStmtRow.type === 'WORK') {
+                              await updateWorkMutation.mutateAsync({
+                                id: editingStmtRow.id,
+                                payload: {
+                                  workDate: editStmtDate || undefined,
+                                  quantity: 1,
+                                  rate: amt,
+                                  notes: editStmtNotes.trim() || undefined,
+                                },
+                              });
+                            } else {
+                              await updatePaymentMutation.mutateAsync({
+                                id: editingStmtRow.id,
+                                payload: {
+                                  paymentDate: editStmtDate || undefined,
+                                  amount: amt,
+                                  notes: editStmtNotes.trim() || undefined,
+                                },
+                              });
+                            }
+                            setEditingStmtRow(null);
+                            refetch();
+                          } catch {
+                            Alert.alert('Error', 'Could not update entry.');
+                          }
+                        }}
+                      >
+                        <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: '#ffffff' }}>Save</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                </View>
+              </Modal>
 
               {/* Action Buttons Row: Download JPG | Download PDF | Share */}
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>

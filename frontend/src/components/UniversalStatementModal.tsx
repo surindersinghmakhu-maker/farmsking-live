@@ -29,6 +29,7 @@ import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { formatInr } from '@/src/utils/formatInr';
 import { cleanParticulars } from '@/src/utils/partyLedger';
 import { FONT, RADIUS } from '@/constants/theme';
+import { DatePickerField } from '@/src/components/DatePickerField';
 
 import {
   BillPreview,
@@ -467,22 +468,22 @@ export function UniversalStatementModal({
           <View style={styles.dateFilterContainer}>
             <View style={{ flex: 1 }}>
               <Text style={styles.dateLabel}>From Date:</Text>
-              <TextInput
-                style={styles.dateInput}
-                placeholder="YYYY-MM-DD"
-                placeholderTextColor="#94a3b8"
+              <DatePickerField
                 value={fromDate}
-                onChangeText={setFromDate}
+                onChange={setFromDate}
+                placeholder="From date"
+                title="Select From Date"
+                style={styles.dateInput}
               />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.dateLabel}>To Date:</Text>
-              <TextInput
-                style={styles.dateInput}
-                placeholder="YYYY-MM-DD"
-                placeholderTextColor="#94a3b8"
+              <DatePickerField
                 value={toDate}
-                onChangeText={setToDate}
+                onChange={setToDate}
+                placeholder="To date"
+                title="Select To Date"
+                style={styles.dateInput}
               />
             </View>
             <TouchableOpacity

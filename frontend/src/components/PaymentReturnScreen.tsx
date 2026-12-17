@@ -21,11 +21,13 @@ export function PaymentReturnScreen({ title = 'Payment Status' }: { title?: stri
 
   const [checking, setChecking] = useState(true);
   const [statusLabel, setStatusLabel] = useState<'SUCCESS' | 'PENDING' | 'FAILED'>('PENDING');
-  const [message, setMessage] = useState('Confirming your payment status...');
+  const [message, setMessage] = useState('Confirming your payment with the gateway. Please wait...');
+  const [retryTrigger, setRetryTrigger] = useState(0);
 
   useEffect(() => {
     let active = true;
     async function verify() {
+      setChecking(true);
       try {
         const planPaymentId = params.plan_payment_id
           ? String(params.plan_payment_id)
@@ -33,44 +35,63 @@ export function PaymentReturnScreen({ title = 'Payment Status' }: { title?: stri
             ? String(params.order_id).replace('PLAN-', '')
             : null;
 
-        if (planPaymentId) {
-          const res = await verifyFarmerPlanPayment(planPaymentId);
+        const maxAttempts = planPaymentId || params.order_id ? 5 : 1;
+        let finalState: 'SUCCESS' | 'PENDING' | 'FAILED' = 'PENDING';
+        let finalMsg = 'Your payment is still pending confirmation.';
+
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
           if (!active) return;
-          const st = String(res?.status || '').toUpperCase();
-          if (res?.verified || st === 'CONFIRMED') {
-            setStatusLabel('SUCCESS');
-            setMessage('Payment confirmed! Your Crop Doctor is now active and your selected crop has been sent to the doctor for review & 1st dose.');
-          } else if (st === 'REJECTED') {
-            setStatusLabel('FAILED');
-            setMessage('Payment was declined or failed. Please try again from Crop Care.');
+
+          if (planPaymentId) {
+            const res = await verifyFarmerPlanPayment(planPaymentId);
+            if (!active) return;
+            const st = String(res?.status || '').toUpperCase();
+            if (res?.verified || st === 'CONFIRMED') {
+              finalState = 'SUCCESS';
+              finalMsg = 'Service Activated! Your Crop Doctor plan is now active and your selected crop has been sent to the doctor for review.';
+              break;
+            } else if (st === 'REJECTED' || st === 'FAILED') {
+              finalState = 'FAILED';
+              finalMsg = 'Payment was declined or failed. Please try again from Crop Care.';
+              break;
+            } else {
+              finalState = 'PENDING';
+              finalMsg = 'Payment is still syncing with the bank/gateway. Tap "Verify Again" in a few seconds.';
+            }
+          } else if (params.order_id) {
+            const res = await verifyCashfreePayment(String(params.order_id));
+            if (!active) return;
+            const st = String(res?.orderStatus || res?.status || '').toUpperCase();
+            if (st === 'PAID' || st === 'SUCCESS' || st === 'COMPLETED') {
+              finalState = 'SUCCESS';
+              finalMsg = 'Order Payment Confirmed! Your payment has been verified and your order is confirmed.';
+              break;
+            } else if (st === 'FAILED' || st === 'CANCELLED') {
+              finalState = 'FAILED';
+              finalMsg = 'Payment was not completed. You can retry from your Orders page.';
+              break;
+            } else {
+              finalState = 'PENDING';
+              finalMsg = 'Your payment is being confirmed by the bank. Please tap "Verify Again" shortly.';
+            }
           } else if (params.status === 'success') {
-            setStatusLabel('PENDING');
-            setMessage('Payment is still syncing with the gateway. Tap "Back to Dashboard" and open Crop Care in a few seconds.');
+            finalState = 'SUCCESS';
+            finalMsg = 'Payment confirmed! Your service or order status has been updated.';
+            break;
           } else {
-            setStatusLabel('PENDING');
-            setMessage('Your payment is still pending confirmation.');
+            finalState = 'PENDING';
+            finalMsg = 'Returned from payment gateway. Tap "Verify Again" or continue to your dashboard.';
+            break;
           }
-        } else if (params.order_id) {
-          const res = await verifyCashfreePayment(String(params.order_id));
-          if (!active) return;
-          const st = String(res?.orderStatus || res?.status || '').toUpperCase();
-          if (st === 'PAID' || st === 'SUCCESS' || st === 'COMPLETED') {
-            setStatusLabel('SUCCESS');
-            setMessage('Your payment has been confirmed successfully.');
-          } else if (st === 'FAILED' || st === 'CANCELLED') {
-            setStatusLabel('FAILED');
-            setMessage('Payment was not completed. You can retry from your Orders page.');
-          } else {
-            setStatusLabel('PENDING');
-            setMessage('Your payment is being processed. Please check your Orders or Plan status.');
+
+          if (attempt < maxAttempts) {
+            await new Promise((resolve) => setTimeout(resolve, 2000));
           }
-        } else if (params.status === 'success') {
-          setStatusLabel('SUCCESS');
-          setMessage('Payment return received. Your plan or order status is updating.');
-        } else {
-          setStatusLabel('PENDING');
-          setMessage('Returned from payment gateway. You can continue to your dashboard.');
         }
+
+        if (!active) return;
+        setStatusLabel(finalState);
+        setMessage(finalMsg);
 
         await Promise.allSettled([
           queryClient.invalidateQueries({ queryKey: ['my-orders'] }),
@@ -88,7 +109,7 @@ export function PaymentReturnScreen({ title = 'Payment Status' }: { title?: stri
       } catch {
         if (!active) return;
         setStatusLabel('PENDING');
-        setMessage('Returned from payment gateway. Please check your Dashboard for live status.');
+        setMessage('Could not confirm payment yet. Please tap "Verify Again" to check live status.');
       } finally {
         if (active) setChecking(false);
       }
@@ -97,15 +118,24 @@ export function PaymentReturnScreen({ title = 'Payment Status' }: { title?: stri
     return () => {
       active = false;
     };
-  }, [params.order_id, params.plan_payment_id, params.status]);
+  }, [params.order_id, params.plan_payment_id, params.status, retryTrigger]);
 
   const handleGoHome = () => {
+    // Never redirect a logged-in user to the public website home page '/'
     if (user) {
       const roles = [user.role, ...(user.roles || [])];
+      if (roles.includes('ADMIN') || roles.includes('SUPER_ADMIN')) {
+        router.replace('/admin' as any);
+        return;
+      }
+      if (roles.includes('SELLER') && !roles.some((r) => ['FARMER', 'GARDENER', 'TRADER'].includes(r))) {
+        router.replace('/seller-dashboard' as any);
+        return;
+      }
       const isPartner = roles.some((r) => ['AGENT', 'ADVISOR', 'FARM_ADVISOR', 'GARDEN_ADVISOR'].includes(r));
       router.replace((isPartner ? '/(partner)/(tabs)' : '/(user)/(tabs)') as any);
     } else {
-      router.replace('/' as any);
+      router.replace('/(auth)/login' as any);
     }
   };
 
@@ -148,8 +178,23 @@ export function PaymentReturnScreen({ title = 'Payment Status' }: { title?: stri
           ) : null}
 
           <View style={styles.actions}>
-            <TouchableOpacity style={styles.primaryBtn} onPress={handleGoHome} activeOpacity={0.85}>
-              <Text style={styles.primaryBtnText}>Back to Dashboard</Text>
+            {!checking && statusLabel === 'PENDING' ? (
+              <TouchableOpacity
+                style={[styles.primaryBtn, { backgroundColor: '#2563eb' }]}
+                onPress={() => setRetryTrigger((c) => c + 1)}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.primaryBtnText}>Verify Payment Again</Text>
+              </TouchableOpacity>
+            ) : null}
+
+            <TouchableOpacity
+              style={[styles.primaryBtn, checking && { opacity: 0.5 }]}
+              disabled={checking}
+              onPress={handleGoHome}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.primaryBtnText}>{checking ? 'Confirming Payment...' : 'Go to My Dashboard'}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.secondaryBtn} onPress={handleGoOrders} activeOpacity={0.85}>

@@ -175,6 +175,9 @@ export class AdvisorAssignmentService implements OnApplicationBootstrap {
                           deletedAt: null,
                           status: { notIn: [CropStatus.COMPLETED, CropStatus.DEACTIVE, CropStatus.FAILED] },
                           stage: { not: CropCycleStage.COMPLETED },
+                          ...(!hasActiveRole(user, Role.ADMIN) && !hasActiveRole(user, Role.SUPER_ADMIN)
+                            ? { assignedAdvisorId: user.id }
+                            : {}),
                         },
                       },
                     },
@@ -581,14 +584,21 @@ export class AdvisorAssignmentService implements OnApplicationBootstrap {
         let quotaStatus: 'INCLUDED_FREE' | 'ADDITIONAL_CROP_FEE' | 'NOT_SUBSCRIBED' = 'NOT_SUBSCRIBED';
         let freeSlotsRemaining = 0;
         let activeCropsUnderAdvisor = 0;
-        const maxIncluded = advisor.monthlyIncludedCrops ?? 3;
+        const tierCropsMatch = activeSub?.notes?.match(/\[(?:MONTHLY|UPGRADE)_TIER:\d+\|CROPS:(\d+)/);
+        const maxIncluded = tierCropsMatch ? Number(tierCropsMatch[1]) : (advisor.monthlyIncludedCrops ?? 3);
 
         if (activeSub) {
+          // Only count active Monthly Subscription crops against the doctor's Monthly Plan quota
+          // (Seasonal PER_CROP & Completed crops must not consume monthly slots)
           activeCropsUnderAdvisor = await this.prisma.cropCycle.count({
             where: {
               assignedAdvisorId: advisor.id,
+              plot: { farm: { ownerId: user.id, deletedAt: null } },
               deletedAt: null,
-              status: { notIn: [CropStatus.COMPLETED, CropStatus.FAILED] },
+              status: { notIn: [CropStatus.COMPLETED, CropStatus.DEACTIVE, CropStatus.FAILED] },
+              stage: { not: CropCycleStage.COMPLETED },
+              hiringModel: HiringModelType.MONTHLY_SUBSCRIPTION,
+              advisorReviewStatus: { in: [CropAdvisorReviewStatus.PENDING, CropAdvisorReviewStatus.ACCEPTED] },
             },
           });
           freeSlotsRemaining = Math.max(0, maxIncluded - activeCropsUnderAdvisor);

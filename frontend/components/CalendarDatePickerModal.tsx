@@ -16,7 +16,10 @@ interface CalendarDatePickerModalProps {
   visible: boolean;
   onClose: () => void;
   onSelectDate: (formattedDate: string, season: string) => void;
+  onSelectIsoDate?: (isoDate: string) => void;
   initialDate?: string;
+  title?: string;
+  hideSeason?: boolean;
 }
 
 const MONTH_NAMES = [
@@ -57,18 +60,27 @@ export function CalendarDatePickerModal({
   visible,
   onClose,
   onSelectDate,
+  onSelectIsoDate,
   initialDate,
+  title = 'Select Sowing Date',
+  hideSeason = false,
 }: CalendarDatePickerModalProps) {
   const [currentViewDate, setCurrentViewDate] = useState<Date>(new Date());
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
 
   useEffect(() => {
     if (visible) {
-      const now = new Date();
-      setCurrentViewDate(now);
-      setSelectedDate(now);
+      let base = new Date();
+      if (initialDate) {
+        const parsed = new Date(initialDate);
+        if (!Number.isNaN(parsed.getTime())) {
+          base = parsed;
+        }
+      }
+      setCurrentViewDate(base);
+      setSelectedDate(base);
     }
-  }, [visible]);
+  }, [visible, initialDate]);
 
   const year = currentViewDate.getFullYear();
   const month = currentViewDate.getMonth();
@@ -97,6 +109,10 @@ export function CalendarDatePickerModal({
     tap();
     const formatted = formatDateString(selectedDate);
     const season = getAgriSeason(selectedDate.getMonth());
+    const y = selectedDate.getFullYear();
+    const m = String(selectedDate.getMonth() + 1).padStart(2, '0');
+    const d = String(selectedDate.getDate()).padStart(2, '0');
+    onSelectIsoDate?.(`${y}-${m}-${d}`);
     onSelectDate(formatted, season);
     onClose();
   };
@@ -128,7 +144,7 @@ export function CalendarDatePickerModal({
           <View style={styles.header}>
             <View style={styles.headerTitleRow}>
               <Ionicons name="calendar-outline" size={22} color="#16a34a" />
-              <Text style={styles.headerTitle}>Select Sowing Date</Text>
+              <Text style={styles.headerTitle}>{title}</Text>
             </View>
             <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <Ionicons name="close-circle" size={24} color="#94a3b8" />

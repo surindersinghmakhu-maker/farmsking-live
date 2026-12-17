@@ -81,6 +81,10 @@ export async function updateWorkEntry(id: string, payload: Partial<CreateWorkEnt
   return data;
 }
 
+export async function deleteWorkEntry(id: string): Promise<void> {
+  await apiClient.delete(`/labour/work-entries/${id}`);
+}
+
 export async function getWorkEntries(workerId?: string): Promise<LabourWorkEntry[]> {
   const { data } = await apiClient.get<LabourWorkEntry[]>('/labour/work-entries', {
     params: { workerId },
@@ -96,6 +100,10 @@ export async function createLabourPayment(payload: CreateLabourPaymentPayload): 
 export async function updateLabourPayment(id: string, payload: Partial<CreateLabourPaymentPayload>): Promise<LabourPayment> {
   const { data } = await apiClient.patch<LabourPayment>(`/labour/payments/${id}`, payload);
   return data;
+}
+
+export async function deleteLabourPayment(id: string): Promise<void> {
+  await apiClient.delete(`/labour/payments/${id}`);
 }
 
 export async function getLabourPayments(workerId?: string): Promise<LabourPayment[]> {

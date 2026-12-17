@@ -138,8 +138,8 @@ export const PLAN_RANK: Record<FarmerSubscriptionPlan, number> = {
 
 /** Days before expiry that the "plan expiring soon" indicator turns on for both farmer and advisor. */
 export const EXPIRY_WARNING_DAYS = 5;
-/** Default Farmer VIP promo end date: 12 Dec 2026 (23:59:59 IST) */
-export const DEFAULT_FARMER_VIP_PROMO_END = new Date('2026-12-12T18:29:59.999Z');
+/** Default Farmer VIP promo end date: 31 Jan 2027 (23:59:59 IST) */
+export const DEFAULT_FARMER_VIP_PROMO_END = new Date('2027-01-31T18:29:59.999Z');
 /** After expiry, the same plan's benefits keep working for this long while showing "Renew" instead of "Extend". */
 export const GRACE_PERIOD_DAYS = 2;
 /** Renewing within this window of the original expiry continues from that expiry date (no lost days). Past it, the advisor history is dropped. */
@@ -214,7 +214,7 @@ export class FarmerPlansService implements OnModuleInit {
   }
 
   /**
-   * 👑 Promo: Ensure every online farmer has Farmer VIP Card active until 12 Dec 2026.
+   * 👑 Promo: Ensure every online farmer has Farmer VIP Card active until 31 Jan 2027.
    */
   async ensureVipPromoActiveForAllFarmers() {
     const promoEnd = DEFAULT_FARMER_VIP_PROMO_END;
@@ -313,7 +313,7 @@ export class FarmerPlansService implements OnModuleInit {
     const now = new Date();
     let record = await this.prisma.farmerPlan.findUnique({ where: { farmerId } });
 
-    // 👑 Promo: Every online farmer gets Farmer VIP Card active by default until 12 Dec 2026
+    // 👑 Promo: Every online farmer gets Farmer VIP Card active by default until 31 Jan 2027
     if (now <= DEFAULT_FARMER_VIP_PROMO_END) {
       if (!record) {
         record = await this.prisma.farmerPlan.create({
@@ -523,12 +523,17 @@ export class FarmerPlansService implements OnModuleInit {
   // ─── Farmer: view own plan ────────────────────────────────────────────────
 
   async getMyPlan(user: AuthUser) {
-    const effective = await this.getEffectivePlan(user.id);
+    const [effective, farmerUser] = await Promise.all([
+      this.getEffectivePlan(user.id),
+      this.prisma.user.findUnique({ where: { id: user.id }, select: { maxActiveCrops: true } }),
+    ]);
     const planPricing = await this.prisma.farmerPlanPricing.findFirst({
       where: { plan: effective.plan },
     });
-    const maxTotalCrops = planPricing?.maxTotalCrops ?? (effective.plan === FarmerSubscriptionPlan.FREE ? FREE_PLAN_MAX_CROPS : null);
-    const maxActiveCrops = planPricing?.maxActiveCrops ?? (effective.plan === FarmerSubscriptionPlan.FREE ? FREE_PLAN_MAX_ACTIVE_CROPS : null);
+    const planMaxActiveCrops =
+      planPricing?.maxActiveCrops ?? (effective.plan === FarmerSubscriptionPlan.FREE ? FREE_PLAN_MAX_ACTIVE_CROPS : null);
+    const maxTotalCrops = null;
+    const maxActiveCrops = farmerUser?.maxActiveCrops ?? planMaxActiveCrops;
 
     const trialHistory = await this.prisma.farmerPlanHistory.findFirst({
       where: {

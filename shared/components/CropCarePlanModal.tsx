@@ -25,7 +25,8 @@ import { useAvailableAdvisors, useChooseAdvisor, useMyAdvisor } from '@/src/hook
 import { useSubscriptionStatus } from '@/src/hooks/useSubscriptionStatus';
 import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { useRedeemFarmerPlanCoupon } from '@/src/hooks/useFarmerPlan';
-import { useInitiateFarmerPlanPayment, useSubmitFarmerPlanPayment } from '@/src/hooks/useFarmerPlanPayments';
+import { useCropCareUpgradeQuote, useInitiateFarmerPlanPayment, useSubmitFarmerPlanPayment } from '@/src/hooks/useFarmerPlanPayments';
+import { useMyWallet } from '@/src/hooks/useWallet';
 import { verifyFarmerPlanPayment } from '@/src/api/farmerPlanPayments.api';
 import { openPaymentGateway } from '@/src/utils/openPaymentGateway';
 import { previewFarmerPlanCoupon, FarmerPlanCouponPreview } from '@/src/api/farmerPlans.api';
@@ -92,9 +93,10 @@ interface CropCarePlanModalProps {
   visible: boolean;
   onClose: () => void;
   initialCropId?: string;
+  initialDoctorId?: string;
 }
 
-export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCarePlanModalProps) {
+export function CropCarePlanModal({ visible, onClose, initialCropId, initialDoctorId }: CropCarePlanModalProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { colors, isDark } = useExecutiveTheme();
@@ -105,6 +107,9 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
   const { data: myAdvisor } = useMyAdvisor();
   const { data: subscription } = useSubscriptionStatus();
   const { data: appSettings } = useAppSettings();
+  const { data: wallet } = useMyWallet();
+  const walletBalance = Number(wallet?.balance ?? 0);
+  const [useWalletBalance, setUseWalletBalance] = useState(false);
 
   // Mutations
   const chooseAdvisorMutation = useChooseAdvisor();
@@ -233,16 +238,17 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
   const [pendingGatewayPaymentId, setPendingGatewayPaymentId] = useState<string | null>(null);
   const [isVerifyingGateway, setIsVerifyingGateway] = useState(false);
 
-  // Set initial crop selection on show
+  // Set initial crop / doctor selection on show
   React.useEffect(() => {
     if (visible) {
-      setCurrentStep('CROP');
+      setCurrentStep(initialDoctorId ? 'DOCTOR_PLAN' : 'CROP');
       setConsultationType('HIRE_DOCTOR');
       setConsultationMode('CROP_WISE');
       setSelectedCropPackage('SEASON');
       setSelectedMonthlyTierNum(1);
       setSelectedMonthlyCropIds([]);
       setIsCropDropdownOpen(false);
+      setUseWalletBalance(false);
       setStatusMessage(null);
       setActivatedNotice(null);
       setUpiCheckoutData(null);
@@ -250,6 +256,9 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
       setCopiedVpa(false);
       setPendingGatewayPaymentId(null);
       setIsVerifyingGateway(false);
+      if (initialDoctorId) {
+        setSelectedAdvisorId(initialDoctorId);
+      }
       if (initialCropId) {
         setSelectedCropId(initialCropId);
       } else if ((realCropsList || []).length > 0) {
@@ -260,7 +269,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
         setSelectedCropId(unassigned?.id ?? realCropsList[0]?.id ?? null);
       }
     }
-  }, [visible, initialCropId, realCropsList]);
+  }, [visible, initialCropId, initialDoctorId, realCropsList]);
 
   const allAdvisorsList = useMemo(
     () =>
@@ -401,7 +410,8 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
         color: '#7c3aed',
       });
     }
-    return tiers;
+    // Highest-price / largest plan first
+    return tiers.sort((a, b) => b.fee - a.fee || b.cropsLimit - a.cropsLimit);
   }, [selectedAdv]);
 
   const hasActiveMonthlyWithSelectedDoc = Boolean(
@@ -458,6 +468,13 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
     myAdvisor && selectedAdv && myAdvisor.advisor?.id === selectedAdv.id,
   );
 
+  const { data: cropCareUpgradeQuote } = useCropCareUpgradeQuote(
+    selectedAdv?.id,
+    selectedSubPlan?.tierNum ?? 1,
+    monthlyDuration * 30,
+    visible && consultationMode === 'MONTHLY_VIP' && hasActiveMonthlyWithSelectedDoc && Boolean(selectedSubPlan?.tierNum),
+  );
+
   // Pricing Calculations (Doctor Fee + 10% Platform & Cloud Fee + 19% Statutory GST)
   const pricingData = useMemo(() => {
     // Check if this crop can be adopted 100% free under the active doctor's monthly included quota
@@ -495,8 +512,8 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
       : parsePlanFee(selectedAdv?.feeVipMonthly, 999);
 
     if (consultationType === 'HIRE_DOCTOR' && consultationMode === 'MONTHLY_VIP') {
-      baseDoctorFee = feeVipMonthly;
-      billingPeriodDays = 30;
+      baseDoctorFee = feeVipMonthly * monthlyDuration;
+      billingPeriodDays = monthlyDuration * 30;
     } else if (consultationType === 'ONE_TIME' || selectedCropPackage === 'PRESCRIPTION') {
       baseDoctorFee = feeConsultation;
       billingPeriodDays = 30;
@@ -506,6 +523,13 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
     }
 
     let unusedCredit = 0;
+    if (
+      consultationType === 'HIRE_DOCTOR' &&
+      consultationMode === 'MONTHLY_VIP' &&
+      cropCareUpgradeQuote?.isUpgrade
+    ) {
+      unusedCredit = cropCareUpgradeQuote.unusedCredit;
+    }
     const adjustedDoctorFee = Math.max(0, baseDoctorFee - unusedCredit);
 
     if (adjustedDoctorFee === 0) {
@@ -557,6 +581,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
     selectedSubPlan,
     selectedCropPackage,
     monthlyDuration,
+    cropCareUpgradeQuote,
     subscription,
     activeDoctorInfo,
     selectedCropId,
@@ -754,8 +779,42 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
           consultationMode === 'MONTHLY_VIP'
             ? (selectedMonthlyCropIds[0] ?? selectedCropId ?? undefined)
             : (selectedCropId ?? undefined),
+        hiringModel:
+          consultationMode === 'MONTHLY_VIP'
+            ? 'MONTHLY_SUBSCRIPTION'
+            : selectedCropPackage === 'PRESCRIPTION'
+            ? 'PAY_PER_CONSULTATION'
+            : 'PER_CROP',
+        monthlyPlanTier: consultationMode === 'MONTHLY_VIP' ? selectedSubPlan?.tierNum : undefined,
+        isUpgrade: Boolean(consultationMode === 'MONTHLY_VIP' && cropCareUpgradeQuote?.isUpgrade),
+        useWalletPoints: useWalletBalance,
         customAmount: pricingData.totalPayable,
       });
+
+      if ((res as any)?.confirmed || (res as any)?.activated) {
+        if (consultationMode === 'MONTHLY_VIP' && selectedMonthlyCropIds.length > 0) {
+          await assignMonthlyCheckedCrops().catch(() => {});
+        }
+        await Promise.allSettled([
+          queryClient.invalidateQueries({ queryKey: ['wallet'] }),
+          queryClient.invalidateQueries({ queryKey: ['advisor-assignments'] }),
+          queryClient.invalidateQueries({ queryKey: ['crops'] }),
+          queryClient.invalidateQueries({ queryKey: ['my-crops'] }),
+        ]);
+        const expiry = new Date();
+        expiry.setDate(expiry.getDate() + pricingData.billingPeriodDays);
+        setActivatedNotice({
+          doctorName: selectedAdv.name,
+          cropName: selectedCrop?.cropName,
+          packageName:
+            consultationMode === 'MONTHLY_VIP'
+              ? `${selectedSubPlan?.name || 'Monthly VIP Care'} (${pricingData.billingPeriodDays} Days)`
+              : 'Seasonal Crop Care (120 Days)',
+          validUntil: expiry.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+          isFree: true,
+        });
+        return;
+      }
 
       const targetGatewayUrl =
         (res as any)?.paymentLink ||
@@ -1011,7 +1070,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                   </Text>
                 </View>
                 <Text style={[styles.stepTabText, currentStep === 'CROP' && styles.stepTabTextActive]}>
-                  1. Crop & Service
+                  1. Select Doctor
                 </Text>
               </TouchableOpacity>
 
@@ -1037,7 +1096,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                   </Text>
                 </View>
                 <Text style={[styles.stepTabText, (currentStep === 'DOCTOR_PLAN' || currentStep === 'MONTHLY_SUBPLAN') && styles.stepTabTextActive]}>
-                  2. Doctor & Plan
+                  2. Select Plan
                 </Text>
               </TouchableOpacity>
 
@@ -1138,7 +1197,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                         <Text style={styles.activeHeroSpec}>
                           {activeDoctorInfo.freeSlotsRemaining > 0
                             ? `🎁 ${activeDoctorInfo.freeSlotsRemaining} Free Crop Slot(s) Available`
-                            : `Quota Full (${activeDoctorInfo.maxIncluded}/${activeDoctorInfo.maxIncluded})`}
+                            : `Your Monthly Quota Full (${activeDoctorInfo.maxIncluded}/${activeDoctorInfo.maxIncluded}) · Upgrade or use Seasonal Care`}
                         </Text>
                       </View>
                     </View>
@@ -1530,55 +1589,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                       1. Choose Dr. {selectedAdv?.name?.split(' ')[0] || 'Doctor'}'s Plan:
                     </Text>
 
-                    {/* Plan A: Seasonal Crop Care (120 Days) */}
-                    <TouchableOpacity
-                      style={[
-                        styles.packageCard,
-                        consultationMode === 'CROP_WISE' && styles.packageCardSelected,
-                        {
-                          borderColor: consultationMode === 'CROP_WISE' ? '#10b981' : isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0',
-                          backgroundColor:
-                            consultationMode === 'CROP_WISE'
-                              ? isDark
-                                ? 'rgba(16, 185, 129, 0.14)'
-                                : '#f0fdf4'
-                              : isDark
-                              ? 'rgba(255,255,255,0.03)'
-                              : '#ffffff',
-                        },
-                      ]}
-                      activeOpacity={0.85}
-                      onPress={() => {
-                        tap();
-                        setConsultationMode('CROP_WISE');
-                        setSelectedCropPackage('SEASON');
-                      }}
-                    >
-                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                        <View style={{ flex: 1 }}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                            <Text style={[styles.packageTitle, { color: '#16a34a' }]}>
-                              Seasonal Crop Care (120 Days)
-                            </Text>
-                            <View style={[styles.badgePill, { backgroundColor: '#dcfce7' }]}>
-                              <Text style={[styles.badgePillText, { color: '#15803d' }]}>PER CROP</Text>
-                            </View>
-                          </View>
-                          <Text style={[styles.packageDesc, { color: isDark ? '#94a3b8' : '#64748b' }]} numberOfLines={1}>
-                            Full-season care, spray schedule &amp; calls (1 crop).
-                          </Text>
-                        </View>
-                        <View style={{ alignItems: 'flex-end', gap: 2 }}>
-                          <Text style={[styles.packagePrice, { color: isDark ? '#ffffff' : '#0f172a' }]}>
-                            {isExplicitlyFree(selectedAdv?.feePerCropSeason)
-                              ? '₹0 Free'
-                              : `₹${parsePlanFee(selectedAdv?.feePerCropSeason, 499)}`}
-                          </Text>
-                        </View>
-                      </View>
-                    </TouchableOpacity>
-
-                    {/* Plan B: Monthly VIP Care (30 Days) */}
+                    {/* Plan A (Highest Price First): Monthly VIP Care */}
                     <TouchableOpacity
                       style={[
                         styles.packageCard,
@@ -1626,6 +1637,54 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                               if (minF === 0 && maxF === 0) return '₹0 Free';
                               return minF === maxF ? `₹${minF}` : `₹${minF} - ₹${maxF}`;
                             })()}
+                          </Text>
+                        </View>
+                      </View>
+                    </TouchableOpacity>
+
+                    {/* Plan B: Seasonal Crop Care (120 Days, 1 Crop) */}
+                    <TouchableOpacity
+                      style={[
+                        styles.packageCard,
+                        consultationMode === 'CROP_WISE' && styles.packageCardSelected,
+                        {
+                          borderColor: consultationMode === 'CROP_WISE' ? '#10b981' : isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0',
+                          backgroundColor:
+                            consultationMode === 'CROP_WISE'
+                              ? isDark
+                                ? 'rgba(16, 185, 129, 0.14)'
+                                : '#f0fdf4'
+                              : isDark
+                              ? 'rgba(255,255,255,0.03)'
+                              : '#ffffff',
+                        },
+                      ]}
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        tap();
+                        setConsultationMode('CROP_WISE');
+                        setSelectedCropPackage('SEASON');
+                      }}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                        <View style={{ flex: 1 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            <Text style={[styles.packageTitle, { color: '#16a34a' }]}>
+                              Seasonal Crop Care (120 Days)
+                            </Text>
+                            <View style={[styles.badgePill, { backgroundColor: '#dcfce7' }]}>
+                              <Text style={[styles.badgePillText, { color: '#15803d' }]}>PER CROP</Text>
+                            </View>
+                          </View>
+                          <Text style={[styles.packageDesc, { color: isDark ? '#94a3b8' : '#64748b' }]} numberOfLines={1}>
+                            Full-season care, spray schedule &amp; calls (1 crop).
+                          </Text>
+                        </View>
+                        <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                          <Text style={[styles.packagePrice, { color: isDark ? '#ffffff' : '#0f172a' }]}>
+                            {isExplicitlyFree(selectedAdv?.feePerCropSeason)
+                              ? '₹0 Free'
+                              : `₹${parsePlanFee(selectedAdv?.feePerCropSeason, 499)}`}
                           </Text>
                         </View>
                       </View>
@@ -2176,12 +2235,36 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                   </Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
-                  <Text style={{ fontSize: 10, fontFamily: FONT.medium, color: '#64748b' }}>Plan Fee</Text>
+                  <Text style={{ fontSize: 10, fontFamily: FONT.medium, color: '#64748b' }}>
+                    {cropCareUpgradeQuote?.isUpgrade ? 'Upgrade Net Fee' : 'Plan Fee'}
+                  </Text>
                   <Text style={{ fontSize: 15, fontFamily: FONT.extraBold, color: '#16a34a' }}>
-                    {selectedSubPlan?.fee === 0 ? '₹0 Free' : `₹${selectedSubPlan?.fee ?? 299}`}
+                    {pricingData.doctorFee === 0 ? '₹0 Free' : `₹${pricingData.doctorFee}`}
                   </Text>
                 </View>
               </View>
+
+              {cropCareUpgradeQuote?.isUpgrade && cropCareUpgradeQuote.unusedCredit > 0 ? (
+                <View
+                  style={{
+                    padding: 10,
+                    borderRadius: RADIUS.md,
+                    backgroundColor: isDark ? 'rgba(16, 185, 129, 0.12)' : '#f0fdf4',
+                    borderWidth: 1,
+                    borderColor: isDark ? 'rgba(16, 185, 129, 0.35)' : '#bbf7d0',
+                    gap: 3,
+                  }}
+                >
+                  <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: isDark ? '#34d399' : '#15803d' }}>
+                    Pro-Rated Upgrade Credit Applied
+                  </Text>
+                  <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: isDark ? '#cbd5e1' : '#334155' }}>
+                    {cropCareUpgradeQuote.daysRemaining} days left on current plan · Unused credit:{' '}
+                    <Text style={{ fontFamily: FONT.bold, color: '#16a34a' }}>-₹{cropCareUpgradeQuote.unusedCredit}</Text>
+                    {' '}(Existing linked crops stay active)
+                  </Text>
+                </View>
+              ) : null}
 
               <View style={styles.actionBtnRow}>
                 <TouchableOpacity
@@ -2350,12 +2433,53 @@ export function CropCarePlanModal({ visible, onClose, initialCropId }: CropCareP
                   </View>
                 )}
                 <View style={[styles.breakdownDividerBold, { backgroundColor: isDark ? '#475569' : '#cbd5e1' }]} />
+                {walletBalance > 0 && (
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => {
+                      tap();
+                      setUseWalletBalance((v) => !v);
+                    }}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      paddingVertical: 6,
+                      paddingHorizontal: 8,
+                      borderRadius: RADIUS.sm,
+                      backgroundColor: useWalletBalance ? (isDark ? 'rgba(22,163,74,0.16)' : '#f0fdf4') : 'transparent',
+                      borderWidth: 1,
+                      borderColor: useWalletBalance ? '#16a34a' : (isDark ? '#334155' : '#cbd5e1'),
+                    }}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
+                      <Ionicons
+                        name={useWalletBalance ? 'checkbox' : 'square-outline'}
+                        size={18}
+                        color={useWalletBalance ? '#16a34a' : '#64748b'}
+                      />
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isDark ? '#ffffff' : '#0f172a' }}>
+                          Use Wallet Balance (₹{walletBalance.toLocaleString('en-IN')})
+                        </Text>
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: isDark ? '#94a3b8' : '#64748b' }}>
+                          Deducted from wallet on order
+                        </Text>
+                      </View>
+                    </View>
+                    {useWalletBalance && (
+                      <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: '#16a34a' }}>
+                        -₹{Math.min(walletBalance, pricingData.totalPayable).toLocaleString('en-IN')}
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                )}
                 <View style={styles.breakdownRow}>
                   <Text style={[styles.breakdownTotalLabel, { color: isDark ? '#ffffff' : '#0f172a' }]}>
                     Total Amount Payable:
                   </Text>
                   <Text style={[styles.breakdownTotalValue, { color: '#16a34a' }]}>
-                    ₹{pricingData.totalPayable.toLocaleString('en-IN')}
+                    ₹{Math.max(0, Math.round((pricingData.totalPayable - (useWalletBalance ? Math.min(walletBalance, pricingData.totalPayable) : 0)) * 100) / 100).toLocaleString('en-IN')}
                   </Text>
                 </View>
               </View>

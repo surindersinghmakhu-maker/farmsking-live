@@ -129,11 +129,28 @@ let CropProblemsService = class CropProblemsService {
         }
         return updated;
     }
-    findAllForFarmer(user) {
-        return this.prisma.cropProblem.findMany({
+    async findAllForFarmer(user) {
+        const problems = await this.prisma.cropProblem.findMany({
             where: { reportedById: user.id, deletedAt: null },
             include: DETAIL_INCLUDE,
             orderBy: { createdAt: 'desc' },
+        });
+        const cycleIds = Array.from(new Set(problems.map((p) => p.cropCycleId).filter(Boolean)));
+        const linkedSchedules = cycleIds.length > 0
+            ? await this.prisma.spraySchedule.findMany({
+                where: {
+                    cropCycleId: { in: cycleIds },
+                    notes: { contains: '[CROP_PROBLEM:' },
+                },
+                select: { id: true, status: true, notes: true },
+            })
+            : [];
+        return problems.map((p) => {
+            const match = linkedSchedules.find((s) => s.notes?.includes(`[CROP_PROBLEM:${p.id}]`));
+            return {
+                ...p,
+                doseCompleted: match ? match.status === 'COMPLETED' : true,
+            };
         });
     }
     async findAllForAdvisor(user) {
@@ -245,16 +262,20 @@ let CropProblemsService = class CropProblemsService {
             }
         }
         let insertedScheduleDate = null;
-        if (dto.recommendedProduct?.trim()) {
-            insertedScheduleDate = await this.pickSprayInsertDate(problem.cropCycleId);
+        if (dto.recommendedProduct?.trim() || dto.advisorResponse?.trim()) {
+            const parsedFollowUp = followUpDate ? new Date(followUpDate) : null;
+            insertedScheduleDate =
+                parsedFollowUp && !Number.isNaN(parsedFollowUp.getTime())
+                    ? parsedFollowUp
+                    : await this.pickSprayInsertDate(problem.cropCycleId);
             await this.prisma.spraySchedule.create({
                 data: {
                     cropCycleId: problem.cropCycleId,
                     scheduledDate: insertedScheduleDate,
-                    recommendedProduct: dto.recommendedProduct.trim(),
+                    recommendedProduct: dto.recommendedProduct?.trim() || problem.title || 'Doctor Recommended Dose',
                     dosageInstructions: dto.advisorResponse,
                     createdByAdvisorId: user.id,
-                    notes: `Advisor solution for reported problem: "${problem.title}"`,
+                    notes: `[CROP_PROBLEM:${id}] Advisor solution for reported problem: "${problem.title}"`,
                 },
             });
         }
@@ -390,6 +411,16 @@ let CropProblemsService = class CropProblemsService {
             problem.status !== client_1.CropProblemStatus.RESOLVED &&
             problem.status !== client_1.CropProblemStatus.CLOSED) {
             throw new common_1.BadRequestException('You can rate the doctor only after they send a solution.');
+        }
+        const linkedSchedule = await this.prisma.spraySchedule.findFirst({
+            where: {
+                cropCycleId: problem.cropCycleId,
+                notes: { contains: `[CROP_PROBLEM:${id}]` },
+            },
+            select: { status: true },
+        });
+        if (linkedSchedule && linkedSchedule.status !== 'COMPLETED') {
+            throw new common_1.BadRequestException('Please mark the scheduled dose as Done first before rating the doctor.');
         }
         const updated = await this.prisma.cropProblem.update({
             where: { id },

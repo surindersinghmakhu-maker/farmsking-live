@@ -10,6 +10,19 @@ export function usePendingFarmerPlanPayments() {
   return useQuery({ queryKey: ['farmer-plan-payments', 'pending'], queryFn: api.listPendingFarmerPlanPayments });
 }
 
+export function useCropCareUpgradeQuote(
+  doctorId?: string,
+  monthlyPlanTier = 1,
+  billingPeriodDays = 30,
+  enabled = false,
+) {
+  return useQuery({
+    queryKey: ['farmer-plan-payments', 'crop-care-upgrade-quote', doctorId, monthlyPlanTier, billingPeriodDays],
+    queryFn: () => api.getCropCareUpgradeQuote(doctorId!, monthlyPlanTier, billingPeriodDays),
+    enabled: Boolean(enabled && doctorId),
+  });
+}
+
 export function useInitiateFarmerPlanPayment() {
   return useMutation({
     mutationFn: ({
@@ -28,6 +41,7 @@ export function useInitiateFarmerPlanPayment() {
       cropCycleId,
       hiringModel,
       monthlyPlanTier,
+      isUpgrade,
     }: {
       targetPlan: FarmerPlanType;
       billingPeriodDays?: number;
@@ -44,6 +58,7 @@ export function useInitiateFarmerPlanPayment() {
       cropCycleId?: string;
       hiringModel?: string;
       monthlyPlanTier?: number;
+      isUpgrade?: boolean;
     }) =>
       api.initiateFarmerPlanPayment(
         targetPlan,
@@ -61,6 +76,7 @@ export function useInitiateFarmerPlanPayment() {
         cropCycleId,
         hiringModel,
         monthlyPlanTier,
+        isUpgrade,
       ),
   });
 }

@@ -760,7 +760,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#16a34a',
+    backgroundColor: '#e11d48',
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: 12,

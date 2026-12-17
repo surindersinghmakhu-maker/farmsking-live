@@ -30,6 +30,9 @@ let FarmerPlanPaymentsController = class FarmerPlanPaymentsController {
     initiate(user, dto, farmerId) {
         return this.farmerPlanPaymentsService.initiate(user, dto, farmerId);
     }
+    getCropCareUpgradeQuote(user, doctorId, monthlyPlanTier, billingPeriodDays) {
+        return this.farmerPlanPaymentsService.getCropCareUpgradeQuote(user.id, doctorId, monthlyPlanTier ? Number(monthlyPlanTier) : 1, billingPeriodDays ? Number(billingPeriodDays) : 30);
+    }
     listMine(user) {
         return this.farmerPlanPaymentsService.listMine(user);
     }
@@ -60,6 +63,17 @@ __decorate([
     __metadata("design:paramtypes", [Object, initiate_farmer_plan_payment_dto_1.InitiateFarmerPlanPaymentDto, String]),
     __metadata("design:returntype", void 0)
 ], FarmerPlanPaymentsController.prototype, "initiate", null);
+__decorate([
+    (0, roles_decorator_1.Roles)(client_1.Role.FARMER, client_1.Role.ADVISOR),
+    (0, common_1.Get)('crop-care-upgrade-quote'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Query)('doctorId')),
+    __param(2, (0, common_1.Query)('monthlyPlanTier')),
+    __param(3, (0, common_1.Query)('billingPeriodDays')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, String]),
+    __metadata("design:returntype", void 0)
+], FarmerPlanPaymentsController.prototype, "getCropCareUpgradeQuote", null);
 __decorate([
     (0, roles_decorator_1.Roles)(client_1.Role.FARMER, client_1.Role.ADVISOR),
     (0, common_1.Get)('mine'),

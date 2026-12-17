@@ -780,9 +780,7 @@ export default function FarmListScreen() {
 
   const handleOpenAddCropModal = () => {
     tap();
-    const maxTotalCrops = limits?.maxTotalCrops;
     const maxActiveCrops = limits?.maxActiveCrops;
-    const totalCropsCount = cropFields.length;
 
     const planDisplayName =
       plan === 'VIP' || plan === 'SUPER'
@@ -793,25 +791,10 @@ export default function FarmListScreen() {
         ? 'Farmer Pro'
         : 'Free Plan';
 
-    if (maxTotalCrops != null && maxTotalCrops > 0 && totalCropsCount >= maxTotalCrops) {
-      const message = `⚠️ Crop Limit Reached!\nYour current plan (${planDisplayName}) allows a maximum of ${maxTotalCrops} total crop(s).\n\nPlease upgrade your plan OR complete an old crop to register a new crop.`;
-      if (Platform.OS === 'web') {
-        if (confirm(`🔒 Crop Limit Reached!\n\n${message}\n\nWould you like to view plan comparison table & upgrade now?`)) {
-          setIsUpgradeModalOpen(true);
-        }
-      } else {
-        showAlert('🔒 Crop Limit Reached!', message, [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Upgrade Plan 👑', onPress: () => setIsUpgradeModalOpen(true) },
-        ]);
-      }
-      return;
-    }
-
     if (maxActiveCrops != null && maxActiveCrops > 0) {
       const activeCropsCount = cropFields.filter((c) => c.status === 'ACTIVE').length;
       if (activeCropsCount >= maxActiveCrops) {
-        const message = `⚠️ Active Crop Limit Reached!\nYour current plan (${planDisplayName}) allows a maximum of ${maxActiveCrops} active crop(s) at a time (${activeCropsCount}/${maxActiveCrops}).\n\nPlease upgrade your plan OR complete an old crop to register a new crop.`;
+        const message = `⚠️ Active Crop Limit Reached!\nYour account/plan (${planDisplayName}) allows a maximum of ${maxActiveCrops} active crop(s) at a time (${activeCropsCount}/${maxActiveCrops}).\n\nPlease upgrade your plan OR complete an old crop to register a new crop.`;
         if (Platform.OS === 'web') {
           if (confirm(`🔒 Active Crop Limit Reached!\n\n${message}\n\nWould you like to view plan comparison table & upgrade now?`)) {
             setIsUpgradeModalOpen(true);
@@ -906,9 +889,39 @@ export default function FarmListScreen() {
         >
           {(
             [
-              { key: 'CROPS' as const, label: 'Active Crops', icon: 'leaf' as const },
-              { key: 'CROP_CARE' as const, label: 'Crop Care', icon: 'medical' as const },
-              { key: 'DOCTORS' as const, label: 'Doctors', icon: 'medkit' as const },
+              {
+                key: 'CROPS' as const,
+                label: 'Active Crops',
+                hint: 'My Fields',
+                icon: 'leaf' as const,
+                accent: '#16a34a',
+                lightBg: '#ecfdf5',
+                lightBorder: '#86efac',
+                darkBg: 'rgba(22, 163, 74, 0.16)',
+                darkBorder: 'rgba(74, 222, 128, 0.45)',
+              },
+              {
+                key: 'CROP_CARE' as const,
+                label: 'Crop Care',
+                hint: 'Schedule & SOS',
+                icon: 'medical' as const,
+                accent: '#2563eb',
+                lightBg: '#eff6ff',
+                lightBorder: '#93c5fd',
+                darkBg: 'rgba(37, 99, 235, 0.18)',
+                darkBorder: 'rgba(96, 165, 250, 0.45)',
+              },
+              {
+                key: 'DOCTORS' as const,
+                label: 'Doctors',
+                hint: 'Hire & Chat',
+                icon: 'medkit' as const,
+                accent: '#ea580c',
+                lightBg: '#fff7ed',
+                lightBorder: '#fdba74',
+                darkBg: 'rgba(234, 88, 12, 0.18)',
+                darkBorder: 'rgba(251, 146, 60, 0.45)',
+              },
             ]
           ).map((tab) => {
             const isActive = activeSubTab === tab.key;
@@ -920,18 +933,21 @@ export default function FarmListScreen() {
                   {
                     flex: 1,
                     minWidth: 0,
-                    minHeight: 40,
-                    borderRadius: 10,
+                    minHeight: 54,
+                    borderRadius: 12,
+                    borderWidth: isActive ? 1.5 : 1,
+                    borderColor: isActive ? tab.accent : (isDark ? tab.darkBorder : tab.lightBorder),
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: 5,
-                    paddingHorizontal: 8,
+                    gap: 6,
+                    paddingHorizontal: 6,
+                    paddingVertical: 8,
                     backgroundColor: isActive
-                      ? isDark ? '#10b981' : '#15803d'
-                      : 'transparent',
+                      ? tab.accent
+                      : (isDark ? tab.darkBg : tab.lightBg),
                   },
-                  isActive && premiumShadow(isDark ? '#10b981' : '#15803d', 'sm'),
+                  isActive && premiumShadow(tab.accent, 'sm'),
                 ]}
                 activeOpacity={0.85}
                 onPress={() => {
@@ -939,26 +955,52 @@ export default function FarmListScreen() {
                   setActiveSubTab(tab.key);
                 }}
               >
-                <Ionicons
-                  name={tab.icon}
-                  size={14}
-                  color={isActive ? (isDark ? '#04160c' : '#ffffff') : isDark ? '#cbd5e1' : '#334155'}
-                />
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.82}
-                  style={[
-                    styles.subTabText,
-                    {
-                      color: isActive ? (isDark ? '#04160c' : '#ffffff') : isDark ? '#cbd5e1' : '#334155',
-                      fontSize: 12.5,
-                      fontFamily: isActive ? FONT.extraBold : FONT.semiBold,
-                    },
-                  ]}
+                <View
+                  style={{
+                    width: 26,
+                    height: 26,
+                    borderRadius: 13,
+                    flexShrink: 0,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: isActive ? 'rgba(255,255,255,0.22)' : `${tab.accent}20`,
+                  }}
                 >
-                  {tab.label}
-                </Text>
+                  <Ionicons
+                    name={tab.icon}
+                    size={15}
+                    color={isActive ? '#ffffff' : tab.accent}
+                  />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.78}
+                    style={[
+                      styles.subTabText,
+                      {
+                        color: isActive ? '#ffffff' : (isDark ? '#f8fafc' : '#0f172a'),
+                        fontSize: 12.5,
+                        fontFamily: isActive ? FONT.extraBold : FONT.bold,
+                      },
+                    ]}
+                  >
+                    {tab.label}
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.78}
+                    style={{
+                      fontSize: 10,
+                      fontFamily: FONT.semiBold,
+                      color: isActive ? 'rgba(255,255,255,0.9)' : (isDark ? '#94a3b8' : '#475569'),
+                    }}
+                  >
+                    {tab.hint}
+                  </Text>
+                </View>
               </TouchableOpacity>
             );
           })}
@@ -987,7 +1029,7 @@ export default function FarmListScreen() {
                   </View>
                 </View>
                 <TouchableOpacity
-                  style={[styles.topAddCropBtn, { backgroundColor: isDark ? '#10b981' : '#15803d', shadowColor: '#10b981', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.35, shadowRadius: 8, elevation: 5, maxWidth: '100%' }]}
+                  style={[styles.topAddCropBtn, { backgroundColor: '#e11d48', shadowColor: '#e11d48', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.35, shadowRadius: 8, elevation: 5, maxWidth: '100%' }]}
                   activeOpacity={0.85}
                   onPress={handleOpenAddCropModal}
                 >
@@ -1007,7 +1049,7 @@ export default function FarmListScreen() {
                 Register your first crop plot to start tracking yield, expenses & AI-powered care plans.
               </Text>
               <TouchableOpacity
-                style={{ backgroundColor: isDark ? '#10b981' : '#15803d', paddingHorizontal: 22, paddingVertical: 11, borderRadius: 24, flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 4, shadowColor: '#10b981', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.4, shadowRadius: 10, elevation: 6 }}
+                style={{ backgroundColor: '#e11d48', paddingHorizontal: 22, paddingVertical: 11, borderRadius: 24, flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 4, shadowColor: '#e11d48', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.4, shadowRadius: 10, elevation: 6 }}
                 activeOpacity={0.85}
                 onPress={handleOpenAddCropModal}
               >
@@ -3324,7 +3366,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#15803d',
+    backgroundColor: '#e11d48',
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: RADIUS.pill,

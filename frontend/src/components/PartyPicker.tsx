@@ -53,6 +53,8 @@ interface PartyPickerProps {
   onTextChange?: (text: string) => void;
   hideLabel?: boolean;
   inlineAddButton?: boolean;
+  defaultPartyType?: PartyTypeCategory;
+  lockedPartyType?: PartyTypeCategory;
 }
 
 export function PartyPicker({
@@ -67,6 +69,8 @@ export function PartyPicker({
   onTextChange,
   hideLabel = false,
   inlineAddButton = false,
+  defaultPartyType = 'BUYER',
+  lockedPartyType,
 }: PartyPickerProps) {
   const { colors, isDark } = useExecutiveTheme();
   const [text, setText] = useState(selectedParty?.name ?? '');
@@ -76,7 +80,7 @@ export function PartyPicker({
   const [newName, setNewName] = useState('');
   const [newAddress, setNewAddress] = useState('');
   const [newMobile, setNewMobile] = useState('');
-  const [partyType, setPartyType] = useState<PartyTypeCategory>('BUYER');
+  const [partyType, setPartyType] = useState<PartyTypeCategory>(lockedPartyType ?? defaultPartyType);
   const [isCreating, setIsCreating] = useState(false);
   const [autoFoundNotice, setAutoFoundNotice] = useState<string | null>(null);
 
@@ -255,7 +259,7 @@ export function PartyPicker({
       setNewName('');
       setNewAddress('');
       setNewMobile('');
-      setPartyType('BUYER');
+      setPartyType(lockedPartyType ?? defaultPartyType);
       setIsVerified(false);
       setKingId(null);
       setShowOtpInput(false);
@@ -287,6 +291,7 @@ export function PartyPicker({
                 setNewName('');
                 setNewAddress('');
                 setNewMobile('');
+                setPartyType(lockedPartyType ?? defaultPartyType);
                 setAutoFoundNotice(null);
                 setIsAddOpen(true);
               }}
@@ -503,17 +508,19 @@ export function PartyPicker({
 
             <Text style={[styles.label, { marginTop: 10, color: isDark ? colors.text : '#0f172a' }]}>Party Type *</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-              {PARTY_TYPES.map((pt) => {
-                const isSelected = partyType === pt.id;
+              {(lockedPartyType ? PARTY_TYPES.filter((pt) => pt.id === lockedPartyType) : PARTY_TYPES).map((pt) => {
+                const isSelected = (lockedPartyType ?? partyType) === pt.id;
                 return (
                   <TouchableOpacity
                     key={pt.id}
+                    disabled={Boolean(lockedPartyType)}
                     style={[
                       styles.filterChip,
                       { paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.md, borderWidth: 1, borderColor: isSelected ? pt.color : (isDark ? colors.cardBorder : '#cbd5e1') },
                       isSelected ? { backgroundColor: pt.color } : { backgroundColor: isDark ? '#0b1329' : '#f8fafc' },
                     ]}
                     onPress={() => {
+                      if (lockedPartyType) return;
                       tap();
                       setPartyType(pt.id);
                     }}

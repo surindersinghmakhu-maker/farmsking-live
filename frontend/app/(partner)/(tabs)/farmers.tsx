@@ -122,8 +122,22 @@ function colorForName(name: string): string {
   return AVATAR_PALETTE[hash % AVATAR_PALETTE.length];
 }
 
-function InitialsAvatar({ name, size = 34 }: { name: string; size?: number }) {
+function InitialsAvatar({ name, photoUrl, size = 34 }: { name: string; photoUrl?: string | null; size?: number }) {
+  const [imgError, setImgError] = useState(false);
+  const resolvedUri = photoUrl ? resolveMediaUrl(photoUrl) : undefined;
   const bg = colorForName(name || '?');
+
+  if (resolvedUri && !imgError) {
+    return (
+      <Image
+        source={{ uri: resolvedUri }}
+        style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#e2e8f0' }}
+        resizeMode="cover"
+        onError={() => setImgError(true)}
+      />
+    );
+  }
+
   return (
     <View style={[styles.initialsAvatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: bg }]}>
       <Text style={[styles.initialsAvatarText, { fontSize: size * 0.38 }]}>{initialsOf(name)}</Text>
@@ -270,7 +284,7 @@ function CropCardItem({
             <Text style={[styles.cropCardTitle, { color: textColor, flexShrink: 1 }]}>
               📍 {row.plotName} · 🌾 {row.cropName}{' '}
               <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: isLight ? '#1d4ed8' : '#60a5fa' }}>
-                (ID: {row.cropCode || (row.cropCycleId.startsWith('C-') ? row.cropCycleId : `C-${row.cropCycleId.slice(0, 6).toUpperCase()}`)})
+                (ID: {row.cropCode || (row.cropCycleId.startsWith('CR-') ? row.cropCycleId : `CR-${row.cropCycleId.slice(0, 6).toUpperCase()}`)})
               </Text>
             </Text>
             <View style={{ backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.15)', borderColor: isLight ? '#a7f3d0' : 'rgba(16, 185, 129, 0.35)', borderWidth: 1, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
@@ -537,7 +551,7 @@ export default function AdvisorFarmsScreen() {
               cropCategory: cropCycle.category ?? '—',
               variety: cropCycle.variety ?? '—',
               cropCycleId: cropCycle.id,
-              cropCode: cropCycle.cropId || (cropCycle.id.startsWith('C-') ? cropCycle.id : `C-${cropCycle.id.slice(0, 6).toUpperCase()}`),
+              cropCode: cropCycle.cropId || (cropCycle.id.startsWith('CR-') ? cropCycle.id : `CR-${cropCycle.id.slice(0, 6).toUpperCase()}`),
               cropName: cropCycle.cropName,
               stage: cropCycle.stage,
               area: cropCycle.area,
@@ -748,7 +762,7 @@ export default function AdvisorFarmsScreen() {
                             setProfileModalAssignmentId(a.id);
                           }}
                         >
-                          <InitialsAvatar name={a.farmer?.name ?? 'Farmer'} size={32} />
+                          <InitialsAvatar name={a.farmer?.name ?? 'Farmer'} photoUrl={(a.farmer as any)?.photoUrl} size={32} />
                           <View style={{ flex: 1 }}>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                               <Text style={[styles.pendingFarmerName, { color: textColor }]} numberOfLines={1}>{a.farmer?.name ?? 'Farmer'}</Text>
@@ -799,7 +813,7 @@ export default function AdvisorFarmsScreen() {
                         activeOpacity={0.75}
                         onPress={() => toggleFarmerCollapse(group.farmerId)}
                       >
-                        <InitialsAvatar name={group.farmerName} size={36} />
+                        <InitialsAvatar name={group.farmerName} photoUrl={group.photoUrl} size={36} />
                         <View style={{ flex: 1, minWidth: 0 }}>
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                             <Text style={[styles.farmerCardName, { color: textColor }]}>{group.farmerName}</Text>
@@ -947,7 +961,7 @@ export default function AdvisorFarmsScreen() {
                                 backgroundColor: isLight ? '#f8fafc' : innerBg,
                               }}
                             >
-                              <InitialsAvatar name={farmer.farmerName} size={38} />
+                              <InitialsAvatar name={farmer.farmerName} photoUrl={farmer.photoUrl} size={38} />
                               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                                   <Text style={[styles.farmerCardName, { color: textColor }]}>{farmer.farmerName}</Text>

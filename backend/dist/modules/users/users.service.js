@@ -101,6 +101,7 @@ const SAFE_USER_SELECT = {
     sprayTankSizeL: true,
     soilType: true,
     waterType: true,
+    maxActiveCrops: true,
     referredById: true,
     advisorType: true,
     operatorPermissions: true,
@@ -1616,6 +1617,7 @@ let UsersService = UsersService_1 = class UsersService {
                 ...(dto.seniorDoctorId !== undefined ? { seniorDoctorId: dto.seniorDoctorId } : {}),
                 ...(dto.doctorConsultationFee !== undefined ? { doctorConsultationFee: dto.doctorConsultationFee } : {}),
                 ...(dto.employerFarmerId !== undefined ? { employerFarmerId: dto.employerFarmerId } : {}),
+                ...(dto.maxActiveCrops !== undefined ? { maxActiveCrops: dto.maxActiveCrops } : {}),
                 ...(dto.termsAccepted ? { termsAcceptedAt: new Date() } : {}),
             },
             select: {

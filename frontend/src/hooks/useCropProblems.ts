@@ -15,6 +15,7 @@ export function useCreateCropProblem() {
     mutationFn: api.createCropProblem,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crop-problems'] });
+      queryClient.invalidateQueries({ queryKey: ['spray-schedules'] });
     },
   });
 }
@@ -26,6 +27,7 @@ export function useRespondToCropProblem() {
       api.respondToCropProblem(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crop-problems'] });
+      queryClient.invalidateQueries({ queryKey: ['spray-schedules'] });
     },
   });
 }
@@ -37,6 +39,7 @@ export function useUpdateCropProblemStatus() {
       api.updateCropProblemStatus(id, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crop-problems'] });
+      queryClient.invalidateQueries({ queryKey: ['spray-schedules'] });
     },
   });
 }
@@ -48,6 +51,7 @@ export function useRateCropProblem() {
       api.rateCropProblem(id, { rating, feedback }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crop-problems'] });
+      queryClient.invalidateQueries({ queryKey: ['spray-schedules'] });
     },
   });
 }
@@ -58,6 +62,7 @@ export function useStartReviewCropProblem() {
     mutationFn: api.startReviewCropProblem,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crop-problems'] });
+      queryClient.invalidateQueries({ queryKey: ['spray-schedules'] });
     },
   });
 }
@@ -68,6 +73,7 @@ export function useRemindCropProblem() {
     mutationFn: api.remindCropProblem,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crop-problems'] });
+      queryClient.invalidateQueries({ queryKey: ['spray-schedules'] });
     },
   });
 }
@@ -90,6 +96,7 @@ export function useSubmitCropProblemMedia() {
       api.submitCropProblemMedia(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crop-problems'] });
+      queryClient.invalidateQueries({ queryKey: ['spray-schedules'] });
     },
   });
 }

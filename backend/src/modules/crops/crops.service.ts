@@ -144,49 +144,49 @@ export class CropsService {
     // Verifies the plot exists and belongs to this user (or ADMIN) before allowing a crop cycle on it.
     await this.plotsService.findOneOrThrow(user, dto.plotId);
 
-    // ── Dynamic Farmer Plan crop limit enforcement ──────────────────────────
+    // ── Dynamic Farmer & Plan Active Crop Limit Enforcement ─────────────────
     if (user.role === Role.FARMER) {
-      const { plan } = await this.farmerPlansService.getEffectivePlan(user.id);
+      const [{ plan }, farmerUser, planPricingList, appSettings] = await Promise.all([
+        this.farmerPlansService.getEffectivePlan(user.id),
+        this.prisma.user.findUnique({ where: { id: user.id }, select: { maxActiveCrops: true } }),
+        this.prisma.farmerPlanPricing.findFirst({
+          where: { plan: (await this.farmerPlansService.getEffectivePlan(user.id)).plan },
+        }),
+        this.prisma.appSetting.findFirst(),
+      ]);
 
-      // Fetch Super Admin configured limits for this plan
-      const planPricing = await this.prisma.farmerPlanPricing.findFirst({
-        where: { plan },
-      });
-      const appSettings = await this.prisma.appSetting.findFirst();
       const dynamicFreeMax = appSettings?.freePlanMaxCrops ?? FREE_PLAN_MAX_ACTIVE_CROPS;
+      const planMaxActiveCrops =
+        planPricingList?.maxActiveCrops ??
+        (plan === FarmerSubscriptionPlan.FREE ? dynamicFreeMax : null);
 
-      const maxTotalCrops = planPricing?.maxTotalCrops ?? (plan === FarmerSubscriptionPlan.FREE ? (appSettings?.freePlanMaxCrops ?? FREE_PLAN_MAX_CROPS) : null);
-      const maxActiveCrops = planPricing?.maxActiveCrops ?? (plan === FarmerSubscriptionPlan.FREE ? dynamicFreeMax : null);
+      // Per-farmer limit overrides plan limit if configured by Admin
+      const effectiveMaxActiveCrops = farmerUser?.maxActiveCrops ?? planMaxActiveCrops;
 
-      // 1. Total Crops Allowed Enforcement (maxTotalCrops)
-      if (maxTotalCrops != null && maxTotalCrops > 0) {
-        const totalCrops = await this.prisma.cropCycle.count({
-          where: {
-            deletedAt: null,
-            plot: { farm: { ownerId: user.id, deletedAt: null } },
-          },
-        });
-        if (totalCrops >= maxTotalCrops) {
-          const planName = plan === FarmerSubscriptionPlan.PRO ? 'Farmer Basic' : plan === FarmerSubscriptionPlan.SMART ? 'Farmer Pro' : (plan === FarmerSubscriptionPlan.SUPER || plan === FarmerSubscriptionPlan.VIP) ? 'Farmer VIP' : 'Free Plan';
-          throw new ForbiddenException(
-            `Your current plan (${planName}) allows adding a maximum of ${maxTotalCrops} crop(s). Please upgrade your plan to add more crops.`,
-          );
-        }
-      }
-
-      // 2. Active Crops Allowed Enforcement (maxActiveCrops)
-      if (maxActiveCrops != null && maxActiveCrops > 0) {
+      if (effectiveMaxActiveCrops != null && effectiveMaxActiveCrops > 0) {
         const activeCrops = await this.prisma.cropCycle.count({
           where: {
             deletedAt: null,
             status: { in: ACTIVE_STATUSES },
+            stage: { not: CropCycleStage.COMPLETED },
             plot: { farm: { ownerId: user.id, deletedAt: null } },
           },
         });
-        if (activeCrops >= maxActiveCrops) {
-          const planName = plan === FarmerSubscriptionPlan.PRO ? 'Farmer Basic' : plan === FarmerSubscriptionPlan.SMART ? 'Farmer Pro' : (plan === FarmerSubscriptionPlan.SUPER || plan === FarmerSubscriptionPlan.VIP) ? 'Farmer VIP' : 'Free Plan';
+        if (activeCrops >= effectiveMaxActiveCrops) {
+          const planName =
+            plan === FarmerSubscriptionPlan.PRO
+              ? 'Farmer Basic'
+              : plan === FarmerSubscriptionPlan.SMART
+                ? 'Farmer Pro'
+                : plan === FarmerSubscriptionPlan.SUPER || plan === FarmerSubscriptionPlan.VIP
+                  ? 'Farmer VIP'
+                  : 'Free Plan';
+          const scopeLabel =
+            farmerUser?.maxActiveCrops != null
+              ? 'Your account limit'
+              : `Your current plan (${planName})`;
           throw new ForbiddenException(
-            `Your current plan (${planName}) allows a maximum of ${maxActiveCrops} active crop(s) at a time. Please upgrade your plan to add more active crops.`,
+            `${scopeLabel} allows a maximum of ${effectiveMaxActiveCrops} active crop(s) at a time. Please complete an existing crop or upgrade your limit to add more.`,
           );
         }
       }
@@ -643,29 +643,8 @@ export class CropsService {
       }
     }
 
-    // Check Advisor capacity limit (Advisor Lite: 5 crops max, Advisor Plus: 10 crops max)
-    const advisorPlanRec = await this.prisma.advisorTierPlan.findUnique({
-      where: { advisorId: targetAdvisorId },
-    });
-    const advisorPlan = advisorPlanRec?.plan ?? 'LITE';
-    const advisorMaxCrops = advisorPlan === 'PLUS' ? 10 : 5;
-
-    const currentAdvisorActiveCrops = await this.prisma.cropCycle.count({
-      where: {
-        assignedAdvisorId: targetAdvisorId,
-        deletedAt: null,
-        status: { notIn: [CropStatus.COMPLETED, CropStatus.FAILED] },
-        advisorReviewStatus: { in: [CropAdvisorReviewStatus.PENDING, CropAdvisorReviewStatus.ACCEPTED] },
-      },
-    });
-
-    if (currentAdvisorActiveCrops >= advisorMaxCrops) {
-      throw new ForbiddenException(
-        `Doctor ${advisor.name} has reached their current active capacity limit of ${advisorMaxCrops} crops. Please choose another doctor or try again later.`,
-      );
-    }
-
-    // Check active monthly subscription for quota linking
+    // Doctors have unlimited total crop capacity across farmers.
+    // Quota applies ONLY to THIS farmer's Monthly Plan; Seasonal (PER_CROP) & PAY_PER_CONSULTATION are always unlimited.
     const activeSub = await this.prisma.advisorSubscription.findFirst({
       where: {
         farmerId: user.id,
@@ -673,8 +652,33 @@ export class CropsService {
         endDate: { gt: new Date() },
         advisorAssignment: { advisorId: targetAdvisorId },
       },
-      select: { id: true },
+      select: { id: true, notes: true },
     });
+
+    if (dto?.hiringModel === HiringModelType.MONTHLY_SUBSCRIPTION && activeSub) {
+      const tierCropsMatch = activeSub.notes?.match(/\[(?:MONTHLY|UPGRADE)_TIER:\d+\|CROPS:(\d+)/);
+      const maxIncluded = tierCropsMatch
+        ? Number(tierCropsMatch[1])
+        : Number((advisor as any).monthlyIncludedCrops ?? 3);
+
+      const farmerActiveMonthlyCrops = await this.prisma.cropCycle.count({
+        where: {
+          assignedAdvisorId: targetAdvisorId,
+          plot: { farm: { ownerId: user.id, deletedAt: null } },
+          deletedAt: null,
+          status: { notIn: [CropStatus.COMPLETED, CropStatus.DEACTIVE, CropStatus.FAILED] },
+          stage: { not: CropCycleStage.COMPLETED },
+          hiringModel: HiringModelType.MONTHLY_SUBSCRIPTION,
+          advisorReviewStatus: { in: [CropAdvisorReviewStatus.PENDING, CropAdvisorReviewStatus.ACCEPTED] },
+        },
+      });
+
+      if (farmerActiveMonthlyCrops >= maxIncluded) {
+        throw new ForbiddenException(
+          `Your Monthly Plan limit (${maxIncluded} active crops) is full. Please upgrade your Monthly Plan or add this crop as a Seasonal (Crop-Wise) Care plan.`,
+        );
+      }
+    }
 
     // If subscription was in Sleep Mode (auto-paused), unpause and resume days seamlessly!
     if (activeSub) {
@@ -1393,21 +1397,12 @@ export class CropsService {
 
   /** Advisor's list of crops pending their review, across all currently-assigned farmers and direct crop adoptions. */
   async listPendingForAdvisor(user: AuthUser) {
-    const assignments = await this.prisma.advisorAssignment.findMany({
-      where: { advisorId: user.id, status: AdvisorAssignmentStatus.ACTIVE, deletedAt: null },
-      select: { farmerId: true },
-    });
-    const farmerIds = assignments.map((a) => a.farmerId);
-
     return this.prisma.cropCycle.findMany({
       where: {
         deletedAt: null,
         status: { notIn: [CropStatus.COMPLETED, CropStatus.DEACTIVE] },
         advisorReviewStatus: CropAdvisorReviewStatus.PENDING,
-        OR: [
-          { assignedAdvisorId: user.id },
-          ...(farmerIds.length > 0 ? [{ plot: { farm: { ownerId: { in: farmerIds } } }, assignedAdvisorId: null }] : []),
-        ],
+        assignedAdvisorId: user.id,
       },
       include: {
         plot: {
@@ -1440,21 +1435,12 @@ export class CropsService {
 
   /** Advisor's list of crops they've already accepted, across all currently-assigned farmers and direct crop adoptions. */
   async listAcceptedForAdvisor(user: AuthUser) {
-    const assignments = await this.prisma.advisorAssignment.findMany({
-      where: { advisorId: user.id, status: AdvisorAssignmentStatus.ACTIVE, deletedAt: null },
-      select: { farmerId: true },
-    });
-    const farmerIds = assignments.map((a) => a.farmerId);
-
     return this.prisma.cropCycle.findMany({
       where: {
         deletedAt: null,
         status: { notIn: [CropStatus.COMPLETED, CropStatus.DEACTIVE] },
         advisorReviewStatus: CropAdvisorReviewStatus.ACCEPTED,
-        OR: [
-          { assignedAdvisorId: user.id },
-          ...(farmerIds.length > 0 ? [{ plot: { farm: { ownerId: { in: farmerIds } } }, assignedAdvisorId: null }] : []),
-        ],
+        assignedAdvisorId: user.id,
       },
       include: {
         plot: {

@@ -36,4 +36,5 @@ export declare class AdminUpdateUserDto {
     doctorConsultationFee?: number | null;
     employerFarmerId?: string | null;
     termsAccepted?: boolean;
+    maxActiveCrops?: number | null;
 }

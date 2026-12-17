@@ -91,6 +91,15 @@ export class LabourController {
     return this.labourService.updateWorkEntry(farmerId, id, dto);
   }
 
+  @Delete('work-entries/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.FARMER, Role.SUPERVISOR, Role.ADMIN, Role.SUPER_ADMIN)
+  async deleteWorkEntry(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    await this.labourService.assertSupervisorLabourAccess(user, 'entry');
+    const farmerId = getEffectiveFarmerId(user);
+    return this.labourService.deleteWorkEntry(farmerId, id);
+  }
+
   @Post('payments')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.FARMER, Role.SUPERVISOR, Role.ADMIN, Role.SUPER_ADMIN)
@@ -120,6 +129,15 @@ export class LabourController {
     await this.labourService.assertSupervisorLabourAccess(user, 'entry');
     const farmerId = getEffectiveFarmerId(user);
     return this.labourService.updatePayment(farmerId, id, dto);
+  }
+
+  @Delete('payments/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.FARMER, Role.SUPERVISOR, Role.ADMIN, Role.SUPER_ADMIN)
+  async deletePayment(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    await this.labourService.assertSupervisorLabourAccess(user, 'entry');
+    const farmerId = getEffectiveFarmerId(user);
+    return this.labourService.deletePayment(farmerId, id);
   }
 
   @Get('statement/:workerId')

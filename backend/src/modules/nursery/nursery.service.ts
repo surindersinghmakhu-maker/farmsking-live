@@ -13,6 +13,7 @@ import { CancelNurseryOrderDto } from './dto/cancel-nursery-order.dto';
 import { LogEnquiryDto } from './dto/log-enquiry.dto';
 import { UpdateDispatchDto } from './dto/update-dispatch.dto';
 import { CancellationStage, NurseryCategoryType, Role } from '@prisma/client';
+import * as crypto from 'crypto';
 
 @Injectable()
 export class NurseryService {
@@ -276,11 +277,11 @@ export class NurseryService {
     // Net payout to nursery grower
     const ownerNetPayout = Number((orderSubtotal - farmskingCommission - agentOwnerShare).toFixed(2));
 
-    // Generate 4-digit Delivery OTP (cryptographically friendly pseudo-random)
-    const deliveryOtp = Math.floor(1000 + Math.random() * 9000).toString();
+    // Generate 4-digit Delivery OTP using CSPRNG
+    const deliveryOtp = crypto.randomInt(1000, 10000).toString();
 
     // Generate unique order number e.g. FK-NB-2026-9481
-    const randPart = Math.floor(1000 + Math.random() * 9000);
+    const randPart = crypto.randomInt(1000, 10000);
     const orderNumber = `FK-NB-${new Date().getFullYear()}-${randPart}`;
 
     const requestedDeliveryDate = new Date(dto.requestedDeliveryDate);

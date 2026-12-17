@@ -4,6 +4,7 @@ import { WalletService } from '../wallet/wallet.service';
 import { WhatsappBotService } from '../whatsapp/whatsapp.service';
 import { AuthUser } from '../../common/types/auth-user.type';
 import { Role, TrainerLevel, TrainingStatus } from '@prisma/client';
+import * as crypto from 'crypto';
 
 @Injectable()
 export class TrainersService {
@@ -98,8 +99,8 @@ export class TrainersService {
       throw new BadRequestException('This farmer training has already been verified and paid.');
     }
 
-    // Generate 4-digit code
-    const code = Math.floor(1000 + Math.random() * 9000).toString();
+    // Generate 4-digit code using CSPRNG
+    const code = crypto.randomInt(1000, 10000).toString();
 
     await this.prisma.farmerTrainingLog.update({
       where: { farmerId },

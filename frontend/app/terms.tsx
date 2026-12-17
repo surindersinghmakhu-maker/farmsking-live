@@ -362,6 +362,41 @@ export default function TermsOfServiceScreen() {
             </View>
           </View>
 
+          {/* Section 8: Limitation of Liability, Indemnity & Arbitration */}
+          <View style={[styles.sectionCard, isDay ? styles.sectionCardDay : styles.sectionCardNight]}>
+            <View style={styles.cardHeaderRow}>
+              <View style={[styles.iconCircle, { backgroundColor: isDay ? 'rgba(239,68,68,0.1)' : 'rgba(248,113,113,0.15)' }]}>
+                <Ionicons name="shield-half-outline" size={18} color={isDay ? '#dc2626' : '#f87171'} />
+              </View>
+              <Text style={[styles.cardTitle, isDay ? styles.cardTitleDay : styles.cardTitleNight]}>
+                8. Limitation of Liability, Indemnity &amp; Arbitration
+              </Text>
+            </View>
+            <View style={styles.bulletList}>
+              <View style={styles.bulletItem}>
+                <Text style={[styles.bulletDot, isDay ? styles.bulletDotDay : styles.bulletDotNight]}>•</Text>
+                <Text style={[styles.bulletText, isDay ? styles.bulletTextDay : styles.bulletTextNight]}>
+                  <Text style={{ fontFamily: FONT.bold }}>Liability Cap: </Text>
+                  To the maximum extent permitted by Indian law, FARMSKING TECHNOLOGIES PRIVATE LIMITED shall not be liable for any indirect, incidental, crop-yield, or market-price losses. Our total aggregate liability for any claim is strictly capped at the platform fees paid by you in the preceding 3 months.
+                </Text>
+              </View>
+              <View style={styles.bulletItem}>
+                <Text style={[styles.bulletDot, isDay ? styles.bulletDotDay : styles.bulletDotNight]}>•</Text>
+                <Text style={[styles.bulletText, isDay ? styles.bulletTextDay : styles.bulletTextNight]}>
+                  <Text style={{ fontFamily: FONT.bold }}>User &amp; Seller Indemnity: </Text>
+                  You agree to indemnify and hold harmless FarmsKing, its directors, and employees against any claims, losses, or penalties arising from user-uploaded content, third-party seller listings, inaccurate KYC/farm data, or any off-platform cash/barter deals.
+                </Text>
+              </View>
+              <View style={styles.bulletItem}>
+                <Text style={[styles.bulletDot, isDay ? styles.bulletDotDay : styles.bulletDotNight]}>•</Text>
+                <Text style={[styles.bulletText, isDay ? styles.bulletTextDay : styles.bulletTextNight]}>
+                  <Text style={{ fontFamily: FONT.bold }}>Arbitration &amp; Exclusive Jurisdiction: </Text>
+                  These Terms are governed by the laws of India. Any unresolved dispute shall be referred to a sole arbitrator under the Arbitration and Conciliation Act, 1996, seated at Kapurthala, Punjab, and courts in Kapurthala, Punjab shall have exclusive jurisdiction.
+                </Text>
+              </View>
+            </View>
+          </View>
+
           {/* Bottom Back Button */}
           <View style={styles.bottomCtaRow}>
             <TouchableOpacity

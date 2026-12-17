@@ -36,6 +36,17 @@ const ROLE_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
 
 const PARTNER_PORTAL_UI_ROLES: UserRole[] = ['AGENT', 'ADVISOR', 'FARM_ADVISOR', 'GARDEN_ADVISOR'];
 
+const SWITCH_ROLE_LABELS: Record<string, string> = {
+  FARMER: 'Farmer',
+  GARDENER: 'Gardener',
+  ADVISOR: 'Doctor',
+  FARM_ADVISOR: 'Doctor',
+  GARDEN_ADVISOR: 'Consultant',
+};
+
+const getSwitchRoleLabel = (roleKey: string, fallback: string) =>
+  SWITCH_ROLE_LABELS[roleKey] || fallback;
+
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 };
@@ -266,7 +277,7 @@ export function SwitchDashboardSection({
             <Ionicons name={ROLE_ICONS[role] || 'leaf'} size={17} color={activeTheme.primary} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.rowLabel}>{activeTheme.name}</Text>
+            <Text style={styles.rowLabel}>{getSwitchRoleLabel(role, activeTheme.name)}</Text>
             <Text style={[styles.activeTagText, { color: activeTheme.primary }]}>Active Workspace · Tap to switch</Text>
           </View>
           <Ionicons name={isDropdownOpen ? 'chevron-up' : 'chevron-down'} size={18} color="#64748b" />
@@ -277,8 +288,8 @@ export function SwitchDashboardSection({
             <Ionicons name={ROLE_ICONS[role] || 'leaf'} size={17} color={activeTheme.primary} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.rowLabel, { color: isLight ? '#0f172a' : '#ffffff' }]}>{activeTheme.name}</Text>
-            <Text style={[styles.activeTagText, { color: activeTheme.primary }]}>Active Role: {activeTheme.name}</Text>
+            <Text style={[styles.rowLabel, { color: isLight ? '#0f172a' : '#ffffff' }]}>{getSwitchRoleLabel(role, activeTheme.name)}</Text>
+            <Text style={[styles.activeTagText, { color: activeTheme.primary }]}>Active Role: {getSwitchRoleLabel(role, activeTheme.name)}</Text>
           </View>
           <View style={styles.activeBadge}>
             <Text style={styles.activeBadgeText}>Active</Text>
@@ -305,7 +316,7 @@ export function SwitchDashboardSection({
                   <Ionicons name={ROLE_ICONS[r] || 'grid'} size={16} color={theme.primary} />
                 </View>
                 <Text style={[styles.rowLabel, isActive && { color: theme.primary, fontFamily: FONT.bold }]}>
-                  {theme.name}
+                  {getSwitchRoleLabel(r, theme.name)}
                 </Text>
                 {isActive ? (
                   <View style={styles.activeBadge}>

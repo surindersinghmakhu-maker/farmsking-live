@@ -2837,7 +2837,7 @@ export const AdvisorDashboardView: React.FC = () => {
                 <Ionicons name="lock-closed" size={15} color="#f59e0b" style={{ marginTop: 1 }} />
                 <Text style={{ flex: 1, fontSize: 11.5, fontFamily: FONT.medium, color: isLight ? '#92400e' : '#fde68a', lineHeight: 16 }}>
                   <Text style={{ fontFamily: FONT.bold }}>One-Time Calibration: </Text>
-                  Review and adjust the plant count and current growth stage. These values will be permanently locked once you accept this crop into doctor care.
+                  Verify plant count and growth stage — locked once accepted.
                 </Text>
               </View>
 

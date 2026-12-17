@@ -41,7 +41,7 @@ import {
   scheduleCareTaskReminder,
   syncCareTaskReminders,
 } from '@/src/utils/gardenReminders';
-import { scanPlantPhotoWithAi } from '@/src/utils/plantAiScan';
+import { scanPlantPhotoWithAi, scanExistingPlantPhoto } from '@/src/utils/plantAiScan';
 import { attachLifeTagToNotes, computePlantExpiryIso } from '@/src/utils/plantLifespan';
 import { showAppToast } from '@/src/components/GlobalToastHost';
 import { GardenHeader } from '@/components/garden/GardenHeader';
@@ -131,6 +131,13 @@ export default function GardensScreen() {
   const [potSize, setPotSize] = useState('10');
   const [selectedPotType, setSelectedPotType] = useState('Ceramic');
   const [lifespanDays, setLifespanDays] = useState('');
+  const [treePlantingMode, setTreePlantingMode] = useState('Ground');
+  const [sunlight, setSunlight] = useState('Full Sun');
+  const [treeHeightNote, setTreeHeightNote] = useState('');
+  const [gardenType, setGardenType] = useState<GardenType>('BALCONY');
+  const [gardenArea, setGardenArea] = useState('');
+  const [wateringSource, setWateringSource] = useState('Tap');
+  const [gardenLocation, setGardenLocation] = useState('');
   const [isScanningPlant, setIsScanningPlant] = useState(false);
   const [isSubmittingPlant, setIsSubmittingPlant] = useState(false);
 
@@ -361,22 +368,27 @@ export default function GardensScreen() {
     if (isScanningPlant) return;
     setIsScanningPlant(true);
     try {
-      const identified = await scanPlantPhotoWithAi(source);
+      const identified = newPlantPhotoUri
+        ? await scanExistingPlantPhoto(newPlantPhotoUri)
+        : await scanPlantPhotoWithAi(source);
       if (!identified) return;
+      if ('uri' in identified && typeof identified.uri === 'string' && !newPlantPhotoUri) {
+        setNewPlantPhotoUri(identified.uri);
+      }
       if (identified.commonName) setPlantName(identified.commonName);
       if (identified.species) setPlantVariety(identified.species);
       if (identified.commonName) {
         showAppToast(`Identified: ${identified.commonName}`, 'success');
       } else {
-        notifyAlert('Could not identify this plant automatically. Please enter its name.', 'AI Scan');
+        notifyAlert('Could not identify automatically. Please enter name.', 'AI Scan');
       }
     } catch (err: any) {
       if (err?.message === 'CAMERA_PERMISSION_DENIED') {
-        notifyAlert('Please allow camera access to scan a plant.', 'Permission Needed');
+        notifyAlert('Please allow camera access.', 'Permission Needed');
       } else if (err?.message === 'GALLERY_PERMISSION_DENIED') {
-        notifyAlert('Please allow gallery access to pick a plant photo.', 'Permission Needed');
+        notifyAlert('Please allow gallery access.', 'Permission Needed');
       } else {
-        notifyAlert('Could not scan photo right now. Please enter details manually.', 'Scan Failed');
+        notifyAlert('Could not scan photo right now.', 'Scan Failed');
       }
     } finally {
       setIsScanningPlant(false);
@@ -424,53 +436,84 @@ export default function GardensScreen() {
   };
 
   const handleSavePlant = async () => {
+    if (!newPlantPhotoUri) {
+      notifyAlert('Please add a photo (Live or Upload).', 'Photo Required');
+      return;
+    }
     if (!plantName.trim()) {
-      notifyAlert('Please enter a plant name.', 'Name Required');
+      notifyAlert('Please enter a name.', 'Name Required');
       return;
     }
     setIsSubmittingPlant(true);
     try {
-      let uploadedPhotoUrl: string | undefined;
-      if (newPlantPhotoUri) {
-        const uploaded = await uploadPhoto(newPlantPhotoUri);
-        uploadedPhotoUrl = uploaded.fileUrl;
+      const uploaded = await uploadPhoto(newPlantPhotoUri);
+      const uploadedPhotoUrl = uploaded.fileUrl;
+
+      if (plantCategory === 'GARDEN') {
+        await createGarden.mutateAsync({
+          name: plantName.trim(),
+          gardenType,
+          area: gardenArea.trim() ? parseFloat(gardenArea) : undefined,
+          sunlightExposure: sunlight || undefined,
+          wateringSource: wateringSource || undefined,
+          location: gardenLocation.trim() || undefined,
+        });
+        setShowAddPlant(false);
+        setPlantCategory('PLANT');
+        setNewPlantPhotoUri(null);
+        setNewPlantPhotoStamp(null);
+        setPlantName('');
+        setGardenArea('');
+        setGardenLocation('');
+        showAppToast('Garden added!', 'success');
+        return;
       }
 
-      let resolvedGardenId = targetGardenId || undefined;
-      if (plantCategory === 'GARDEN' && !resolvedGardenId) {
-        if (gardens.length > 0) {
-          resolvedGardenId = gardens[0].id;
-        } else {
-          const created = await createGarden.mutateAsync({
-            name: 'Home Garden',
-            gardenType: 'BALCONY',
-            location: 'Home',
-          });
-          resolvedGardenId = created.id;
-        }
-      }
-
+      const resolvedGardenId = targetGardenId || undefined;
       let resolvedSpecies = plantVariety.trim() || undefined;
       if (plantCategory === 'TREE' && !String(resolvedSpecies || '').toLowerCase().includes('tree')) {
         resolvedSpecies = resolvedSpecies ? `${resolvedSpecies} Tree` : 'Tree';
       }
 
-      const expiryIso = computePlantExpiryIso(lifespanDays);
+      const extraNotes =
+        plantCategory === 'TREE'
+          ? [`Mode: ${treePlantingMode}`, `Sunlight: ${sunlight}`, treeHeightNote.trim() ? `Size: ${treeHeightNote.trim()}` : '']
+              .filter(Boolean)
+              .join(' | ')
+          : undefined;
+      const expiryIso = plantCategory === 'PLANT' ? computePlantExpiryIso(lifespanDays) : null;
       const payload = {
         name: plantName.trim(),
         species: resolvedSpecies,
+        category: plantCategory,
+        plantingType: plantCategory === 'TREE' ? treePlantingMode : selectedPotType,
         photoUrl: uploadedPhotoUrl,
         plantedDate: plantedDateIso ? `${plantedDateIso}T09:00:00.000Z` : undefined,
-        potSizeInches: potSize ? parseFloat(potSize) : undefined,
-        potType: selectedPotType,
+        potSizeInches: plantCategory === 'PLANT' && potSize ? parseFloat(potSize) : undefined,
+        potType: plantCategory === 'PLANT' ? selectedPotType : undefined,
         gardenId: resolvedGardenId,
-        healthNotes: attachLifeTagToNotes(undefined, expiryIso),
+        healthNotes: attachLifeTagToNotes(extraNotes, expiryIso ?? undefined),
       };
+      let createdPlant: Plant;
       if (resolvedGardenId) {
-        await addPlantToGarden.mutateAsync({ gardenId: resolvedGardenId, payload });
+        createdPlant = await addPlantToGarden.mutateAsync({ gardenId: resolvedGardenId, payload });
       } else {
-        await addStandalonePlant.mutateAsync(payload);
+        createdPlant = await addStandalonePlant.mutateAsync(payload);
       }
+
+      // Auto-create initial watering reminder for new planting
+      try {
+        const intervalDays = plantCategory === 'TREE' ? 5 : 2;
+        const nextDue = new Date(Date.now() + intervalDays * 86400000).toISOString();
+        await addCareSchedule.mutateAsync({
+          plantId: createdPlant.id,
+          careType: 'WATERING',
+          title: `Water ${createdPlant.name}`,
+          intervalDays,
+          nextDueDate: nextDue,
+        });
+      } catch {}
+
       setShowAddPlant(false);
       setPlantCategory('PLANT');
       setNewPlantPhotoUri(null);
@@ -480,9 +523,10 @@ export default function GardensScreen() {
       setPlantVariety('');
       setTargetGardenId('');
       setLifespanDays('');
-      showAppToast('Plant added!', 'success');
+      setTreeHeightNote('');
+      showAppToast(plantCategory === 'TREE' ? 'Tree added!' : 'Plant added!', 'success');
     } catch {
-      notifyAlert('Could not save plant. Please try again.', 'Error');
+      notifyAlert('Could not save. Please try again.', 'Error');
     } finally {
       setIsSubmittingPlant(false);
     }
@@ -593,8 +637,8 @@ export default function GardensScreen() {
         dueTasksCount={activeTasks.length}
         onAddPress={() => {
           tap();
-          if (activeTab === 'SPACES') setShowAddSpace(true);
-          else setShowAddPlant(true);
+          setPlantCategory(activeTab === 'TREES' ? 'TREE' : activeTab === 'SPACES' ? 'GARDEN' : 'PLANT');
+          setShowAddPlant(true);
         }}
         onAccountsPress={() => {
           tap();
@@ -783,6 +827,20 @@ export default function GardensScreen() {
         setSelectedPotType={setSelectedPotType}
         lifespanDays={lifespanDays}
         setLifespanDays={setLifespanDays}
+        treePlantingMode={treePlantingMode}
+        setTreePlantingMode={setTreePlantingMode}
+        sunlight={sunlight}
+        setSunlight={setSunlight}
+        treeHeightNote={treeHeightNote}
+        setTreeHeightNote={setTreeHeightNote}
+        gardenType={gardenType}
+        setGardenType={setGardenType}
+        gardenArea={gardenArea}
+        setGardenArea={setGardenArea}
+        wateringSource={wateringSource}
+        setWateringSource={setWateringSource}
+        gardenLocation={gardenLocation}
+        setGardenLocation={setGardenLocation}
         isScanning={isScanningPlant}
         onAiScan={handleAiScan}
         isSubmitting={isSubmittingPlant}

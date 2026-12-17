@@ -45,6 +45,9 @@ const GARDEN_TYPES: { value: GardenType; label: string }[] = [
 ];
 
 const POT_TYPES = ['Ceramic', 'Clay / Terracotta', 'Grow Bag', 'Plastic', 'Ground'];
+const SUNLIGHT_OPTIONS = ['Full Sun', 'Partial', 'Shade'];
+const TREE_MODES = ['Ground', 'Planter'];
+const WATERING_OPTIONS = ['Tap', 'Drip', 'Manual', 'Rain'];
 
 const CARE_TYPES: { value: PlantCareType; label: string }[] = [
   { value: 'WATERING', label: 'Watering' },
@@ -97,6 +100,20 @@ export const AddPlantModal: React.FC<
     setSelectedPotType: (v: string) => void;
     lifespanDays: string;
     setLifespanDays: (v: string) => void;
+    treePlantingMode: string;
+    setTreePlantingMode: (v: string) => void;
+    sunlight: string;
+    setSunlight: (v: string) => void;
+    treeHeightNote: string;
+    setTreeHeightNote: (v: string) => void;
+    gardenType: GardenType;
+    setGardenType: (v: GardenType) => void;
+    gardenArea: string;
+    setGardenArea: (v: string) => void;
+    wateringSource: string;
+    setWateringSource: (v: string) => void;
+    gardenLocation: string;
+    setGardenLocation: (v: string) => void;
     isScanning: boolean;
     onAiScan: (source: 'camera' | 'gallery') => void;
     isSubmitting: boolean;
@@ -129,7 +146,6 @@ export const AddPlantModal: React.FC<
           <View style={styles.header}>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[styles.title, { color: p.titleColor }]}>Add Planting</Text>
-              <Text style={[styles.sub, { color: p.mutedColor }]}>Select category, photo, and planting date</Text>
             </View>
             <TouchableOpacity onPress={p.onClose} style={styles.closeBtn}>
               <Ionicons name="close-circle" size={26} color={p.mutedColor} />
@@ -137,7 +153,7 @@ export const AddPlantModal: React.FC<
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.body}>
-            {/* Step 1: Category First (Plant | Tree | Garden) */}
+            {/* Step 1: Category (Plant | Tree | Garden) */}
             <Text style={[styles.label, { color: p.titleColor }]}>1. Category *</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {(
@@ -175,14 +191,20 @@ export const AddPlantModal: React.FC<
               })}
             </View>
 
-            {/* Step 2: Photo Upload / Live Camera with Preview + Current Date */}
-            <Text style={[styles.label, { color: p.titleColor }]}>2. Planting Photo (Live or Gallery)</Text>
+            {/* Step 2: Mandatory Photo (Live Camera or Upload) */}
+            <Text style={[styles.label, { color: p.titleColor }]}>
+              2. Photo <Text style={{ color: '#ef4444' }}>*</Text>
+            </Text>
             <View
               style={[
                 styles.aiBox,
                 {
-                  backgroundColor: p.isDark ? 'rgba(34,197,94,0.12)' : '#f0fdf4',
-                  borderColor: p.isDark ? 'rgba(34,197,94,0.32)' : '#bbf7d0',
+                  backgroundColor: p.photoUri
+                    ? (p.isDark ? 'rgba(34,197,94,0.12)' : '#f0fdf4')
+                    : (p.isDark ? 'rgba(245,158,11,0.08)' : '#fffbeb'),
+                  borderColor: p.photoUri
+                    ? (p.isDark ? 'rgba(34,197,94,0.35)' : '#86efac')
+                    : '#f59e0b',
                 },
               ]}
             >
@@ -192,15 +214,37 @@ export const AddPlantModal: React.FC<
                   style={styles.aiPrimaryBtn}
                 >
                   <Ionicons name="camera" size={16} color="#ffffff" />
-                  <Text style={styles.aiPrimaryText}>Live Camera</Text>
+                  <Text style={styles.aiPrimaryText}>Live</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => p.onPickPhoto('gallery')}
                   style={[styles.aiSecondaryBtn, { backgroundColor: p.isDark ? '#1e293b' : '#ffffff' }]}
                 >
                   <Ionicons name="images" size={16} color="#16a34a" />
-                  <Text style={styles.aiSecondaryText}>Gallery</Text>
+                  <Text style={styles.aiSecondaryText}>Upload</Text>
                 </TouchableOpacity>
+                {p.plantCategory !== 'GARDEN' ? (
+                  <TouchableOpacity
+                    disabled={p.isScanning}
+                    onPress={() => p.onAiScan('gallery')}
+                    style={{
+                      paddingHorizontal: 11,
+                      borderRadius: 12,
+                      backgroundColor: p.isDark ? '#1e293b' : '#ffffff',
+                      borderWidth: 1,
+                      borderColor: '#16a34a',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexDirection: 'row',
+                      gap: 4,
+                    }}
+                  >
+                    <Ionicons name="sparkles" size={13} color="#16a34a" />
+                    <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#16a34a' }}>
+                      {p.isScanning ? 'Scanning...' : 'AI Scan'}
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
               </View>
 
               {p.photoUri ? (
@@ -243,30 +287,17 @@ export const AddPlantModal: React.FC<
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6 }}>
                     <Ionicons name="time-outline" size={12} color="#16a34a" />
                     <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: p.mutedColor }}>
-                      {p.photoTimestamp || 'Captured today'}
+                      {p.photoTimestamp || 'Today'}
                     </Text>
                   </View>
                 </View>
-              ) : (
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                  <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: p.mutedColor, flex: 1 }}>
-                    Photo preview & current date will appear here.
-                  </Text>
-                  <TouchableOpacity
-                    disabled={p.isScanning}
-                    onPress={() => p.onAiScan('gallery')}
-                    style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: sheetBg, borderWidth: 1, borderColor: border }}
-                  >
-                    <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: '#16a34a' }}>
-                      {p.isScanning ? 'Scanning...' : 'AI Name Scan'}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              )}
+              ) : null}
             </View>
 
-            {/* Step 3: Planting Date Calendar + Auto-Calculated Age */}
-            <Text style={[styles.label, { color: p.titleColor }]}>3. Planting Date & Auto Age *</Text>
+            {/* Step 3: Date (for Plant & Tree) */}
+            {p.plantCategory !== 'GARDEN' ? (
+              <>
+                <Text style={[styles.label, { color: p.titleColor }]}>3. Planting Date *</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               {Platform.OS === 'web' ? (
                 <View style={{ flex: 1 }}>
@@ -398,109 +429,257 @@ export const AddPlantModal: React.FC<
                 </View>
               </View>
             ) : null}
+              </>
+            ) : null}
 
-            <Text style={[styles.label, { color: p.titleColor }]}>Plant Name *</Text>
-            <TextInput
-              style={[styles.input, { color: p.titleColor, backgroundColor: inputBg, borderColor: border }]}
-              placeholder="e.g. Red Rose, Tulsi, Mango"
-              placeholderTextColor={p.mutedColor}
-              value={p.plantName}
-              onChangeText={p.setPlantName}
-            />
-
-            <Text style={[styles.label, { color: p.titleColor }]}>Variety / Species (Optional)</Text>
-            <TextInput
-              style={[styles.input, { color: p.titleColor, backgroundColor: inputBg, borderColor: border }]}
-              placeholder="e.g. Hybrid, Dracaena"
-              placeholderTextColor={p.mutedColor}
-              value={p.plantVariety}
-              onChangeText={p.setPlantVariety}
-            />
-
-            <Text style={[styles.label, { color: p.titleColor }]}>Location</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-              <TouchableOpacity
-                onPress={() => p.setTargetGardenId('')}
-                style={[styles.pill, { borderColor: border, backgroundColor: inputBg }, p.targetGardenId === '' && styles.pillActive]}
-              >
-                <Text style={[styles.pillText, { color: p.titleColor }, p.targetGardenId === '' && styles.pillTextActive]}>
-                  Standalone Pot
-                </Text>
-              </TouchableOpacity>
-              {p.gardens.map((g) => {
-                const active = p.targetGardenId === g.id;
-                return (
-                  <TouchableOpacity
-                    key={g.id}
-                    onPress={() => p.setTargetGardenId(g.id)}
-                    style={[styles.pill, { borderColor: border, backgroundColor: inputBg }, active && styles.pillActive]}
-                  >
-                    <Text style={[styles.pillText, { color: p.titleColor }, active && styles.pillTextActive]}>
-                      {g.name}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.label, { color: p.titleColor }]}>Pot Size (in)</Text>
+            {p.plantCategory === 'GARDEN' ? (
+              <>
+                <Text style={[styles.label, { color: p.titleColor }]}>Garden Name *</Text>
                 <TextInput
                   style={[styles.input, { color: p.titleColor, backgroundColor: inputBg, borderColor: border }]}
-                  placeholder="10"
-                  keyboardType="numeric"
+                  placeholder="e.g. Terrace Garden"
                   placeholderTextColor={p.mutedColor}
-                  value={p.potSize}
-                  onChangeText={p.setPotSize}
+                  value={p.plantName}
+                  onChangeText={p.setPlantName}
                 />
-              </View>
-              <View style={{ flex: 2 }}>
-                <Text style={[styles.label, { color: p.titleColor }]}>Pot Type</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-                  {POT_TYPES.map((pt) => {
-                    const active = p.selectedPotType === pt;
+
+                <Text style={[styles.label, { color: p.titleColor }]}>Garden Type</Text>
+                <View style={styles.wrapRow}>
+                  {GARDEN_TYPES.map((gt) => {
+                    const active = p.gardenType === gt.value;
                     return (
                       <TouchableOpacity
-                        key={pt}
-                        onPress={() => p.setSelectedPotType(pt)}
+                        key={gt.value}
+                        onPress={() => p.setGardenType(gt.value)}
                         style={[styles.pill, { borderColor: border, backgroundColor: inputBg }, active && styles.pillActive]}
                       >
                         <Text style={[styles.pillText, { color: p.titleColor }, active && styles.pillTextActive]}>
-                          {pt}
+                          {gt.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.label, { color: p.titleColor }]}>Area (Sq Ft)</Text>
+                    <TextInput
+                      style={[styles.input, { color: p.titleColor, backgroundColor: inputBg, borderColor: border }]}
+                      placeholder="120"
+                      keyboardType="numeric"
+                      placeholderTextColor={p.mutedColor}
+                      value={p.gardenArea}
+                      onChangeText={p.setGardenArea}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.label, { color: p.titleColor }]}>Location</Text>
+                    <TextInput
+                      style={[styles.input, { color: p.titleColor, backgroundColor: inputBg, borderColor: border }]}
+                      placeholder="2nd Floor"
+                      placeholderTextColor={p.mutedColor}
+                      value={p.gardenLocation}
+                      onChangeText={p.setGardenLocation}
+                    />
+                  </View>
+                </View>
+
+                <Text style={[styles.label, { color: p.titleColor }]}>Sunlight</Text>
+                <View style={styles.wrapRow}>
+                  {SUNLIGHT_OPTIONS.map((sl) => {
+                    const active = p.sunlight === sl;
+                    return (
+                      <TouchableOpacity
+                        key={sl}
+                        onPress={() => p.setSunlight(sl)}
+                        style={[styles.pill, { borderColor: border, backgroundColor: inputBg }, active && styles.pillActive]}
+                      >
+                        <Text style={[styles.pillText, { color: p.titleColor }, active && styles.pillTextActive]}>
+                          {sl}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <Text style={[styles.label, { color: p.titleColor }]}>Watering</Text>
+                <View style={styles.wrapRow}>
+                  {WATERING_OPTIONS.map((ws) => {
+                    const active = p.wateringSource === ws;
+                    return (
+                      <TouchableOpacity
+                        key={ws}
+                        onPress={() => p.setWateringSource(ws)}
+                        style={[styles.pill, { borderColor: border, backgroundColor: inputBg }, active && styles.pillActive]}
+                      >
+                        <Text style={[styles.pillText, { color: p.titleColor }, active && styles.pillTextActive]}>
+                          {ws}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </>
+            ) : (
+              <>
+                <Text style={[styles.label, { color: p.titleColor }]}>
+                  {p.plantCategory === 'TREE' ? 'Tree Name *' : 'Plant Name *'}
+                </Text>
+                <TextInput
+                  style={[styles.input, { color: p.titleColor, backgroundColor: inputBg, borderColor: border }]}
+                  placeholder={p.plantCategory === 'TREE' ? 'e.g. Mango, Guava, Neem' : 'e.g. Red Rose, Tulsi'}
+                  placeholderTextColor={p.mutedColor}
+                  value={p.plantName}
+                  onChangeText={p.setPlantName}
+                />
+
+                <Text style={[styles.label, { color: p.titleColor }]}>Variety</Text>
+                <TextInput
+                  style={[styles.input, { color: p.titleColor, backgroundColor: inputBg, borderColor: border }]}
+                  placeholder="Optional"
+                  placeholderTextColor={p.mutedColor}
+                  value={p.plantVariety}
+                  onChangeText={p.setPlantVariety}
+                />
+
+                <Text style={[styles.label, { color: p.titleColor }]}>Location</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                  <TouchableOpacity
+                    onPress={() => p.setTargetGardenId('')}
+                    style={[styles.pill, { borderColor: border, backgroundColor: inputBg }, p.targetGardenId === '' && styles.pillActive]}
+                  >
+                    <Text style={[styles.pillText, { color: p.titleColor }, p.targetGardenId === '' && styles.pillTextActive]}>
+                      {p.plantCategory === 'TREE' ? 'Ground / Open' : 'Standalone Pot'}
+                    </Text>
+                  </TouchableOpacity>
+                  {p.gardens.map((g) => {
+                    const active = p.targetGardenId === g.id;
+                    return (
+                      <TouchableOpacity
+                        key={g.id}
+                        onPress={() => p.setTargetGardenId(g.id)}
+                        style={[styles.pill, { borderColor: border, backgroundColor: inputBg }, active && styles.pillActive]}
+                      >
+                        <Text style={[styles.pillText, { color: p.titleColor }, active && styles.pillTextActive]}>
+                          {g.name}
                         </Text>
                       </TouchableOpacity>
                     );
                   })}
                 </ScrollView>
-              </View>
-            </View>
 
-            <Text style={[styles.label, { color: p.titleColor }]}>Expected Life (Days, Optional)</Text>
-            <View style={styles.wrapRow}>
-              {PLANT_LIFESPAN_PRESETS.map((preset) => {
-                const active = p.lifespanDays === preset.days;
-                return (
-                  <TouchableOpacity
-                    key={preset.days}
-                    onPress={() => p.setLifespanDays(active ? '' : preset.days)}
-                    style={[styles.pill, { borderColor: border, backgroundColor: inputBg }, active && styles.pillActive]}
-                  >
-                    <Text style={[styles.pillText, { color: p.titleColor }, active && styles.pillTextActive]}>
-                      {preset.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-            <TextInput
-              style={[styles.input, { color: p.titleColor, backgroundColor: inputBg, borderColor: border }]}
-              placeholder="Or enter days (e.g. 120)"
-              keyboardType="numeric"
-              placeholderTextColor={p.mutedColor}
-              value={p.lifespanDays}
-              onChangeText={p.setLifespanDays}
-            />
+                {p.plantCategory === 'TREE' ? (
+                  <>
+                    <Text style={[styles.label, { color: p.titleColor }]}>Planting Mode</Text>
+                    <View style={styles.wrapRow}>
+                      {TREE_MODES.map((tm) => {
+                        const active = p.treePlantingMode === tm;
+                        return (
+                          <TouchableOpacity
+                            key={tm}
+                            onPress={() => p.setTreePlantingMode(tm)}
+                            style={[styles.pill, { borderColor: border, backgroundColor: inputBg }, active && styles.pillActive]}
+                          >
+                            <Text style={[styles.pillText, { color: p.titleColor }, active && styles.pillTextActive]}>
+                              {tm}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+
+                    <Text style={[styles.label, { color: p.titleColor }]}>Sunlight</Text>
+                    <View style={styles.wrapRow}>
+                      {SUNLIGHT_OPTIONS.map((sl) => {
+                        const active = p.sunlight === sl;
+                        return (
+                          <TouchableOpacity
+                            key={sl}
+                            onPress={() => p.setSunlight(sl)}
+                            style={[styles.pill, { borderColor: border, backgroundColor: inputBg }, active && styles.pillActive]}
+                          >
+                            <Text style={[styles.pillText, { color: p.titleColor }, active && styles.pillTextActive]}>
+                              {sl}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+
+                    <Text style={[styles.label, { color: p.titleColor }]}>Height / Age</Text>
+                    <TextInput
+                      style={[styles.input, { color: p.titleColor, backgroundColor: inputBg, borderColor: border }]}
+                      placeholder="e.g. 4 ft / 1 yr"
+                      placeholderTextColor={p.mutedColor}
+                      value={p.treeHeightNote}
+                      onChangeText={p.setTreeHeightNote}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <View style={{ flexDirection: 'row', gap: 10 }}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.label, { color: p.titleColor }]}>Pot Size (in)</Text>
+                        <TextInput
+                          style={[styles.input, { color: p.titleColor, backgroundColor: inputBg, borderColor: border }]}
+                          placeholder="10"
+                          keyboardType="numeric"
+                          placeholderTextColor={p.mutedColor}
+                          value={p.potSize}
+                          onChangeText={p.setPotSize}
+                        />
+                      </View>
+                      <View style={{ flex: 2 }}>
+                        <Text style={[styles.label, { color: p.titleColor }]}>Pot Type</Text>
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                          {POT_TYPES.map((pt) => {
+                            const active = p.selectedPotType === pt;
+                            return (
+                              <TouchableOpacity
+                                key={pt}
+                                onPress={() => p.setSelectedPotType(pt)}
+                                style={[styles.pill, { borderColor: border, backgroundColor: inputBg }, active && styles.pillActive]}
+                              >
+                                <Text style={[styles.pillText, { color: p.titleColor }, active && styles.pillTextActive]}>
+                                  {pt}
+                                </Text>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </ScrollView>
+                      </View>
+                    </View>
+
+                    <Text style={[styles.label, { color: p.titleColor }]}>Expected Life (Days)</Text>
+                    <View style={styles.wrapRow}>
+                      {PLANT_LIFESPAN_PRESETS.map((preset) => {
+                        const active = p.lifespanDays === preset.days;
+                        return (
+                          <TouchableOpacity
+                            key={preset.days}
+                            onPress={() => p.setLifespanDays(active ? '' : preset.days)}
+                            style={[styles.pill, { borderColor: border, backgroundColor: inputBg }, active && styles.pillActive]}
+                          >
+                            <Text style={[styles.pillText, { color: p.titleColor }, active && styles.pillTextActive]}>
+                              {preset.label}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                    <TextInput
+                      style={[styles.input, { color: p.titleColor, backgroundColor: inputBg, borderColor: border }]}
+                      placeholder="Days (e.g. 120)"
+                      keyboardType="numeric"
+                      placeholderTextColor={p.mutedColor}
+                      value={p.lifespanDays}
+                      onChangeText={p.setLifespanDays}
+                    />
+                  </>
+                )}
+              </>
+            )}
 
             <TouchableOpacity
               disabled={p.isSubmitting}
@@ -510,7 +689,13 @@ export const AddPlantModal: React.FC<
               {p.isSubmitting ? (
                 <ActivityIndicator color="#ffffff" />
               ) : (
-                <Text style={styles.submitBtnText}>Save Plant</Text>
+                <Text style={styles.submitBtnText}>
+                  {p.plantCategory === 'TREE'
+                    ? 'Save Tree'
+                    : p.plantCategory === 'GARDEN'
+                      ? 'Save Garden'
+                      : 'Save Plant'}
+                </Text>
               )}
             </TouchableOpacity>
           </ScrollView>

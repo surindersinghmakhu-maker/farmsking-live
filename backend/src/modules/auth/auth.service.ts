@@ -85,6 +85,7 @@ interface MobileLinkOtpStore {
   mobile: string;
   expiresAt: number;
   userId: string;
+  attempts: number;
 }
 
 import { AppSettingsService } from '../app-settings/app-settings.service';
@@ -262,7 +263,9 @@ export class AuthService {
     });
 
     const isOwnerOrTestMobile = this.isOwnerOrTestMobile(cleanMobile);
-    this.logger.warn(`[Mobile OTP Challenge for +91 ${cleanMobile} (${key})]: ${otpCode}`);
+    if (process.env.NODE_ENV !== 'production') {
+      this.logger.warn(`[Mobile OTP Challenge for +91 ${cleanMobile} (${key})]: ${otpCode}`);
+    }
 
     let sentViaWhatsApp = false;
     let sentViaSms = false;
@@ -1570,15 +1573,18 @@ export class AuthService {
 
     const isOwnerOrTestMobile = this.isOwnerOrTestMobile(cleanMobile);
     const isTestEnv = process.env.NODE_ENV === 'test';
-    const otpCode = isTestEnv ? '123456' : Math.floor(100000 + Math.random() * 900000).toString();
+    const otpCode = isTestEnv ? '123456' : crypto.randomInt(100000, 1000000).toString();
     this.mobileLinkOtpStore.set(user.id, {
       otp: otpCode,
       mobile: cleanMobile,
       expiresAt: Date.now() + 10 * 60 * 1000,
       userId: user.id,
+      attempts: 0,
     });
 
-    this.logger.warn(`[FarmsKing Mobile Link OTP for user ${user.id} (+91 ${cleanMobile})]: ${otpCode}`);
+    if (process.env.NODE_ENV !== 'production') {
+      this.logger.warn(`[FarmsKing Mobile Link OTP for user ${user.id} (+91 ${cleanMobile})]: ${otpCode}`);
+    }
 
     let sent = false;
     let smsSent = false;
@@ -1596,7 +1602,10 @@ export class AuthService {
       }
     }
 
-    const isDev = process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEV_OTP_RESPONSE === 'true' || isOwnerOrTestMobile;
+    // Never expose devOtp in production even if ALLOW_DEV_OTP_RESPONSE or test mobile is set
+    const isDev =
+      process.env.NODE_ENV !== 'production' &&
+      (process.env.ALLOW_DEV_OTP_RESPONSE === 'true' || isOwnerOrTestMobile);
 
     return {
       success: true,
@@ -1633,6 +1642,11 @@ export class AuthService {
     const isMatch = isExactMatch || (isTestEnv && dto.otp.trim() === '123456');
 
     if (!isMatch) {
+      stored.attempts += 1;
+      if (stored.attempts >= 5) {
+        this.mobileLinkOtpStore.delete(user.id);
+        throw new BadRequestException('Too many invalid OTP attempts. Please request a new OTP.');
+      }
       throw new BadRequestException('Invalid OTP. Please check the 6-digit code and try again.');
     }
 
@@ -2309,7 +2323,7 @@ export class AuthService {
     const isTestEnv = process.env.NODE_ENV === 'test';
     const isDevEnv =
       process.env.NODE_ENV !== 'production' && (process.env.ALLOW_DEV_OTP_RESPONSE === 'true' || isOwnerOrTestMobile);
-    const otpCode = isTestEnv ? '123456' : Math.floor(100000 + Math.random() * 900000).toString();
+    const otpCode = isTestEnv ? '123456' : crypto.randomInt(100000, 1000000).toString();
 
     // Store in OTP Map (valid for 10 minutes)
     this.otpStore.set(mobile, {
@@ -2319,7 +2333,9 @@ export class AuthService {
       verified: false,
     });
 
-    this.logger.warn(`[Forgot Password OTP for +91 ${mobile}]: ${otpCode}`);
+    if (process.env.NODE_ENV !== 'production') {
+      this.logger.warn(`[Forgot Password OTP for +91 ${mobile}]: ${otpCode}`);
+    }
 
     let smsSent = false;
     if (this.smsService) {
@@ -2774,13 +2790,15 @@ export class AuthService {
     const isTestEnv = process.env.NODE_ENV === 'test';
     const isDevEnv =
       process.env.NODE_ENV !== 'production' && (process.env.ALLOW_DEV_OTP_RESPONSE === 'true' || isOwnerOrTestMobile);
-    const otpCode = isTestEnv ? '123456' : Math.floor(100000 + Math.random() * 900000).toString();
+    const otpCode = isTestEnv ? '123456' : crypto.randomInt(100000, 1000000).toString();
     this.loginOtpStore.set(cleanMobile, {
       otp: otpCode,
       expiresAt: Date.now() + 10 * 60 * 1000,
     });
 
-    this.logger.warn(`[FarmsKing Login OTP for +91 ${cleanMobile}]: ${otpCode}`);
+    if (process.env.NODE_ENV !== 'production') {
+      this.logger.warn(`[FarmsKing Login OTP for +91 ${cleanMobile}]: ${otpCode}`);
+    }
 
     let waSent = false;
     let smsSent = false;

@@ -89,6 +89,8 @@ export interface CreatePlantPayload {
   healthStatus?: string;
   plantedDate?: string;
   healthNotes?: string;
+  category?: string;
+  plantingType?: string;
 }
 
 export interface CreatePlantCareSchedulePayload {

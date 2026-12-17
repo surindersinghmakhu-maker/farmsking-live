@@ -81,3 +81,31 @@ export async function scanPlantPhotoWithAi(
     healthNote: data?.diseaseName && data?.category !== 'HEALTHY' ? String(data.diseaseName) : undefined,
   };
 }
+
+/**
+ * Identifies a plant from an already-captured/uploaded local image URI or data URL.
+ */
+export async function scanExistingPlantPhoto(uri: string): Promise<Omit<PlantAiIdentificationResult, 'uri'>> {
+  let imageBase64 = uri;
+  if (!uri.startsWith('data:')) {
+    const res = await fetch(uri);
+    const blob = await res.blob();
+    imageBase64 = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(String(reader.result || uri));
+      reader.onerror = () => reject(new Error('IMAGE_READ_FAILED'));
+      reader.readAsDataURL(blob);
+    });
+  }
+  const { data } = await apiClient.post('/ai-chat/diagnose-leaf', {
+    imageBase64,
+    plantMode: 'GARDEN',
+  });
+  const { commonName, species } = parseIdentifiedPlantName(data?.cropName || '');
+  return {
+    commonName,
+    species,
+    confidenceScore: Number(data?.confidenceScore ?? 90),
+    healthNote: data?.diseaseName && data?.category !== 'HEALTHY' ? String(data.diseaseName) : undefined,
+  };
+}

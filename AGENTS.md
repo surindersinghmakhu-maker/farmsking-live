@@ -87,3 +87,6 @@
   - **Garden Consultant Home** → `frontend/components/dashboards/GardenAdvisorDashboardView.tsx`
   - **Crop Doctor / Farm Advisor Home** → `frontend/components/dashboards/AdvisorDashboardView.tsx`
 - **Ask When Ambiguous:** If the user mentions `"home page"` (or a shared screen) without specifying whether it is for **Farmer, Gardener, Garden Consultant, Crop Doctor, Customer, or Admin**, ALWAYS ask the user to clarify which role/page they mean before making any edits.
+
+## 20. Master Project Audit Short Code (`audit`)
+- Whenever the user writes **`audit`** (or requests a full project audit), read `d:\farmsking\.gemini\prompts\audit.md` and execute all 9 audit checks systematically, fixing safe non-breaking issues immediately and providing separate per-item copy-paste prompts for any remaining changes.

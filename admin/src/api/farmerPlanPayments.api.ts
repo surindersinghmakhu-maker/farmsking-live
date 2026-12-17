@@ -41,6 +41,34 @@ export interface InitiateFarmerPlanPaymentResponse extends FarmerPlanPaymentRequ
   message?: string;
 }
 
+export interface CropCareUpgradeQuote {
+  isUpgrade: boolean;
+  currentTier: number;
+  currentCropsLimit: number;
+  currentTierFee: number;
+  daysRemaining: number;
+  targetTier: number;
+  targetCropsLimit: number;
+  targetTierFee: number;
+  unusedCredit: number;
+  netAdvisorFee: number;
+  platformFee: number;
+  gstTax: number;
+  totalPayable: number;
+  billingPeriodDays: number;
+}
+
+export async function getCropCareUpgradeQuote(
+  doctorId: string,
+  monthlyPlanTier = 1,
+  billingPeriodDays = 30,
+): Promise<CropCareUpgradeQuote> {
+  const { data } = await apiClient.get<CropCareUpgradeQuote>('/farmer-plan-payments/crop-care-upgrade-quote', {
+    params: { doctorId, monthlyPlanTier, billingPeriodDays },
+  });
+  return data;
+}
+
 export async function initiateFarmerPlanPayment(
   targetPlan: FarmerPlanType,
   billingPeriodDays?: number,
@@ -55,6 +83,9 @@ export async function initiateFarmerPlanPayment(
   pointsToDeduct?: number,
   customAmount?: number,
   cropCycleId?: string,
+  hiringModel?: string,
+  monthlyPlanTier?: number,
+  isUpgrade?: boolean,
 ): Promise<InitiateFarmerPlanPaymentResponse> {
   const { data } = await apiClient.post<InitiateFarmerPlanPaymentResponse>(
     '/farmer-plan-payments',
@@ -71,6 +102,9 @@ export async function initiateFarmerPlanPayment(
       pointsToDeduct,
       customAmount,
       cropCycleId,
+      hiringModel,
+      monthlyPlanTier,
+      isUpgrade,
     },
     { params: farmerId ? { farmerId } : {} },
   );

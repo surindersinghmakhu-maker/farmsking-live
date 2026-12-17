@@ -11,4 +11,6 @@ export declare class CreatePlantDto {
     healthStatus?: string;
     plantedDate?: string;
     healthNotes?: string;
+    category?: string;
+    plantingType?: string;
 }

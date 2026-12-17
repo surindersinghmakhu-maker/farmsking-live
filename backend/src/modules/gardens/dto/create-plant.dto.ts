@@ -48,4 +48,12 @@ export class CreatePlantDto {
   @IsOptional()
   @IsString()
   healthNotes?: string;
+
+  @IsOptional()
+  @IsString()
+  category?: string;
+
+  @IsOptional()
+  @IsString()
+  plantingType?: string;
 }

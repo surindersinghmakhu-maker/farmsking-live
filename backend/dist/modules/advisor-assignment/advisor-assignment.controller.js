@@ -46,8 +46,8 @@ let AdvisorAssignmentController = class AdvisorAssignmentController {
     findMyPendingRequest(user) {
         return this.advisorAssignmentService.findMyPendingRequest(user);
     }
-    listAvailableAdvisors(user) {
-        return this.advisorAssignmentService.listAvailableAdvisors(user);
+    listAvailableAdvisors(user, advisorType) {
+        return this.advisorAssignmentService.listAvailableAdvisors(user, advisorType);
     }
     listAvailableAdvisorsForCrop(user, cropCycleId, hiringModel) {
         return this.advisorAssignmentService.listAvailableAdvisorsForCrop(user, cropCycleId, hiringModel);
@@ -157,8 +157,9 @@ __decorate([
     (0, public_decorator_1.Public)(),
     (0, common_1.Get)('available'),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Query)('advisorType')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", void 0)
 ], AdvisorAssignmentController.prototype, "listAvailableAdvisors", null);
 __decorate([

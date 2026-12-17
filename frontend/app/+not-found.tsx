@@ -23,7 +23,7 @@ export default function NotFoundScreen() {
   const [themeMode, setThemeMode] = useState<'day' | 'night'>('day');
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
       const savedTheme = localStorage.getItem('farmsking_theme_mode');
       if (savedTheme === 'night' || savedTheme === 'day') {
         setThemeMode(savedTheme);
@@ -39,7 +39,7 @@ export default function NotFoundScreen() {
 
   const toggleTheme = (mode: 'day' | 'night') => {
     setThemeMode(mode);
-    if (typeof window !== 'undefined') {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
       localStorage.setItem('farmsking_theme_mode', mode);
       window.dispatchEvent(new Event('storage'));
     }

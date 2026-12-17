@@ -214,16 +214,27 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
             style={[
               styles.freshProfilePill,
               {
-                maxWidth: isDesktop ? 420 : hasRightActions ? '75%' : '100%',
-                backgroundColor: isDark
-                  ? 'rgba(13, 35, 24, 0.82)'
-                  : 'rgba(255, 255, 255, 0.90)',
-                borderColor: isDark
-                  ? 'rgba(114, 203, 138, 0.35)'
-                  : 'rgba(255, 255, 255, 0.98)',
+                maxWidth: isDesktop ? 460 : '100%',
+                backgroundColor: 'transparent',
+                borderWidth: 0,
+                shadowOpacity: 0,
+                elevation: 0,
+                overflow: 'hidden',
               },
             ]}
           >
+            <LinearGradient
+              pointerEvents="none"
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              locations={[0, 0.55, 1]}
+              colors={
+                isDark
+                  ? ['rgba(13, 35, 24, 0.88)', 'rgba(13, 35, 24, 0.45)', 'rgba(13, 35, 24, 0)']
+                  : ['rgba(255, 255, 255, 0.92)', 'rgba(255, 255, 255, 0.45)', 'rgba(255, 255, 255, 0)']
+              }
+              style={StyleSheet.absoluteFill}
+            />
             <View
               style={[
                 styles.freshAvatarOuterRing,
@@ -250,7 +261,9 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
                   styles.freshNameText,
                   { color: isDark ? '#f1f7f3' : '#0d2216' },
                 ]}
-                numberOfLines={isGardener ? undefined : 1}
+                numberOfLines={2}
+                adjustsFontSizeToFit
+                minimumFontScale={0.78}
               >
                 {profileName}
               </Text>
@@ -287,7 +300,7 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
 
           {/* Right Block: Messenger / Secondary Avatar / Plan Card (collapsed when empty so profile card expands) */}
           {hasRightActions ? (
-            <View style={styles.headerRightActions}>
+            <View style={[styles.headerRightActions, !isDesktop && { maxWidth: '44%' }]}>
             {isDoctorRole && (
               <TouchableOpacity
                 style={[styles.headerMessengerBtn, premiumShadow('#10b981', 'sm')]}
@@ -358,7 +371,14 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
           {/* Left Block: Greeting + Name + Assigned Role Tag + Subtitle */}
           <View style={styles.userInfoLeftBlock}>
             <Text style={[styles.greetingText, { color: colors.isDark ? 'rgba(255,255,255,0.85)' : '#0f172a' }]} numberOfLines={1}>{greeting}</Text>
-            <Text style={[styles.nameText, { color: colors.isDark ? '#ffffff' : '#0f172a' }]} numberOfLines={isGardener ? undefined : 1}>{profileName}</Text>
+            <Text
+              style={[styles.nameText, { color: colors.isDark ? '#ffffff' : '#0f172a' }]}
+              numberOfLines={2}
+              adjustsFontSizeToFit
+              minimumFontScale={0.78}
+            >
+              {profileName}
+            </Text>
             
             {/* Role Tag Badge (hidden on Farmer profile card for cleaner header) */}
             {currentRole !== 'FARMER' ? (
@@ -573,9 +593,11 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   freshNameText: {
-    fontSize: 15,
+    fontSize: 14.5,
     fontFamily: FONT.extraBold,
+    lineHeight: 18,
     marginTop: 1,
+    flexShrink: 1,
   },
   headerContainerDesktop: {
     paddingTop: 14,
@@ -741,8 +763,9 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   planRightBlock: {
-    flex: 1,
+    flexShrink: 1,
     minWidth: 0,
+    maxWidth: '100%',
     alignItems: 'flex-end',
     justifyContent: 'center',
   },
@@ -797,7 +820,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   headerRightActions: {
-    flex: 1,
+    flexShrink: 1,
     minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',

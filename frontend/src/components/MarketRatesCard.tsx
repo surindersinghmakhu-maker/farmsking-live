@@ -163,6 +163,8 @@ export function MarketRatesCard() {
     const allUserCropNames = new Set<string>();
 
     (cropFields || []).forEach((c) => {
+      const stage = String(c.stage || '').toUpperCase();
+      if (stage !== 'HARVESTING' && stage !== 'FLOWERING') return;
       let baseName = c.cropName.split('(')[0].trim();
       if (c.variety && baseName.toLowerCase().includes(c.variety.toLowerCase())) {
         baseName = baseName.replace(new RegExp(c.variety, 'gi'), '').trim();
@@ -183,9 +185,16 @@ export function MarketRatesCard() {
     // Filter rates: ONLY include rates for crops present in logged in farmer's active crops
     const ratesMap = new Map<string, (typeof ratesList)[0]>();
     ratesList.forEach((r) => {
-      const cropKey = r.cropName.split('(')[0].trim().toLowerCase();
-      if (allUserCropNames.has(cropKey)) {
-        ratesMap.set(cropKey, r);
+      const rKey = r.cropName.split('(')[0].trim().toLowerCase();
+      if (allUserCropNames.has(rKey)) {
+        ratesMap.set(rKey, r);
+      } else {
+        // Fallback match for variety/synonym differences (e.g. "Wheat HD-2967" vs "Wheat")
+        allUserCropNames.forEach((uKey) => {
+          if (!ratesMap.has(uKey) && (rKey.includes(uKey) || uKey.includes(rKey))) {
+            ratesMap.set(uKey, r);
+          }
+        });
       }
     });
 
@@ -906,7 +915,7 @@ export function MarketRatesCard() {
           {/* Subcategory Rates List */}
           {subcategoryRates.length === 0 ? (
             <Text style={[styles.emptyText, { textAlign: 'center', marginVertical: 8, color: colors.isDark ? '#94a3b8' : '#334155' }]}>
-              No active crops to show live prices right now.
+              No crops in Flowering or Harvesting stage to show live prices.
             </Text>
           ) : (
             subcategoryRates.map((rate) => {

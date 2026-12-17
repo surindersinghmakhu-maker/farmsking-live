@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as saleBillsApi from '../api/saleBills.api';
+import { useAuth } from '../store/auth-context';
 
 export function useCreateSaleBill() {
   const queryClient = useQueryClient();
@@ -31,16 +32,20 @@ export function useUpdateSaleBill() {
 }
 
 export function useMySaleBillCount() {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: ['sale-bills', 'count', 'mine'],
+    queryKey: ['sale-bills', 'count', 'mine', user?.id ?? 'anon'],
     queryFn: saleBillsApi.getMySaleBillCount,
+    enabled: Boolean(user?.id),
   });
 }
 
 export function useSaleBills() {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: ['sale-bills', 'mine'],
+    queryKey: ['sale-bills', 'mine', user?.id ?? 'anon'],
     queryFn: saleBillsApi.listSaleBills,
+    enabled: Boolean(user?.id),
   });
 }
 

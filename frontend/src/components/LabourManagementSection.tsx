@@ -312,6 +312,7 @@ export function LabourManagementSection() {
             unit: workUnit,
             quantity: qtyNum,
             rate: rateNum,
+            cropCycleId: workCropId ?? undefined,
             notes: workNotes.trim() || undefined,
           },
         });
@@ -1001,7 +1002,9 @@ export function LabourManagementSection() {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, { zIndex: 100 }]}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Log Labour Work Entry</Text>
+              <Text style={styles.modalTitle}>
+                {editingWorkEntry ? 'Edit Labour Work Entry' : 'Log Labour Work Entry'}
+              </Text>
               <TouchableOpacity onPress={() => setShowAddWorkModal(false)}>
                 <Ionicons name="close" size={20} color="#64748b" />
               </TouchableOpacity>
@@ -1139,10 +1142,11 @@ export function LabourManagementSection() {
 
               {/* ROW 2: SELECT CROP (ONLY ACTIVE CROPS + OTHER CHIP) */}
               <View style={{ backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc', padding: 10, borderRadius: RADIUS.md, borderWidth: 1, borderColor: isDark ? colors.cardBorder : '#e2e8f0', marginBottom: 12 }}>
-                <Text style={[styles.label, { marginBottom: 6 }]}>Select Crop</Text>
+                <Text style={[styles.label, { marginBottom: 6 }]}>Select Plot / Field</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                   {activeCrops.map((c) => {
                     const isSelected = workCropId === c.id;
+                    const plotLabel = c.plot?.name ? `${c.plot.name} (${c.cropName})` : c.cropName;
                     return (
                       <TouchableOpacity
                         key={c.id}
@@ -1159,7 +1163,7 @@ export function LabourManagementSection() {
                       >
                         <Ionicons name="leaf" size={13} color={isSelected ? '#fff' : '#16a34a'} />
                         <Text style={[styles.pickerChipText, isSelected && styles.pickerChipTextActive]}>
-                          {c.cropName}
+                          {plotLabel}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -1417,11 +1421,17 @@ export function LabourManagementSection() {
                 <Text style={styles.cancelBtnText}>Cancel</Text>
               </TouchableOpacity>
 
-              <TouchableOpacity style={styles.saveBtn} onPress={handleSaveWorkEntry} disabled={createWorkEntry.isPending}>
-                {createWorkEntry.isPending ? (
+              <TouchableOpacity
+                style={styles.saveBtn}
+                onPress={handleSaveWorkEntry}
+                disabled={createWorkEntry.isPending || updateWorkEntry.isPending}
+              >
+                {createWorkEntry.isPending || updateWorkEntry.isPending ? (
                   <ActivityIndicator color="#ffffff" />
                 ) : (
-                  <Text style={styles.saveBtnText}>Log Work Entry</Text>
+                  <Text style={styles.saveBtnText}>
+                    {editingWorkEntry ? 'Update Work Entry' : 'Log Work Entry'}
+                  </Text>
                 )}
               </TouchableOpacity>
             </View>
@@ -1656,6 +1666,22 @@ export function LabourManagementSection() {
       <WorkerStatementModal
         workerId={selectedStatementWorkerId}
         onClose={() => setSelectedStatementWorkerId(null)}
+        onEditWorkRow={(row) => {
+          const wId = selectedStatementWorkerId || '';
+          setSelectedStatementWorkerId(null);
+          handleOpenEditWork({
+            id: row.id,
+            workerId: wId,
+            workDate: row.date,
+            workType: row.workType || row.title || 'Planting',
+            unit: row.unit || 'Days',
+            quantity: row.quantity ?? 1,
+            rate: row.rate ?? row.amount ?? 0,
+            totalAmount: row.amount ?? 0,
+            cropCycleId: row.cropCycleId || null,
+            notes: row.notes || null,
+          } as any);
+        }}
       />
     </View>
   );
@@ -1665,9 +1691,11 @@ export function LabourManagementSection() {
 export function WorkerStatementModal({
   workerId,
   onClose,
+  onEditWorkRow,
 }: {
   workerId: string | null;
   onClose: () => void;
+  onEditWorkRow?: (row: any) => void;
 }) {
   const { colors, isDark } = useExecutiveTheme();
   const styles = getStyles(colors, isDark);
@@ -1862,7 +1890,12 @@ export function WorkerStatementModal({
                       gap: 6,
                     }}
                   >
-                    <BrandLogo height={26} useHdQuality useFastBundledOnly dark={false} />
+                    <View style={{ alignItems: 'center' }}>
+                      <BrandLogo height={26} useHdQuality useFastBundledOnly dark={false} />
+                      <Text style={{ fontSize: 8, fontFamily: FONT.semiBold, color: '#64748b', marginTop: 2 }}>
+                        Smart Farming
+                      </Text>
+                    </View>
 
                     <View
                       style={{
@@ -2119,6 +2152,10 @@ export function WorkerStatementModal({
                                 hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
                                 onPress={() => {
                                   tap();
+                                  if (row.type === 'WORK' && onEditWorkRow) {
+                                    onEditWorkRow(row);
+                                    return;
+                                  }
                                   setEditingStmtRow(row);
                                   setEditStmtDate(row.date ? new Date(row.date).toISOString().slice(0, 10) : '');
                                   setEditStmtAmount(String(row.amount ?? ''));

@@ -46,8 +46,10 @@ export async function sendRenewalReminder(farmerId: string): Promise<{ success: 
   return data;
 }
 
-export async function listAvailableAdvisors(): Promise<AvailableAdvisor[]> {
-  const { data } = await apiClient.get<AvailableAdvisor[]>('/advisor-assignments/available');
+export async function listAvailableAdvisors(advisorType?: 'FARM' | 'GARDEN'): Promise<AvailableAdvisor[]> {
+  const { data } = await apiClient.get<AvailableAdvisor[]>('/advisor-assignments/available', {
+    params: advisorType ? { advisorType } : undefined,
+  });
   return data;
 }
 

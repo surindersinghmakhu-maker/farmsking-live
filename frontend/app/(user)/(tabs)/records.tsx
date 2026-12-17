@@ -656,21 +656,21 @@ export default function RecordsScreen() {
     }, 0);
   }, [activeSalesList, saleBillsMap]);
 
-  // Automatically calculate next bill number adhering to standard YYMM-01 sequential rules
+  // Automatically calculate next Ref. No. per farmer/King ID: YY-1, YY-2, YY-3...
   const nextSuggestedBillNo = useMemo(() => {
     const now = new Date();
     const yy = String(now.getFullYear()).slice(-2);
-    const mm = String(now.getMonth() + 1).padStart(2, '0');
-    const prefix = `${yy}${mm}-`;
+    const prefix = `${yy}-`;
 
     let maxSeq = 0;
     const checkBillNo = (bNo?: string | null) => {
       if (!bNo) return;
       const cleanStr = String(bNo).trim().toUpperCase();
-      const match = cleanStr.match(/\d+$/);
+      if (!cleanStr.startsWith(prefix)) return;
+      const match = cleanStr.slice(prefix.length).match(/^\d+$/);
       if (match) {
         const num = parseInt(match[0], 10);
-        if (!isNaN(num) && num > maxSeq && num < 9999) {
+        if (!isNaN(num) && num > maxSeq && num < 999999) {
           maxSeq = num;
         }
       }
@@ -683,8 +683,7 @@ export default function RecordsScreen() {
     });
 
     const nextSeq = maxSeq + 1;
-    const padded = String(nextSeq).padStart(2, '0');
-    return `${prefix}${padded}`;
+    return `${prefix}${nextSeq}`;
   }, [rawSaleBillsList, allSalesRecords]);
 
   // 3. Group sales Buyer-wise
@@ -1194,13 +1193,18 @@ export default function RecordsScreen() {
       const thisBal = bill.thisSaleBalance !== undefined ? Number(bill.thisSaleBalance) : Math.max(0, totalAmt - rcvdAmt);
       const netRecv = bill.netReceivable !== undefined ? Number(bill.netReceivable) : prevBal + thisBal;
 
+      const matchedParty =
+        (bill.partyId ? (parties || []).find((p) => p.id === bill.partyId) : undefined) ||
+        (bill.partyName ? (parties || []).find((p) => p.name?.toLowerCase() === String(bill.partyName).toLowerCase()) : undefined);
+      const resolvedPartyAddr = bill.partyAddress || matchedParty?.address || undefined;
+
       setBillPreviewInvoice({
         billNo: bill.billNo,
         farmerName: bill.farmerName,
         partyId: bill.partyId,
         partyName: bill.partyName,
         partyMobile: bill.partyMobile,
-        partyAddress: bill.partyAddress,
+        partyAddress: resolvedPartyAddr,
         isCash: bill.isCash,
         amountReceivedMode: (bill as any).amountReceivedMode || 'CASH',
         items: (bill.items || []).map((i: any, idx: number) => ({ id: String(idx), ...i })),
@@ -1238,13 +1242,17 @@ export default function RecordsScreen() {
       const prevBal = Number(b.previousBalance || 0);
       const thisBal = b.thisSaleBalance !== undefined ? Number(b.thisSaleBalance) : Math.max(0, totalAmt - rcvdAmt);
       const netRecv = b.netReceivable !== undefined ? Number(b.netReceivable) : prevBal + thisBal;
+      const matchedParty =
+        (b.partyId ? (parties || []).find((p) => p.id === b.partyId) : undefined) ||
+        (b.partyName ? (parties || []).find((p) => p.name?.toLowerCase() === String(b.partyName).toLowerCase()) : undefined);
+      const resolvedPartyAddr = b.partyAddress || matchedParty?.address || undefined;
       return {
         billNo: b.billNo,
         farmerName: b.farmerName || user?.name || 'Farmer',
         partyId: b.partyId,
         partyName: b.partyName,
         partyMobile: b.partyMobile,
-        partyAddress: b.partyAddress,
+        partyAddress: resolvedPartyAddr,
         isCash: b.isCash,
         amountReceivedMode: (b as any).amountReceivedMode || 'CASH',
         items: (b.items || []).map((i: any, idx: number) => ({ id: String(i.id || idx), ...i })),
@@ -1558,17 +1566,30 @@ export default function RecordsScreen() {
     ? editingPreviousBalance
     : livePartyBalance;
 
-  // ਸਾਰੀਆਂ active crops sale entry ਵਿੱਚ item ਵਜੋਂ ਦਿਖਾਉਣ ਲਈ
+  // Only show crops in HARVESTING or FLOWERING stage in Sale Add Item
   const harvestingCrops = useMemo(() => {
-    return farmerCrops;
+    return (farmerCrops || []).filter((c) => {
+      const stage = String(c.stage || '').toUpperCase();
+      return stage === 'HARVESTING' || stage === 'FLOWERING';
+    });
   }, [farmerCrops]);
 
-  // Keep the selected crop valid as the active crop list changes
+  // Auto-select ONLY when there is a single eligible crop; if multiple, require explicit user choice
   useEffect(() => {
-    if (harvestingCrops.length === 0) return;
-    if (!harvestingCrops.some((c) => c.id === selectedCropId)) {
-      setSelectedCropId(harvestingCrops[0].id);
-      setSaleRate(harvestingCrops[0].pricePerUnit);
+    if (harvestingCrops.length === 0) {
+      if (selectedCropId) setSelectedCropId('');
+      return;
+    }
+    if (harvestingCrops.length === 1) {
+      if (selectedCropId !== harvestingCrops[0].id) {
+        setSelectedCropId(harvestingCrops[0].id);
+        setSaleRate(harvestingCrops[0].pricePerUnit);
+      }
+      return;
+    }
+    if (selectedCropId && !harvestingCrops.some((c) => c.id === selectedCropId)) {
+      setSelectedCropId('');
+      setSaleRate('');
     }
   }, [harvestingCrops, selectedCropId]);
 
@@ -1629,30 +1650,40 @@ export default function RecordsScreen() {
   const cropAnalysis = useMemo(() => {
     // Collect all registered active and historical/completed crops so post-harvest reports persist
     const existingCropIds = new Set<string>();
-    const allCropsList: Array<{ id: string; cropId?: string; cropName: string; fieldName?: string; status?: string }> = [];
+    const allCropsList: Array<{ id: string; cropId?: string; cropName: string; fieldName?: string; status?: string; isCompleted?: boolean }> = [];
 
     (farmerCrops || []).forEach((c) => {
+      if ((c as any).deletedAt) return;
       existingCropIds.add(c.id);
       if (c.cropId) existingCropIds.add(c.cropId);
+      const stg = String((c as any).stage || '').toUpperCase();
+      const sts = String((c as any).status || '').toUpperCase();
+      const isCompleted = stg === 'COMPLETED' || sts === 'COMPLETED' || sts === 'DEACTIVE' || sts === 'FAILED';
       allCropsList.push({
         id: c.id,
         cropId: c.cropId || c.id,
         cropName: c.cropName,
         fieldName: c.fieldName || 'Field 1',
-        status: (c as any).stage || 'ACTIVE',
+        status: stg || 'ACTIVE',
+        isCompleted,
       });
     });
 
     (myRealCrops || []).forEach((rc) => {
+      if ((rc as any).deletedAt) return;
       if (!existingCropIds.has(rc.id)) {
         existingCropIds.add(rc.id);
-        const statusLabel = rc.status === 'COMPLETED' ? 'Completed' : rc.status === 'HARVESTING' ? 'Harvesting' : rc.status;
+        const stg = String((rc as any).stage || '').toUpperCase();
+        const sts = String(rc.status || '').toUpperCase();
+        const isCompleted = stg === 'COMPLETED' || sts === 'COMPLETED' || sts === 'DEACTIVE' || sts === 'FAILED';
+        const statusLabel = isCompleted ? 'Completed' : rc.status === 'HARVESTING' ? 'Harvesting' : rc.status;
         allCropsList.push({
           id: rc.id,
           cropId: rc.id,
           cropName: rc.cropName,
           fieldName: rc.plot?.name ? `${rc.plot.name} (${statusLabel})` : `Plot (${statusLabel})`,
           status: rc.status,
+          isCompleted,
         });
       }
     });
@@ -1671,6 +1702,8 @@ export default function RecordsScreen() {
     // Data structures for field-level income and expense tracking
     const fieldIncomes: Record<string, number> = {};
     const fieldExpenses: Record<string, number> = {};
+    let otherSalesIncome = 0;
+    let otherSalesDiscount = 0;
 
     allCropsList.forEach((c) => {
       fieldIncomes[c.id] = 0;
@@ -1762,12 +1795,20 @@ export default function RecordsScreen() {
         return;
       }
 
-      // Name matches
-      const nameMatches = allCropsList.filter((c) => {
+      // Exact normalized crop name match first (prevents mixing crops like Rose vs Marigold)
+      const exactNameMatches = allCropsList.filter((c) => {
         const cKey = getCleanName(c.cropName);
-        if (!sKey || !cKey) return false;
-        return sKey.includes(cKey) || cKey.includes(sKey);
+        return Boolean(sKey && cKey && sKey === cKey);
       });
+
+      const nameMatches =
+        exactNameMatches.length > 0
+          ? exactNameMatches
+          : allCropsList.filter((c) => {
+              const cKey = getCleanName(c.cropName);
+              if (!sKey || !cKey) return false;
+              return sKey.includes(cKey) || cKey.includes(sKey);
+            });
 
       if (nameMatches.length > 0) {
         const incShare = sItem.incomeAmount / nameMatches.length;
@@ -1779,15 +1820,9 @@ export default function RecordsScreen() {
         return;
       }
 
-      // Fallback: distribute evenly across fields
-      if (totalFields > 0) {
-        const incShare = sItem.incomeAmount / totalFields;
-        const discShare = sItem.discountAmount / totalFields;
-        allCropsList.forEach((c) => {
-          fieldIncomes[c.id] = (fieldIncomes[c.id] || 0) + incShare;
-          fieldExpenses[c.id] = (fieldExpenses[c.id] || 0) + discShare;
-        });
-      }
+      // Keep unmatched sales in separate Other/Unassigned bucket instead of mixing into other crops
+      otherSalesIncome += sItem.incomeAmount;
+      otherSalesDiscount += sItem.discountAmount;
     });
 
     // 3. Process Farm Expenses (expenses array) & allocate per crop field (keep general/untagged in separate 'Other / General Farm' row)
@@ -1847,17 +1882,20 @@ export default function RecordsScreen() {
         income,
         expense,
         net,
+        isCompleted: Boolean(crop.isCompleted),
       };
     });
 
-    if (otherExpensesTotal > 0) {
+    const totalOtherExpense = otherExpensesTotal + otherSalesDiscount;
+    if (totalOtherExpense > 0 || otherSalesIncome > 0) {
       rows.push({
         cropId: '__OTHER_FARM__',
         cropName: 'Other / General Farm',
         fieldName: 'Entire Farm',
-        income: 0,
-        expense: otherExpensesTotal,
-        net: -otherExpensesTotal,
+        income: otherSalesIncome,
+        expense: totalOtherExpense,
+        net: otherSalesIncome - totalOtherExpense,
+        isCompleted: false,
       });
     }
 
@@ -1868,7 +1906,7 @@ export default function RecordsScreen() {
   const overallNet = totalSalesRevenue - totalSpent;
   const maxOverallValue = Math.max(1, totalSalesRevenue, totalSpent);
 
-  const selectedFarmerCrop = (harvestingCrops || [])?.find((c) => c.id === selectedCropId) ?? (harvestingCrops || [])[0];
+  const selectedFarmerCrop = (harvestingCrops || [])?.find((c) => c.id === selectedCropId);
 
   const handleSelectFarmerCrop = (cropId: string) => {
     tap();
@@ -1892,6 +1930,8 @@ export default function RecordsScreen() {
     setSaleError(null);
     setSavedInvoice(null);
     setIsCropDropdownOpen(false);
+    setSelectedCropId(harvestingCrops.length === 1 ? harvestingCrops[0].id : '');
+    setSaleRate(harvestingCrops.length === 1 ? harvestingCrops[0].pricePerUnit : '');
     setSaleDiscount('');
     setSaleDelivery('');
     setSaleDescription('');
@@ -2041,6 +2081,9 @@ export default function RecordsScreen() {
       const calcEffectiveAmountReceived = paymentMode === 'CASH' ? calcNetCartAmount : Number(amountReceived) || 0;
       const calcThisSaleBalance = calcNetCartAmount - calcEffectiveAmountReceived;
 
+      const selectedPartyAddress =
+        paymentMode === 'PARTY' && selectedParty ? selectedParty.address || undefined : undefined;
+
       const billPayload = {
         billNo: targetBillNo,
         farmerName: user?.name || 'Farmer',
@@ -2048,6 +2091,7 @@ export default function RecordsScreen() {
         partyId: paymentMode === 'PARTY' ? selectedParty?.id : undefined,
         partyName: paymentMode === 'PARTY' && selectedParty ? selectedParty.name : cashName || 'Cash',
         partyMobile: paymentMode === 'PARTY' ? selectedParty?.mobile ?? undefined : cashBuyerMobile.trim() || undefined,
+        partyAddress: selectedPartyAddress,
         isCash: paymentMode === 'CASH',
         amountReceivedMode: currentReceivedMode,
         items: itemsToSave.map((i) => ({ cropId: i.cropId || '', cropName: i.cropName, unit: i.unit || 'unit', qty: Number(i.qty) || 1, rate: Number(i.rate) || 0, amount: Number(i.amount) || 0 })),
@@ -2211,6 +2255,7 @@ export default function RecordsScreen() {
               partyId: dbBill.partyId || billPayload.partyId,
               partyName: dbBill.partyName || billPayload.partyName,
               partyMobile: dbBill.partyMobile || billPayload.partyMobile,
+              partyAddress: (dbBill as any).partyAddress || billPayload.partyAddress,
               isCash: dbBill.isCash,
               amountReceivedMode: (dbBill as any).amountReceivedMode || currentReceivedMode,
               items: (dbBill.items as any[] || []).map((bi: any, idx: number) => ({
@@ -2247,9 +2292,10 @@ export default function RecordsScreen() {
           partyId: billPayload.partyId,
           partyName: billPayload.partyName,
           partyMobile: billPayload.partyMobile,
+          partyAddress: billPayload.partyAddress,
           isCash: billPayload.isCash,
           amountReceivedMode: currentReceivedMode,
-          items: saleItems,
+          items: itemsToSave,
           totalItems: billPayload.totalItems,
           totalAmount: billPayload.totalAmount,
           amountReceived: billPayload.amountReceived,
@@ -2966,11 +3012,11 @@ export default function RecordsScreen() {
                           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: isDark ? colors.cardBorder : '#f1f5f9' }}>
                             <View style={{ flex: 1, minWidth: 0 }}>
                               <Text style={{ fontSize: 16, fontFamily: FONT.extraBold, color: isDark ? colors.text : theme.text }}>
-                                {editingBillId ? `✏️ Edit Sale / Bill #${editingBillNo}` : `New Sale / Bill #${nextSuggestedBillNo}`}
+                                {editingBillId ? `✏️ Edit Sale · Ref. No. ${editingBillNo}` : `New Sale · Ref. No. ${nextSuggestedBillNo}`}
                               </Text>
                               {!editingBillId && (
                                 <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b' }}>
-                                  Auto Bill #{nextSuggestedBillNo}
+                                  Auto Ref. No. {nextSuggestedBillNo}
                                 </Text>
                               )}
                             </View>
@@ -3156,7 +3202,11 @@ export default function RecordsScreen() {
                                     padding: 4,
                                   }}>
                                     <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
-                                      {harvestingCrops.map((crop) => (
+                                      {harvestingCrops.length === 0 ? (
+                                        <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b', textAlign: 'center', paddingVertical: 12, paddingHorizontal: 8 }}>
+                                          No crops in Flowering or Harvesting stage.
+                                        </Text>
+                                      ) : harvestingCrops.map((crop) => (
                                         <TouchableOpacity
                                           key={crop.id}
                                           style={{
@@ -3299,7 +3349,11 @@ export default function RecordsScreen() {
                                     shadowOffset: { width: 0, height: 3 },
                                   }}>
                                     <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
-                                      {harvestingCrops.map((crop) => (
+                                      {harvestingCrops.length === 0 ? (
+                                        <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b', textAlign: 'center', paddingVertical: 12, paddingHorizontal: 8 }}>
+                                          No crops in Flowering or Harvesting stage.
+                                        </Text>
+                                      ) : harvestingCrops.map((crop) => (
                                         <TouchableOpacity
                                           key={crop.id}
                                           style={{
@@ -5078,7 +5132,7 @@ export default function RecordsScreen() {
                           <View style={[styles.formActions, { width: '100%' }]}>
                             <TouchableOpacity
                               style={styles.primaryButtonWrap}
-                              onPress={() => shareInvoiceAsJpg(`Receipt-${paymentReceiptData.receiptNo}`, 'receipt')}
+                              onPress={() => shareInvoiceDirect(undefined, `Receipt-${paymentReceiptData.receiptNo}`)}
                               disabled={isSharingBill}
                             >
                               <LinearGradient colors={theme.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.primaryButton}>

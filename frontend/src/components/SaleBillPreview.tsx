@@ -81,7 +81,17 @@ export function BillLogo({ size = 28 }: { size?: number }) {
   return <BrandLogo height={size} useHdQuality useFastBundledOnly dark={false} />;
 }
 
-/** Compact Brand Logo + Tagline for bills & invoices */
+/** Mask buyer mobile showing first 2 and last 3 digits with X in between (e.g. 98XXXXX210). */
+function maskBuyerMobile(mobile?: string): string {
+  if (!mobile) return '';
+  const digits = mobile.replace(/\D/g, '');
+  if (digits.length <= 5) return mobile;
+  const clean10 = digits.length > 10 ? digits.slice(-10) : digits;
+  const middleLen = Math.max(2, clean10.length - 5);
+  return `${clean10.slice(0, 2)}${'X'.repeat(middleLen)}${clean10.slice(-3)}`;
+}
+
+/** Compact Brand Logo + Tagline below logo for bills & invoices */
 function BillBrand() {
   return (
     <View style={billStyles.billBrandInlineRow}>
@@ -223,7 +233,7 @@ export function BillPreview({ inv }: { inv: SavedSaleInvoice }) {
       <View style={billStyles.billHeaderRowUnified}>
         <View style={billStyles.headerMetaLeft}>
           <View style={billStyles.metaBadgePill}>
-            <Text style={billStyles.billMetaLabel}>BILL NO.</Text>
+            <Text style={billStyles.billMetaLabel}>REF. NO.</Text>
             <Text style={billStyles.billMetaValue}>{inv.billNo}</Text>
           </View>
         </View>
@@ -287,7 +297,7 @@ export function BillPreview({ inv }: { inv: SavedSaleInvoice }) {
             </Text>
             {inv.partyMobile ? (
               <Text style={billStyles.billPartyLine}>
-                Mobile: <Text style={billStyles.billPartyLineBold}>{inv.partyMobile}</Text>
+                Mobile: <Text style={billStyles.billPartyLineBold}>{maskBuyerMobile(inv.partyMobile)}</Text>
               </Text>
             ) : null}
           </View>
@@ -491,7 +501,7 @@ export function PaymentReceiptPreview({ inv }: { inv: PaymentReceiptData }) {
       {/* Unified Single Header Row: Receipt No (Left) | Centered Logo + Tagline | Date (Right) */}
       <View style={billStyles.billHeaderRowUnified}>
         <View style={billStyles.headerMetaLeft}>
-          <Text style={billStyles.billMetaLabel}>RECEIPT NO.</Text>
+          <Text style={billStyles.billMetaLabel}>REF. NO.</Text>
           <Text style={billStyles.billMetaValue}>{inv.receiptNo}</Text>
         </View>
 
@@ -643,7 +653,7 @@ export function useShareBillAsJpg() {
       const rawName = fileName || (inv?.billNo ? `Bill-${inv.billNo}` : 'bill');
       const cleanFileName = rawName.toLowerCase().endsWith('.jpg') ? rawName : `${rawName}.jpg`;
       const summaryText = inv
-        ? `FarmsKing Sale Bill #${inv.billNo}\nBuyer: ${inv.partyName || '-'}\nCrop: ${(inv as any).cropName || '-'}\nNet Amount: Rs ${Number(inv.netReceivable || inv.totalAmount || 0).toLocaleString('en-IN')}`
+        ? `FarmsKing Sale Ref. No. ${inv.billNo}\nBuyer: ${inv.partyName || '-'}\nCrop: ${(inv as any).cropName || '-'}\nNet Amount: Rs ${Number(inv.netReceivable || inv.totalAmount || 0).toLocaleString('en-IN')}`
         : `FarmsKing Sale Bill (${cleanFileName})`;
 
       if (Platform.OS === 'web' && typeof navigator !== 'undefined' && (navigator as any).share) {
@@ -767,8 +777,11 @@ export async function exportBillAsPdf(inv: SavedSaleInvoice, fileName?: string, 
           }
           .brand-wrap {
             display: flex;
+            flex-direction: column;
             align-items: center;
-            gap: 12px;
+            justify-content: center;
+            gap: 2px;
+            text-align: center;
           }
           .brand-title {
             font-size: 22px;
@@ -877,15 +890,12 @@ export async function exportBillAsPdf(inv: SavedSaleInvoice, fileName?: string, 
         <div class="bill-card">
           <div class="header-row">
             <div>
-              <div style="font-size: 9px; color: #94a3b8; font-weight: 700; letter-spacing: 0.3px;">BILL NO.</div>
+              <div style="font-size: 9px; color: #94a3b8; font-weight: 700; letter-spacing: 0.3px;">REF. NO.</div>
               <div style="font-size: 13px; color: #0f172a; font-weight: 800;">${inv.billNo}</div>
             </div>
             <div class="brand-wrap">
               ${logoHtml}
-              <div>
-                <div class="brand-title">${appName}</div>
-                <div class="brand-sub">${tagline}</div>
-              </div>
+              <div class="brand-sub">${tagline}</div>
             </div>
             <div style="text-align: right;">
               <div style="font-size: 9px; color: #94a3b8; font-weight: 700; letter-spacing: 0.3px;">DATE</div>
@@ -909,7 +919,7 @@ export async function exportBillAsPdf(inv: SavedSaleInvoice, fileName?: string, 
               <div class="party-body">
                 <strong>${inv.partyName || 'Cash Sale'}</strong><br/>
                 Address: ${inv.partyAddress || '-'}<br/>
-                ${inv.partyMobile ? `Mobile: ${inv.partyMobile}<br/>` : ''}
+                ${inv.partyMobile ? `Mobile: ${maskBuyerMobile(inv.partyMobile)}<br/>` : ''}
               </div>
             </div>
           </div>
@@ -1068,10 +1078,10 @@ export const billStyles = StyleSheet.create({
     paddingVertical: 3,
   },
   billBrandInlineRow: {
-    flexDirection: 'row',
+    flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 2,
     maxWidth: '100%',
   },
   billBrandTextGroup: {

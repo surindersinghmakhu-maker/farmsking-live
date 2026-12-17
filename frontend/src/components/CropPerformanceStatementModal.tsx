@@ -245,8 +245,11 @@ export function CropPerformanceStatementModal({ visible, data, onClose }: CropPe
             >
               {/* Slip Top Banner */}
               <LinearGradient colors={colors.headerGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.slipHeaderBanner}>
-                <View style={styles.brandRow}>
+                <View style={[styles.brandRow, { flexDirection: 'column', alignItems: 'flex-start', gap: 2 }]}>
                   <BrandLogo height={30} useHdQuality useFastBundledOnly dark={true} />
+                  <Text style={{ fontSize: 8.5, fontFamily: FONT.semiBold, color: 'rgba(255,255,255,0.88)' }}>
+                    Smart Farming
+                  </Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
                   <Text style={styles.refNoBadge}>EXP Ref. No: {refNumber}</Text>

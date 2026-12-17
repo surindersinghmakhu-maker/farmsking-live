@@ -97,7 +97,7 @@ export default function SupportPage() {
   const [expandedId, setExpandedId] = useState<string | null>('f1');
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
       const saved = localStorage.getItem('farmsking_theme_mode');
       if (saved === 'night' || saved === 'day') setThemeMode(saved);
       const handleStorage = () => {

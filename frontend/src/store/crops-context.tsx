@@ -465,6 +465,8 @@ function toRegisteredCropField(
 }
 
 export function CropsProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const userStorageKey = user?.id ? `${STORAGE_KEY}_${user.id}` : null;
   const [salesRecords, setSalesRecords] = useState<CropSaleRecord[]>([]);
   const [specialTreatments, setSpecialTreatments] = useState<SpecialTreatmentTemplate[]>(INITIAL_SPECIAL_TREATMENTS);
   const [unlockedCropIds, setUnlockedCropIds] = useState<Record<string, boolean>>({});
@@ -476,9 +478,26 @@ export function CropsProvider({ children }: { children: ReactNode }) {
   const [isPersistLoaded, setIsPersistLoaded] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
+    setIsPersistLoaded(false);
+    // Reset in-memory records immediately when switching accounts so Farmer A's bills never appear in Farmer B
+    setSalesRecords([]);
+    setSpecialTreatments(INITIAL_SPECIAL_TREATMENTS);
+    setCustomCropLocations({});
+    setCropGpsDataMap({});
+    setCropActivitiesMap({});
+    setUnlockedCropIds({});
+    setCompletionReviews({});
+
+    if (!userStorageKey) {
+      setIsPersistLoaded(true);
+      return;
+    }
+
     (async () => {
       try {
-        const raw = await AppStorage.getItemAsync(STORAGE_KEY);
+        const raw = await AppStorage.getItemAsync(userStorageKey);
+        if (cancelled) return;
         if (raw) {
           const parsed: PersistedLocalState = JSON.parse(raw);
           setSalesRecords(parsed.salesRecords ?? []);
@@ -495,15 +514,19 @@ export function CropsProvider({ children }: { children: ReactNode }) {
       } catch {
         // ignore, fallback to defaults
       } finally {
-        setIsPersistLoaded(true);
+        if (!cancelled) setIsPersistLoaded(true);
       }
     })();
-  }, []);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userStorageKey]);
 
   useEffect(() => {
-    if (!isPersistLoaded) return;
+    if (!isPersistLoaded || !userStorageKey) return;
     AppStorage.setItemAsync(
-      STORAGE_KEY,
+      userStorageKey,
       JSON.stringify({
         salesRecords,
         specialTreatments,
@@ -515,7 +538,7 @@ export function CropsProvider({ children }: { children: ReactNode }) {
         gpsUnlockRequests,
       })
     );
-  }, [salesRecords, specialTreatments, customCropLocations, cropGpsDataMap, cropActivitiesMap, unlockedCropIds, completionReviews, gpsUnlockRequests, isPersistLoaded]);
+  }, [salesRecords, specialTreatments, customCropLocations, cropGpsDataMap, cropActivitiesMap, unlockedCropIds, completionReviews, gpsUnlockRequests, isPersistLoaded, userStorageKey]);
 
   const value = useMemo(
     () => ({
@@ -656,7 +679,10 @@ export function useCrops(): CropsContextValue {
     }));
   };
 
-  const invalidateCrops = () => queryClient.invalidateQueries({ queryKey: ['crops', 'mine'] });
+  const invalidateCrops = () => {
+    queryClient.invalidateQueries({ queryKey: ['crops', 'mine'] });
+    queryClient.invalidateQueries({ queryKey: ['market-rates'] });
+  };
 
   const ensureFarmAndPlot = async (
     fieldName: string,
@@ -820,6 +846,8 @@ export function useCrops(): CropsContextValue {
       }
       await cropsApi.updateCrop(cropId, { stage: 'COMPLETED' });
       await invalidateCrops();
+    } else {
+      queryClient.invalidateQueries({ queryKey: ['market-rates'] });
     }
   };
 

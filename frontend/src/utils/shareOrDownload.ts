@@ -61,12 +61,37 @@ export async function downloadFileToDevice(
     }
   }
 
-  // Fallback on native mobile (for PDFs or when media permission isn't granted)
+  // On Android: save PDFs/documents directly to local device storage via StorageAccessFramework (no Share sheet)
+  if (Platform.OS === 'android') {
+    try {
+      const FileSystem = require('expo-file-system');
+      const saf = FileSystem?.StorageAccessFramework;
+      if (saf?.requestDirectoryPermissionsAsync && saf?.createFileAsync) {
+        const perms = await saf.requestDirectoryPermissionsAsync();
+        if (perms?.granted && perms.directoryUri) {
+          const base64Data = await FileSystem.readAsStringAsync(uri, {
+            encoding: FileSystem.EncodingType?.Base64 || 'base64',
+          });
+          const destUri = await saf.createFileAsync(perms.directoryUri, fileName, mimeType);
+          await FileSystem.writeAsStringAsync(destUri, base64Data, {
+            encoding: FileSystem.EncodingType?.Base64 || 'base64',
+          });
+          Alert.alert('Downloaded', `${fileName} saved to your device.`);
+          return;
+        }
+        return; // User cancelled folder selection — do not open Share sheet
+      }
+    } catch {
+      // Fallback below if SAF fails
+    }
+  }
+
+  // Fallback on iOS / restricted environments
   const canShare = await Sharing.isAvailableAsync();
   if (canShare) {
     await Sharing.shareAsync(uri, {
       mimeType,
-      dialogTitle: `Download ${fileName}`,
+      dialogTitle: `Save ${fileName}`,
       UTI: mimeType === 'application/pdf' ? 'com.adobe.pdf' : 'public.jpeg',
     });
   } else {

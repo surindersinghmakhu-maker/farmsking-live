@@ -168,7 +168,7 @@ export default function FarmListScreen() {
   };
   const [isChoosingAdvisor, setIsChoosingAdvisor] = useState(false);
   const { data: myAdvisorData } = useMyAdvisor();
-  const { data: availableAdvisors = [] } = useAvailableAdvisors();
+  const { data: availableAdvisors = [] } = useAvailableAdvisors(true, 'FARM');
   const { data: myPendingRequest } = useMyPendingRequest();
   const chooseAdvisor = useChooseAdvisor();
   const cancelPendingRequest = useCancelPendingRequest();
@@ -438,11 +438,45 @@ export default function FarmListScreen() {
     currentStage: CropStage;
     targetStage: CropStage;
     cropName: string;
+    requiresEarlyReason?: boolean;
   } | null>(null);
+  const [earlyCloseReason, setEarlyCloseReason] = useState<string>('');
+  const [earlyCloseCustomReason, setEarlyCloseCustomReason] = useState<string>('');
+  const [isEarlyReasonDropdownOpen, setIsEarlyReasonDropdownOpen] = useState<boolean>(false);
+  const [earlyReasonError, setEarlyReasonError] = useState<string | null>(null);
+
+  const EARLY_COMPLETION_REASONS = [
+    'Crop Damaged / Weather Loss',
+    'Pest / Disease Damage',
+    'Used for Home / Self Consumption',
+    'Used for Cattle Feed / Fodder',
+    'Sold Offline / Not Recorded',
+    'Other',
+  ];
 
   // Update Stage picker modal state
   const [stagePickerVisible, setStagePickerVisible] = useState(false);
   const [stagePickerCrop, setStagePickerCrop] = useState<RegisteredCropField | null>(null);
+  const [stageStartDatesMap, setStageStartDatesMap] = useState<Record<string, Partial<Record<CropStage, string>>>>({});
+
+  const getStageStartDateLabel = (crop: RegisteredCropField, stageKey: CropStage): string => {
+    const recorded = stageStartDatesMap[crop.id]?.[stageKey];
+    if (recorded) return formatDateDDMMYYYY(recorded);
+
+    // Check crop activities for stage transition logs
+    const act = (((crop as any).activities || []) as any[]).find(
+      (a: any) => a?.title?.toUpperCase().includes(stageKey) || a?.notes?.toUpperCase().includes(stageKey),
+    );
+    if (act?.date || act?.createdAt) return formatDateDDMMYYYY(act.date || act.createdAt);
+
+    if (stageKey === 'PLANTATION') {
+      return formatDateDDMMYYYY(crop.sowingDate || crop.createdAt) || 'Started';
+    }
+    if (STAGE_ORDER[stageKey] === STAGE_ORDER[crop.stage]) {
+      return formatDateDDMMYYYY(crop.createdAt || crop.sowingDate) || 'Active';
+    }
+    return 'Completed';
+  };
 
   // Completed Crop Full Details Modal state
   const [detailModalVisible, setDetailModalVisible] = useState(false);
@@ -601,11 +635,20 @@ export default function FarmListScreen() {
 
   const confirmCropStageChange = async () => {
     if (!pendingStageUpdate) return;
+    if (pendingStageUpdate.targetStage === 'COMPLETED' && pendingStageUpdate.requiresEarlyReason) {
+      const resolvedReason = earlyCloseReason === 'Other' ? earlyCloseCustomReason.trim() : earlyCloseReason.trim();
+      if (!earlyCloseReason || !resolvedReason) {
+        setEarlyReasonError('Please select a reason for completing without a sale entry.');
+        return;
+      }
+    }
     tap();
     const targetStage = pendingStageUpdate.targetStage;
     const targetCropId = pendingStageUpdate.id;
     setStageConfirmModalVisible(false);
     setPendingStageUpdate(null);
+    setIsEarlyReasonDropdownOpen(false);
+    setEarlyReasonError(null);
 
     if (targetStage === 'COMPLETED') {
       const cropItem = (cropFields || [])?.find((c) => c.id === targetCropId);
@@ -618,6 +661,11 @@ export default function FarmListScreen() {
 
     try {
       await updateCropStage(targetCropId, targetStage);
+      const nowIso = new Date().toISOString();
+      setStageStartDatesMap((prev) => ({
+        ...prev,
+        [targetCropId]: { ...(prev[targetCropId] || {}), [targetStage]: nowIso },
+      }));
     } catch (err: any) {
       const message = err?.response?.data?.message ?? 'Could not update crop stage. Please try again.';
       if (Platform.OS === 'web') {
@@ -663,18 +711,20 @@ export default function FarmListScreen() {
   };
 
   const handleCompleteCropRequest = (crop: RegisteredCropField) => {
-    // For ONE_TIME crops without prior sale, mandate a sale entry before final completion
-    if (crop.harvestType === 'ONE_TIME') {
-      const hasExistingSale = salesRecords.some((s) => s.cropId === crop.id);
-      if (!hasExistingSale) {
-        openSaleModal(crop, true);
-        return;
-      }
-    }
-
-    // For CONTINUOUS (daily) crops, sale entry is NOT mandatory to complete
+    // Require at least 1 sale entry or a completion reason dropdown when completing early
+    const hasExistingSale = salesRecords.some((s) => s.cropId === crop.id);
     tap();
-    setPendingStageUpdate({ id: crop.id, currentStage: crop.stage, targetStage: 'COMPLETED', cropName: crop.cropName });
+    setEarlyCloseReason('');
+    setEarlyCloseCustomReason('');
+    setIsEarlyReasonDropdownOpen(false);
+    setEarlyReasonError(null);
+    setPendingStageUpdate({
+      id: crop.id,
+      currentStage: crop.stage,
+      targetStage: 'COMPLETED',
+      cropName: crop.cropName,
+      requiresEarlyReason: !hasExistingSale,
+    });
     setStageConfirmModalVisible(true);
   };
 
@@ -1702,15 +1752,109 @@ export default function FarmListScreen() {
             </Text>
 
             {pendingStageUpdate?.targetStage === 'COMPLETED' ? (
-              <View style={[styles.warningHighlightBox, { backgroundColor: '#fef2f2', borderColor: '#fca5a5' }]}>
-                <Ionicons name="videocam-off" size={18} color="#dc2626" />
-                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <Text style={[styles.warningHighlightText, { color: '#b91c1c', fontFamily: FONT.bold }]}>
-                    ⚠️ Field Videos Will Be Deleted Permanently
-                  </Text>
-                  <Text style={[styles.warningHighlightText, { color: '#991b1b', fontSize: 11 }]}>
-                    To optimize storage, all 60-second live field videos will be removed upon completion. Your verified live photos, doctor advice, and harvest bahi-khata records will remain preserved forever in Past History.
-                  </Text>
+              <View style={{ width: '100%', gap: 10 }}>
+                {pendingStageUpdate?.requiresEarlyReason ? (
+                  <View style={{ width: '100%', gap: 6, backgroundColor: '#fffbeb', borderWidth: 1, borderColor: '#fde68a', borderRadius: RADIUS.md, padding: 10 }}>
+                    <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#92400e' }}>
+                      No sale recorded yet. Select reason to complete *
+                    </Text>
+                    <TouchableOpacity
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        backgroundColor: '#ffffff',
+                        borderWidth: 1,
+                        borderColor: earlyReasonError ? '#dc2626' : '#cbd5e1',
+                        borderRadius: RADIUS.sm,
+                        paddingHorizontal: 10,
+                        height: 38,
+                      }}
+                      onPress={() => {
+                        tap();
+                        setIsEarlyReasonDropdownOpen((prev) => !prev);
+                      }}
+                    >
+                      <Text style={{ fontSize: 12.5, fontFamily: FONT.medium, color: earlyCloseReason ? '#0f172a' : '#64748b', flex: 1 }} numberOfLines={1}>
+                        {earlyCloseReason || 'Choose completion reason...'}
+                      </Text>
+                      <Ionicons name={isEarlyReasonDropdownOpen ? 'chevron-up' : 'chevron-down'} size={15} color="#64748b" />
+                    </TouchableOpacity>
+
+                    {isEarlyReasonDropdownOpen ? (
+                      <View style={{ backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#cbd5e1', borderRadius: RADIUS.sm, overflow: 'hidden' }}>
+                        {EARLY_COMPLETION_REASONS.map((reason) => {
+                          const active = earlyCloseReason === reason;
+                          return (
+                            <TouchableOpacity
+                              key={reason}
+                              style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                paddingHorizontal: 10,
+                                paddingVertical: 8,
+                                backgroundColor: active ? '#f0fdf4' : '#ffffff',
+                                borderBottomWidth: 1,
+                                borderBottomColor: '#f1f5f9',
+                              }}
+                              onPress={() => {
+                                tap();
+                                setEarlyCloseReason(reason);
+                                setIsEarlyReasonDropdownOpen(false);
+                                setEarlyReasonError(null);
+                              }}
+                            >
+                              <Text style={{ fontSize: 12, fontFamily: active ? FONT.bold : FONT.medium, color: active ? '#15803d' : '#0f172a' }}>
+                                {reason}
+                              </Text>
+                              {active ? <Ionicons name="checkmark-circle" size={15} color="#16a34a" /> : null}
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    ) : null}
+
+                    {earlyCloseReason === 'Other' ? (
+                      <TextInput
+                        value={earlyCloseCustomReason}
+                        onChangeText={(txt) => {
+                          setEarlyCloseCustomReason(txt);
+                          if (txt.trim()) setEarlyReasonError(null);
+                        }}
+                        placeholder="Write your reason..."
+                        placeholderTextColor="#94a3b8"
+                        style={{
+                          backgroundColor: '#ffffff',
+                          borderWidth: 1,
+                          borderColor: earlyReasonError ? '#dc2626' : '#cbd5e1',
+                          borderRadius: RADIUS.sm,
+                          paddingHorizontal: 10,
+                          paddingVertical: 8,
+                          fontSize: 12.5,
+                          color: '#0f172a',
+                        }}
+                      />
+                    ) : null}
+
+                    {earlyReasonError ? (
+                      <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#dc2626' }}>
+                        {earlyReasonError}
+                      </Text>
+                    ) : null}
+                  </View>
+                ) : null}
+
+                <View style={[styles.warningHighlightBox, { backgroundColor: '#fef2f2', borderColor: '#fca5a5' }]}>
+                  <Ionicons name="videocam-off" size={18} color="#dc2626" />
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <Text style={[styles.warningHighlightText, { color: '#b91c1c', fontFamily: FONT.bold }]}>
+                      ⚠️ Field Videos Will Be Deleted Permanently
+                    </Text>
+                    <Text style={[styles.warningHighlightText, { color: '#991b1b', fontSize: 11 }]}>
+                      To optimize storage, all 60-second live field videos will be removed upon completion. Your verified live photos, doctor advice, and harvest bahi-khata records will remain preserved forever in Past History.
+                    </Text>
+                  </View>
                 </View>
               </View>
             ) : (
@@ -1861,26 +2005,22 @@ export default function FarmListScreen() {
               </View>
             </View>
 
-            {/* Instruction Prompt */}
-            <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: isDark ? '#cbd5e1' : '#475569', lineHeight: 16 }}>
-              Select the next agronomic phase for this crop. Life cycle progression follows standard ICAR protocol:
-            </Text>
-
-            {/* Stage Options List */}
+            {/* Stage Options List (Previous/Active with dates, ONLY immediate next stage enabled) */}
             <View style={{ gap: 8 }}>
               {stagePickerCrop &&
-                STAGE_PICKER_OPTIONS.filter((st) => STAGE_ORDER[st.key] > STAGE_ORDER[stagePickerCrop.stage]).map((st) => {
-                  const stageDesc =
-                    st.key === 'VEGETATIVE'
-                      ? 'Active leaf, shoot & foliage development'
-                      : st.key === 'FLOWERING'
-                      ? 'Bloom initiation, bud growth & pollinator care'
-                      : st.key === 'HARVESTING'
-                      ? 'Yield collection, cutting & crop packing'
-                      : 'Final harvest sale record & season audit';
+                STAGE_PICKER_OPTIONS.map((st) => {
+                  const currentOrder = STAGE_ORDER[stagePickerCrop.stage] || 1;
+                  const itemOrder = STAGE_ORDER[st.key];
+                  const isReached = itemOrder <= currentOrder;
+                  const isCurrentActive = itemOrder === currentOrder;
+                  const isNextStage = itemOrder === currentOrder + 1;
+                  const isDisabled = !isNextStage;
+                  const stageDateLabel = isReached ? getStageStartDateLabel(stagePickerCrop, st.key) : '';
 
                   const stageIcon =
-                    st.key === 'VEGETATIVE'
+                    st.key === 'PLANTATION'
+                      ? 'sprout'
+                      : st.key === 'VEGETATIVE'
                       ? 'leaf'
                       : st.key === 'FLOWERING'
                       ? 'flower'
@@ -1891,20 +2031,36 @@ export default function FarmListScreen() {
                   return (
                     <TouchableOpacity
                       key={st.key}
+                      disabled={isDisabled}
                       style={{
                         flexDirection: 'row',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        padding: 12,
+                        paddingHorizontal: 12,
+                        paddingVertical: 10,
                         borderRadius: 12,
-                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#ffffff',
+                        backgroundColor: isCurrentActive
+                          ? isDark
+                            ? 'rgba(22, 163, 74, 0.14)'
+                            : '#f0fdf4'
+                          : isDark
+                          ? 'rgba(255, 255, 255, 0.03)'
+                          : '#ffffff',
                         borderWidth: 1.2,
-                        borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0',
-                        gap: 12,
+                        borderColor: isCurrentActive
+                          ? '#16a34a'
+                          : isNextStage
+                          ? st.color
+                          : isDark
+                          ? 'rgba(255, 255, 255, 0.08)'
+                          : '#e2e8f0',
+                        gap: 10,
+                        opacity: !isReached && !isNextStage ? 0.45 : 1,
                         ...premiumShadow(colors.shadowColor, 'xs'),
                       }}
                       activeOpacity={0.82}
                       onPress={() => {
+                        if (isDisabled) return;
                         tap();
                         setStagePickerVisible(false);
                         if (stagePickerCrop) {
@@ -1914,53 +2070,70 @@ export default function FarmListScreen() {
                       }}
                     >
                       <View style={{
-                        width: 36,
-                        height: 36,
+                        width: 34,
+                        height: 34,
                         borderRadius: 10,
                         backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#f8fafc',
                         borderWidth: 1,
-                        borderColor: st.color,
+                        borderColor: isReached ? '#16a34a' : st.color,
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}>
-                        <Ionicons name={stageIcon as any} size={18} color={st.color} />
+                        <Ionicons
+                          name={(stageIcon === 'sprout' ? 'leaf-outline' : stageIcon) as any}
+                          size={17}
+                          color={isReached ? '#16a34a' : st.color}
+                        />
                       </View>
 
-                      <View style={{ flex: 1, gap: 2 }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                          <Text style={{
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text
+                          style={{
                             fontSize: 13.5,
                             fontFamily: FONT.extraBold,
                             color: isDark ? '#ffffff' : '#0f172a',
-                          }}>
-                            {st.label}
-                          </Text>
-                        </View>
-                        <Text style={{
-                          fontSize: 10.5,
-                          fontFamily: FONT.medium,
-                          color: isDark ? '#94a3b8' : '#64748b',
-                        }}>
-                          {stageDesc}
+                          }}
+                          numberOfLines={1}
+                        >
+                          {st.label}
                         </Text>
                       </View>
 
-                      <View style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 3,
-                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#f1f5f9',
-                        paddingHorizontal: 8,
-                        paddingVertical: 5,
-                        borderRadius: RADIUS.pill,
-                        borderWidth: 1,
-                        borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0',
-                      }}>
-                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: st.color }}>
-                          Select
-                        </Text>
-                        <Ionicons name="chevron-forward" size={13} color={st.color} />
-                      </View>
+                      {isReached ? (
+                        <View style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 4,
+                          backgroundColor: isDark ? 'rgba(22, 163, 74, 0.18)' : '#dcfce7',
+                          paddingHorizontal: 8,
+                          paddingVertical: 4,
+                          borderRadius: RADIUS.pill,
+                        }}>
+                          <Ionicons name="checkmark-circle" size={12} color="#16a34a" />
+                          <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? '#86efac' : '#15803d' }}>
+                            {isCurrentActive ? `Active • ${stageDateLabel}` : stageDateLabel}
+                          </Text>
+                        </View>
+                      ) : isNextStage ? (
+                        <View style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 3,
+                          backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#f1f5f9',
+                          paddingHorizontal: 8,
+                          paddingVertical: 5,
+                          borderRadius: RADIUS.pill,
+                          borderWidth: 1,
+                          borderColor: st.color,
+                        }}>
+                          <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: st.color }}>
+                            Select
+                          </Text>
+                          <Ionicons name="chevron-forward" size={13} color={st.color} />
+                        </View>
+                      ) : (
+                        <Ionicons name="lock-closed" size={14} color="#94a3b8" />
+                      )}
                     </TouchableOpacity>
                   );
                 })}

@@ -32,7 +32,7 @@ export default function OrderTrackingScreen() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
       const saved = localStorage.getItem('farmsking_theme_mode');
       if (saved === 'night' || saved === 'day') setThemeMode(saved);
       const handleStorage = () => {

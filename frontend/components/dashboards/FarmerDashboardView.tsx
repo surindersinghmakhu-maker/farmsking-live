@@ -210,7 +210,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
         profileName={user?.name || 'Farmer'}
         avatarUrl={user?.photoUrl || undefined}
         planBadge={
-          <View style={{ alignItems: 'flex-end', gap: 3 }}>
+          <View style={{ alignItems: 'flex-end', gap: 3, maxWidth: '100%', flexShrink: 1 }}>
             {isTrialActive ? (
               <View style={styles.topTrialPill}>
                 <Ionicons name="sparkles" size={10} color="#ffffff" />
@@ -223,7 +223,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                 styles.combinedMembershipCard,
                 isFreshNature
                   ? {
-                      backgroundColor: isDark ? 'rgba(66, 46, 12, 0.88)' : '#fef7d6',
+                      backgroundColor: isDark ? 'rgba(66, 46, 12, 0.50)' : 'rgba(254, 247, 214, 0.50)',
                       borderWidth: 1.5,
                       borderColor: isDark ? 'rgba(250, 204, 21, 0.55)' : 'rgba(217, 119, 6, 0.50)',
                       borderRadius: 16,
@@ -234,7 +234,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                       elevation: 3,
                     }
                   : !colors.isDark && {
-                      backgroundColor: '#ffffff',
+                      backgroundColor: 'rgba(255, 255, 255, 0.50)',
                       borderWidth: 1.5,
                       borderColor: '#cbd5e1',
                       shadowColor: 'rgba(0, 0, 0, 0.08)',
@@ -256,16 +256,18 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                 <Text
                   style={[
                     styles.combinedCardPlanText,
-                    { color: colors.isDark ? '#ffffff' : '#0f172a' },
+                    { color: colors.isDark ? '#ffffff' : '#0f172a', flexShrink: 1 },
                   ]}
                   numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.78}
                 >
                   {meta?.label ?? 'VIP Pass'}
                 </Text>
               </View>
 
               {plan !== 'FREE' && !isExpired && (daysUntilExpiry !== null || formattedExpiry) ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, marginTop: 2, flexWrap: 'nowrap' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 2, flexWrap: 'wrap', maxWidth: '100%' }}>
                   {daysUntilExpiry !== null ? (
                     <View style={styles.combinedCardValidRow}>
                       <Ionicons name="time-outline" size={10} color={colors.isDark ? '#fef08a' : '#d97706'} />
@@ -275,6 +277,8 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                           { color: colors.isDark ? '#fef08a' : '#b45309', fontSize: 9.5 },
                         ]}
                         numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.8}
                       >
                         {daysUntilExpiry}d left
                       </Text>
@@ -287,9 +291,11 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                     <Text
                       style={[
                         styles.combinedCardValidText,
-                        { color: colors.isDark ? '#fde68a' : '#92400e', fontSize: 9.5, opacity: 0.9 },
+                        { color: colors.isDark ? '#fde68a' : '#92400e', fontSize: 9.5, opacity: 0.9, flexShrink: 1 },
                       ]}
                       numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.8}
                     >
                       Till: {formattedExpiry}
                     </Text>
@@ -302,6 +308,9 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                       styles.combinedCardValidText,
                       { color: colors.isDark ? '#fef08a' : '#15803d', fontFamily: FONT.extraBold },
                     ]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
                   >
                     Farmer Pass 🎟️
                   </Text>
@@ -1266,12 +1275,14 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
   },
   combinedMembershipCard: {
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    backgroundColor: 'rgba(15, 23, 42, 0.50)',
     borderRadius: RADIUS.md,
     paddingHorizontal: 9,
     paddingVertical: 5,
     alignItems: 'flex-end',
     gap: 2,
+    maxWidth: '100%',
+    flexShrink: 1,
     ...premiumShadow('#000000', 'sm'),
   },
   combinedCardTopRow: {

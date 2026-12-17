@@ -59,7 +59,7 @@ export default function AdvisorsMarketplaceScreen() {
   const [ratingComment, setRatingComment] = useState('');
   const [submittingRating, setSubmittingRating] = useState(false);
 
-  const { data: advisors = [], isLoading, isError, refetch, isRefetching } = useAvailableAdvisors(true);
+  const { data: advisors = [], isLoading, isError, refetch, isRefetching } = useAvailableAdvisors(true, 'GARDEN');
   const { data: currentAssignment } = useMyAdvisor();
   const { data: careTasks = [] } = useCareTasks(false);
   const completeCareTask = useCompleteCareTask();
@@ -114,8 +114,10 @@ export default function AdvisorsMarketplaceScreen() {
 
   const filteredAdvisors = useMemo(() => {
     const list = Array.isArray(advisors) ? advisors : [];
-    // Only include Consultants (exclude any Farmer/Crop Doctor-only entries)
+    // Only include Garden Consultants (strictly exclude Farmer Doctors / FARM advisorType)
     return list.filter((a) => {
+      const advType = String((a as any).advisorType || '').toUpperCase();
+      if (advType === 'FARM') return false;
       const roleTag = String((a as any).role || '').toUpperCase();
       if (roleTag === 'FARM_ADVISOR' || roleTag === 'CROP_DOCTOR') return false;
       const hay = [

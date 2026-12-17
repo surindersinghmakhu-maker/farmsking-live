@@ -251,7 +251,7 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         ratedAt: Date | null;
     }) | null>;
     private buildAdvisorPlanMeta;
-    listAvailableAdvisors(user?: AuthUser | null): Promise<{
+    listAvailableAdvisors(user?: AuthUser | null, requestedType?: 'FARM' | 'GARDEN'): Promise<{
         availablePlans: {
             monthly: boolean;
             perCrop: boolean;
@@ -277,6 +277,7 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         specialization: string | null;
         bio: string | null;
         yearsExperience: number | null;
+        advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         qualification: string | null;
         profileTitle: string | null;
         feePerConsultation: import("@prisma/client/runtime/library").Decimal | null;
@@ -334,6 +335,7 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         specialization: string | null;
         bio: string | null;
         yearsExperience: number | null;
+        advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         qualification: string | null;
         profileTitle: string | null;
         feePerConsultation: import("@prisma/client/runtime/library").Decimal | null;

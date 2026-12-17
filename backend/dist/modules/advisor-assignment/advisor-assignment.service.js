@@ -364,8 +364,12 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
         monthlySubPlans.sort((a, b) => a.cropsLimit - b.cropsLimit);
         return { availablePlans, monthlySubPlans, maxIncluded };
     }
-    async listAvailableAdvisors(user) {
-        const requiredType = this.roleToAdvisorType(user);
+    async listAvailableAdvisors(user, requestedType) {
+        const requiredType = requestedType === 'GARDEN'
+            ? client_1.AdvisorType.GARDEN
+            : requestedType === 'FARM'
+                ? client_1.AdvisorType.FARM
+                : this.roleToAdvisorType(user);
         const advisors = await this.prisma.user.findMany({
             where: {
                 AND: [
@@ -389,6 +393,7 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
                 village: true,
                 district: true,
                 state: true,
+                advisorType: true,
                 isSeniorDoctor: true,
                 seniorDoctorId: true,
                 doctorConsultationFee: true,
@@ -456,6 +461,7 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
                 village: true,
                 district: true,
                 state: true,
+                advisorType: true,
                 isSeniorDoctor: true,
                 seniorDoctorId: true,
                 doctorConsultationFee: true,

@@ -30,29 +30,26 @@ let SaleBillsService = class SaleBillsService {
         const now = new Date();
         const fullYear = now.getFullYear();
         const yy = String(fullYear).slice(-2);
-        const mm = String(now.getMonth() + 1).padStart(2, '0');
-        const prefix = `${yy}${mm}`;
-        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-        const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-        const countThisMonth = await this.prisma.saleBill.count({
+        const prefix = `${yy}-`;
+        const startOfYear = new Date(fullYear, 0, 1);
+        const endOfYear = new Date(fullYear, 11, 31, 23, 59, 59, 999);
+        const countThisYear = await this.prisma.saleBill.count({
             where: {
                 farmerId,
                 createdAt: {
-                    gte: startOfMonth,
-                    lte: endOfMonth,
+                    gte: startOfYear,
+                    lte: endOfYear,
                 },
             },
         });
-        let nextSeq = countThisMonth + 1;
-        let paddedSeq = String(nextSeq).padStart(2, '0');
-        let candidate = `${prefix}-${paddedSeq}`;
+        let nextSeq = countThisYear + 1;
+        let candidate = `${prefix}${nextSeq}`;
         let exists = await this.prisma.saleBill.findFirst({
             where: { farmerId, billNo: candidate },
         });
         while (exists) {
             nextSeq++;
-            paddedSeq = String(nextSeq).padStart(2, '0');
-            candidate = `${prefix}-${paddedSeq}`;
+            candidate = `${prefix}${nextSeq}`;
             exists = await this.prisma.saleBill.findFirst({
                 where: { farmerId, billNo: candidate },
             });
@@ -72,12 +69,37 @@ let SaleBillsService = class SaleBillsService {
         }
         const billNo = dto.billNo ? dto.billNo : await this.nextBillNo(user);
         const nowIso = new Date().toISOString();
-        const timestampedItems = Array.isArray(dto.items)
-            ? dto.items.map((it) => ({
+        const farmerCrops = await this.prisma.cropCycle.findMany({
+            where: {
+                deletedAt: null,
+                plot: { deletedAt: null, farm: { deletedAt: null, ownerId: farmerId } },
+            },
+            select: { id: true, cropName: true, stage: true, status: true },
+        });
+        const normalizeCropKey = (name) => String(name || '')
+            .split('(')[0]
+            .trim()
+            .toLowerCase();
+        const canonicalizeItems = (rawItems) => rawItems.map((it) => {
+            const itemCropName = String(it?.cropName || '').trim();
+            const itemKey = normalizeCropKey(itemCropName);
+            const byId = it?.cropId ? farmerCrops.find((c) => c.id === it.cropId) : undefined;
+            const byName = itemKey
+                ? farmerCrops.find((c) => normalizeCropKey(c.cropName) === itemKey &&
+                    (c.stage === 'HARVESTING' || c.stage === 'FLOWERING')) || farmerCrops.find((c) => normalizeCropKey(c.cropName) === itemKey)
+                : undefined;
+            const resolvedCrop = byId && (!itemKey || normalizeCropKey(byId.cropName) === itemKey)
+                ? byId
+                : byName || byId;
+            return {
                 ...it,
+                ...(resolvedCrop ? { cropId: resolvedCrop.id, cropName: itemCropName || resolvedCrop.cropName } : {}),
                 timestamp: it.timestamp || nowIso,
                 createdAt: it.createdAt || nowIso,
-            }))
+            };
+        });
+        const timestampedItems = Array.isArray(dto.items)
+            ? canonicalizeItems(dto.items)
             : dto.items;
         const bill = await this.prisma.saleBill.create({
             data: {
@@ -112,12 +134,38 @@ let SaleBillsService = class SaleBillsService {
         await (0, supervisor_permission_util_1.assertSupervisorPermission)(this.prisma, user, 'sales', 'entry');
         const existing = await this.findOneOrThrow(user, id);
         const nowIso = new Date().toISOString();
-        const timestampedItems = Array.isArray(dto.items)
-            ? dto.items.map((it) => ({
+        const farmerId = existing.farmerId;
+        const farmerCrops = await this.prisma.cropCycle.findMany({
+            where: {
+                deletedAt: null,
+                plot: { deletedAt: null, farm: { deletedAt: null, ownerId: farmerId } },
+            },
+            select: { id: true, cropName: true, stage: true, status: true },
+        });
+        const normalizeCropKey = (name) => String(name || '')
+            .split('(')[0]
+            .trim()
+            .toLowerCase();
+        const canonicalizeItems = (rawItems) => rawItems.map((it) => {
+            const itemCropName = String(it?.cropName || '').trim();
+            const itemKey = normalizeCropKey(itemCropName);
+            const byId = it?.cropId ? farmerCrops.find((c) => c.id === it.cropId) : undefined;
+            const byName = itemKey
+                ? farmerCrops.find((c) => normalizeCropKey(c.cropName) === itemKey &&
+                    (c.stage === 'HARVESTING' || c.stage === 'FLOWERING')) || farmerCrops.find((c) => normalizeCropKey(c.cropName) === itemKey)
+                : undefined;
+            const resolvedCrop = byId && (!itemKey || normalizeCropKey(byId.cropName) === itemKey)
+                ? byId
+                : byName || byId;
+            return {
                 ...it,
+                ...(resolvedCrop ? { cropId: resolvedCrop.id, cropName: itemCropName || resolvedCrop.cropName } : {}),
                 timestamp: it.timestamp || nowIso,
                 createdAt: it.createdAt || nowIso,
-            }))
+            };
+        });
+        const timestampedItems = Array.isArray(dto.items)
+            ? canonicalizeItems(dto.items)
             : dto.items;
         const updated = await this.prisma.saleBill.update({
             where: { id: existing.id },

@@ -403,8 +403,13 @@ export class AdvisorAssignmentService implements OnApplicationBootstrap {
     return { availablePlans, monthlySubPlans, maxIncluded };
   }
 
-  async listAvailableAdvisors(user?: AuthUser | null) {
-    const requiredType = this.roleToAdvisorType(user);
+  async listAvailableAdvisors(user?: AuthUser | null, requestedType?: 'FARM' | 'GARDEN') {
+    const requiredType =
+      requestedType === 'GARDEN'
+        ? AdvisorType.GARDEN
+        : requestedType === 'FARM'
+          ? AdvisorType.FARM
+          : this.roleToAdvisorType(user);
     const advisors = await this.prisma.user.findMany({
       where: {
         AND: [
@@ -428,6 +433,7 @@ export class AdvisorAssignmentService implements OnApplicationBootstrap {
         village: true,
         district: true,
         state: true,
+        advisorType: true,
         isSeniorDoctor: true,
         seniorDoctorId: true,
         doctorConsultationFee: true,
@@ -505,6 +511,7 @@ export class AdvisorAssignmentService implements OnApplicationBootstrap {
         village: true,
         district: true,
         state: true,
+        advisorType: true,
         isSeniorDoctor: true,
         seniorDoctorId: true,
         doctorConsultationFee: true,

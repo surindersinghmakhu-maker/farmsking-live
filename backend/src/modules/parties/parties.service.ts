@@ -396,34 +396,32 @@ export class PartiesService {
 
   private async nextReceiptNo(farmerId: string): Promise<string> {
     const now = new Date();
-    const yy = String(now.getFullYear()).slice(-2);
-    const mm = String(now.getMonth() + 1).padStart(2, '0');
-    const prefix = `${yy}${mm}`;
+    const fullYear = now.getFullYear();
+    const yy = String(fullYear).slice(-2); // e.g. "26" for 2026
+    const prefix = `${yy}-`;
 
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+    const startOfYear = new Date(fullYear, 0, 1);
+    const endOfYear = new Date(fullYear, 11, 31, 23, 59, 59, 999);
 
-    const countThisMonth = await this.prisma.paymentReceipt.count({
+    const countThisYear = await this.prisma.paymentReceipt.count({
       where: {
         farmerId,
         createdAt: {
-          gte: startOfMonth,
-          lte: endOfMonth,
+          gte: startOfYear,
+          lte: endOfYear,
         },
       },
     });
 
-    let nextSeq = countThisMonth + 1;
-    let paddedSeq = String(nextSeq).padStart(2, '0');
-    let candidate = `${prefix}-${paddedSeq}`;
+    let nextSeq = countThisYear + 1;
+    let candidate = `${prefix}${nextSeq}`;
 
     let exists = await this.prisma.paymentReceipt.findFirst({
       where: { farmerId, receiptNo: candidate },
     });
     while (exists) {
       nextSeq++;
-      paddedSeq = String(nextSeq).padStart(2, '0');
-      candidate = `${prefix}-${paddedSeq}`;
+      candidate = `${prefix}${nextSeq}`;
       exists = await this.prisma.paymentReceipt.findFirst({
         where: { farmerId, receiptNo: candidate },
       });

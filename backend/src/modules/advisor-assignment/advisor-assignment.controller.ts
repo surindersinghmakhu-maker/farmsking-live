@@ -53,8 +53,11 @@ export class AdvisorAssignmentController {
   /** Public / Visitor / Farmer / Gardener: browse certified advisors and crop doctors matching type */
   @Public()
   @Get('available')
-  listAvailableAdvisors(@CurrentUser() user?: AuthUser) {
-    return this.advisorAssignmentService.listAvailableAdvisors(user);
+  listAvailableAdvisors(
+    @CurrentUser() user?: AuthUser,
+    @Query('advisorType') advisorType?: 'FARM' | 'GARDEN',
+  ) {
+    return this.advisorAssignmentService.listAvailableAdvisors(user, advisorType);
   }
 
   /** Farmer/Gardener: browse matching specialist advisors for a specific crop, checking category matching and quota status. */

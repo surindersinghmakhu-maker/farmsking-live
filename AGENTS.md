@@ -90,3 +90,7 @@
 
 ## 20. Master Project Audit Short Code (`audit`)
 - Whenever the user writes **`audit`** (or requests a full project audit), read `d:\farmsking\.gemini\prompts\audit.md` and execute all 9 audit checks systematically, fixing safe non-breaking issues immediately and providing separate per-item copy-paste prompts for any remaining changes.
+
+## 21. Mandatory Web + Native App Sync (Unless Explicitly Scoped)
+- Every UI, feature, or bugfix change MUST be applied to **both Web and Native Mobile App** together (including any platform-specific `.tsx`, `.web.tsx`, or `.native.tsx` files), **unless** the user explicitly specifies `"only on web"` or `"only on native/app"`.
+- If the user says `"only here"` / `"only web"` / `"only app"`, apply the change **only** to that specified platform; otherwise always update **both**.

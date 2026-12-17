@@ -35,10 +35,10 @@ export function useMyAdvisor() {
 }
 
 /** Farmer/Gardener: browse advisors of the matching type they could choose. */
-export function useAvailableAdvisors(enabled: boolean = true) {
+export function useAvailableAdvisors(enabled: boolean = true, advisorType?: 'FARM' | 'GARDEN') {
   return useQuery({
-    queryKey: ['advisor-assignments', 'available'],
-    queryFn: advisorAssignmentsApi.listAvailableAdvisors,
+    queryKey: ['advisor-assignments', 'available', advisorType || 'AUTO'],
+    queryFn: () => advisorAssignmentsApi.listAvailableAdvisors(advisorType),
     enabled,
   });
 }

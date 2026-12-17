@@ -43,6 +43,7 @@ export interface CropAnalysisItem {
   income: number;
   expense: number;
   net: number;
+  isCompleted?: boolean;
 }
 
 interface ProfessionalOverviewViewProps {
@@ -90,24 +91,127 @@ export function ProfessionalOverviewView({
     return Math.max(0, Math.min(100, Math.round(margin)));
   }, [overallNet, totalSalesRevenue]);
 
-  // Labour data digest
-  const { data: labourWorkers = [] } = useLabourWorkers();
-  const totalLabourEarned = useMemo(
-    () => labourWorkers.reduce((acc, w) => acc + (w.totalEarned || 0), 0),
-    [labourWorkers]
-  );
-  const totalLabourPaid = useMemo(
-    () => labourWorkers.reduce((acc, w) => acc + (w.totalPaid || 0), 0),
-    [labourWorkers]
-  );
-  const totalLabourPending = useMemo(
-    () => labourWorkers.reduce((acc, w) => acc + (w.pendingBalance || 0), 0),
-    [labourWorkers]
-  );
+  const activeCropRows = useMemo(() => cropAnalysis.filter((c) => !c.isCompleted), [cropAnalysis]);
+  const completedCropRows = useMemo(() => cropAnalysis.filter((c) => Boolean(c.isCompleted)), [cropAnalysis]);
 
   const { colors, isDark } = useExecutiveTheme();
   const { t } = useLanguage();
   const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
+
+  const renderCropPerformanceSection = (
+    title: string,
+    countText: string,
+    rows: CropAnalysisItem[],
+    emptyTitle: string,
+    emptySub: string,
+  ) => (
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 }}>
+        <Text style={[styles.sectionTitle, isDark && { color: '#ffffff' }]}>{title}</Text>
+        <Text style={[styles.sectionSubTitle, isDark && { color: colors.textMuted }]}>{countText}</Text>
+      </View>
+
+      {rows.length === 0 ? (
+        <View style={[styles.emptyCard, isDark && { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }]}>
+          <Ionicons name="leaf-outline" size={24} color={isDark ? '#64748b' : '#cbd5e1'} />
+          <Text style={[styles.emptyText, isDark && { color: colors.text }]}>{emptyTitle}</Text>
+          <Text style={[styles.emptySubText, isDark && { color: colors.textMuted }]}>{emptySub}</Text>
+        </View>
+      ) : (
+        <View style={[{ width: '100%', backgroundColor: isDark ? colors.cardBg : '#ffffff', borderRadius: 10, borderWidth: 1, borderColor: isDark ? colors.cardBorder : '#94a3b8', overflow: 'hidden' }, premiumShadow(isDark ? colors.shadowColor : '#0f172a', 'sm')]}>
+          <View style={{ width: '100%' }}>
+            <View style={{ flexDirection: 'row', backgroundColor: isDark ? '#020b06' : '#1e293b', paddingVertical: 7, paddingHorizontal: 8, alignItems: 'center', gap: 4 }}>
+              <Text style={{ flex: 1.35, minWidth: 0, fontSize: 10, fontFamily: FONT.bold, color: '#ffffff' }} numberOfLines={1}>FIELD NAME</Text>
+              <Text style={{ flex: 0.9, minWidth: 0, fontSize: 10, fontFamily: FONT.bold, color: '#ffffff', textAlign: 'right' }} numberOfLines={1}>INCOME</Text>
+              <Text style={{ flex: 0.9, minWidth: 0, fontSize: 10, fontFamily: FONT.bold, color: '#ffffff', textAlign: 'right' }} numberOfLines={1}>EXPENSE</Text>
+              <Text style={{ flex: 1, minWidth: 0, fontSize: 10, fontFamily: FONT.bold, color: '#ffffff', textAlign: 'center' }} numberOfLines={1}>NET</Text>
+              <Text style={{ width: 52, fontSize: 10, fontFamily: FONT.bold, color: '#ffffff', textAlign: 'center' }} numberOfLines={1}>VIEW</Text>
+            </View>
+
+            {rows.map((c, idx) => {
+              const isProfit = c.net >= 0;
+              return (
+                <View
+                  key={c.cropId || `${c.cropName}_${c.fieldName}_${idx}`}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    paddingHorizontal: 8,
+                    paddingVertical: 7,
+                    backgroundColor: isDark
+                      ? (idx % 2 === 0 ? colors.cardBg : 'rgba(255, 255, 255, 0.03)')
+                      : (idx % 2 === 0 ? '#ffffff' : '#f1f5f9'),
+                    borderBottomWidth: idx === rows.length - 1 ? 0 : 1,
+                    borderBottomColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#cbd5e1',
+                  }}
+                >
+                  <View style={{ flex: 1.35, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <Ionicons name="location" size={12} color={isDark ? '#4ade80' : '#16a34a'} />
+                    <Text style={{ flex: 1, minWidth: 0, fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#ffffff' : '#0f172a' }} numberOfLines={1}>
+                      {c.fieldName || c.cropName || 'Field'}
+                    </Text>
+                  </View>
+
+                  <View style={{ flex: 0.9, minWidth: 0, alignItems: 'flex-end' }}>
+                    <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? '#4ade80' : '#15803d' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                      +{formatInr(c.income)}
+                    </Text>
+                  </View>
+
+                  <View style={{ flex: 0.9, minWidth: 0, alignItems: 'flex-end' }}>
+                    <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? '#f87171' : '#dc2626' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                      -{formatInr(c.expense)}
+                    </Text>
+                  </View>
+
+                  <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
+                    <View
+                      style={[
+                        styles.cropProfitBadge,
+                        {
+                          backgroundColor: isProfit ? (isDark ? 'rgba(22, 163, 74, 0.25)' : '#dcfce7') : (isDark ? 'rgba(220, 38, 38, 0.25)' : '#fee2e2'),
+                          paddingHorizontal: 5,
+                          paddingVertical: 2,
+                          maxWidth: '100%',
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.cropProfitBadgeText,
+                          { color: isProfit ? (isDark ? '#4ade80' : '#15803d') : (isDark ? '#f87171' : '#dc2626'), fontSize: 9.5 },
+                        ]}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.78}
+                      >
+                        {isProfit ? `▲ +${formatInr(c.net)}` : `▼ -${formatInr(Math.abs(c.net))}`}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={{ width: 52, alignItems: 'center' }}>
+                    <TouchableOpacity
+                      style={[styles.cropStatementBtn, isDark && { backgroundColor: 'rgba(2, 132, 199, 0.2)', borderColor: 'rgba(56, 189, 248, 0.4)' }, { paddingHorizontal: 6, paddingVertical: 4 }]}
+                      activeOpacity={0.8}
+                      onPress={() => {
+                        tap();
+                        setSelectedCropForStatement({ cropName: c.cropName, fieldName: c.fieldName });
+                      }}
+                    >
+                      <Ionicons name="document-text-outline" size={11} color={isDark ? '#38bdf8' : '#0284c7'} />
+                      <Text style={[styles.cropStatementBtnText, isDark && { color: '#38bdf8' }, { fontSize: 9.5 }]}>Stmt</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      )}
+    </View>
+  );
 
   return (
     <ScrollView
@@ -266,170 +370,23 @@ export function ProfessionalOverviewView({
         </View>
       </View>
 
-      {/* 2. Compact Crop-Wise Breakdown */}
-      <View style={{ gap: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 }}>
-          <Text style={[styles.sectionTitle, isDark && { color: '#ffffff' }]}>🌱 Crop Performance Overview</Text>
-          <Text style={[styles.sectionSubTitle, isDark && { color: colors.textMuted }]}>{cropAnalysis.length} Active Field{cropAnalysis.length === 1 ? '' : 's'}</Text>
-        </View>
+      {/* 2. Active Crops Performance Overview (stage < COMPLETED) */}
+      {renderCropPerformanceSection(
+        '🌱 Crop Performance Overview',
+        `${activeCropRows.length} Active Field${activeCropRows.length === 1 ? '' : 's'}`,
+        activeCropRows,
+        'No Active Crops',
+        'Add active crops to track profitability per crop field.',
+      )}
 
-        {cropAnalysis.length === 0 ? (
-          <View style={[styles.emptyCard, isDark && { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }]}>
-            <Ionicons name="leaf-outline" size={24} color={isDark ? '#64748b' : '#cbd5e1'} />
-            <Text style={[styles.emptyText, isDark && { color: colors.text }]}>No Active Crops</Text>
-            <Text style={[styles.emptySubText, isDark && { color: colors.textMuted }]}>Add active crops to track profitability per crop field.</Text>
-          </View>
-        ) : (
-          <View style={[{ width: '100%', backgroundColor: isDark ? colors.cardBg : '#ffffff', borderRadius: 10, borderWidth: 1, borderColor: isDark ? colors.cardBorder : '#94a3b8', overflow: 'hidden' }, premiumShadow(isDark ? colors.shadowColor : '#0f172a', 'sm')]}>
-            <View style={{ width: '100%' }}>
-              {/* Table Header */}
-              <View style={{ flexDirection: 'row', backgroundColor: isDark ? '#020b06' : '#1e293b', paddingVertical: 7, paddingHorizontal: 8, alignItems: 'center', gap: 4 }}>
-                <Text style={{ flex: 1.35, minWidth: 0, fontSize: 10, fontFamily: FONT.bold, color: '#ffffff' }} numberOfLines={1}>FIELD NAME</Text>
-                <Text style={{ flex: 0.9, minWidth: 0, fontSize: 10, fontFamily: FONT.bold, color: '#ffffff', textAlign: 'right' }} numberOfLines={1}>INCOME</Text>
-                <Text style={{ flex: 0.9, minWidth: 0, fontSize: 10, fontFamily: FONT.bold, color: '#ffffff', textAlign: 'right' }} numberOfLines={1}>EXPENSE</Text>
-                <Text style={{ flex: 1, minWidth: 0, fontSize: 10, fontFamily: FONT.bold, color: '#ffffff', textAlign: 'center' }} numberOfLines={1}>NET</Text>
-                <Text style={{ width: 52, fontSize: 10, fontFamily: FONT.bold, color: '#ffffff', textAlign: 'center' }} numberOfLines={1}>VIEW</Text>
-              </View>
-
-              {/* Table Rows */}
-              {cropAnalysis.map((c, idx) => {
-                const isProfit = c.net >= 0;
-                return (
-                  <View
-                    key={c.cropId || `${c.cropName}_${c.fieldName}_${idx}`}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 4,
-                      paddingHorizontal: 8,
-                      paddingVertical: 7,
-                      backgroundColor: isDark
-                        ? (idx % 2 === 0 ? colors.cardBg : 'rgba(255, 255, 255, 0.03)')
-                        : (idx % 2 === 0 ? '#ffffff' : '#f1f5f9'),
-                      borderBottomWidth: idx === cropAnalysis.length - 1 ? 0 : 1,
-                      borderBottomColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#cbd5e1',
-                    }}
-                  >
-                    {/* Field Name Only */}
-                    <View style={{ flex: 1.35, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                      <Ionicons name="location" size={12} color={isDark ? '#4ade80' : '#16a34a'} />
-                      <Text style={{ flex: 1, minWidth: 0, fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#ffffff' : '#0f172a' }} numberOfLines={1}>
-                        {c.fieldName || c.cropName || 'Field'}
-                      </Text>
-                    </View>
-
-                    {/* Income */}
-                    <View style={{ flex: 0.9, minWidth: 0, alignItems: 'flex-end' }}>
-                      <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? '#4ade80' : '#15803d' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                        +{formatInr(c.income)}
-                      </Text>
-                    </View>
-
-                    {/* Expense */}
-                    <View style={{ flex: 0.9, minWidth: 0, alignItems: 'flex-end' }}>
-                      <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? '#f87171' : '#dc2626' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                        -{formatInr(c.expense)}
-                      </Text>
-                    </View>
-
-                    {/* Net Profit / Loss Badge */}
-                    <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
-                      <View
-                        style={[
-                          styles.cropProfitBadge,
-                          {
-                            backgroundColor: isProfit ? (isDark ? 'rgba(22, 163, 74, 0.25)' : '#dcfce7') : (isDark ? 'rgba(220, 38, 38, 0.25)' : '#fee2e2'),
-                            paddingHorizontal: 5,
-                            paddingVertical: 2,
-                            maxWidth: '100%',
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.cropProfitBadgeText,
-                            { color: isProfit ? (isDark ? '#4ade80' : '#15803d') : (isDark ? '#f87171' : '#dc2626'), fontSize: 9.5 },
-                          ]}
-                          numberOfLines={1}
-                          adjustsFontSizeToFit
-                          minimumFontScale={0.78}
-                        >
-                          {isProfit ? `▲ +${formatInr(c.net)}` : `▼ -${formatInr(Math.abs(c.net))}`}
-                        </Text>
-                      </View>
-                    </View>
-
-                    {/* Statement Action Button */}
-                    <View style={{ width: 52, alignItems: 'center' }}>
-                      <TouchableOpacity
-                        style={[styles.cropStatementBtn, isDark && { backgroundColor: 'rgba(2, 132, 199, 0.2)', borderColor: 'rgba(56, 189, 248, 0.4)' }, { paddingHorizontal: 6, paddingVertical: 4 }]}
-                        activeOpacity={0.8}
-                        onPress={() => {
-                          tap();
-                          setSelectedCropForStatement({ cropName: c.cropName, fieldName: c.fieldName });
-                        }}
-                      >
-                        <Ionicons name="document-text-outline" size={11} color={isDark ? '#38bdf8' : '#0284c7'} />
-                        <Text style={[styles.cropStatementBtnText, isDark && { color: '#38bdf8' }, { fontSize: 9.5 }]}>Stmt</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          </View>
-        )}
-      </View>
-
-
-      {/* 3. Compact Labour Digest */}
-      <TouchableOpacity
-        style={[styles.labourDigestCard, isDark && { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }, premiumShadow(isDark ? colors.shadowColor : '#0f172a', 'sm')]}
-        activeOpacity={0.85}
-        onPress={() => {
-          tap();
-          onNavigateTab('LABOUR');
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={[styles.labourIconBg, isDark && { backgroundColor: 'rgba(37, 99, 235, 0.2)' }]}>
-              <Ionicons name="people" size={14} color={isDark ? '#60a5fa' : '#2563eb'} />
-            </View>
-            <View>
-              <Text style={[styles.labourTitle, isDark && { color: '#ffffff' }]}>Labour Workers Overview</Text>
-              <Text style={[styles.labourSub, isDark && { color: colors.textMuted }]}>
-                {labourWorkers.length} Worker{labourWorkers.length === 1 ? '' : 's'} Registered
-              </Text>
-            </View>
-          </View>
-          <Ionicons name="chevron-forward" size={16} color={isDark ? '#94a3b8' : '#64748b'} />
-        </View>
-
-        <View style={[styles.labourMetricsRow, isDark && { backgroundColor: 'rgba(255, 255, 255, 0.04)' }]}>
-          <View style={styles.labourMetricItem}>
-            <Text style={[styles.labourMetricLabel, isDark && { color: colors.textMuted }]}>Labour Earned</Text>
-            <Text style={[styles.labourMetricVal, { color: isDark ? '#fb923c' : '#c2410c' }]}>{formatInr(totalLabourEarned)}</Text>
-          </View>
-          <View style={[styles.labourMetricDivider, isDark && { backgroundColor: 'rgba(255, 255, 255, 0.1)' }]} />
-          <View style={styles.labourMetricItem}>
-            <Text style={[styles.labourMetricLabel, isDark && { color: colors.textMuted }]}>Labour Paid</Text>
-            <Text style={[styles.labourMetricVal, { color: isDark ? '#4ade80' : '#16a34a' }]}>{formatInr(totalLabourPaid)}</Text>
-          </View>
-          <View style={[styles.labourMetricDivider, isDark && { backgroundColor: 'rgba(255, 255, 255, 0.1)' }]} />
-          <View style={styles.labourMetricItem}>
-            <Text style={[styles.labourMetricLabel, isDark && { color: colors.textMuted }]}>Pending Balance</Text>
-            <Text
-              style={[
-                styles.labourMetricVal,
-                { color: totalLabourPending > 0 ? (isDark ? '#f87171' : '#dc2626') : (isDark ? '#4ade80' : '#16a34a') },
-              ]}
-            >
-              {formatInr(totalLabourPending)}
-            </Text>
-          </View>
-        </View>
-      </TouchableOpacity>
+      {/* 3. Completed Crops Overview */}
+      {renderCropPerformanceSection(
+        '✅ Completed Crops Overview',
+        `${completedCropRows.length} Completed Field${completedCropRows.length === 1 ? '' : 's'}`,
+        completedCropRows,
+        'No Completed Crops',
+        'Completed crop cycles will appear here with full income and expense totals.',
+      )}
 
       {/* CROP STATEMENT MODAL */}
       {selectedCropForStatement && (
@@ -729,7 +686,7 @@ function CropStatementModal({
               <div class="header">
                 <div>
                   <div class="brand">👑 FarmsKing</div>
-                  <div class="tagline">CROP PERFORMANCE STATEMENT AUDIT</div>
+                  <div class="tagline">Smart Farming</div>
                 </div>
                 <div style="text-align: right; font-size: 10.5px;">
                   <strong>Date: ${new Date().toLocaleDateString('en-IN')}</strong><br/>
@@ -821,7 +778,10 @@ function CropStatementModal({
             {/* 1. TOP HEADING: FarmsKing Logo & Title */}
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 2.5, borderBottomColor: '#16a34a', paddingBottom: 8, marginBottom: 10 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <BrandLogo size={34} round={true} useGoldRing={true} useHdQuality />
+                <View style={{ alignItems: 'center' }}>
+                  <BrandLogo size={34} round={true} useGoldRing={true} useHdQuality />
+                  <Text style={{ fontSize: 8, fontFamily: FONT.semiBold, color: '#64748b', marginTop: 2 }}>Smart Farming</Text>
+                </View>
                 <View>
                   <Text style={{ fontSize: 18, fontFamily: FONT.extraBold, color: '#15803d', letterSpacing: -0.3 }}>FarmsKing</Text>
                   <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#64748b' }}>CROP STATEMENT</Text>

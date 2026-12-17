@@ -82,6 +82,30 @@ function toEnglishCropName(rawName) {
     }
     return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 }
+function doesCropNameMatch(targetName, cropKey) {
+    if (!targetName || !cropKey)
+        return false;
+    const t = targetName.split('(')[0].trim().toLowerCase();
+    if (!t)
+        return false;
+    if (t === cropKey)
+        return true;
+    const escapedKey = cropKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (new RegExp(`(^|\\s)${escapedKey}(\\s|$)`, 'i').test(t))
+        return true;
+    for (const [key, synonyms] of Object.entries(CROP_SYNONYMS)) {
+        const matchesKey = key === cropKey || synonyms.includes(cropKey);
+        const matchesTarget = synonyms.some((syn) => {
+            if (t === syn)
+                return true;
+            const escSyn = syn.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            return new RegExp(`(^|\\s)${escSyn}(\\s|$)`, 'i').test(t);
+        });
+        if (matchesKey && matchesTarget)
+            return true;
+    }
+    return false;
+}
 let MarketRatesService = class MarketRatesService {
     constructor(prisma) {
         this.prisma = prisma;
@@ -163,6 +187,7 @@ let MarketRatesService = class MarketRatesService {
         const recentSaleBills = await this.prisma.saleBill.findMany({
             where: { createdAt: { gte: since } },
             select: {
+                farmerId: true,
                 createdAt: true,
                 items: true,
                 farmer: {
@@ -203,20 +228,7 @@ let MarketRatesService = class MarketRatesService {
                 }
                 bucket.rates.push(rate);
             };
-            const matchesCrop = (targetName) => {
-                if (!targetName)
-                    return false;
-                const t = targetName.split('(')[0].trim().toLowerCase();
-                if (t === cropKey || t.includes(cropKey) || cropKey.includes(t))
-                    return true;
-                for (const [key, synonyms] of Object.entries(CROP_SYNONYMS)) {
-                    const matchesKey = key === cropKey || synonyms.includes(cropKey);
-                    const matchesTarget = synonyms.some((syn) => t.includes(syn) || syn.includes(t));
-                    if (matchesKey && matchesTarget)
-                        return true;
-                }
-                return false;
-            };
+            const matchesCrop = (targetName) => doesCropNameMatch(targetName, cropKey);
             const isUserState = (st) => {
                 const normalizedSource = (st || '').trim().toLowerCase();
                 const normalizedUser = (userState || '').trim().toLowerCase();
@@ -253,7 +265,8 @@ let MarketRatesService = class MarketRatesService {
                                 const normalizedRate = normalizeToTargetUnit(Number(it.rate || it.pricePerUnit), it.unit, targetUnit);
                                 if (normalizedRate !== null && normalizedRate > 0) {
                                     nationalRatePool.push(normalizedRate);
-                                    const billFarmerState = bill.farmer?.state || bill.farmer?.farms?.[0]?.state;
+                                    const rawBillState = bill.farmer?.state || bill.farmer?.farms?.[0]?.state;
+                                    const billFarmerState = rawBillState || (user?.id && bill.farmerId === user.id ? userState : undefined);
                                     addToStatePool(billFarmerState, normalizedRate);
                                     if (isUserState(billFarmerState)) {
                                         localRatePool.push(normalizedRate);
@@ -357,20 +370,7 @@ let MarketRatesService = class MarketRatesService {
         const localRatePool = [];
         const stateRatePool = [];
         const nationalRatePool = [];
-        const matchesCrop = (targetName) => {
-            if (!targetName)
-                return false;
-            const t = targetName.split('(')[0].trim().toLowerCase();
-            if (t === cropKey || t.includes(cropKey) || cropKey.includes(t))
-                return true;
-            for (const [key, synonyms] of Object.entries(CROP_SYNONYMS)) {
-                const matchesKey = key === cropKey || synonyms.includes(cropKey);
-                const matchesTarget = synonyms.some((syn) => t.includes(syn) || syn.includes(t));
-                if (matchesKey && matchesTarget)
-                    return true;
-            }
-            return false;
-        };
+        const matchesCrop = (targetName) => doesCropNameMatch(targetName, cropKey);
         const matchesTargetState = (st) => Boolean(st && targetState && st.trim().toLowerCase() === targetState.trim().toLowerCase());
         for (const item of recentSaleItems) {
             if (matchesCrop(item.productName)) {
@@ -597,7 +597,7 @@ function normalizeToTargetUnit(rawRate, itemUnit, targetUnit = 'KG') {
 }
 const CROP_SYNONYMS = {
     rose: ['rose', 'gulab', 'ਗੁਲਾਬ', 'गुलाब'],
-    marigold: ['marigold', 'genda', 'ਗੈਂਦਾ', 'गेंda'],
+    marigold: ['marigold', 'genda', 'ਗੈਂਦਾ', 'गेंदा'],
     wheat: ['wheat', 'kanak', 'gehu', 'ਕਣਕ', 'गेहूं'],
     paddy: ['paddy', 'rice', 'jona', 'dhan', 'ਝੋਨਾ', 'ਚਾਵਲ', 'धान'],
     tomato: ['tomato', 'tamatar', 'ਟਮਾਟਰ', 'टमाटर'],

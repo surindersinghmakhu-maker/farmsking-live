@@ -17,7 +17,6 @@ import {
   INITIAL_CROPS_LIST,
   CROP_UNITS,
   LAND_AREA_UNITS,
-  IRRIGATION_TYPES,
   CropCategory,
   CropItem,
   CropUnit,
@@ -221,10 +220,8 @@ export const CropCategorySelectorModal: React.FC<CropCategorySelectorModalProps>
   const [showAllCategoriesInDropdown, setShowAllCategoriesInDropdown] = useState<boolean>(false);
   const [isCropPickerOpen, setIsCropPickerOpen] = useState<boolean>(false);
   const [isAreaUnitPickerOpen, setIsAreaUnitPickerOpen] = useState<boolean>(false);
-  const [isIrrigationPickerOpen, setIsIrrigationPickerOpen] = useState<boolean>(false);
   const [isCropUnitPickerOpen, setIsCropUnitPickerOpen] = useState<boolean>(false);
   const [isStagePickerOpen, setIsStagePickerOpen] = useState<boolean>(false);
-  const [isHarvestPickerOpen, setIsHarvestPickerOpen] = useState<boolean>(false);
 
   // Form Fields
   const [fieldName, setFieldName] = useState('');
@@ -443,7 +440,7 @@ export const CropCategorySelectorModal: React.FC<CropCategorySelectorModalProps>
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.modalTitle}>{editingCrop ? dict.editTitle : dict.registerTitle}</Text>
-              <Text style={styles.modalSub}>{editingCrop ? dict.editSubtitle : dict.registerSubtitle}</Text>
+              {editingCrop ? <Text style={styles.modalSub}>{dict.editSubtitle}</Text> : null}
             </View>
             <TouchableOpacity style={styles.closeBtn} activeOpacity={0.7} onPress={onClose}>
               <Ionicons name="close" size={18} color="#64748b" />
@@ -895,7 +892,7 @@ export const CropCategorySelectorModal: React.FC<CropCategorySelectorModalProps>
                 <Text style={[styles.sectionHeaderTitle, { color: '#d97706' }]}>{dict.cultivationHarvesting}</Text>
               </View>
 
-              {/* Row 1: Growth Stage + Harvest Pattern Dropdowns */}
+              {/* Row 1: Growth Stage Dropdown */}
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={styles.inputLabelCompact} numberOfLines={1}>{dict.growthStageLabel} *</Text>
@@ -925,54 +922,10 @@ export const CropCategorySelectorModal: React.FC<CropCategorySelectorModalProps>
                     );
                   })()}
                 </View>
-
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={styles.inputLabelCompact} numberOfLines={1}>{dict.harvestPatternLabel} *</Text>
-                  <TouchableOpacity
-                    style={styles.dropdownUnitSelectorBtn}
-                    activeOpacity={0.8}
-                    onPress={() => {
-                      tap();
-                      setIsHarvestPickerOpen(true);
-                    }}
-                  >
-                    <Ionicons
-                      name={customHarvestType === 'CONTINUOUS' ? 'repeat-outline' : 'calendar-outline'}
-                      size={14}
-                      color={customHarvestType === 'CONTINUOUS' ? '#16a34a' : '#d97706'}
-                    />
-                    <Text style={styles.dropdownUnitSelectorText} numberOfLines={1}>
-                      {customHarvestType === 'CONTINUOUS' ? dict.dailyHarvestContinuous : dict.oneTimeHarvest}
-                    </Text>
-                    <Ionicons name="chevron-down" size={11} color="#64748b" />
-                  </TouchableOpacity>
-                </View>
               </View>
 
-              {/* Row 2: Irrigation System + Crop Measurement Unit Dropdowns */}
+              {/* Row 2: Crop Measurement Unit Dropdown */}
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={styles.inputLabelCompact} numberOfLines={1}>{dict.irrigationSystemLabel} *</Text>
-                  <TouchableOpacity
-                    style={styles.dropdownUnitSelectorBtn}
-                    activeOpacity={0.8}
-                    onPress={() => {
-                      tap();
-                      setIsIrrigationPickerOpen(true);
-                    }}
-                  >
-                    <Ionicons
-                      name={(IRRIGATION_TYPES?.find((irr) => irr.type === selectedIrrigation)?.icon as any) || 'water-outline'}
-                      size={14}
-                      color="#0284c7"
-                    />
-                    <Text style={styles.dropdownUnitSelectorText} numberOfLines={1}>
-                      {getIrrigationLabel(selectedIrrigation, selectedIrrigation, dict)}
-                    </Text>
-                    <Ionicons name="chevron-down" size={11} color="#64748b" />
-                  </TouchableOpacity>
-                </View>
-
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={styles.inputLabelCompact} numberOfLines={1}>{dict.measurementUnitLabel} *</Text>
                   <TouchableOpacity
@@ -1307,96 +1260,6 @@ export const CropCategorySelectorModal: React.FC<CropCategorySelectorModalProps>
                         {st.label}
                       </Text>
                       {isSelected ? <Ionicons name="checkmark-circle" size={18} color={st.color} /> : null}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-          </View>
-        </Modal>
-
-        {/* COMPACT HARVEST PATTERN PICKER MODAL */}
-        <Modal visible={isHarvestPickerOpen} transparent animationType="slide">
-          <View style={styles.overlay}>
-            <View style={styles.pickerModalCard}>
-              <View style={styles.headerRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.modalTitle}>{dict.harvestPatternLabel}</Text>
-                  <Text style={styles.modalSub}>Choose how this crop is harvested</Text>
-                </View>
-                <TouchableOpacity style={styles.closeBtn} onPress={() => setIsHarvestPickerOpen(false)}>
-                  <Ionicons name="close" size={20} color="#475569" />
-                </TouchableOpacity>
-              </View>
-
-              <View style={{ gap: 8, paddingVertical: 8 }}>
-                {[
-                  { key: 'CONTINUOUS' as const, label: dict.dailyHarvestContinuous, color: '#16a34a', bg: '#f0fdf4', icon: 'repeat-outline' as const },
-                  { key: 'ONE_TIME' as const, label: dict.oneTimeHarvest, color: '#d97706', bg: '#fffbeb', icon: 'calendar-outline' as const },
-                ].map((hp) => {
-                  const isSelected = hp.key === customHarvestType;
-                  return (
-                    <TouchableOpacity
-                      key={hp.key}
-                      style={[
-                        styles.unitOptionRow,
-                        isSelected && { backgroundColor: hp.bg, borderColor: hp.color },
-                      ]}
-                      onPress={() => {
-                        tap();
-                        setCustomHarvestType(hp.key);
-                        setIsHarvestPickerOpen(false);
-                      }}
-                    >
-                      <Ionicons name={hp.icon} size={18} color={isSelected ? hp.color : '#64748b'} />
-                      <Text style={[styles.unitOptionText, isSelected && { color: hp.color, fontFamily: FONT.bold }]}>
-                        {hp.label}
-                      </Text>
-                      {isSelected ? <Ionicons name="checkmark-circle" size={18} color={hp.color} /> : null}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-          </View>
-        </Modal>
-
-        {/* COMPACT IRRIGATION SYSTEM PICKER MODAL */}
-        <Modal visible={isIrrigationPickerOpen} transparent animationType="slide">
-          <View style={styles.overlay}>
-            <View style={styles.pickerModalCard}>
-              <View style={styles.headerRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.modalTitle}>{dict.selectIrrigationTitle}</Text>
-                  <Text style={styles.modalSub}>{dict.selectIrrigationSub}</Text>
-                </View>
-                <TouchableOpacity style={styles.closeBtn} onPress={() => setIsIrrigationPickerOpen(false)}>
-                  <Ionicons name="close" size={20} color="#475569" />
-                </TouchableOpacity>
-              </View>
-
-              <View style={{ gap: 8, paddingVertical: 8 }}>
-                {IRRIGATION_TYPES.map((irr) => {
-                  const isSelected = irr.type === selectedIrrigation;
-                  const irrLabel = getIrrigationLabel(irr.type, irr.label, dict);
-                  return (
-                    <TouchableOpacity
-                      key={irr.type}
-                      style={[
-                        styles.unitOptionRow,
-                        isSelected && { backgroundColor: '#f0f9ff', borderColor: '#0284c7' },
-                      ]}
-                      onPress={() => {
-                        tap();
-                        setSelectedIrrigation(irr.type);
-                        setIsIrrigationPickerOpen(false);
-                      }}
-                    >
-                      <Ionicons name={irr.icon as any} size={18} color={isSelected ? '#0284c7' : '#64748b'} />
-                      <Text style={[styles.unitOptionText, isSelected && { color: '#0284c7', fontFamily: FONT.bold }]}>
-                        {irrLabel}
-                      </Text>
-                      {isSelected ? <Ionicons name="checkmark-circle" size={18} color="#0284c7" /> : null}
                     </TouchableOpacity>
                   );
                 })}

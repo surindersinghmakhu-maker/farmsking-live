@@ -247,7 +247,7 @@ export declare class AdvisorAssignmentController {
         gardenerReview: string | null;
         ratedAt: Date | null;
     }) | null, null, import("@prisma/client/runtime/library").DefaultArgs, import(".prisma/client").Prisma.PrismaClientOptions>;
-    listAvailableAdvisors(user?: AuthUser): Promise<{
+    listAvailableAdvisors(user?: AuthUser, advisorType?: 'FARM' | 'GARDEN'): Promise<{
         availablePlans: {
             monthly: boolean;
             perCrop: boolean;
@@ -273,6 +273,7 @@ export declare class AdvisorAssignmentController {
         specialization: string | null;
         bio: string | null;
         yearsExperience: number | null;
+        advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         qualification: string | null;
         profileTitle: string | null;
         feePerConsultation: import("@prisma/client/runtime/library").Decimal | null;
@@ -330,6 +331,7 @@ export declare class AdvisorAssignmentController {
         specialization: string | null;
         bio: string | null;
         yearsExperience: number | null;
+        advisorType: import(".prisma/client").$Enums.AdvisorType | null;
         qualification: string | null;
         profileTitle: string | null;
         feePerConsultation: import("@prisma/client/runtime/library").Decimal | null;

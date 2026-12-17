@@ -512,14 +512,14 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
             {/* Collapsed Compact Row */}
             {!expanded && (
               isFreshNature ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingTop: 6, paddingBottom: 4, paddingHorizontal: 2 }}>
-                  {/* Left: Glowing Sun + Big Temp + Condition stacked */}
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingTop: 2, paddingBottom: 2, paddingHorizontal: 2 }}>
+                  {/* Left: Compact Sun + Temp + Condition */}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
                     <View
                       style={{
-                        width: 46,
-                        height: 46,
-                        borderRadius: 23,
+                        width: 36,
+                        height: 36,
+                        borderRadius: 18,
                         backgroundColor: data.isDay && data.weatherCode <= 1 ? 'rgba(250, 204, 21, 0.28)' : 'rgba(56, 189, 248, 0.22)',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -529,16 +529,16 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
                     >
                       <Ionicons
                         name={data.isDay && data.weatherCode <= 1 ? 'sunny' : data.conditionIcon}
-                        size={28}
+                        size={21}
                         color={data.isDay && data.weatherCode <= 1 ? '#f59e0b' : isDark ? '#7dd3fc' : '#0284c7'}
                       />
                     </View>
                     <View style={{ minWidth: 0 }}>
-                      <Text style={{ fontSize: 28, fontFamily: FONT.extraBold, color: isDark ? '#ffffff' : '#0f172a', lineHeight: 30 }}>
+                      <Text style={{ fontSize: 22, fontFamily: FONT.extraBold, color: isDark ? '#ffffff' : '#0f172a', lineHeight: 24 }}>
                         {data.temp}°C
                       </Text>
                       <Text
-                        style={{ fontSize: 11.5, fontFamily: FONT.bold, color: isDark ? '#bbf7d0' : '#14532d', marginTop: 1 }}
+                        style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#bbf7d0' : '#14532d', marginTop: 0 }}
                         numberOfLines={1}
                       >
                         {getLocalizedCondition(data.weatherCode, data.conditionText)}
@@ -557,9 +557,9 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 1 }}
                       style={{
-                        paddingHorizontal: 11,
-                        paddingVertical: 7,
-                        borderRadius: 14,
+                        paddingHorizontal: 9,
+                        paddingVertical: 4,
+                        borderRadius: 10,
                         borderWidth: 1,
                         borderColor: 'rgba(253, 230, 138, 0.45)',
                         alignItems: 'center',
@@ -586,9 +586,9 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 1 }}
                       style={{
-                        paddingHorizontal: 11,
-                        paddingVertical: 7,
-                        borderRadius: 14,
+                        paddingHorizontal: 9,
+                        paddingVertical: 4,
+                        borderRadius: 10,
                         borderWidth: 1,
                         borderColor: data.isSpraySafe ? 'rgba(187, 247, 208, 0.55)' : 'rgba(254, 202, 202, 0.55)',
                         alignItems: 'center',
@@ -961,18 +961,18 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: '#ffffff',
     borderRadius: RADIUS.lg,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderWidth: 1,
     borderColor: '#cbd5e1',
-    marginVertical: 3,
+    marginVertical: 2,
     overflow: 'hidden',
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 4,
+    marginBottom: 2,
   },
   headerLeft: {
     flexDirection: 'row',

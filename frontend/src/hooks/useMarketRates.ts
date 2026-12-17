@@ -32,7 +32,8 @@ export function useMyCropRates() {
   return useQuery({
     queryKey: ['market-rates', 'my-crops'],
     queryFn: getMyCropRates,
-    staleTime: 60_000, // Cache for 1 minute (WebSocket handles live updates)
+    staleTime: 10_000, // Short staleTime so returning to Home after a sale shows fresh rates
+    refetchOnMount: 'always',
     refetchInterval: 120_000, // Fallback refresh every 2 minutes
     refetchOnWindowFocus: false,
     retry: 1,

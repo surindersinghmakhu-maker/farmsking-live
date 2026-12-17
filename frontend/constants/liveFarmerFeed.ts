@@ -688,7 +688,7 @@ const INITIAL_REAL_FARMERS: LiveFarmerActivity[] = [
 let cachedRealFarmers: LiveFarmerActivity[] | null = null;
 
 export function getPersistentRealFarmers(): LiveFarmerActivity[] {
-  if (typeof window === 'undefined') {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
     return cachedRealFarmers || INITIAL_REAL_FARMERS;
   }
 
@@ -744,7 +744,7 @@ export function recordRealFarmerActivity(item: {
   const updated = [newActivity, ...filtered];
   cachedRealFarmers = updated;
 
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
     try {
       localStorage.setItem(REAL_FARMER_STORAGE_KEY, JSON.stringify(updated));
       window.dispatchEvent(new CustomEvent('farmsking_real_farmer_updated', { detail: newActivity }));

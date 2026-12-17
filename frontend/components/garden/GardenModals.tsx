@@ -225,23 +225,24 @@ export const AddPlantModal: React.FC<
                 </TouchableOpacity>
                 {p.plantCategory !== 'GARDEN' ? (
                   <TouchableOpacity
-                    disabled={p.isScanning}
-                    onPress={() => p.onAiScan('gallery')}
+                    disabled
+                    accessibilityState={{ disabled: true }}
                     style={{
                       paddingHorizontal: 11,
                       borderRadius: 12,
-                      backgroundColor: p.isDark ? '#1e293b' : '#ffffff',
+                      backgroundColor: p.isDark ? '#1e293b' : '#f1f5f9',
                       borderWidth: 1,
-                      borderColor: '#16a34a',
+                      borderColor: p.isDark ? '#334155' : '#cbd5e1',
                       alignItems: 'center',
                       justifyContent: 'center',
                       flexDirection: 'row',
                       gap: 4,
+                      opacity: 0.5,
                     }}
                   >
-                    <Ionicons name="sparkles" size={13} color="#16a34a" />
-                    <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#16a34a' }}>
-                      {p.isScanning ? 'Scanning...' : 'AI Scan'}
+                    <Ionicons name="sparkles" size={13} color="#94a3b8" />
+                    <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#94a3b8' }}>
+                      AI Scan
                     </Text>
                   </TouchableOpacity>
                 ) : null}

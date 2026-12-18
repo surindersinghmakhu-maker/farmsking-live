@@ -451,25 +451,45 @@ function WebAppTesterBanner() {
         >
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={{ color: '#ffffff', fontSize: isDesktopWeb ? 12.5 : 11.5, fontWeight: '700' }} numberOfLines={1}>
-              FarmsKing Android App · Early Tester Access (Coming Soon on Google Play Store)
+              📲 FarmsKing Android App · Download Free on Google Play
             </Text>
             <Text style={{ color: '#a7f3d0', fontSize: isDesktopWeb ? 11 : 10 }} numberOfLines={1}>
-              Enter your Gmail ID &amp; send on WhatsApp to Admin for instant tester approval
+              AI Crop Doctor, Live Mandi Rates, Bahi-Khata &amp; Organic Store — 1-Tap Install
             </Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <TouchableOpacity
-              onPress={() => setShowModal(true)}
+              onPress={() => {
+                if (typeof window !== 'undefined') {
+                  window.open('https://play.google.com/store/apps/details?id=com.farmsking.app', '_blank', 'noopener,noreferrer');
+                }
+              }}
               activeOpacity={0.85}
               style={{
                 backgroundColor: '#22c55e',
-                paddingHorizontal: isDesktopWeb ? 14 : 10,
+                paddingHorizontal: isDesktopWeb ? 14 : 11,
                 paddingVertical: isDesktopWeb ? 6 : 5,
                 borderRadius: 999,
               }}
             >
-              <Text style={{ color: '#052e16', fontSize: isDesktopWeb ? 12 : 11, fontWeight: '800' }}>Get Android App</Text>
+              <Text style={{ color: '#052e16', fontSize: isDesktopWeb ? 12 : 11, fontWeight: '800' }}>⬇ Download App</Text>
             </TouchableOpacity>
+            {isDesktopWeb ? (
+              <TouchableOpacity
+                onPress={() => setShowModal(true)}
+                activeOpacity={0.85}
+                style={{
+                  backgroundColor: 'rgba(255,255,255,0.12)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(167, 243, 208, 0.35)',
+                  paddingHorizontal: 10,
+                  paddingVertical: 5,
+                  borderRadius: 999,
+                }}
+              >
+                <Text style={{ color: '#ecfdf5', fontSize: 11, fontWeight: '700' }}>Share Link</Text>
+              </TouchableOpacity>
+            ) : null}
             <TouchableOpacity
               onPress={() => setDismissed(true)}
               activeOpacity={0.75}

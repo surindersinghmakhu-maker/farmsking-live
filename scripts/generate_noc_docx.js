@@ -439,7 +439,7 @@ const doc = new Document({
               font: 'Arial',
             }),
             new TextRun({
-              text: 'BSNL Telephone / Fiber Tax Invoice (Account No: 1024846990, Invoice No: NDCPB2621596357, Dated: 03-OCT-2026, Due Date: 19-OCT-2026) issued by Bharat Sanchar Nigam Limited, in the name of M/s Guru Nanak Computer Academy Bakhshish Singh at the aforesaid premises.',
+              text: 'Latest Electricity Bill issued for the aforesaid premises.',
               bold: true,
               size: 20,
               font: 'Arial',
@@ -519,7 +519,7 @@ const doc = new Document({
                     new Paragraph({
                       children: [
                         new TextRun({
-                          text: '1. BSNL Bill (03-OCT-2026)',
+                          text: '1. Electricity Bill',
                           size: 18,
                           color: '616161',
                           font: 'Arial',

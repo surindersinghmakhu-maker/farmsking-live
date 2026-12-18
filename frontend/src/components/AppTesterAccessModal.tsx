@@ -6,23 +6,20 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
   useWindowDimensions,
 } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { FONT, RADIUS } from '@/constants/theme';
 import { useAuth } from '@/src/store/auth-context';
-import { sendAdminChatMessage, submitTesterAccessRequest } from '@/src/api/admin-chat.api';
 import {
   buildAppDownloadUrl,
   getStoredReferralCode,
   resolveShareKingId,
 } from '@/src/utils/referralTracking';
-
-const ADMIN_WHATSAPP_NUMBER = '919577622000';
 
 interface AppTesterAccessCardProps {
   onClose?: () => void;
@@ -37,9 +34,7 @@ export function AppTesterAccessCard({
 }: AppTesterAccessCardProps) {
   const { user } = useAuth();
   const { height: windowHeight } = useWindowDimensions();
-  const [email, setEmail] = useState(user?.email || '');
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [submitted, setSubmitted] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [storedRef, setStoredRef] = useState<string | null>(null);
 
   React.useEffect(() => {
@@ -51,42 +46,21 @@ export function AppTesterAccessCard({
   const effectiveRefKingId = resolveShareKingId(user, storedRef);
   const playStoreUrlWithRef = buildAppDownloadUrl(effectiveRefKingId);
 
-  const handleSubmit = () => {
-    const cleanEmail = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setErrorMsg('Please enter a valid Gmail or email address.');
-      return;
-    }
-
-    setErrorMsg(null);
-    const refLine = effectiveRefKingId ? `\nInvited By King ID: ${effectiveRefKingId}` : '';
-    // Log into Admin Support Chat module so Admin can see & track all tester requests
-    if (user?.id) {
-      sendAdminChatMessage({
-        message: `Play Store App Tester Request\nEmail ID: ${cleanEmail}${refLine}\nPlease add me as an app tester so I can download the FarmsKing app.`,
-      }).catch(() => {});
-    } else {
-      submitTesterAccessRequest({ email: cleanEmail }).catch(() => {});
-    }
-
-    const waText = encodeURIComponent(
-      `Hello FarmsKing Admin, please add me as a Play Store app tester so I can download the FarmsKing Android App.\n\nMy Email ID: ${cleanEmail}${refLine}`
-    );
-    const waUrl = `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${waText}`;
-
-    if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      window.open(waUrl, '_blank', 'noopener,noreferrer');
-    } else {
-      Linking.openURL(waUrl).catch(() => {});
-    }
-    setSubmitted(true);
-  };
-
   const handleOpenPlayStore = () => {
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       window.open(playStoreUrlWithRef, '_blank', 'noopener,noreferrer');
     } else {
       Linking.openURL(playStoreUrlWithRef).catch(() => {});
+    }
+  };
+
+  const handleCopyLink = async () => {
+    try {
+      await Clipboard.setStringAsync(playStoreUrlWithRef);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // Ignore clipboard failures on unsupported browsers
     }
   };
 
@@ -101,11 +75,11 @@ export function AppTesterAccessCard({
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={styles.badge}>
             <Ionicons name="logo-google-playstore" size={12} color="#4ade80" />
-            <Text style={styles.badgeText}>COMING SOON ON PLAY STORE</Text>
+            <Text style={styles.badgeText}>OFFICIAL GOOGLE PLAY APP</Text>
           </View>
-          <Text style={styles.title}>FarmsKing Android App</Text>
+          <Text style={styles.title}>Download FarmsKing App</Text>
           <Text style={styles.subtitle}>
-            Early Tester Access &amp; Direct Play Store Download
+            Smart Farming, AI Crop Doctor &amp; Live Mandi on Android
           </Text>
         </View>
 
@@ -120,72 +94,63 @@ export function AppTesterAccessCard({
         style={{ maxHeight: Math.round(windowHeight * 0.68) }}
         contentContainerStyle={styles.body}
         showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
       >
         <View style={styles.infoBox}>
-          <Ionicons name="information-circle" size={18} color="#0284c7" style={{ marginTop: 1 }} />
+          <Ionicons name="checkmark-circle" size={18} color="#16a34a" style={{ marginTop: 1 }} />
           <Text style={styles.infoText}>
-            Our Android app is currently in final Play Store testing and will be published publicly very soon. Enter your Google / Gmail ID below to send it to Admin on WhatsApp. Once our team adds you as a tester, you can download the app right away.
+            Install the official FarmsKing Android App directly from Google Play Store — fast, free, and ready for instant login with your mobile number.
           </Text>
         </View>
 
-        {submitted ? (
-          <View style={styles.successBox}>
-            <View style={styles.successIconWrap}>
-              <Ionicons name="logo-whatsapp" size={26} color="#16a34a" />
-            </View>
-            <Text style={styles.successTitle}>WhatsApp Message Ready</Text>
-            <Text style={styles.successSub}>
-              Please tap Send in WhatsApp to share <Text style={{ fontFamily: FONT.bold, color: '#0f172a' }}>{email.trim()}</Text> with FarmsKing Admin. As soon as you are added as a tester, you can download the app from Play Store. Public launch is coming very soon!
-            </Text>
-
-            <TouchableOpacity
-              style={styles.playBtn}
-              onPress={handleOpenPlayStore}
-              activeOpacity={0.85}
-            >
-              <Ionicons name="download-outline" size={17} color="#ffffff" />
-              <Text style={styles.playBtnText}>Open Google Play Store</Text>
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <View style={styles.formWrap}>
-            <Text style={styles.inputLabel}>Your Google / Gmail ID (for Play Store Tester Access)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Enter your Gmail ID (e.g. name@gmail.com)"
-              placeholderTextColor="#94a3b8"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              value={email}
-              onChangeText={(val) => {
-                setEmail(val);
-                if (errorMsg) setErrorMsg(null);
+        <View style={{ gap: 8 }}>
+          {[
+            { icon: 'medkit-outline' as const, text: 'AI Crop Doctor & Instant Spray Advice' },
+            { icon: 'trending-up-outline' as const, text: 'Daily Live APMC Mandi Rates & Alerts' },
+            { icon: 'leaf-outline' as const, text: 'Digital Bahi-Khata, Plot Logs & AgriStore' },
+          ].map((feat) => (
+            <View
+              key={feat.text}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+                backgroundColor: '#f8fafc',
+                borderWidth: 1,
+                borderColor: '#e2e8f0',
+                borderRadius: RADIUS.sm,
+                paddingHorizontal: 12,
+                paddingVertical: 9,
               }}
-            />
-
-            {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
-
-            <TouchableOpacity
-              style={styles.submitBtn}
-              onPress={handleSubmit}
-              activeOpacity={0.85}
             >
-              <Ionicons name="logo-whatsapp" size={17} color="#ffffff" />
-              <Text style={styles.submitBtnText}>Send Email on WhatsApp to Admin</Text>
-            </TouchableOpacity>
+              <Ionicons name={feat.icon} size={17} color="#059669" />
+              <Text style={{ flex: 1, fontSize: 12.5, fontFamily: FONT.semiBold, color: '#0f172a' }}>
+                {feat.text}
+              </Text>
+            </View>
+          ))}
+        </View>
 
-            <TouchableOpacity
-              style={styles.secondaryPlayBtn}
-              onPress={handleOpenPlayStore}
-              activeOpacity={0.85}
-            >
-              <Ionicons name="logo-google-playstore" size={15} color="#0f172a" />
-              <Text style={styles.secondaryPlayBtnText}>Already Approved? Open Play Store</Text>
-            </TouchableOpacity>
-          </View>
-        )}
+        <View style={styles.formWrap}>
+          <TouchableOpacity
+            style={styles.submitBtn}
+            onPress={handleOpenPlayStore}
+            activeOpacity={0.85}
+          >
+            <Ionicons name="logo-google-playstore" size={18} color="#ffffff" />
+            <Text style={styles.submitBtnText}>Download on Google Play Store</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.secondaryPlayBtn}
+            onPress={handleCopyLink}
+            activeOpacity={0.85}
+          >
+            <Ionicons name={copied ? 'checkmark-circle' : 'copy-outline'} size={15} color={copied ? '#16a34a' : '#0f172a'} />
+            <Text style={[styles.secondaryPlayBtnText, copied && { color: '#16a34a' }]}>
+              {copied ? 'Play Store Link Copied!' : 'Copy Play Store Download Link'}
+            </Text>
+          </TouchableOpacity>
+        </View>
 
         {onContinueWeb ? (
           <TouchableOpacity

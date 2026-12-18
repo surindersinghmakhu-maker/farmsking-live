@@ -46,7 +46,7 @@ function htmlToPdf(htmlContent, outputPdfPath) {
 // 1. Copy Downloads Files
 const copyMap = [
   { src: 'AC6979718.pdf', dest: '01_SPICe_Part_A_Submitted_Form.pdf' },
-  { src: 'custbill.php.pdf', dest: '02_Registered_Office_BSNL_Bill_OCT_2026.pdf' },
+  { src: 'custbill.php.pdf', dest: '02_Registered_Office_Electricity_Bill.pdf' },
   { src: 'Gagandeep kaur UID.pdf', dest: '09_Gagandeep_Kaur_Aadhaar.pdf' },
   { src: 'PantaSign_ApplicationForm.pdf', dest: '10_PantaSign_DSC_Application_Form.pdf' },
   { src: 'bakshish pan.jpeg', dest: '11_Bakhshish_Singh_PAN.jpeg' },
@@ -138,7 +138,7 @@ const nocHtml = getHtmlTemplate(
 
   <p><strong>4. Government Registrations & Banking:</strong> That I grant my full consent to the said company using this address for obtaining PAN, TAN, GSTIN, MSME (Udyam), Professional Tax, Startup India recognitions, and for opening Current Bank Accounts with scheduled commercial banks.</p>
 
-  <p><strong>5. Utility Bill Evidence:</strong> In accordance with Rule 25(2)(c) of the Companies (Incorporation) Rules, 2014, the latest utility bill is attached herewith: <strong>BSNL Telephone / Fiber Tax Invoice (Account No: 1024846990, Invoice No: NDCPB2621596357, Dated: 03-OCT-2026)</strong> issued by Bharat Sanchar Nigam Limited, in the name of M/s Guru Nanak Computer Academy Bakhshish Singh at the aforesaid premises.</p>
+  <p><strong>5. Utility Bill Evidence:</strong> In accordance with Rule 25(2)(c) of the Companies (Incorporation) Rules, 2014, the latest utility bill is attached herewith: <strong>Latest Electricity Bill</strong> for the aforesaid registered office premises.</p>
 
   <p><strong>VERIFICATION:</strong><br>
   <em>I, the deponent above-named, do hereby verify that the contents of this No Objection Certificate are true and correct to the best of my knowledge and belief and nothing material has been concealed therein.</em></p>
@@ -149,7 +149,7 @@ const nocHtml = getHtmlTemplate(
         <strong>Date:</strong> 20 / 10 / 2026<br>
         <strong>Place:</strong> Village Booh, Kapurthala, Tarn Taran (Punjab)<br><br>
         <strong>Attachments:</strong><br>
-        1. BSNL Bill (Dated: 03-OCT-2026)<br>
+        1. Electricity Bill<br>
         2. PAN Card of Bakhshish Singh<br>
         3. Aadhaar Card of Bakhshish Singh
       </td>
@@ -423,7 +423,7 @@ const motiveHtml = getHtmlTemplate(
     <tr><td><strong>Class / Category</strong></td><td>Private Company Limited by Shares (Non-government Company)</td></tr>
     <tr><td><strong>Primary Industrial Codes (NIC)</strong></td><td><strong>62013</strong> (Software/Web Platform) & <strong>01619</strong> (Agricultural Support Services)</td></tr>
     <tr><td><strong>Registered Office</strong></td><td>Near Co-operative Bank, Village Booh, Kapurthala, Tehsil Khadoor Sahib, Tarn Taran, Punjab - 143422</td></tr>
-    <tr><td><strong>Utility Service Proof</strong></td><td>BSNL Telephone/Fiber Tax Invoice (NDCPB2621596357, Dated 03-OCT-2026)</td></tr>
+    <tr><td><strong>Utility Service Proof</strong></td><td>Registered Office Electricity Bill</td></tr>
     <tr><td><strong>Designated Corporate Bank</strong></td><td>ICICI Bank / HDFC Bank Current Account via AGILE-PRO-S</td></tr>
   </table>
 
@@ -484,7 +484,7 @@ const motiveDoc = new Document({
       new Paragraph({ spacing: { after: 80 }, children: [new TextRun({ text: '2. Bakshish Singh: 10,000 Shares (10.00%) — Executive Director (DIN & DSC Holder)', bold: true, size: 20 })] }),
       new Paragraph({ spacing: { after: 140 }, children: [new TextRun({ text: '3. Gagandeep Kaur: 3,000 Shares (3.00%) — Executive Director (DIN & DSC Holder)', bold: true, size: 20 })] }),
       new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: 'Registered Office: Near Co-operative Bank, Village Booh, Kapurthala, Tehsil Khadoor Sahib, Tarn Taran, Punjab - 143422', size: 18 })] }),
-      new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: 'Utility Bill: BSNL Fiber/Telephone Invoice dated 03-OCT-2026', size: 18 })] })
+      new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: 'Utility Bill: Registered Office Electricity Bill', size: 18 })] })
     ]
   }]
 });
@@ -510,7 +510,7 @@ const surDir = path.join(targetFolder, '04_Surinder_Singh_Founder');
 // Company documents mapping
 const coDocs = [
   '01_SPICe_Part_A_Submitted_Form.pdf',
-  '02_Registered_Office_BSNL_Bill_OCT_2026.pdf',
+  '02_Registered_Office_Electricity_Bill.pdf',
   '02_Registered_Office_NOC_Bakhshish_Singh.pdf',
   '02_Registered_Office_NOC_Bakhshish_Singh.docx',
   '05_INC_9_Declaration_All_Subscribers_Directors.pdf',

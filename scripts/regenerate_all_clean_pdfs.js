@@ -170,7 +170,7 @@ const nocHtml = getCleanLegalHtml(
 
   <p><strong>4. Statutory Registrations & Bank Operations:</strong> That I grant my unconditional consent to the company using this registered office address for obtaining GSTIN, MSME Udyam, PAN, TAN, Startup India, and for operating Corporate Current Bank Accounts with scheduled commercial banks including <strong>ICICI Bank Limited, Makhu Branch</strong>.</p>
 
-  <p><strong>5. Utility Bill Evidence:</strong> In accordance with Rule 25(2)(c) of the Companies (Incorporation) Rules, 2014, the latest utility bill in my name is attached: <strong>BSNL Telephone / Fiber Tax Invoice (Account No: 1024846990, Invoice No: NDCPB2621596357, Dated: 03-OCT-2026)</strong> issued by Bharat Sanchar Nigam Limited.</p>
+  <p><strong>5. Utility Bill Evidence:</strong> In accordance with Rule 25(2)(c) of the Companies (Incorporation) Rules, 2014, the latest utility bill in my name is attached: <strong>Latest Electricity Bill</strong> for the registered office premises.</p>
 
   <p><strong>VERIFICATION:</strong><br>
   <em>I, the deponent above-named, do hereby verify that the contents of this No Objection Certificate are true and correct to the best of my knowledge and belief and nothing material has been concealed therein.</em></p>
@@ -181,7 +181,7 @@ const nocHtml = getCleanLegalHtml(
         <strong>Date:</strong> 22 / 10 / 2026<br>
         <strong>Place:</strong> Village Booh, Kapurthala, Tarn Taran (Punjab)<br><br>
         <strong>Attached Statutory Evidence:</strong><br>
-        1. BSNL Fiber Tax Invoice (A/c: 1024846990, Dated: 03-OCT-2026)<br>
+        1. Registered Office Electricity Bill<br>
         2. PAN Card of Bakhshish Singh ('CNNPS4562F')<br>
         3. Passport / Address Proof of Bakhshish Singh ('N8727830')
       </td>

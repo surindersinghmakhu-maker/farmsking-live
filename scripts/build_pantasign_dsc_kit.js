@@ -16,7 +16,7 @@ const sources = {
   coiPdf: 'D:\\farmsking\\Govt\\docs\\01_Company_Registration_MCA\\14_OFFICIAL_CERTIFICATE_OF_INCORPORATION_MCA.pdf',
   moaPdf: 'C:\\Users\\hp\\Desktop\\FarmsKing Pvt Ltd\\03_Form_INC_33_eMoA_FarmsKing.pdf',
   aoaPdf: 'C:\\Users\\hp\\Desktop\\FarmsKing Pvt Ltd\\04_Form_INC_34_eAoA_FarmsKing.pdf',
-  bsnlPdf: 'D:\\farmsking\\Govt\\docs\\01_Company_Registration_MCA\\02_Registered_Office_BSNL_Bill_OCT_2026.pdf',
+  bsnlPdf: 'D:\\farmsking\\Govt\\docs\\01_Company_Registration_MCA\\02_Registered_Office_Electricity_Bill.pdf',
   gkPan: 'D:\\farmsking\\Govt\\docs\\03_Gagandeep_Kaur_Director\\01_Gagandeep_Kaur_PAN_Card_MCA_Ready.pdf',
   gkAadhaar: 'D:\\farmsking\\Govt\\docs\\03_Gagandeep_Kaur_Director\\02_Gagandeep_Kaur_Aadhaar_Both_Sides.pdf',
   gkPhoto: 'D:\\farmsking\\Govt\\docs\\03_Gagandeep_Kaur_Director\\04_Gagandeep_Kaur_KYC_Photo.jpeg',
@@ -36,7 +36,7 @@ const targetFiles = [
   { src: sources.coiPdf, name: '02_CERTIFICATE_OF_INCORPORATION_COI_WITH_PAN_TAN.pdf' },
   { src: sources.moaPdf, name: '03_e_MoA_MEMORANDUM_OF_ASSOCIATION_INC_33.pdf' },
   { src: sources.aoaPdf, name: '04_e_AoA_ARTICLES_OF_ASSOCIATION_INC_34.pdf' },
-  { src: sources.bsnlPdf, name: '05_REGISTERED_OFFICE_ADDRESS_PROOF_BSNL_BILL.pdf' },
+  { src: sources.bsnlPdf, name: '05_REGISTERED_OFFICE_ADDRESS_PROOF_ELECTRICITY_BILL.pdf' },
   { src: sources.gkPan, name: '07_APPLICANT_GAGANDEEP_KAUR_PAN_CARD.pdf' },
   { src: sources.gkAadhaar, name: '08_APPLICANT_GAGANDEEP_KAUR_AADHAAR_CARD.pdf' },
   { src: sources.gkPhoto, name: '09_APPLICANT_GAGANDEEP_KAUR_KYC_PHOTO.jpeg' },
@@ -222,7 +222,7 @@ const guideHtml = `<!DOCTYPE html>
       <tr><td><strong>02_CERTIFICATE_OF_INCORPORATION_COI_WITH_PAN_TAN.pdf</strong></td><td>Official MCA Incorporation Certificate containing CIN, Company PAN (AAHCF3566C), and TAN (AMRF11527F).</td></tr>
       <tr><td><strong>03_e_MoA_MEMORANDUM_OF_ASSOCIATION_INC_33.pdf</strong></td><td>Statutory Memorandum of Association filed with CRC Manesar.</td></tr>
       <tr><td><strong>04_e_AoA_ARTICLES_OF_ASSOCIATION_INC_34.pdf</strong></td><td>Statutory Articles of Association filed with CRC Manesar.</td></tr>
-      <tr><td><strong>05_REGISTERED_OFFICE_ADDRESS_PROOF_BSNL_BILL.pdf</strong></td><td>Proof of registered office address.</td></tr>
+      <tr><td><strong>05_REGISTERED_OFFICE_ADDRESS_PROOF_ELECTRICITY_BILL.pdf</strong></td><td>Proof of registered office address.</td></tr>
       <tr><td><strong>06_FARMSKING_MCA_COMPANY_MASTER_DATA.pdf</strong></td><td>Verified MCA Company Master Data confirming both active directors.</td></tr>
       <tr><td><strong>07_APPLICANT_GAGANDEEP_KAUR_PAN_CARD.pdf</strong></td><td>Identity proof of Director Gagandeep Kaur.</td></tr>
       <tr><td><strong>08_APPLICANT_GAGANDEEP_KAUR_AADHAAR_CARD.pdf</strong></td><td>Address and identity proof of Director Gagandeep Kaur.</td></tr>
@@ -289,7 +289,7 @@ Please initiate the issuance of a **Class-3 Organization Combo Digital Signature
 1. Certified True Copy of Board Resolution on Company Letterhead with Specimen Signatures
 2. MCA Certificate of Incorporation (COI with PAN & TAN)
 3. Memorandum & Articles of Association (e-MoA & e-AoA)
-4. Registered Office BSNL Landline Bill
+4. Registered Office Electricity Bill
 5. MCA Company Master Data Summary
 6. Applicant (Gagandeep Kaur) PAN, Aadhaar & Photo
 7. Authorizing Director (Bakhshish Singh) PAN & Aadhaar

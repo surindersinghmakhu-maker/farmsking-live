@@ -213,7 +213,7 @@ const nocHtml = getLegalHtmlTemplate(
 
   <p><strong>4. Statutory Registrations & Bank Operations:</strong> That I grant my unconditional consent to the company using this registered office address for obtaining GSTIN, MSME Udyam, PAN, TAN, Startup India, and for operating Corporate Current Bank Accounts with scheduled commercial banks including <strong>ICICI Bank Limited, Makhu Branch</strong>.</p>
 
-  <p><strong>5. Utility Bill Evidence:</strong> In accordance with Rule 25(2)(c) of the Companies (Incorporation) Rules, 2014, the latest utility bill in my name is attached: <strong>BSNL Telephone / Fiber Tax Invoice (Account No: 1024846990, Invoice No: NDCPB2621596357, Dated: 03-OCT-2026)</strong> issued by Bharat Sanchar Nigam Limited.</p>
+  <p><strong>5. Utility Bill Evidence:</strong> In accordance with Rule 25(2)(c) of the Companies (Incorporation) Rules, 2014, the latest utility bill in my name is attached: <strong>Latest Electricity Bill</strong> for the registered office premises.</p>
 
   <p><strong>VERIFICATION:</strong><br>
   <em>I, the deponent above-named, do hereby verify that the contents of this No Objection Certificate are true and correct to the best of my knowledge and belief and nothing material has been concealed therein.</em></p>
@@ -224,7 +224,7 @@ const nocHtml = getLegalHtmlTemplate(
         <strong>Date:</strong> 22 / 10 / 2026<br>
         <strong>Place:</strong> Village Booh, Kapurthala, Tarn Taran (Punjab)<br><br>
         <strong>Attached Statutory Evidence:</strong><br>
-        1. BSNL Fiber Tax Invoice (A/c: 1024846990, Dated: 03-OCT-2026)<br>
+        1. Registered Office Electricity Bill<br>
         2. PAN Card of Bakhshish Singh ('CNNPS4562F')<br>
         3. Passport / Address Proof of Bakhshish Singh ('N8727830')
       </td>
@@ -309,7 +309,7 @@ const nocDoc = new Document({
       new Paragraph({ spacing: { after: 60 }, children: [new TextRun({ text: '2. Grant of NOC: That I have NO OBJECTION to FARMSKING TECHNOLOGIES PRIVATE LIMITED using the aforesaid premises as its REGISTERED OFFICE.', size: 20, bold: true })] }),
       new Paragraph({ spacing: { after: 60 }, children: [new TextRun({ text: '3. Display of Name Board: I permit the company to display its name board and CIN outside the premises as per Section 12(3).', size: 20 })] }),
       new Paragraph({ spacing: { after: 60 }, children: [new TextRun({ text: '4. Banking & Registrations: I permit the use of this address for PAN, TAN, GSTIN, MSME, and ICICI Bank Makhu Branch account operations.', size: 20 })] }),
-      new Paragraph({ spacing: { after: 100 }, children: [new TextRun({ text: '5. Utility Bill: BSNL Fiber invoice (Account No: 1024846990, Dated: 03-OCT-2026) in my name is attached.', size: 20 })] }),
+      new Paragraph({ spacing: { after: 100 }, children: [new TextRun({ text: '5. Utility Bill: Registered Office Electricity Bill in my name is attached.', size: 20 })] }),
       new Paragraph({ spacing: { after: 140 }, children: [new TextRun({ text: 'VERIFICATION: Verified that the contents are true and correct to the best of my knowledge and belief.', italics: true, size: 18 })] }),
       new Paragraph({ spacing: { before: 180 }, alignment: AlignmentType.RIGHT, children: [new TextRun({ text: 'Signature: ___________________________\nBAKHSHISH SINGH (Owner / Authorized Occupant)\nDate: 22/10/2026 | Place: Village Booh, Kapurthala, Tarn Taran', bold: true, size: 20 })] })
     ]

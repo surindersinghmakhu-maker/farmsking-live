@@ -629,6 +629,8 @@ export interface CropProblem {
   description: string;
   severity?: CropProblemSeverity | null;
   status: CropProblemStatus;
+  isOneTimeAppointment?: boolean;
+  appointmentFee?: number | null;
   assignedAdvisorId?: string | null;
   advisorResponse?: string | null;
   diagnosis?: string | null;
@@ -643,7 +645,18 @@ export interface CropProblem {
   photos: CropProblemPhoto[];
   reportedBy?: { id: string; name: string; mobile: string; sprayTankSizeL?: number | null };
   assignedAdvisor?: { id: string; name: string; mobile: string };
-  cropCycle?: { id: string; cropName: string; plot?: { id: string; name: string; farmId: string } };
+  cropCycle?: {
+    id: string;
+    cropName: string;
+    variety?: string | null;
+    stage?: string | null;
+    sowingDate?: string | null;
+    notes?: string | null;
+    plot?: { id: string; name: string; farmId: string };
+    spraySchedules?: Array<{ id: string; title?: string; pesticideName?: string; scheduledDate?: string; status?: string }>;
+    fertilizerUsages?: Array<{ id: string; fertilizerName?: string; quantityKg?: number; applicationDate?: string }>;
+    irrigationRecords?: Array<{ id: string; method?: string; durationHours?: number; irrigationDate?: string }>;
+  };
 }
 
 export type NotificationType =

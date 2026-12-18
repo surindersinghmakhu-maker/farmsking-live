@@ -29,6 +29,7 @@ import { useAuth } from '@/src/store/auth-context';
 import { showAlert } from '@/src/utils/crossPlatformAlert';
 import { UniversalVoucherSlipModal, UniversalVoucherData } from '@/src/components/UniversalVoucherSlip';
 import { UniversalStatementModal, RawStatementEntry } from '@/src/components/UniversalStatementModal';
+import { DropdownPickerModal } from '@/src/components/DropdownPickerModal';
 import { useFarms } from '@/src/hooks/useFarms';
 import { usePlotsForFarm } from '@/src/hooks/usePlots';
 import { useCreateExpense, useUpdateExpense, useExpenseCategories, useExpensesForFarm } from '@/src/hooks/useExpenses';
@@ -242,10 +243,16 @@ export default function RecordsScreen() {
   const canViewParties = !isSupervisor || !user?.employerFarmerId || Boolean(supervisorConfig.sales?.view || supervisorConfig.purchases?.view);
 
   const initialRecordType = isSupervisor && user?.employerFarmerId
-    ? canViewSales ? 'SALES' : canViewExpenses ? 'EXPENSES' : canViewLabour ? 'LABOUR' : canViewParties ? 'PARTIES' : 'OVERVIEW'
+    ? canViewSales ? 'SALES' : canViewExpenses ? 'EXPENSES' : (canViewLabour || canViewParties) ? 'KHATA' : 'OVERVIEW'
     : 'OVERVIEW';
 
-  const [recordType, setRecordType] = useState<'EXPENSES' | 'SALES' | 'OVERVIEW' | 'LABOUR' | 'ANALYSIS' | 'PARTIES'>(initialRecordType);
+  const [recordType, setRecordType] = useState<'OVERVIEW' | 'SALES' | 'EXPENSES' | 'KHATA'>(initialRecordType);
+  const [khataSubView, setKhataSubView] = useState<'PAYMENTS' | 'ALL_PARTIES' | 'WORKERS'>(
+    isSupervisor && user?.employerFarmerId && !canViewSales && !canViewExpenses && canViewLabour ? 'WORKERS' : 'PAYMENTS'
+  );
+  const [showSaleMoreDetails, setShowSaleMoreDetails] = useState(false);
+  const [showExpenseMoreDetails, setShowExpenseMoreDetails] = useState(false);
+  const [autoOpenBulkSheet, setAutoOpenBulkSheet] = useState(false);
 
   // Liquid sliding indicator pill for Accounts subtabs
   const tabSlideAnim = useRef(new Animated.Value(0)).current;
@@ -391,50 +398,12 @@ export default function RecordsScreen() {
       });
     }
 
-    // Merge unsynced local/session records that are not yet present in DB bills
-    if (allSalesRecords && allSalesRecords.length > 0) {
-      const unsyncedLocals = allSalesRecords.filter((s) => {
-        if (s.billId && dbBillIds.has(s.billId)) return false;
-        if (s.billNo && dbBillNos.has(s.billNo)) return false;
-        if (s.id && dbBillIds.has(s.id)) return false;
-        return true;
-      });
-
-      if (unsyncedLocals.length > 0) {
-        const groupedMap = new Map<string, CropSaleRecord[]>();
-        unsyncedLocals.forEach((s) => {
-          const key = s.billId || s.billNo || `${s.saleDate}_${s.buyerName}`;
-          const existing = groupedMap.get(key) || [];
-          groupedMap.set(key, [...existing, s]);
-        });
-
-        groupedMap.forEach((items) => {
-          if (items.length === 1) {
-            result.push(items[0]);
-          } else {
-            const first = items[0];
-            const combinedCropSummary = items
-              .map((i) => `${i.cropName} (${i.quantity} ${i.unit || 'unit'})`)
-              .join(', ');
-            const totalAmt = items.reduce((sum, i) => sum + i.totalAmount, 0);
-
-            result.push({
-              ...first,
-              id: first.billId || first.id,
-              cropName: combinedCropSummary,
-              totalAmount: totalAmt,
-            });
-          }
-        });
-      }
-    }
-
     return result.sort((a, b) => {
       const timeA = (a as any).createdAt ? new Date((a as any).createdAt).getTime() : (a.saleDate ? new Date(a.saleDate).getTime() : 0);
       const timeB = (b as any).createdAt ? new Date((b as any).createdAt).getTime() : (b.saleDate ? new Date(b.saleDate).getTime() : 0);
       return timeB - timeA;
     });
-  }, [rawSaleBillsList, allSalesRecords]);
+  }, [rawSaleBillsList]);
 
 
   const renderSaleRowItem = (item: CropSaleRecord, idx: number) => {
@@ -768,9 +737,26 @@ export default function RecordsScreen() {
     } else if (action === 'EXPENSES') {
       if (canViewExpenses) setRecordType('EXPENSES');
     } else if (action === 'LABOUR') {
-      if (canViewLabour) setRecordType('LABOUR');
+      if (canViewLabour) {
+        setRecordType('KHATA');
+        setKhataSubView('WORKERS');
+      }
+    } else if (action === 'BULK_LABOUR') {
+      if (canViewLabour) {
+        setRecordType('KHATA');
+        setKhataSubView('WORKERS');
+        setAutoOpenBulkSheet(true);
+      }
     } else if (action === 'PARTIES') {
-      if (canViewParties) setRecordType('PARTIES');
+      if (canViewParties) {
+        setRecordType('KHATA');
+        setKhataSubView('ALL_PARTIES');
+      }
+    } else if (action === 'ANALYSIS' || action === 'KHATA') {
+      if (canViewSales || canViewExpenses || canViewParties || canViewLabour) {
+        setRecordType('KHATA');
+        setKhataSubView('PAYMENTS');
+      }
     }
   }, [action, paramTimestamp, canViewSales, canAddSales, canViewExpenses, canAddExpenses, canViewLabour, canViewParties]);
 
@@ -1763,18 +1749,7 @@ export default function RecordsScreen() {
       if (b.billNo) dbBillNos.add(b.billNo);
     });
 
-    (allSalesRecords || []).forEach((s: any) => {
-      if (s.billId && dbBillIds.has(s.billId)) return;
-      if (s.billNo && dbBillNos.has(s.billNo)) return;
-      if (s.id && dbBillIds.has(s.id)) return;
-      allFlatSaleItems.push({
-        cropId: s.cropId,
-        cropName: s.cropName || '',
-        incomeAmount: Number(s.totalAmount) || 0,
-        discountAmount: 0,
-      });
-    });
-
+    // Single source of truth: backend SaleBill records only (no stale local allSalesRecords merge)
     // 2. Allocate Sale Income and Sale Discounts to crop fields
     allFlatSaleItems.forEach((sItem) => {
       if (sItem.incomeAmount <= 0 && sItem.discountAmount <= 0) return;
@@ -2664,105 +2639,108 @@ export default function RecordsScreen() {
       ) : null}
       {/* Header */}
       <LinearGradient colors={colors.headerGradient} style={styles.hero}>
-        {/* Unified Premium Pill Tab Switcher (matches Crops tab design) */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 2 }}>
-          <View
-            style={[
-              styles.subTabBar,
-              {
-                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.58)' : 'rgba(226, 232, 240, 0.85)',
-                borderColor: isDark ? 'rgba(52, 211, 153, 0.25)' : 'rgba(203, 213, 225, 0.9)',
-                borderWidth: 1,
-                borderRadius: 14,
-                padding: 4,
-              },
-            ]}
-          >
-            <Animated.View
-              style={{
-                position: 'absolute',
-                top: 4,
-                bottom: 4,
-                left: tabSlideAnim,
-                width: tabWidthAnim,
-                backgroundColor: isDark ? '#10b981' : '#15803d',
-                borderRadius: 10,
-                ...premiumShadow(isDark ? '#10b981' : '#15803d', 'sm'),
-              }}
-            />
-            {(!isSupervisor || !user?.employerFarmerId) && (
-              <TouchableOpacity
-                onLayout={(e) => handleTabLayout('OVERVIEW', e.nativeEvent.layout)}
-                style={[styles.subTabItem, { minHeight: 38, borderRadius: 10, paddingHorizontal: 12 }]}
-                activeOpacity={0.8}
-                onPress={() => { tap(); setRecordType('OVERVIEW'); }}
+        {/* Unified Premium Pill Tab Switcher — Full-width 4-tab fit with zero horizontal scroll */}
+        <View
+          style={[
+            styles.subTabBar,
+            {
+              width: '100%',
+              backgroundColor: isDark ? 'rgba(15, 23, 42, 0.58)' : 'rgba(226, 232, 240, 0.85)',
+              borderColor: isDark ? 'rgba(52, 211, 153, 0.25)' : 'rgba(203, 213, 225, 0.9)',
+              borderWidth: 1,
+              borderRadius: 14,
+              padding: 4,
+            },
+          ]}
+        >
+          <Animated.View
+            style={{
+              position: 'absolute',
+              top: 4,
+              bottom: 4,
+              left: tabSlideAnim,
+              width: tabWidthAnim,
+              backgroundColor: isDark ? '#10b981' : '#15803d',
+              borderRadius: 10,
+              ...premiumShadow(isDark ? '#10b981' : '#15803d', 'sm'),
+            }}
+          />
+          {(!isSupervisor || !user?.employerFarmerId) && (
+            <TouchableOpacity
+              onLayout={(e) => handleTabLayout('OVERVIEW', e.nativeEvent.layout)}
+              style={[styles.subTabItem, { flex: 1, minWidth: 0, minHeight: 38, borderRadius: 10, paddingHorizontal: 4, gap: 4 }]}
+              activeOpacity={0.8}
+              onPress={() => { tap(); setRecordType('OVERVIEW'); }}
+            >
+              <Ionicons name="bar-chart" size={13} color={recordType === 'OVERVIEW' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155')} />
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                style={[styles.subTabText, { fontSize: isMobile ? 11.5 : 12.5, flexShrink: 1, color: recordType === 'OVERVIEW' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155'), fontFamily: recordType === 'OVERVIEW' ? FONT.extraBold : FONT.semiBold }]}
               >
-                <Ionicons name="bar-chart" size={14} color={recordType === 'OVERVIEW' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155')} />
-                <Text style={[styles.subTabText, { color: recordType === 'OVERVIEW' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155'), fontFamily: recordType === 'OVERVIEW' ? FONT.extraBold : FONT.semiBold }]}>Overview</Text>
-              </TouchableOpacity>
-            )}
+                Overview
+              </Text>
+            </TouchableOpacity>
+          )}
 
-            {canViewSales && (
-              <TouchableOpacity
-                onLayout={(e) => handleTabLayout('SALES', e.nativeEvent.layout)}
-                style={[styles.subTabItem, { minHeight: 38, borderRadius: 10, paddingHorizontal: 12 }]}
-                activeOpacity={0.8}
-                onPress={() => { tap(); setRecordType('SALES'); }}
+          {canViewSales && (
+            <TouchableOpacity
+              onLayout={(e) => handleTabLayout('SALES', e.nativeEvent.layout)}
+              style={[styles.subTabItem, { flex: 1, minWidth: 0, minHeight: 38, borderRadius: 10, paddingHorizontal: 4, gap: 4 }]}
+              activeOpacity={0.8}
+              onPress={() => { tap(); setRecordType('SALES'); }}
+            >
+              <Ionicons name="trending-up" size={13} color={recordType === 'SALES' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155')} />
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                style={[styles.subTabText, { fontSize: isMobile ? 11.5 : 12.5, flexShrink: 1, color: recordType === 'SALES' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155'), fontFamily: recordType === 'SALES' ? FONT.extraBold : FONT.semiBold }]}
               >
-                <Ionicons name="trending-up" size={14} color={recordType === 'SALES' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155')} />
-                <Text style={[styles.subTabText, { color: recordType === 'SALES' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155'), fontFamily: recordType === 'SALES' ? FONT.extraBold : FONT.semiBold }]}>Sales</Text>
-              </TouchableOpacity>
-            )}
+                Sales
+              </Text>
+            </TouchableOpacity>
+          )}
 
-            {canViewExpenses && (
-              <TouchableOpacity
-                onLayout={(e) => handleTabLayout('EXPENSES', e.nativeEvent.layout)}
-                style={[styles.subTabItem, { minHeight: 38, borderRadius: 10, paddingHorizontal: 12 }]}
-                activeOpacity={0.8}
-                onPress={() => { tap(); setRecordType('EXPENSES'); }}
+          {canViewExpenses && (
+            <TouchableOpacity
+              onLayout={(e) => handleTabLayout('EXPENSES', e.nativeEvent.layout)}
+              style={[styles.subTabItem, { flex: 1, minWidth: 0, minHeight: 38, borderRadius: 10, paddingHorizontal: 4, gap: 4 }]}
+              activeOpacity={0.8}
+              onPress={() => { tap(); setRecordType('EXPENSES'); }}
+            >
+              <Ionicons name="receipt" size={13} color={recordType === 'EXPENSES' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155')} />
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                style={[styles.subTabText, { fontSize: isMobile ? 11.5 : 12.5, flexShrink: 1, color: recordType === 'EXPENSES' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155'), fontFamily: recordType === 'EXPENSES' ? FONT.extraBold : FONT.semiBold }]}
               >
-                <Ionicons name="receipt" size={14} color={recordType === 'EXPENSES' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155')} />
-                <Text style={[styles.subTabText, { color: recordType === 'EXPENSES' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155'), fontFamily: recordType === 'EXPENSES' ? FONT.extraBold : FONT.semiBold }]}>Expenses</Text>
-              </TouchableOpacity>
-            )}
+                Expenses
+              </Text>
+            </TouchableOpacity>
+          )}
 
-            {(canViewSales || canViewExpenses) && (
-              <TouchableOpacity
-                onLayout={(e) => handleTabLayout('ANALYSIS', e.nativeEvent.layout)}
-                style={[styles.subTabItem, { minHeight: 38, borderRadius: 10, paddingHorizontal: 12 }]}
-                activeOpacity={0.8}
-                onPress={() => { tap(); setRecordType('ANALYSIS'); }}
+          {(canViewSales || canViewExpenses || canViewLabour || canViewParties) && (
+            <TouchableOpacity
+              onLayout={(e) => handleTabLayout('KHATA', e.nativeEvent.layout)}
+              style={[styles.subTabItem, { flex: 1, minWidth: 0, minHeight: 38, borderRadius: 10, paddingHorizontal: 4, gap: 4 }]}
+              activeOpacity={0.8}
+              onPress={() => { tap(); setRecordType('KHATA'); }}
+            >
+              <Ionicons name="book" size={13} color={recordType === 'KHATA' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155')} />
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                style={[styles.subTabText, { fontSize: isMobile ? 11.5 : 12.5, flexShrink: 1, color: recordType === 'KHATA' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155'), fontFamily: recordType === 'KHATA' ? FONT.extraBold : FONT.semiBold }]}
               >
-                <Ionicons name="stats-chart" size={14} color={recordType === 'ANALYSIS' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155')} />
-                <Text style={[styles.subTabText, { color: recordType === 'ANALYSIS' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155'), fontFamily: recordType === 'ANALYSIS' ? FONT.extraBold : FONT.semiBold }]}>Payments</Text>
-              </TouchableOpacity>
-            )}
-
-            {canViewLabour && (
-              <TouchableOpacity
-                onLayout={(e) => handleTabLayout('LABOUR', e.nativeEvent.layout)}
-                style={[styles.subTabItem, { minHeight: 38, borderRadius: 10, paddingHorizontal: 12 }]}
-                activeOpacity={0.8}
-                onPress={() => { tap(); setRecordType('LABOUR'); }}
-              >
-                <Ionicons name="people" size={14} color={recordType === 'LABOUR' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155')} />
-                <Text style={[styles.subTabText, { color: recordType === 'LABOUR' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155'), fontFamily: recordType === 'LABOUR' ? FONT.extraBold : FONT.semiBold }]}>Labour</Text>
-              </TouchableOpacity>
-            )}
-
-            {canViewParties && (
-              <TouchableOpacity
-                onLayout={(e) => handleTabLayout('PARTIES', e.nativeEvent.layout)}
-                style={[styles.subTabItem, { minHeight: 38, borderRadius: 10, paddingHorizontal: 12 }]}
-                activeOpacity={0.8}
-                onPress={() => { tap(); setRecordType('PARTIES'); }}
-              >
-                <Ionicons name="people-circle-outline" size={14} color={recordType === 'PARTIES' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155')} />
-                <Text style={[styles.subTabText, { color: recordType === 'PARTIES' ? (isDark ? '#04160c' : '#ffffff') : (isDark ? '#cbd5e1' : '#334155'), fontFamily: recordType === 'PARTIES' ? FONT.extraBold : FONT.semiBold }]}>Parties</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        </ScrollView>
+                Khata
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </LinearGradient>
 
       {/* Main Content */}
@@ -3190,62 +3168,6 @@ export default function RecordsScreen() {
                                   </View>
                                   <Ionicons name={isCropDropdownOpen ? 'chevron-up' : 'chevron-down'} size={16} color={isDark ? colors.textMuted : '#64748b'} />
                                 </TouchableOpacity>
-
-                                {isCropDropdownOpen && (
-                                  <View style={{
-                                    marginTop: 6,
-                                    backgroundColor: isDark ? colors.cardBg : '#ffffff',
-                                    borderRadius: RADIUS.md,
-                                    borderWidth: 1.5,
-                                    borderColor: '#16a34a',
-                                    maxHeight: 200,
-                                    padding: 4,
-                                  }}>
-                                    <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
-                                      {harvestingCrops.length === 0 ? (
-                                        <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b', textAlign: 'center', paddingVertical: 12, paddingHorizontal: 8 }}>
-                                          No crops in Flowering or Harvesting stage.
-                                        </Text>
-                                      ) : harvestingCrops.map((crop) => (
-                                        <TouchableOpacity
-                                          key={crop.id}
-                                          style={{
-                                            flexDirection: 'row',
-                                            alignItems: 'center',
-                                            justifyContent: 'space-between',
-                                            paddingHorizontal: 12,
-                                            paddingVertical: 9,
-                                            borderRadius: RADIUS.sm,
-                                            marginBottom: 3,
-                                            backgroundColor: crop.id === selectedCropId ? (isDark ? 'rgba(22, 163, 74, 0.2)' : '#f0fdf4') : (isDark ? '#0b1329' : '#f8fafc'),
-                                            borderWidth: 1,
-                                            borderColor: crop.id === selectedCropId ? '#16a34a' : (isDark ? colors.cardBorder : '#e2e8f0'),
-                                          }}
-                                          onPress={() => {
-                                            tap();
-                                            handleSelectFarmerCrop(crop.id);
-                                            setIsCropDropdownOpen(false);
-                                          }}
-                                        >
-                                          <View style={{ flex: 1 }}>
-                                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                                              <Ionicons name="leaf-outline" size={15} color={crop.id === selectedCropId ? '#16a34a' : '#64748b'} />
-                                              <Text style={{ fontSize: 13, fontFamily: crop.id === selectedCropId ? FONT.bold : FONT.medium, color: crop.id === selectedCropId ? '#16a34a' : (isDark ? colors.text : '#0f172a') }}>
-                                                {stripCropBrackets(crop.cropName)}
-                                              </Text>
-                                            </View>
-                                            <Text style={{ fontSize: 10, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b', marginLeft: 21 }}>
-                                              {crop.area} • {crop.unit}/unit
-                                            </Text>
-                                          </View>
-                                          <View style={{ backgroundColor: isDark ? 'rgba(37, 99, 235, 0.25)' : '#eff6ff', paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, maxWidth: 100 }}>
-                                            <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? '#93c5fd' : '#1d4ed8' }} numberOfLines={1}>🌱 {crop.fieldName}</Text>
-                                          </View>
-                                        </TouchableOpacity>
-                                      ))}
-                                    </ScrollView>
-                                  </View>
-                                )}
                               </View>
 
                               {/* 2. QTY, Rate, Amount Row */}
@@ -3329,64 +3251,6 @@ export default function RecordsScreen() {
                                   </Text>
                                   <Ionicons name={isCropDropdownOpen ? 'chevron-up' : 'chevron-down'} size={15} color={isDark ? colors.textMuted : '#64748b'} />
                                 </TouchableOpacity>
-
-                                {isCropDropdownOpen && (
-                                  <View style={{
-                                    position: 'absolute',
-                                    top: 42,
-                                    left: 0,
-                                    right: 0,
-                                    zIndex: 100,
-                                    backgroundColor: isDark ? colors.cardBg : '#ffffff',
-                                    borderRadius: RADIUS.md,
-                                    borderWidth: 1.5,
-                                    borderColor: '#16a34a',
-                                    maxHeight: 190,
-                                    elevation: 8,
-                                    shadowColor: '#000',
-                                    shadowOpacity: 0.15,
-                                    shadowRadius: 6,
-                                    shadowOffset: { width: 0, height: 3 },
-                                  }}>
-                                    <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
-                                      {harvestingCrops.length === 0 ? (
-                                        <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b', textAlign: 'center', paddingVertical: 12, paddingHorizontal: 8 }}>
-                                          No crops in Flowering or Harvesting stage.
-                                        </Text>
-                                      ) : harvestingCrops.map((crop) => (
-                                        <TouchableOpacity
-                                          key={crop.id}
-                                          style={{
-                                            paddingHorizontal: 10,
-                                            paddingVertical: 8,
-                                            borderBottomWidth: 1,
-                                            borderBottomColor: isDark ? colors.cardBorder : '#f1f5f9',
-                                            backgroundColor: crop.id === selectedCropId 
-                                              ? (isDark ? 'rgba(22, 163, 74, 0.2)' : '#f0fdf4') 
-                                              : (isDark ? colors.cardBg : '#ffffff'),
-                                          }}
-                                          onPress={() => {
-                                            tap();
-                                            handleSelectFarmerCrop(crop.id);
-                                            setIsCropDropdownOpen(false);
-                                          }}
-                                        >
-                                          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                                            <Text style={{ fontSize: 12, fontFamily: crop.id === selectedCropId ? FONT.bold : FONT.medium, color: crop.id === selectedCropId ? '#16a34a' : (isDark ? colors.text : '#0f172a'), flex: 1 }}>
-                                              🌾 {stripCropBrackets(crop.cropName)}
-                                            </Text>
-                                            <View style={{ backgroundColor: isDark ? 'rgba(37, 99, 235, 0.2)' : '#eff6ff', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, marginLeft: 6 }}>
-                                              <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? '#60a5fa' : '#1d4ed8' }} numberOfLines={1}>🌱 {crop.fieldName}</Text>
-                                            </View>
-                                          </View>
-                                          <Text style={{ fontSize: 10, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#94a3b8', marginTop: 2 }}>
-                                            {crop.area} • {crop.unit}/unit
-                                          </Text>
-                                        </TouchableOpacity>
-                                      ))}
-                                    </ScrollView>
-                                  </View>
-                                )}
                               </View>
 
                               {/* 2. Quantity Input */}
@@ -3488,18 +3352,30 @@ export default function RecordsScreen() {
                         {/* Billing Calculation Section */}
                         {saleItems.length > 0 && (
                           <View style={{ backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc', borderWidth: 1, borderColor: isDark ? colors.cardBorder : '#e2e8f0', borderRadius: RADIUS.md, padding: 10, marginBottom: 10 }}>
-                            {/* Top Row: Sale Amount, Discount (-), Delivery (+) */}
+                            {/* Top Row: Sale Amount + Collapsible Discount/Delivery */}
                             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
                               <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b' }}>
                                 Sale Amount: <Text style={{ fontFamily: FONT.bold, color: isDark ? colors.text : '#0f172a' }}>{formatInr(totalCartAmount)}</Text>
                               </Text>
 
-                              {/* Discount & Delivery inline */}
-                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: isDark ? 'rgba(220, 38, 38, 0.15)' : '#fef2f2', borderRadius: RADIUS.sm, paddingHorizontal: 6, paddingVertical: 2, borderWidth: 1, borderColor: isDark ? '#7f1d1d' : '#fecaca' }}>
-                                  <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? '#f87171' : '#dc2626' }}>Discount (-)</Text>
+                              <TouchableOpacity
+                                onPress={() => { tap(); setShowSaleMoreDetails((prev) => !prev); }}
+                                activeOpacity={0.75}
+                                style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: RADIUS.sm, backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9', borderWidth: 1, borderColor: isDark ? colors.cardBorder : '#e2e8f0' }}
+                              >
+                                <Ionicons name={showSaleMoreDetails ? 'chevron-up' : 'add-circle-outline'} size={13} color={isDark ? '#94a3b8' : '#475569'} />
+                                <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#cbd5e1' : '#334155' }}>
+                                  {showSaleMoreDetails ? 'Hide Details' : 'More Details (Discount / Delivery)'}
+                                </Text>
+                              </TouchableOpacity>
+                            </View>
+
+                            {(showSaleMoreDetails || Number(saleDiscount) > 0 || Number(saleDelivery) > 0) && (
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
+                                <View style={{ flex: 1, minWidth: 110, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 3, backgroundColor: isDark ? 'rgba(220, 38, 38, 0.15)' : '#fef2f2', borderRadius: RADIUS.sm, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: isDark ? '#7f1d1d' : '#fecaca' }}>
+                                  <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#f87171' : '#dc2626' }}>Discount (-)</Text>
                                   <TextInput
-                                    style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#f87171' : '#dc2626', padding: 0, width: 42, textAlign: 'right' }}
+                                    style={{ fontSize: 11.5, fontFamily: FONT.bold, color: isDark ? '#f87171' : '#dc2626', padding: 0, width: 52, textAlign: 'right' }}
                                     placeholder="0"
                                     placeholderTextColor={isDark ? '#ef4444' : '#fca5a5'}
                                     keyboardType="numeric"
@@ -3507,10 +3383,10 @@ export default function RecordsScreen() {
                                     onChangeText={setSaleDiscount}
                                   />
                                 </View>
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: isDark ? 'rgba(37, 99, 235, 0.15)' : '#eff6ff', borderRadius: RADIUS.sm, paddingHorizontal: 6, paddingVertical: 2, borderWidth: 1, borderColor: isDark ? '#1e3a8a' : '#bfdbfe' }}>
-                                  <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? '#60a5fa' : '#2563eb' }}>Delivery (+)</Text>
+                                <View style={{ flex: 1, minWidth: 110, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 3, backgroundColor: isDark ? 'rgba(37, 99, 235, 0.15)' : '#eff6ff', borderRadius: RADIUS.sm, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: isDark ? '#1e3a8a' : '#bfdbfe' }}>
+                                  <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#60a5fa' : '#2563eb' }}>Delivery (+)</Text>
                                   <TextInput
-                                    style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#60a5fa' : '#2563eb', padding: 0, width: 42, textAlign: 'right' }}
+                                    style={{ fontSize: 11.5, fontFamily: FONT.bold, color: isDark ? '#60a5fa' : '#2563eb', padding: 0, width: 52, textAlign: 'right' }}
                                     placeholder="0"
                                     placeholderTextColor={isDark ? '#3b82f6' : '#93c5fd'}
                                     keyboardType="numeric"
@@ -3519,7 +3395,7 @@ export default function RecordsScreen() {
                                   />
                                 </View>
                               </View>
-                            </View>
+                            )}
 
                             <View style={{ borderTopWidth: 1, borderTopColor: isDark ? colors.cardBorder : '#cbd5e1', borderStyle: 'dashed', marginBottom: 8 }} />
 
@@ -3879,38 +3755,6 @@ export default function RecordsScreen() {
               </Modal>
 
             </View>
-          ) : recordType === 'LABOUR' ? (
-            /* LABOUR MANAGEMENT TAB */
-            <ScrollView
-              contentContainerStyle={{ padding: SPACING.md, paddingBottom: 160 }}
-              showsVerticalScrollIndicator={false}
-              refreshControl={
-                <RefreshControl
-                  refreshing={refreshing}
-                  onRefresh={onRefresh}
-                  tintColor="#16a34a"
-                  colors={['#16a34a', '#10b981']}
-                />
-              }
-            >
-              <LabourManagementSection />
-            </ScrollView>
-          ) : recordType === 'PARTIES' ? (
-            /* ALL PEOPLE ACCOUNTS LIST TAB */
-            <ScrollView
-              contentContainerStyle={{ padding: SPACING.md, paddingBottom: 160 }}
-              showsVerticalScrollIndicator={false}
-              refreshControl={
-                <RefreshControl
-                  refreshing={refreshing}
-                  onRefresh={onRefresh}
-                  tintColor="#16a34a"
-                  colors={['#16a34a', '#10b981']}
-                />
-              }
-            >
-              <AllPartiesSection />
-            </ScrollView>
           ) : recordType === 'EXPENSES' ? (
             /* FARM EXPENSES TAB */
             <>
@@ -4220,63 +4064,6 @@ export default function RecordsScreen() {
                             </View>
                             <Ionicons name={isExpenseCategoryDropdownOpen ? 'chevron-up' : 'chevron-down'} size={15} color={isDark ? colors.textMuted : '#64748b'} />
                           </TouchableOpacity>
-
-                          {/* Floating Overlay Dropdown Menu List (always overlays without shifting layout) */}
-                          {isExpenseCategoryDropdownOpen && (
-                            <View
-                              style={{
-                                position: 'absolute',
-                                top: 58,
-                                left: 0,
-                                right: 0,
-                                zIndex: 9999,
-                                elevation: 20,
-                                backgroundColor: isDark ? colors.cardBg : '#ffffff',
-                                borderRadius: RADIUS.md,
-                                borderWidth: 1.5,
-                                borderColor: '#dc2626',
-                                maxHeight: 220,
-                                padding: 4,
-                                ...premiumShadow('#000000', 'md'),
-                              }}
-                            >
-                              <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
-                                {displayCategories.map((cat) => {
-                                  const isSelected = categoryId === cat.id;
-                                  return (
-                                    <TouchableOpacity
-                                      key={cat.id}
-                                      style={{
-                                        flexDirection: 'row',
-                                        alignItems: 'center',
-                                        justifyContent: 'space-between',
-                                        paddingHorizontal: 10,
-                                        paddingVertical: 8,
-                                        borderRadius: RADIUS.sm,
-                                        marginBottom: 2,
-                                        backgroundColor: isSelected ? (isDark ? 'rgba(220, 38, 38, 0.2)' : '#fef2f2') : (isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc'),
-                                        borderWidth: 1,
-                                        borderColor: isSelected ? '#dc2626' : (isDark ? colors.cardBorder : '#e2e8f0'),
-                                      }}
-                                      onPress={() => {
-                                        tap();
-                                        setCategoryId(cat.id);
-                                        setIsExpenseCategoryDropdownOpen(false);
-                                      }}
-                                    >
-                                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
-                                        <Ionicons name={cat.icon as any} size={15} color={isSelected ? '#dc2626' : (isDark ? colors.textMuted : '#475569')} />
-                                        <Text style={{ fontSize: 12, fontFamily: isSelected ? FONT.bold : FONT.medium, color: isSelected ? '#dc2626' : (isDark ? colors.text : '#0f172a') }} numberOfLines={1}>
-                                          {cat.labelEn}
-                                        </Text>
-                                      </View>
-                                      {isSelected && <Ionicons name="checkmark" size={15} color="#dc2626" />}
-                                    </TouchableOpacity>
-                                  );
-                                })}
-                              </ScrollView>
-                            </View>
-                          )}
                         </View>
                       </View>
 
@@ -4372,9 +4159,9 @@ export default function RecordsScreen() {
                             onSelect={setExpenseParty}
                             onCreate={async (name) => createParty.mutateAsync(name)}
                             accentColor="#dc2626"
-                            label="Supplier / Party *"
+                            label="Party (Supplier / Buyer / Worker) *"
                             inlineAddButton
-                            lockedPartyType="SUPPLIER"
+                            defaultPartyType="SUPPLIER"
                           />
                           {expenseParty ? (
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: isDark ? 'rgba(220, 38, 38, 0.08)' : '#fef2f2', padding: 8, borderRadius: RADIUS.md, borderWidth: 1, borderColor: isDark ? 'rgba(220, 38, 38, 0.28)' : '#fecaca' }}>
@@ -4401,38 +4188,51 @@ export default function RecordsScreen() {
                           ) : null}
                         </View>
                       ) : (
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                          <TextInput
-                            style={[styles.input, { flex: 1, height: 36, backgroundColor: isDark ? colors.cardBg : '#f8fafc', color: isDark ? colors.text : '#0f172a', borderColor: isDark ? colors.cardBorder : '#e2e8f0' }]}
-                            placeholder="Shop / Vendor (Optional)"
-                            placeholderTextColor={isDark ? '#64748b' : '#94a3b8'}
-                            value={vendorName}
-                            onChangeText={setVendorName}
-                          />
-                          <TouchableOpacity
-                            style={[
-                              styles.modePill,
-                              expensePaymentMode === 'CASH'
-                                ? { backgroundColor: '#16a34a', borderColor: '#15803d' }
-                                : { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#f8fafc', borderColor: isDark ? colors.cardBorder : '#cbd5e1' },
-                              { height: 36, paddingHorizontal: 9, justifyContent: 'center', alignItems: 'center' },
-                            ]}
-                            onPress={() => { tap(); setExpensePaymentMode('CASH'); }}
-                          >
-                            <Text style={[styles.modePillText, { fontSize: 11, color: expensePaymentMode === 'CASH' ? '#fff' : (isDark ? colors.textMuted : '#475569') }]}>Cash</Text>
-                          </TouchableOpacity>
-                          <TouchableOpacity
-                            style={[
-                              styles.modePill,
-                              expensePaymentMode === 'UPI'
-                                ? { backgroundColor: '#0284c7', borderColor: '#0369a1' }
-                                : { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#f8fafc', borderColor: isDark ? colors.cardBorder : '#cbd5e1' },
-                              { height: 36, paddingHorizontal: 9, justifyContent: 'center', alignItems: 'center' },
-                            ]}
-                            onPress={() => { tap(); setExpensePaymentMode('UPI'); }}
-                          >
-                            <Text style={[styles.modePillText, { fontSize: 11, color: expensePaymentMode === 'UPI' ? '#fff' : (isDark ? colors.textMuted : '#475569') }]}>UPI</Text>
-                          </TouchableOpacity>
+                        <View style={{ gap: 6 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                            <TouchableOpacity
+                              style={[
+                                styles.modePill,
+                                expensePaymentMode === 'CASH'
+                                  ? { backgroundColor: '#16a34a', borderColor: '#15803d' }
+                                  : { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#f8fafc', borderColor: isDark ? colors.cardBorder : '#cbd5e1' },
+                                { height: 36, paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center' },
+                              ]}
+                              onPress={() => { tap(); setExpensePaymentMode('CASH'); }}
+                            >
+                              <Text style={[styles.modePillText, { fontSize: 11.5, color: expensePaymentMode === 'CASH' ? '#fff' : (isDark ? colors.textMuted : '#475569') }]}>Cash</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                              style={[
+                                styles.modePill,
+                                expensePaymentMode === 'UPI'
+                                  ? { backgroundColor: '#0284c7', borderColor: '#0369a1' }
+                                  : { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#f8fafc', borderColor: isDark ? colors.cardBorder : '#cbd5e1' },
+                                { height: 36, paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center' },
+                              ]}
+                              onPress={() => { tap(); setExpensePaymentMode('UPI'); }}
+                            >
+                              <Text style={[styles.modePillText, { fontSize: 11.5, color: expensePaymentMode === 'UPI' ? '#fff' : (isDark ? colors.textMuted : '#475569') }]}>UPI</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                              onPress={() => { tap(); setShowExpenseMoreDetails((prev) => !prev); }}
+                              style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 'auto', paddingHorizontal: 8, paddingVertical: 6, borderRadius: RADIUS.sm, backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9', borderWidth: 1, borderColor: isDark ? colors.cardBorder : '#e2e8f0' }}
+                            >
+                              <Ionicons name={showExpenseMoreDetails ? 'chevron-up' : 'add-circle-outline'} size={13} color={isDark ? '#94a3b8' : '#475569'} />
+                              <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#cbd5e1' : '#334155' }}>
+                                {showExpenseMoreDetails ? 'Hide Shop' : '+ More Details'}
+                              </Text>
+                            </TouchableOpacity>
+                          </View>
+                          {(showExpenseMoreDetails || vendorName.trim().length > 0) && (
+                            <TextInput
+                              style={[styles.input, { height: 36, backgroundColor: isDark ? colors.cardBg : '#f8fafc', color: isDark ? colors.text : '#0f172a', borderColor: isDark ? colors.cardBorder : '#e2e8f0' }]}
+                              placeholder="Shop / Vendor (Optional)"
+                              placeholderTextColor={isDark ? '#64748b' : '#94a3b8'}
+                              value={vendorName}
+                              onChangeText={setVendorName}
+                            />
+                          )}
                         </View>
                       )}
 
@@ -4535,7 +4335,7 @@ export default function RecordsScreen() {
                 </Text>
                 <Text style={{ fontSize: 13, color: '#94a3b8', textAlign: 'center', lineHeight: 19 }}>
                   {canViewSales || canViewExpenses || canViewLabour || canViewParties
-                    ? 'Select an enabled module tab above (Sales, Expenses, Labour, or Parties).'
+                    ? 'Select an enabled module tab above (Sales, Expenses, or Khata).'
                     : 'Your employer farmer has not enabled Accounts permissions for this Supervisor account yet.'}
                 </Text>
               </View>
@@ -4554,7 +4354,15 @@ export default function RecordsScreen() {
               expenses={expenses}
               onNavigateTab={(tab, subTab) => {
                 if (subTab) setAnalysisSubTab(subTab);
-                setRecordType(tab);
+                if (tab === 'ANALYSIS') {
+                  setRecordType('KHATA');
+                  setKhataSubView('PAYMENTS');
+                } else if (tab === 'LABOUR') {
+                  setRecordType('KHATA');
+                  setKhataSubView('WORKERS');
+                } else {
+                  setRecordType(tab);
+                }
               }}
               onOpenSaleForm={() => {
                 resetSaleForm();
@@ -4568,8 +4376,117 @@ export default function RecordsScreen() {
             />
             )
           ) : (
-            /* ANALYSIS (PAYMENTS) TAB — Receivable/Payable party ledgers */
+            /* KHATA TAB — Unified Ledger, Parties & Workers */
             <View style={{ flex: 1 }}>
+              {/* Khata Sub-View Switcher: Payments | All Parties | Workers */}
+              <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 4 }}>
+                {(canViewSales || canViewExpenses) && (
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => { tap(); setKhataSubView('PAYMENTS'); }}
+                    style={{
+                      flex: 1,
+                      paddingVertical: 8,
+                      borderRadius: RADIUS.md,
+                      alignItems: 'center',
+                      backgroundColor: khataSubView === 'PAYMENTS' ? theme.primary : (isDark ? colors.cardBg : '#f1f5f9'),
+                      borderWidth: 1,
+                      borderColor: khataSubView === 'PAYMENTS' ? theme.primary : (isDark ? colors.cardBorder : '#e2e8f0'),
+                    }}
+                  >
+                    <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: khataSubView === 'PAYMENTS' ? '#ffffff' : (isDark ? colors.textMuted : '#475569') }}>
+                      Payments
+                    </Text>
+                  </TouchableOpacity>
+                )}
+                {canViewParties && (
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => { tap(); setKhataSubView('ALL_PARTIES'); }}
+                    style={{
+                      flex: 1,
+                      paddingVertical: 8,
+                      borderRadius: RADIUS.md,
+                      alignItems: 'center',
+                      backgroundColor: khataSubView === 'ALL_PARTIES' ? theme.primary : (isDark ? colors.cardBg : '#f1f5f9'),
+                      borderWidth: 1,
+                      borderColor: khataSubView === 'ALL_PARTIES' ? theme.primary : (isDark ? colors.cardBorder : '#e2e8f0'),
+                    }}
+                  >
+                    <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: khataSubView === 'ALL_PARTIES' ? '#ffffff' : (isDark ? colors.textMuted : '#475569') }}>
+                      All Parties
+                    </Text>
+                  </TouchableOpacity>
+                )}
+                {canViewLabour && (
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => { tap(); setKhataSubView('WORKERS'); }}
+                    style={{
+                      flex: 1,
+                      paddingVertical: 8,
+                      borderRadius: RADIUS.md,
+                      alignItems: 'center',
+                      backgroundColor: khataSubView === 'WORKERS' ? theme.primary : (isDark ? colors.cardBg : '#f1f5f9'),
+                      borderWidth: 1,
+                      borderColor: khataSubView === 'WORKERS' ? theme.primary : (isDark ? colors.cardBorder : '#e2e8f0'),
+                    }}
+                  >
+                    <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: khataSubView === 'WORKERS' ? '#ffffff' : (isDark ? colors.textMuted : '#475569') }}>
+                      Workers
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+
+              {khataSubView === 'ALL_PARTIES' && canViewParties ? (
+                <ScrollView
+                  contentContainerStyle={{ padding: SPACING.md, paddingBottom: 160 }}
+                  showsVerticalScrollIndicator={false}
+                  refreshControl={
+                    <RefreshControl
+                      refreshing={refreshing}
+                      onRefresh={onRefresh}
+                      tintColor="#16a34a"
+                      colors={['#16a34a', '#10b981']}
+                    />
+                  }
+                >
+                  <AllPartiesSection
+                    onOpenPaymentVoucher={(type, party) => {
+                      setVoucherInitialType(type);
+                      setVoucherInitialParty(party ?? null);
+                      setLockVoucherParty(Boolean(party));
+                      setShowPaymentVoucherModal(true);
+                    }}
+                  />
+                </ScrollView>
+              ) : khataSubView === 'WORKERS' && canViewLabour ? (
+                <ScrollView
+                  contentContainerStyle={{ padding: SPACING.md, paddingBottom: 160 }}
+                  showsVerticalScrollIndicator={false}
+                  refreshControl={
+                    <RefreshControl
+                      refreshing={refreshing}
+                      onRefresh={onRefresh}
+                      tintColor="#16a34a"
+                      colors={['#16a34a', '#10b981']}
+                    />
+                  }
+                >
+                  <LabourManagementSection
+                    autoOpenBulkSheet={autoOpenBulkSheet}
+                    onBulkSheetOpened={() => setAutoOpenBulkSheet(false)}
+                    onOpenPaymentVoucher={(type, party) => {
+                      setVoucherInitialType(type);
+                      setVoucherInitialParty(party ?? null);
+                      setLockVoucherParty(Boolean(party));
+                      setShowPaymentVoucherModal(true);
+                    }}
+                  />
+                </ScrollView>
+              ) : (
+                <>
               {/* Quick Action Buttons: Payment In & Payment Out (Pill layout from Home) */}
               <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 6 }}>
                 <TouchableOpacity
@@ -4779,7 +4696,7 @@ export default function RecordsScreen() {
                           <View style={{ flex: 1 }}>
                             <Text style={[styles.formTitle, isDark && { color: colors.text }]}>{statement.party.name}</Text>
                             <Text style={[styles.formSubTitle, { color: statement.balance >= 0 ? '#16a34a' : '#dc2626' }]}>
-                              {statement.balance >= 0 ? 'Receivable' : 'Payable'}: {formatInr(Math.abs(statement.balance))}
+                              {statement.balance >= 0 ? 'To Receive' : 'To Pay'}: {formatInr(Math.abs(statement.balance))}
                             </Text>
                           </View>
                           <TouchableOpacity onPress={closeStatementModal}>
@@ -5062,8 +4979,8 @@ export default function RecordsScreen() {
                                     {row.crAmount > 0 ? `₹${row.crAmount.toLocaleString('en-IN')}` : '—'}
                                   </Text>
 
-                                  <Text style={{ width: 66, fontSize: 9.5, fontFamily: FONT.extraBold, color: row.runningBalance >= 0 ? '#16a34a' : '#dc2626', textAlign: 'right' }}>
-                                    ₹{Math.abs(row.runningBalance).toLocaleString('en-IN')} {row.runningBalance >= 0 ? 'Dr' : 'Cr'}
+                                  <Text style={{ width: 78, fontSize: 9.5, fontFamily: FONT.extraBold, color: row.runningBalance >= 0 ? '#16a34a' : '#dc2626', textAlign: 'right' }}>
+                                    ₹{Math.abs(row.runningBalance).toLocaleString('en-IN')} {row.runningBalance >= 0 ? 'To Receive' : 'To Pay'}
                                   </Text>
 
                                   <View style={{ width: 32, alignItems: 'center', justifyContent: 'center' }}>
@@ -5150,11 +5067,44 @@ export default function RecordsScreen() {
                   </View>
                 </View>
               </Modal>
+                </>
+              )}
 
             </View>
           )}
         </>
       )}
+
+      <DropdownPickerModal
+        visible={isCropDropdownOpen}
+        title="Select Crop / Product"
+        selectedValue={selectedCropId}
+        options={harvestingCrops.map((crop) => ({
+          value: crop.id,
+          label: stripCropBrackets(crop.cropName),
+          subtitle: `${crop.area} • ${crop.unit}/unit`,
+          badge: crop.fieldName,
+          icon: 'leaf-outline',
+          color: '#16a34a',
+        }))}
+        emptyText="No crops in Flowering or Harvesting stage."
+        onSelect={(opt) => handleSelectFarmerCrop(opt.value)}
+        onClose={() => setIsCropDropdownOpen(false)}
+      />
+
+      <DropdownPickerModal
+        visible={isExpenseCategoryDropdownOpen}
+        title="Select Expense Category"
+        selectedValue={categoryId}
+        options={displayCategories.map((cat) => ({
+          value: cat.id,
+          label: cat.labelEn,
+          icon: cat.icon as any,
+          color: '#dc2626',
+        }))}
+        onSelect={(opt) => setCategoryId(opt.value)}
+        onClose={() => setIsExpenseCategoryDropdownOpen(false)}
+      />
 
       {/* Universal Voucher Slip & Statement Modals (Accessible across ALL Tabs) */}
       <PaymentVoucherModal

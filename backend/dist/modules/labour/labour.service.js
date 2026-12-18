@@ -530,6 +530,7 @@ let LabourService = class LabourService {
                 id: w.id,
                 type: 'WORK',
                 date: w.workDate,
+                createdAt: w.createdAt,
                 title: w.workType,
                 workType: w.workType,
                 unit: w.unit,
@@ -544,12 +545,18 @@ let LabourService = class LabourService {
                 id: p.id,
                 type: 'PAYMENT',
                 date: p.paymentDate,
+                createdAt: p.createdAt,
                 title: `Payment (${p.paymentMode || 'CASH'})`,
                 description: `Payment Received`,
                 amount: Number(p.amount),
                 notes: p.notes,
             })),
-        ].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+        ].sort((a, b) => {
+            const dateDiff = new Date(a.date).getTime() - new Date(b.date).getTime();
+            if (dateDiff !== 0)
+                return dateDiff;
+            return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        });
         let running = 0;
         const timeline = combined.map((entry) => {
             if (entry.type === 'WORK') {

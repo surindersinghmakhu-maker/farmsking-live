@@ -99,6 +99,7 @@ export const LabourDashboardView: React.FC = () => {
         id: w.id,
         type: 'WORK' as const,
         date: w.workDate,
+        createdAt: w.createdAt,
         particulars: `${w.workType} (${w.quantity} ${w.unit} @ ₹${w.rate})`,
         credit: Number(w.totalAmount),
         debit: 0,
@@ -108,12 +109,17 @@ export const LabourDashboardView: React.FC = () => {
         id: p.id,
         type: 'PAYMENT' as const,
         date: p.paymentDate,
+        createdAt: p.createdAt,
         particulars: `Payment Received (${p.paymentMode || 'CASH'})`,
         credit: 0,
         debit: Number(p.amount),
         notes: p.notes,
       })),
-    ].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    ].sort((a, b) => {
+      const dateDiff = new Date(a.date).getTime() - new Date(b.date).getTime();
+      if (dateDiff !== 0) return dateDiff;
+      return new Date(a.createdAt || a.date).getTime() - new Date(b.createdAt || b.date).getTime();
+    });
 
     let running = 0;
     const calculated = combined.map((item) => {

@@ -417,6 +417,7 @@ export declare class LabourController {
             id: string;
             type: string;
             date: Date;
+            createdAt: Date;
             title: string;
             description: string;
             amount: number;

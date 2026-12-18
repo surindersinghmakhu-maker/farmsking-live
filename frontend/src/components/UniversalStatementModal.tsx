@@ -30,6 +30,7 @@ import { formatInr } from '@/src/utils/formatInr';
 import { cleanParticulars } from '@/src/utils/partyLedger';
 import { FONT, RADIUS } from '@/constants/theme';
 import { DatePickerField } from '@/src/components/DatePickerField';
+import { useExecutiveTheme } from '@/src/store/theme-context';
 
 import {
   BillPreview,
@@ -96,6 +97,7 @@ export function UniversalStatementModal({
 }: UniversalStatementModalProps) {
   const shotRef = useRef<any>(null);
   const { user } = useAuth();
+  const { colors, isDark } = useExecutiveTheme();
   const { data: settings } = useAppSettings();
 
   const appName = settings?.appName || 'FarmsKing';
@@ -452,15 +454,15 @@ export function UniversalStatementModal({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
-        <View style={styles.containerCard}>
+        <View style={[styles.containerCard, { backgroundColor: isDark ? colors.cardBg : '#ffffff', borderWidth: 1, borderColor: colors.cardBorder }]}>
           {/* Top Header */}
-          <View style={styles.headerRow}>
-            <View>
-              <Text style={styles.modalTitle}>📜 Party Account Statement</Text>
-              <Text style={styles.modalSubTitle}>{partyName} · Farmer-wise Running Balance</Text>
+          <View style={[styles.headerRow, { borderBottomColor: colors.cardBorder }]}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>📜 Party Account Statement</Text>
+              <Text style={[styles.modalSubTitle, { color: colors.textMuted }]}>{partyName} · Farmer-wise Running Balance</Text>
             </View>
             <TouchableOpacity onPress={onClose} style={{ padding: 4 }}>
-              <Ionicons name="close-circle" size={24} color="#64748b" />
+              <Ionicons name="close-circle" size={24} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
 
@@ -663,9 +665,9 @@ export function UniversalStatementModal({
           </ScrollView>
 
           {/* Action Row: Download JPG | Download PDF | Share | Done */}
-          <View style={styles.actionsRow}>
+          <View style={[styles.actionsRow, { borderTopColor: colors.cardBorder }]}>
             <TouchableOpacity
-              style={[styles.actionBtn, { backgroundColor: '#16a34a' }]}
+              style={[styles.actionBtn, { backgroundColor: colors.primary }]}
               activeOpacity={0.85}
               onPress={handleDownloadJpg}
               disabled={isProcessing}

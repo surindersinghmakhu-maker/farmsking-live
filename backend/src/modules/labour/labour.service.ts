@@ -614,12 +614,13 @@ export class LabourService {
     const totalPaid = payments.reduce((sum, p) => sum + Number(p.amount), 0);
     const pendingBalance = totalEarned - totalPaid;
 
-    // Combine into chronological entries timeline
+    // Combine into chronological entries timeline (tie-break same-day entries by createdAt)
     const combined = [
       ...workEntries.map((w) => ({
         id: w.id,
         type: 'WORK',
         date: w.workDate,
+        createdAt: w.createdAt,
         title: w.workType,
         workType: w.workType,
         unit: w.unit,
@@ -634,12 +635,17 @@ export class LabourService {
         id: p.id,
         type: 'PAYMENT',
         date: p.paymentDate,
+        createdAt: p.createdAt,
         title: `Payment (${p.paymentMode || 'CASH'})`,
         description: `Payment Received`,
         amount: Number(p.amount),
         notes: p.notes,
       })),
-    ].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    ].sort((a, b) => {
+      const dateDiff = new Date(a.date).getTime() - new Date(b.date).getTime();
+      if (dateDiff !== 0) return dateDiff;
+      return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+    });
 
     let running = 0;
     const timeline = combined.map((entry) => {

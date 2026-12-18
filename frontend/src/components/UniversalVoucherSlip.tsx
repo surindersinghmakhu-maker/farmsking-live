@@ -22,6 +22,7 @@ import { useAuth } from '@/src/store/auth-context';
 import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { formatInr } from '@/src/utils/formatInr';
 import { FONT, RADIUS } from '@/constants/theme';
+import { useExecutiveTheme } from '@/src/store/theme-context';
 
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -68,6 +69,7 @@ interface UniversalVoucherModalProps {
 export function UniversalVoucherSlipModal({ visible, data, onClose }: UniversalVoucherModalProps) {
   const shotRef = useRef<any>(null);
   const { user } = useAuth();
+  const { colors, isDark } = useExecutiveTheme();
   const { data: settings } = useAppSettings();
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -295,12 +297,12 @@ export function UniversalVoucherSlipModal({ visible, data, onClose }: UniversalV
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
-        <View style={styles.containerCard}>
+        <View style={[styles.containerCard, { backgroundColor: isDark ? colors.cardBg : '#ffffff', borderWidth: 1, borderColor: colors.cardBorder }]}>
           {/* Header Action Row */}
-          <View style={styles.headerRow}>
-            <Text style={styles.modalTitle}>📄 Official Expense Voucher Slip</Text>
+          <View style={[styles.headerRow, { borderBottomColor: colors.cardBorder }]}>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>📄 Official Voucher Slip</Text>
             <TouchableOpacity onPress={onClose} style={{ padding: 4 }}>
-              <Ionicons name="close-circle" size={24} color="#64748b" />
+              <Ionicons name="close-circle" size={24} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
 
@@ -441,9 +443,9 @@ export function UniversalVoucherSlipModal({ visible, data, onClose }: UniversalV
           </ScrollView>
 
           {/* Bottom Actions Row: Download JPG, Download PDF, Share, Done */}
-          <View style={styles.actionsRow}>
+          <View style={[styles.actionsRow, { borderTopColor: colors.cardBorder }]}>
             <TouchableOpacity
-              style={[styles.actionBtn, { backgroundColor: '#16a34a' }]}
+              style={[styles.actionBtn, { backgroundColor: colors.primary }]}
               activeOpacity={0.85}
               onPress={handleDownloadJpg}
               disabled={isProcessing}

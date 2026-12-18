@@ -385,7 +385,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
             },
           ]}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
             <Text style={[styles.quickAccountsTitle, { color: colors.text, marginBottom: 0 }]}>
               {isFreshNature ? '⚡ ' : '📊 '}
               {t('quickActions', 'Quick Actions')}
@@ -475,6 +475,26 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                     {!isDesktop && <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />}
                   </LinearGradient>
                 </TouchableOpacity>
+
+                <TouchableOpacity
+                  activeOpacity={0.88}
+                  style={{ flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '100%', minWidth: 0 }}
+                  onPress={() => {
+                    tap();
+                    router.push({ pathname: '/(user)/(tabs)/records' as any, params: { action: 'BULK_LABOUR', t: Date.now() } });
+                  }}
+                >
+                  <LinearGradient
+                    colors={['#14b8a6', '#0d9488', '#115e59']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 0, y: 1 }}
+                    style={[styles.freshQuickBtn, isDesktop && styles.freshQuickBtnDesktop]}
+                  >
+                    <Text style={styles.freshQuickEmoji}>👷</Text>
+                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>+ Daily Labour</Text>
+                    {!isDesktop && <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />}
+                  </LinearGradient>
+                </TouchableOpacity>
               </>
             ) : (
               <>
@@ -531,6 +551,19 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                   <Ionicons name="arrow-up-circle" size={15} color="#ffffff" />
                   <Text style={styles.quickAccountsBtnText} numberOfLines={1}>Pay</Text>
                 </TouchableOpacity>
+
+                {/* Button 5: + Daily Labour */}
+                <TouchableOpacity
+                  style={[styles.quickAccountsBtn, { flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '100%', backgroundColor: '#0d9488' }]}
+                  activeOpacity={0.85}
+                  onPress={() => {
+                    tap();
+                    router.push({ pathname: '/(user)/(tabs)/records' as any, params: { action: 'BULK_LABOUR', t: Date.now() } });
+                  }}
+                >
+                  <Ionicons name="people" size={15} color="#ffffff" />
+                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>+ Daily Labour</Text>
+                </TouchableOpacity>
               </>
             )}
           </View>
@@ -547,11 +580,11 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
           {/* Compact Section Header */}
           <View style={styles.toolsSectionHeader}>
             <View style={styles.toolsSectionHeaderLeft}>
-              <Ionicons name="apps" size={15} color="#16a34a" />
+              <Ionicons name="apps" size={15} color={colors.primary} />
               <Text style={[styles.toolsSectionTitle, { color: colors.text }]}>{t('cropIntelligence', 'App Tools')}</Text>
             </View>
-            <View style={[styles.toolsSectionCountBadge, { backgroundColor: colors.isDark ? 'rgba(22, 163, 74, 0.2)' : '#dcfce7' }]}>
-              <Text style={styles.toolsSectionCountText}>{SMART_AGRONOMY_TOOLS.length} Tools</Text>
+            <View style={[styles.toolsSectionCountBadge, { backgroundColor: colors.primaryLight }]}>
+              <Text style={[styles.toolsSectionCountText, { color: colors.primary }]}>{SMART_AGRONOMY_TOOLS.length} Tools</Text>
             </View>
           </View>
 
@@ -682,7 +715,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
 const styles = StyleSheet.create({
   container: { flex: 1 },
   scrollContent: { flexGrow: 1 },
-  content: { paddingHorizontal: 12, paddingTop: 4, gap: 10, paddingBottom: 8 },
+  content: { paddingHorizontal: 10, paddingTop: 4, gap: 8, paddingBottom: 6 },
   welcomeBannerCard: {
     borderRadius: RADIUS.lg,
     overflow: 'hidden',
@@ -735,8 +768,8 @@ const styles = StyleSheet.create({
   quickAccountsCard: {
     backgroundColor: '#04160c',
     borderRadius: 18,
-    padding: 12,
-    gap: 8,
+    padding: 10,
+    gap: 6,
     borderWidth: 1.2,
     borderColor: 'rgba(0, 255, 135, 0.22)',
     ...premiumShadow('#00ff87', 'md'),
@@ -829,8 +862,8 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.lg,
     borderWidth: 1,
     padding: 10,
-    gap: 8,
-    marginVertical: 2,
+    gap: 6,
+    marginVertical: 0,
   },
   toolsSectionHeader: {
     flexDirection: 'row',

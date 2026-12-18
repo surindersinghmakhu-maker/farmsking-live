@@ -1,6 +1,6 @@
 import { Tabs, useRouter, usePathname } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Platform, View, StyleSheet, Text, TouchableOpacity, useWindowDimensions, ScrollView, Animated, LayoutChangeEvent, StatusBar as RNStatusBar } from 'react-native';
+import { Platform, View, StyleSheet, Text, TouchableOpacity, useWindowDimensions, ScrollView, Animated, LayoutChangeEvent, StatusBar as RNStatusBar, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -26,6 +26,7 @@ import { FloatingAgriAiChatbot } from '@/src/components/FloatingAgriAiChatbot';
 import { Ionicons } from '@expo/vector-icons';
 
 const theme = RoleThemes.FARMER;
+const STORE_TAB_ICON = require('@/assets/images/icon_store_tab_colorful.png');
 
 const CHAT_CAPABLE_ROLES = new Set(['FARMER', 'GARDENER', 'ADVISOR', 'ADMIN', 'SUPER_ADMIN']);
 
@@ -385,7 +386,13 @@ export default function TabLayout() {
                     onPress={() => handleTabPress(tab)}
                     activeOpacity={0.8}
                   >
-                    {isFreshNature && freshEmoji ? (
+                    {tab.tabName === 'shop' ? (
+                      <Image
+                        source={STORE_TAB_ICON}
+                        style={{ width: 19, height: 19, opacity: isActive ? 1 : 0.88 }}
+                        resizeMode="contain"
+                      />
+                    ) : isFreshNature && freshEmoji ? (
                       <Text style={{ fontSize: 16, lineHeight: 19 }}>{freshEmoji}</Text>
                     ) : (
                       <Ionicons
@@ -560,7 +567,15 @@ export default function TabLayout() {
                   href: isShown ? undefined : null,
                   tabBarIcon: ({ color, focused }) => (
                     <TabIconWithUnreadDot showDot={showUnreadDot}>
-                      <Ionicons size={23} name={focused ? meta.iconFilled : meta.icon} color={color} />
+                      {name === 'shop' ? (
+                        <Image
+                          source={STORE_TAB_ICON}
+                          style={{ width: 25, height: 25, opacity: focused ? 1 : 0.85 }}
+                          resizeMode="contain"
+                        />
+                      ) : (
+                        <Ionicons size={23} name={focused ? meta.iconFilled : meta.icon} color={color} />
+                      )}
                     </TabIconWithUnreadDot>
                   ),
                 }}

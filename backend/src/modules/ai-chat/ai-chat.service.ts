@@ -99,6 +99,7 @@ export class AiChatService {
     const isGarden = dto.mode === 'garden';
 
     let openaiKey = this.configService.get<string>('OPENAI_API_KEY') || process.env.OPENAI_API_KEY;
+    let deepseekKey = this.configService.get<string>('DEEPSEEK_API_KEY') || process.env.DEEPSEEK_API_KEY;
     // Server-side keys only. Never read EXPO_PUBLIC_* here: those values are bundled into the client app.
     let rawGeminiKey = this.configService.get<string>('GEMINI_API_KEY') || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
 
@@ -111,9 +112,13 @@ export class AiChatService {
       if (ai?.providers?.openai?.apiKey && !ai.providers.openai.apiKey.includes('your_')) {
         openaiKey = ai.providers.openai.apiKey;
       }
+      if ((ai?.providers as any)?.deepseek?.apiKey && !(ai.providers as any).deepseek.apiKey.includes('your_')) {
+        deepseekKey = (ai.providers as any).deepseek.apiKey;
+      }
     } catch {}
 
     const geminiKey = rawGeminiKey && !rawGeminiKey.includes('your_gemini_api_key') ? rawGeminiKey : undefined;
+    const cleanDeepseekKey = deepseekKey && !deepseekKey.includes('your_') ? deepseekKey.trim() : undefined;
 
     const farmingSystemPrompt = `You are "Farmsking Kisan AI Doctor", an elite AI Agriculture & Farming Expert powered by Google Gemini 2.5 Flash with Live Google Search Grounding for National Farmers across all Indian states.
 
@@ -221,6 +226,46 @@ CRITICAL INSTRUCTIONS:
         }
       } catch (error: any) {
         this.logger.error('Failed to query OpenAI API', error?.stack || error);
+      }
+    }
+
+    // 2b. Try DeepSeek API (OpenAI-compatible endpoint)
+    if (cleanDeepseekKey) {
+      try {
+        const messagesPayload: ChatMessageDto[] = [{ role: 'system', content: systemPrompt }];
+        if (dto.history && Array.isArray(dto.history)) {
+          dto.history.slice(-6).forEach((msg) => {
+            messagesPayload.push({
+              role: msg.role === 'user' ? 'user' : 'assistant',
+              content: msg.content,
+            });
+          });
+        }
+        messagesPayload.push({ role: 'user', content: dto.message });
+
+        const response = await fetch('https://api.deepseek.com/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${cleanDeepseekKey}`,
+          },
+          body: JSON.stringify({
+            model: 'deepseek-chat',
+            messages: messagesPayload,
+            temperature: 0.3,
+            max_tokens: 600,
+          }),
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          const answer = data.choices?.[0]?.message?.content?.trim();
+          if (answer) {
+            return { answer, isFarming: true };
+          }
+        }
+      } catch (error: any) {
+        this.logger.error('Failed to query DeepSeek API', error?.stack || error);
       }
     }
 

@@ -333,10 +333,14 @@ export const AdvisorDashboardView: React.FC = () => {
   const [submissionSubFilter, setSubmissionSubFilter] = useState<'CROPS' | 'CALLS' | 'FARMERS' | 'PROBLEMS'>('CROPS');
   const [isProblemHistoryOpen, setIsProblemHistoryOpen] = useState(false);
   const [selectedProblemToRespond, setSelectedProblemToRespond] = useState<CropProblem | null>(null);
+  const [problemModalMode, setProblemModalMode] = useState<'REVIEW' | 'RESPOND'>('REVIEW');
 
   useEffect(() => {
-    if (selectedProblemToRespond && selectedProblemToRespond.status === 'REPORTED') {
-      startReviewProblem.mutate(selectedProblemToRespond.id);
+    if (selectedProblemToRespond) {
+      setProblemModalMode('REVIEW');
+      if (selectedProblemToRespond.status === 'REPORTED') {
+        startReviewProblem.mutate(selectedProblemToRespond.id);
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedProblemToRespond?.id]);
@@ -1174,67 +1178,70 @@ export const AdvisorDashboardView: React.FC = () => {
                                           </View>
                                         </View>
                                       ) : row.type === 'CALLS' ? (
-                                        <>
+                                        <View style={{ width: '100%', gap: 4 }}>
                                           <TouchableOpacity
                                             style={[
                                               styles.tableSecondaryBtn,
                                               {
+                                                justifyContent: 'center',
                                                 backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.14)',
                                                 borderColor: isLight ? '#a7f3d0' : 'rgba(52, 211, 153, 0.35)',
                                               },
                                             ]}
                                             onPress={() => Linking.openURL(`tel:${row.farmerMobile}`)}
                                             activeOpacity={0.8}
-                                            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                                            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                                           >
                                             <Ionicons name="call-outline" size={11} color={isLight ? '#059669' : '#34d399'} />
                                             <Text style={[styles.tableSecondaryBtnText, { color: isLight ? '#047857' : '#6ee7b7' }]}>Call</Text>
                                           </TouchableOpacity>
 
                                           <TouchableOpacity
-                                            style={[styles.tableActionBtn, { backgroundColor: '#0284c7' }]}
+                                            style={[styles.tableActionBtn, { justifyContent: 'center', backgroundColor: '#0284c7' }]}
                                             onPress={() => {
                                               setResolvingCallReq(row.raw);
                                               setResolvingCallComment('');
                                             }}
                                             activeOpacity={0.8}
-                                            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                                            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                                           >
                                             <Ionicons name="checkmark-done" size={11} color="#ffffff" />
                                             <Text style={styles.tableActionBtnText}>Resolve</Text>
                                           </TouchableOpacity>
-                                        </>
+                                        </View>
                                       ) : row.type === 'FARMERS' ? (
-                                        <>
+                                        <View style={{ width: '100%', gap: 4 }}>
                                           <TouchableOpacity
-                                            style={[styles.tableActionBtn, { backgroundColor: '#059669' }]}
+                                            style={[styles.tableActionBtn, { justifyContent: 'center', backgroundColor: '#059669' }]}
                                             disabled={acceptAssignment.isPending || rejectAssignment.isPending}
                                             onPress={() => {
                                               setSelectedCropCareTier((user as any)?.isSeniorDoctor ? 'CROP_DOCTOR_5' : 'CROP_ADVISOR_5');
                                               setPendingFarmerToConfirm(row.raw);
                                             }}
                                             activeOpacity={0.8}
-                                            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                                            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                                           >
                                             <Ionicons name="checkmark" size={11} color="#ffffff" />
                                             <Text style={styles.tableActionBtnText}>Confirm</Text>
                                           </TouchableOpacity>
 
                                           <TouchableOpacity
-                                            style={[styles.tableIconActionBtn, { backgroundColor: isLight ? '#fef2f2' : 'rgba(239, 68, 68, 0.12)', borderColor: isLight ? '#fecaca' : 'rgba(239, 68, 68, 0.32)' }]}
+                                            style={[styles.tableSecondaryBtn, { justifyContent: 'center', backgroundColor: isLight ? '#fef2f2' : 'rgba(239, 68, 68, 0.12)', borderColor: isLight ? '#fecaca' : 'rgba(239, 68, 68, 0.32)' }]}
                                             disabled={rejectAssignment.isPending || acceptAssignment.isPending}
                                             onPress={() => rejectAssignment.mutate({ id: row.raw.id })}
                                             activeOpacity={0.8}
-                                            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                                            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                                           >
-                                            <Ionicons name="close" size={12} color={isLight ? '#dc2626' : '#f87171'} />
+                                            <Ionicons name="close" size={11} color={isLight ? '#dc2626' : '#f87171'} />
+                                            <Text style={[styles.tableSecondaryBtnText, { color: isLight ? '#dc2626' : '#f87171' }]}>Reject</Text>
                                           </TouchableOpacity>
-                                        </>
+                                        </View>
                                       ) : (
                                         <>
                                           <TouchableOpacity
-                                            style={[styles.tableActionBtn, { backgroundColor: '#e11d48' }]}
+                                            style={[styles.tableActionBtn, { backgroundColor: '#0284c7' }]}
                                             onPress={() => {
+                                              setProblemModalMode('REVIEW');
                                               setSelectedProblemToRespond(row.raw);
                                               setProblemResponseText(row.raw.advisorResponse || '');
                                               setProblemProductText(row.raw.recommendedProduct || '');
@@ -1242,8 +1249,8 @@ export const AdvisorDashboardView: React.FC = () => {
                                             activeOpacity={0.8}
                                             hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
                                           >
-                                            <Ionicons name="medical" size={11} color="#ffffff" />
-                                            <Text style={styles.tableActionBtnText}>Prescribe</Text>
+                                            <Ionicons name="eye-outline" size={11} color="#ffffff" />
+                                            <Text style={styles.tableActionBtnText}>Review</Text>
                                           </TouchableOpacity>
                                         </>
                                       )
@@ -1481,13 +1488,14 @@ export const AdvisorDashboardView: React.FC = () => {
                                   <TouchableOpacity
                                     style={[styles.acceptCropBtn, { backgroundColor: '#e11d48', paddingHorizontal: 14, height: 34 }]}
                                     onPress={() => {
+                                      setProblemModalMode('REVIEW');
                                       setSelectedProblemToRespond(prob);
                                       setProblemResponseText(prob.advisorResponse || '');
                                       setProblemProductText(prob.recommendedProduct || '');
                                     }}
                                   >
-                                    <Ionicons name="chatbox-ellipses" size={15} color="#ffffff" />
-                                    <Text style={styles.acceptCropBtnText}>Provide Advice & Remedy</Text>
+                                    <Ionicons name="eye-outline" size={15} color="#ffffff" />
+                                    <Text style={styles.acceptCropBtnText}>Review & Prescribe</Text>
                                   </TouchableOpacity>
                                 </View>
                               </>
@@ -3080,7 +3088,7 @@ export const AdvisorDashboardView: React.FC = () => {
         </View>
       </Modal>
 
-      {/* CROP PROBLEM RESPONSE MODAL */}
+      {/* CROP PROBLEM REVIEW & RESPONSE MODAL */}
       <Modal
         visible={!!selectedProblemToRespond}
         transparent
@@ -3088,12 +3096,14 @@ export const AdvisorDashboardView: React.FC = () => {
         onRequestClose={() => setSelectedProblemToRespond(null)}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalCard, { maxWidth: 420, padding: 14, backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#cbd5e1' : cardBorder }]}>
+          <View style={[styles.modalCard, { maxWidth: 460, padding: 14, backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#cbd5e1' : cardBorder }]}>
             <View style={styles.modalHeaderRow}>
               <Text style={[styles.modalTitle, { color: textColor }]}>
                 {selectedProblemToRespond && selectedProblemToRespond.status !== 'REPORTED' && selectedProblemToRespond.status !== 'UNDER_REVIEW'
                   ? '📋 Problem Record (Read-Only)'
-                  : '💊 Respond to Problem'}
+                  : problemModalMode === 'REVIEW'
+                    ? '🔍 Review SOS Problem Details'
+                    : '💊 Prescribe Solution'}
               </Text>
               <TouchableOpacity style={styles.closeBtn} onPress={() => setSelectedProblemToRespond(null)}>
                 <Ionicons name="close" size={18} color={subTextColor} />
@@ -3102,24 +3112,80 @@ export const AdvisorDashboardView: React.FC = () => {
             <View style={[styles.modalHeaderDivider, { backgroundColor: isLight ? '#f1f5f9' : 'rgba(255,255,255,0.08)' }]} />
 
             {selectedProblemToRespond ? (
-              <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 480 }} contentContainerStyle={{ gap: 10 }}>
-                <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: textColor }}>
-                  Issue: {selectedProblemToRespond.title}
-                </Text>
-                <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>
-                  Farmer: {selectedProblemToRespond.reportedBy?.name} (📞 {selectedProblemToRespond.reportedBy?.mobile})
-                </Text>
-                {selectedProblemToRespond.description ? (
-                  <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: isLight ? '#334155' : '#cbd5e1', lineHeight: 16 }}>
-                    {selectedProblemToRespond.description}
+              <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 520 }} contentContainerStyle={{ gap: 10 }}>
+                {/* Priority / Type / Severity Badges */}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <View style={{
+                    paddingHorizontal: 8,
+                    paddingVertical: 3,
+                    borderRadius: RADIUS.pill,
+                    backgroundColor: selectedProblemToRespond.isOneTimeAppointment ? '#eff6ff' : '#fef2f2',
+                    borderWidth: 1,
+                    borderColor: selectedProblemToRespond.isOneTimeAppointment ? '#bfdbfe' : '#fecaca',
+                  }}>
+                    <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: selectedProblemToRespond.isOneTimeAppointment ? '#1d4ed8' : '#dc2626' }}>
+                      {selectedProblemToRespond.isOneTimeAppointment ? '🩺 One-Time Appointment' : '⚡ Instant SOS'}
+                    </Text>
+                  </View>
+                  {selectedProblemToRespond.severity ? (
+                    <View style={{
+                      paddingHorizontal: 8,
+                      paddingVertical: 3,
+                      borderRadius: RADIUS.pill,
+                      backgroundColor: (selectedProblemToRespond.severity === 'HIGH' || selectedProblemToRespond.severity === 'CRITICAL') ? '#fef2f2' : '#fffbeb',
+                      borderWidth: 1,
+                      borderColor: (selectedProblemToRespond.severity === 'HIGH' || selectedProblemToRespond.severity === 'CRITICAL') ? '#fecaca' : '#fde68a',
+                    }}>
+                      <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: (selectedProblemToRespond.severity === 'HIGH' || selectedProblemToRespond.severity === 'CRITICAL') ? '#dc2626' : '#b45309' }}>
+                        Severity: {selectedProblemToRespond.severity}
+                      </Text>
+                    </View>
+                  ) : null}
+                  <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: subTextColor }}>
+                    📅 {new Date(selectedProblemToRespond.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                   </Text>
+                </View>
+
+                {/* Issue Title, Farmer & Crop Details */}
+                <View style={{ padding: 10, borderRadius: RADIUS.sm, backgroundColor: isLight ? '#f8fafc' : 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)', gap: 4 }}>
+                  <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: textColor }}>
+                    ⚠️ {selectedProblemToRespond.title}
+                  </Text>
+                  <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: subTextColor }}>
+                    👨‍🌾 Farmer: {selectedProblemToRespond.reportedBy?.name || 'Farmer'} · 📞 {selectedProblemToRespond.reportedBy?.mobile || 'N/A'}
+                    {selectedProblemToRespond.reportedBy?.sprayTankSizeL ? ` · 🛢️ Tank: ${selectedProblemToRespond.reportedBy.sprayTankSizeL}L` : ''}
+                  </Text>
+                  {selectedProblemToRespond.cropCycle ? (
+                    <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: subTextColor }}>
+                      🌾 Crop: {selectedProblemToRespond.cropCycle.cropName}
+                      {selectedProblemToRespond.cropCycle.variety ? ` (${selectedProblemToRespond.cropCycle.variety})` : ''}
+                      {selectedProblemToRespond.cropCycle.stage ? ` · Stage: ${selectedProblemToRespond.cropCycle.stage}` : ''}
+                      {selectedProblemToRespond.cropCycle.plot?.name ? ` · Plot: ${selectedProblemToRespond.cropCycle.plot.name}` : ''}
+                    </Text>
+                  ) : null}
+                  {selectedProblemToRespond.cropCycle?.sowingDate ? (
+                    <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>
+                      🌱 Sown: {new Date(selectedProblemToRespond.cropCycle.sowingDate).toLocaleDateString('en-IN')}
+                    </Text>
+                  ) : null}
+                </View>
+
+                {/* Problem Description */}
+                {selectedProblemToRespond.description ? (
+                  <View style={{ padding: 10, borderRadius: RADIUS.sm, backgroundColor: isLight ? '#fff1f2' : 'rgba(244,63,94,0.08)', borderWidth: 1, borderColor: isLight ? '#fecdd3' : 'rgba(244,63,94,0.25)', gap: 3 }}>
+                    <Text style={[styles.proGridLabel, { color: isLight ? '#be123c' : '#fda4af' }]}>Farmer Problem Description:</Text>
+                    <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: textColor, lineHeight: 17 }}>
+                      {selectedProblemToRespond.description}
+                    </Text>
+                  </View>
                 ) : null}
 
+                {/* Farmer Crop Photos / Video */}
                 {selectedProblemToRespond.photos && selectedProblemToRespond.photos.length > 0 ? (
                   <View style={{ gap: 6 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Text style={[styles.proGridLabel, { color: subTextColor }]}>
-                        Farmer Crop Photos ({selectedProblemToRespond.photos.length}):
+                        📷 Farmer Uploaded Photos ({selectedProblemToRespond.photos.length}):
                       </Text>
                       <TouchableOpacity
                         style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#0284c7', paddingHorizontal: 9, paddingVertical: 4, borderRadius: RADIUS.sm }}
@@ -3133,7 +3199,7 @@ export const AdvisorDashboardView: React.FC = () => {
                       </TouchableOpacity>
                     </View>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-                      {selectedProblemToRespond.photos.map((p: { id?: string; photoUrl: string }, idx: number) => {
+                      {selectedProblemToRespond.photos.map((p: { id?: string; photoUrl: string; caption?: string | null }, idx: number) => {
                         const fullUrl = resolveMediaUrl(p.photoUrl);
                         if (!fullUrl) return null;
                         return (
@@ -3143,14 +3209,52 @@ export const AdvisorDashboardView: React.FC = () => {
                             onPress={() => setViewingProblemPhoto(fullUrl)}
                             style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', borderWidth: 1, borderColor: isLight ? '#cbd5e1' : '#334155' }}
                           >
-                            <Image source={{ uri: fullUrl }} style={{ width: 72, height: 72 }} />
+                            <Image source={{ uri: fullUrl }} style={{ width: 88, height: 88 }} />
                             <View style={{ position: 'absolute', bottom: 3, right: 3, backgroundColor: 'rgba(0,0,0,0.65)', borderRadius: 6, padding: 2 }}>
                               <Ionicons name="expand" size={11} color="#ffffff" />
                             </View>
+                            {p.caption ? (
+                              <View style={{ position: 'absolute', top: 3, left: 3, backgroundColor: 'rgba(0,0,0,0.65)', borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 }}>
+                                <Text style={{ fontSize: 9, fontFamily: FONT.bold, color: '#ffffff' }}>{p.caption}</Text>
+                              </View>
+                            ) : null}
                           </TouchableOpacity>
                         );
                       })}
                     </ScrollView>
+                  </View>
+                ) : (
+                  <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>No photos attached by farmer.</Text>
+                )}
+
+                {/* Recent Crop History (Sprays, Fertilizers, Irrigation) in Review Mode */}
+                {(problemModalMode === 'REVIEW' || (selectedProblemToRespond.status !== 'REPORTED' && selectedProblemToRespond.status !== 'UNDER_REVIEW')) &&
+                ((selectedProblemToRespond.cropCycle?.spraySchedules?.length ?? 0) > 0 ||
+                  (selectedProblemToRespond.cropCycle?.fertilizerUsages?.length ?? 0) > 0 ||
+                  (selectedProblemToRespond.cropCycle?.irrigationRecords?.length ?? 0) > 0 ||
+                  selectedProblemToRespond.cropCycle?.notes) ? (
+                  <View style={{ padding: 10, borderRadius: RADIUS.sm, backgroundColor: isLight ? '#f8fafc' : 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)', gap: 4 }}>
+                    <Text style={[styles.proGridLabel, { color: subTextColor }]}>📋 Recent Crop History:</Text>
+                    {selectedProblemToRespond.cropCycle?.notes ? (
+                      <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: textColor }}>
+                        Notes: {selectedProblemToRespond.cropCycle.notes}
+                      </Text>
+                    ) : null}
+                    {selectedProblemToRespond.cropCycle?.spraySchedules?.slice(0, 3).map((s) => (
+                      <Text key={s.id} style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>
+                        • Spray: {s.pesticideName || s.title || 'Scheduled'} ({s.scheduledDate ? new Date(s.scheduledDate).toLocaleDateString('en-IN') : ''}) · {s.status || ''}
+                      </Text>
+                    ))}
+                    {selectedProblemToRespond.cropCycle?.fertilizerUsages?.slice(0, 3).map((f) => (
+                      <Text key={f.id} style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>
+                        • Fertilizer: {f.fertilizerName || 'Applied'} {f.quantityKg ? `(${f.quantityKg} kg)` : ''} ({f.applicationDate ? new Date(f.applicationDate).toLocaleDateString('en-IN') : ''})
+                      </Text>
+                    ))}
+                    {selectedProblemToRespond.cropCycle?.irrigationRecords?.slice(0, 2).map((ir) => (
+                      <Text key={ir.id} style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>
+                        • Irrigation: {ir.method || 'Watered'} ({ir.irrigationDate ? new Date(ir.irrigationDate).toLocaleDateString('en-IN') : ''})
+                      </Text>
+                    ))}
                   </View>
                 ) : null}
 
@@ -3179,6 +3283,22 @@ export const AdvisorDashboardView: React.FC = () => {
                       <Text style={styles.acceptCropBtnText}>Close</Text>
                     </TouchableOpacity>
                   </>
+                ) : problemModalMode === 'REVIEW' ? (
+                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+                    <TouchableOpacity
+                      style={[styles.rejectCropBtn, { flex: 1, height: 38 }]}
+                      onPress={() => setSelectedProblemToRespond(null)}
+                    >
+                      <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#dc2626' }}>Close</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.acceptCropBtn, { flex: 2, height: 38, justifyContent: 'center', backgroundColor: '#e11d48' }]}
+                      onPress={() => setProblemModalMode('RESPOND')}
+                    >
+                      <Ionicons name="medical" size={15} color="#ffffff" />
+                      <Text style={styles.acceptCropBtnText}>Proceed to Prescribe →</Text>
+                    </TouchableOpacity>
+                  </View>
                 ) : (
                   <>
                     <View style={{ gap: 4 }}>
@@ -3267,9 +3387,9 @@ export const AdvisorDashboardView: React.FC = () => {
                     <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
                       <TouchableOpacity
                         style={[styles.rejectCropBtn, { flex: 1, height: 38 }]}
-                        onPress={() => setSelectedProblemToRespond(null)}
+                        onPress={() => setProblemModalMode('REVIEW')}
                       >
-                        <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#dc2626' }}>Cancel</Text>
+                        <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#475569' }}>← Back to Review</Text>
                       </TouchableOpacity>
 
                       <TouchableOpacity

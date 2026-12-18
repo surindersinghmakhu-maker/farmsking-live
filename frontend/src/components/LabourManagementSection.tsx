@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import ViewShot, { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import * as Print from 'expo-print';
@@ -50,6 +50,7 @@ import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { Avatar } from '@/src/components/Avatar';
 import { useMyCrops } from '@/src/hooks/useCrops';
 import { BrandLogo } from '@/src/components/BrandLogo';
+import { DropdownPickerModal } from '@/src/components/DropdownPickerModal';
 import { useAuth } from '@/src/store/auth-context';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { useLanguage } from '@/src/store/language-context';
@@ -62,7 +63,15 @@ function todayIso() {
   return new Date().toISOString().slice(0, 10);
 }
 
-export function LabourManagementSection() {
+export function LabourManagementSection({
+  onOpenPaymentVoucher,
+  autoOpenBulkSheet,
+  onBulkSheetOpened,
+}: {
+  onOpenPaymentVoucher?: (type: 'RECEIPT_IN' | 'PAYMENT_OUT', party?: any) => void;
+  autoOpenBulkSheet?: boolean;
+  onBulkSheetOpened?: () => void;
+} = {}) {
   const { colors, isDark } = useExecutiveTheme();
   const { t } = useLanguage();
   const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
@@ -126,6 +135,20 @@ export function LabourManagementSection() {
   const [workerSearchText, setWorkerSearchText] = useState('');
   const [isWorkTypeDropdownOpen, setIsWorkTypeDropdownOpen] = useState(false);
   const [isUnitDropdownOpen, setIsUnitDropdownOpen] = useState(false);
+  const [workSelectedCropIds, setWorkSelectedCropIds] = useState<string[]>([]);
+
+  // Daily Bulk Labour Sheet states
+  const [showBulkSheetModal, setShowBulkSheetModal] = useState(false);
+  const [bulkDate, setBulkDate] = useState(todayIso());
+  const [bulkWorkType, setBulkWorkType] = useState('General Labour Work');
+  const [bulkSelectedCropIds, setBulkSelectedCropIds] = useState<string[]>([]);
+  const [bulkNotes, setBulkNotes] = useState('');
+  const [bulkRows, setBulkRows] = useState<Record<string, { selected: boolean; unit: string; rate: string; qty: string }>>({});
+  const [bulkSaving, setBulkSaving] = useState(false);
+  const [bulkError, setBulkError] = useState<string | null>(null);
+  const [isBulkWorkTypeOpen, setIsBulkWorkTypeOpen] = useState(false);
+  const [bulkUnitPickerWorkerId, setBulkUnitPickerWorkerId] = useState<string | null>(null);
+  const [bulkWorkerSearch, setBulkWorkerSearch] = useState('');
 
   const activeCrops = useMemo(() => {
     return (myCrops ?? []).filter((c) => c.status === 'ACTIVE' || c.status === 'HARVESTING' || c.status === 'PLANNED');
@@ -257,12 +280,182 @@ export function LabourManagementSection() {
   };
 
   // Open Work Entry Modal
+  const handleOpenBulkSheet = () => {
+    tap();
+    const initialRows: Record<string, { selected: boolean; unit: string; rate: string; qty: string }> = {};
+    workers.forEach((w) => {
+      initialRows[w.id] = {
+        selected: false,
+        unit: w.defaultUnit || 'Days',
+        rate: w.defaultRate ? String(w.defaultRate) : '',
+        qty: '1',
+      };
+    });
+    setBulkDate(todayIso());
+    setBulkWorkType('General Labour Work');
+    setBulkSelectedCropIds([]);
+    setBulkNotes('');
+    setBulkRows(initialRows);
+    setBulkWorkerSearch('');
+    setBulkError(null);
+    setShowBulkSheetModal(true);
+  };
+
+  const filteredBulkWorkers = useMemo(() => {
+    const q = bulkWorkerSearch.trim().toLowerCase();
+    if (!q) return workers;
+    return workers.filter((w) => w.name.toLowerCase().includes(q) || (w.mobile && w.mobile.includes(q)));
+  }, [workers, bulkWorkerSearch]);
+
+  const handleToggleAllBulkWorkers = (selectAll: boolean) => {
+    tap();
+    setBulkRows((prev) => {
+      const next = { ...prev };
+      filteredBulkWorkers.forEach((w) => {
+        const current = next[w.id] || {
+          selected: false,
+          unit: w.defaultUnit || 'Days',
+          rate: w.defaultRate ? String(w.defaultRate) : '',
+          qty: '1',
+        };
+        next[w.id] = { ...current, selected: selectAll };
+      });
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (autoOpenBulkSheet && !isLoadingWorkers) {
+      handleOpenBulkSheet();
+      onBulkSheetOpened?.();
+    }
+  }, [autoOpenBulkSheet, isLoadingWorkers]);
+
+  const toggleBulkCropId = (id: string) => {
+    tap();
+    setBulkSelectedCropIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSingleWorkCropId = (id: string) => {
+    tap();
+    setWorkSelectedCropIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const updateBulkRow = (
+    workerId: string,
+    patch: Partial<{ selected: boolean; unit: string; rate: string; qty: string }>
+  ) => {
+    setBulkRows((prev) => {
+      const w = workers.find((item) => item.id === workerId);
+      const current = prev[workerId] || {
+        selected: false,
+        unit: w?.defaultUnit || 'Days',
+        rate: w?.defaultRate ? String(w.defaultRate) : '',
+        qty: '1',
+      };
+      return { ...prev, [workerId]: { ...current, ...patch } };
+    });
+  };
+
+  const bulkSelectedSummary = useMemo(() => {
+    let count = 0;
+    let totalAmount = 0;
+    workers.forEach((w) => {
+      const row = bulkRows[w.id];
+      if (row?.selected) {
+        count += 1;
+        const q = Number(row.qty) || 0;
+        const r = Number(row.rate) || 0;
+        totalAmount += q * r;
+      }
+    });
+    return { count, totalAmount };
+  }, [workers, bulkRows]);
+
+  const handleSaveBulkSheet = async () => {
+    setBulkError(null);
+    const selectedWorkers = workers.filter((w) => bulkRows[w.id]?.selected);
+    if (selectedWorkers.length === 0) {
+      setBulkError('Select at least 1 worker to save.');
+      return;
+    }
+    for (const w of selectedWorkers) {
+      const row = bulkRows[w.id];
+      const q = Number(row?.qty);
+      const r = Number(row?.rate);
+      if (!q || q <= 0 || Number.isNaN(r) || r < 0) {
+        setBulkError(`Enter valid quantity and rate for ${w.name}.`);
+        return;
+      }
+    }
+
+    setBulkSaving(true);
+    try {
+      const plotCount = bulkSelectedCropIds.length;
+      const baseNote = bulkNotes.trim();
+      for (const w of selectedWorkers) {
+        const row = bulkRows[w.id];
+        const qtyNum = Number(row.qty);
+        const rateNum = Number(row.rate);
+        const unitVal = row.unit || 'Days';
+
+        if (plotCount <= 1) {
+          await createWorkEntry.mutateAsync({
+            workerId: w.id,
+            workDate: bulkDate,
+            workType: bulkWorkType,
+            unit: unitVal,
+            quantity: qtyNum,
+            rate: rateNum,
+            cropCycleId: plotCount === 1 ? bulkSelectedCropIds[0] : undefined,
+            notes: baseNote || undefined,
+          });
+        } else {
+          // Split quantity equally across selected plots so worker ledger total remains exact
+          const perPlotQty = Math.round((qtyNum / plotCount) * 10000) / 10000;
+          const splitNote = baseNote
+            ? `${baseNote} (Split across ${plotCount} plots)`
+            : `Split across ${plotCount} plots`;
+
+          for (let i = 0; i < plotCount; i++) {
+            const cropId = bulkSelectedCropIds[i];
+            const splitQty =
+              i === plotCount - 1
+                ? Number((qtyNum - perPlotQty * (plotCount - 1)).toFixed(4))
+                : perPlotQty;
+            if (splitQty <= 0) continue;
+            await createWorkEntry.mutateAsync({
+              workerId: w.id,
+              workDate: bulkDate,
+              workType: bulkWorkType,
+              unit: unitVal,
+              quantity: splitQty,
+              rate: rateNum,
+              cropCycleId: cropId,
+              notes: splitNote,
+            });
+          }
+        }
+      }
+      setShowBulkSheetModal(false);
+    } catch (err: any) {
+      setBulkError(err?.response?.data?.message || 'Could not save bulk entries.');
+    } finally {
+      setBulkSaving(false);
+    }
+  };
+
   const handleOpenAddWork = (worker?: LabourWorker) => {
     tap();
     const target = worker || (workers.length > 0 ? workers[0] : null);
     setEditingWorkEntry(null);
     setSelectedWorkerForWork(target);
     setWorkCropId(undefined);
+    setWorkSelectedCropIds([]);
     setWorkDate(todayIso());
     setWorkType('Planting');
     setWorkUnit(target?.defaultUnit || 'Days');
@@ -317,16 +510,44 @@ export function LabourManagementSection() {
           },
         });
       } else if (selectedWorkerForWork) {
-        await createWorkEntry.mutateAsync({
-          workerId: selectedWorkerForWork.id,
-          workDate,
-          workType,
-          unit: workUnit,
-          quantity: qtyNum,
-          rate: rateNum,
-          cropCycleId: workCropId,
-          notes: workNotes.trim() || undefined,
-        });
+        if (workSelectedCropIds.length > 1) {
+          const plotCount = workSelectedCropIds.length;
+          const perPlotQty = Math.round((qtyNum / plotCount) * 10000) / 10000;
+          const baseNote = workNotes.trim();
+          const splitNote = baseNote
+            ? `${baseNote} (Split across ${plotCount} plots)`
+            : `Split across ${plotCount} plots`;
+
+          for (let i = 0; i < plotCount; i++) {
+            const cropId = workSelectedCropIds[i];
+            const splitQty =
+              i === plotCount - 1
+                ? Number((qtyNum - perPlotQty * (plotCount - 1)).toFixed(4))
+                : perPlotQty;
+            if (splitQty <= 0) continue;
+            await createWorkEntry.mutateAsync({
+              workerId: selectedWorkerForWork.id,
+              workDate,
+              workType,
+              unit: workUnit,
+              quantity: splitQty,
+              rate: rateNum,
+              cropCycleId: cropId,
+              notes: splitNote,
+            });
+          }
+        } else {
+          await createWorkEntry.mutateAsync({
+            workerId: selectedWorkerForWork.id,
+            workDate,
+            workType,
+            unit: workUnit,
+            quantity: qtyNum,
+            rate: rateNum,
+            cropCycleId: workSelectedCropIds.length === 1 ? workSelectedCropIds[0] : workCropId,
+            notes: workNotes.trim() || undefined,
+          });
+        }
       }
       setEditingWorkEntry(null);
       setShowAddWorkModal(false);
@@ -335,10 +556,27 @@ export function LabourManagementSection() {
     }
   };
 
-  // Open Payment Modal
+  // Open Payment Modal (unified PaymentVoucherModal when provided)
   const handleOpenAddPayment = (worker?: LabourWorker) => {
     tap();
     const target = worker || (workers.length > 0 ? workers[0] : null);
+    if (onOpenPaymentVoucher) {
+      const workerAsParty = target
+        ? {
+            id: target.id,
+            ownerId: '',
+            name: target.name.startsWith('👷') ? target.name : `👷 ${target.name}`,
+            mobile: target.mobile ?? undefined,
+            address: target.address ?? 'Labour Worker',
+            balance: -Number(target.pendingBalance || 0),
+            createdAt: new Date().toISOString(),
+            __type: 'LABOUR',
+            isWorker: true,
+          }
+        : null;
+      onOpenPaymentVoucher('PAYMENT_OUT', workerAsParty);
+      return;
+    }
     const targetPending = target?.pendingBalance ?? 0;
     setEditingPaymentEntry(null);
     setSelectedWorkerForPayment(target);
@@ -449,14 +687,24 @@ export function LabourManagementSection() {
             </View>
           </View>
           {canAddLabour && (
-            <TouchableOpacity
-              style={[styles.addWorkerTopBtn, { backgroundColor: isDark ? '#10b981' : '#15803d', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20 }]}
-              activeOpacity={0.85}
-              onPress={handleOpenAddWorker}
-            >
-              <Ionicons name="person-add" size={14} color="#ffffff" />
-              <Text style={styles.addWorkerTopBtnText}>+ Add Worker</Text>
-            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <TouchableOpacity
+                style={[styles.addWorkerTopBtn, { backgroundColor: colors.primary, paddingHorizontal: 11, paddingVertical: 8, borderRadius: 20 }]}
+                activeOpacity={0.85}
+                onPress={handleOpenBulkSheet}
+              >
+                <Ionicons name="clipboard-outline" size={15} color="#ffffff" />
+                <Text style={styles.addWorkerTopBtnText}>Bulk Sheet</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.addWorkerTopBtn, { backgroundColor: isDark ? '#10b981' : '#15803d', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20 }]}
+                activeOpacity={0.85}
+                onPress={handleOpenAddWorker}
+              >
+                <Ionicons name="person-add" size={14} color="#ffffff" />
+                <Text style={styles.addWorkerTopBtnText}>+ Add Worker</Text>
+              </TouchableOpacity>
+            </View>
           )}
         </View>
       </LinearGradient>
@@ -895,60 +1143,6 @@ export function LabourManagementSection() {
                     </Text>
                     <Ionicons name={isAddUnitDropdownOpen ? 'chevron-up' : 'chevron-down'} size={14} color={isDark ? colors.textMuted : '#64748b'} />
                   </TouchableOpacity>
-
-                  {/* Dropdown Options */}
-                  {isAddUnitDropdownOpen && (
-                    <View
-                      style={{
-                        position: 'absolute',
-                        top: 62,
-                        left: 0,
-                        right: 0,
-                        zIndex: 1000,
-                        backgroundColor: isDark ? colors.cardBg : '#ffffff',
-                        borderRadius: RADIUS.md,
-                        borderWidth: 1.5,
-                        borderColor: isDark ? colors.cardBorder : '#cbd5e1',
-                        maxHeight: 180,
-                        elevation: 10,
-                        shadowColor: '#000',
-                        shadowOpacity: 0.2,
-                        shadowRadius: 8,
-                      }}
-                    >
-                      <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
-                        {[
-                          'Days',
-                          'Hours',
-                          'Monthly',
-                          'Fixed Contract / Lumpsum',
-                          'Acre / Kila',
-                          'Bags / Catt',
-                          'Quintal / Kg',
-                          'Trips',
-                        ].map((u) => (
-                          <TouchableOpacity
-                            key={u}
-                            style={{
-                              paddingHorizontal: 10,
-                              paddingVertical: 8,
-                              borderBottomWidth: 1,
-                              borderBottomColor: isDark ? colors.cardBorder : '#f1f5f9',
-                              backgroundColor: workerDefaultUnit === u ? (isDark ? 'rgba(22, 163, 74, 0.2)' : '#f0fdf4') : (isDark ? colors.cardBg : '#ffffff'),
-                            }}
-                            onPress={() => {
-                              setWorkerDefaultUnit(u);
-                              setIsAddUnitDropdownOpen(false);
-                            }}
-                          >
-                            <Text style={{ fontSize: 11.5, fontFamily: workerDefaultUnit === u ? FONT.bold : FONT.regular, color: workerDefaultUnit === u ? '#16a34a' : (isDark ? colors.text : '#334155') }}>
-                              {u}
-                            </Text>
-                          </TouchableOpacity>
-                        ))}
-                      </ScrollView>
-                    </View>
-                  )}
                 </View>
               </View>
 
@@ -1039,93 +1233,6 @@ export function LabourManagementSection() {
                     </View>
                     <Ionicons name={isWorkerDropdownOpen ? 'chevron-up' : 'chevron-down'} size={15} color={isDark ? colors.textMuted : '#64748b'} />
                   </TouchableOpacity>
-
-                  {/* Worker Search Dropdown Overlay */}
-                  {isWorkerDropdownOpen && (
-                    <View
-                      style={{
-                        position: 'absolute',
-                        top: 62,
-                        left: 0,
-                        right: 0,
-                        zIndex: 1000,
-                        backgroundColor: isDark ? colors.cardBg : '#ffffff',
-                        borderRadius: RADIUS.md,
-                        borderWidth: 1.5,
-                        borderColor: isDark ? colors.cardBorder : '#cbd5e1',
-                        maxHeight: 220,
-                        elevation: 10,
-                        shadowColor: '#000',
-                        shadowOpacity: 0.2,
-                        shadowRadius: 8,
-                        shadowOffset: { width: 0, height: 4 },
-                        padding: 6,
-                      }}
-                    >
-                      <TextInput
-                        style={{
-                          height: 36,
-                          borderWidth: 1,
-                          borderColor: isDark ? colors.cardBorder : '#cbd5e1',
-                          borderRadius: RADIUS.sm,
-                          paddingHorizontal: 8,
-                          fontSize: 12,
-                          fontFamily: FONT.medium,
-                          color: isDark ? colors.text : '#0f172a',
-                          backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#f8fafc',
-                          marginBottom: 6,
-                        }}
-                        placeholder="Type & search worker..."
-                        placeholderTextColor={isDark ? '#64748b' : '#94a3b8'}
-                        value={workerSearchText}
-                        onChangeText={setWorkerSearchText}
-                        autoFocus
-                      />
-
-                      <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={{ maxHeight: 160 }}>
-                        {filteredWorkersForSearch.length === 0 ? (
-                          <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b', textAlign: 'center', paddingVertical: 10 }}>
-                            No matching worker found
-                          </Text>
-                        ) : (
-                          filteredWorkersForSearch.map((w) => {
-                            const isSelected = selectedWorkerForWork?.id === w.id;
-                            return (
-                              <TouchableOpacity
-                                key={w.id}
-                                style={{
-                                  flexDirection: 'row',
-                                  alignItems: 'center',
-                                  justifyContent: 'space-between',
-                                  paddingHorizontal: 8,
-                                  paddingVertical: 7,
-                                  borderRadius: RADIUS.sm,
-                                  backgroundColor: isSelected ? (isDark ? 'rgba(22, 163, 74, 0.2)' : '#f0fdf4') : (isDark ? colors.cardBg : '#ffffff'),
-                                  marginBottom: 2,
-                                }}
-                                onPress={() => {
-                                  tap();
-                                  setSelectedWorkerForWork(w);
-                                  if (w.defaultRate) setWorkRate(String(w.defaultRate));
-                                  if (w.defaultUnit) setWorkUnit(w.defaultUnit);
-                                  setIsWorkerDropdownOpen(false);
-                                  setWorkerSearchText('');
-                                }}
-                              >
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-                                  <Ionicons name="person" size={13} color={isSelected ? '#16a34a' : (isDark ? colors.textMuted : '#64748b')} />
-                                  <Text style={{ fontSize: 12, fontFamily: isSelected ? FONT.bold : FONT.medium, color: isSelected ? '#16a34a' : (isDark ? colors.text : '#0f172a') }}>
-                                    {w.name} {w.mobile ? `(${w.mobile})` : ''}
-                                  </Text>
-                                </View>
-                                {isSelected && <Ionicons name="checkmark" size={14} color="#16a34a" />}
-                              </TouchableOpacity>
-                            );
-                          })
-                        )}
-                      </ScrollView>
-                    </View>
-                  )}
                 </View>
 
                 {/* WORK DATE ON RIGHT SIDE OF SELECT WORKER */}
@@ -1140,12 +1247,16 @@ export function LabourManagementSection() {
                 </View>
               </View>
 
-              {/* ROW 2: SELECT CROP (ONLY ACTIVE CROPS + OTHER CHIP) */}
+              {/* ROW 2: PLOT / CROP SELECTOR (Multi-Plot Split supported for new entry) */}
               <View style={{ backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc', padding: 10, borderRadius: RADIUS.md, borderWidth: 1, borderColor: isDark ? colors.cardBorder : '#e2e8f0', marginBottom: 12 }}>
-                <Text style={[styles.label, { marginBottom: 6 }]}>Select Plot / Field</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                <Text style={styles.label}>
+                  {editingWorkEntry ? 'Field (Optional)' : 'Field (1 or more)'}
+                </Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
                   {activeCrops.map((c) => {
-                    const isSelected = workCropId === c.id;
+                    const isSelected = editingWorkEntry
+                      ? workCropId === c.id
+                      : workSelectedCropIds.includes(c.id);
                     const plotLabel = c.plot?.name ? `${c.plot.name} (${c.cropName})` : c.cropName;
                     return (
                       <TouchableOpacity
@@ -1157,8 +1268,12 @@ export function LabourManagementSection() {
                         ]}
                         activeOpacity={0.8}
                         onPress={() => {
-                          tap();
-                          setWorkCropId(c.id);
+                          if (editingWorkEntry) {
+                            tap();
+                            setWorkCropId(c.id);
+                          } else {
+                            toggleSingleWorkCropId(c.id);
+                          }
                         }}
                       >
                         <Ionicons name="leaf" size={13} color={isSelected ? '#fff' : '#16a34a'} />
@@ -1172,21 +1287,31 @@ export function LabourManagementSection() {
                   <TouchableOpacity
                     style={[
                       styles.pickerChip,
-                      !workCropId && styles.pickerChipActive,
+                      (editingWorkEntry ? !workCropId : workSelectedCropIds.length === 0) && styles.pickerChipActive,
                       { paddingVertical: 5, paddingHorizontal: 10 },
                     ]}
                     activeOpacity={0.8}
                     onPress={() => {
                       tap();
                       setWorkCropId(undefined);
+                      setWorkSelectedCropIds([]);
                     }}
                   >
-                    <Ionicons name="grid-outline" size={13} color={!workCropId ? '#fff' : (isDark ? colors.textMuted : '#475569')} />
-                    <Text style={[styles.pickerChipText, !workCropId && styles.pickerChipTextActive]}>
+                    <Ionicons
+                      name="grid-outline"
+                      size={13}
+                      color={(editingWorkEntry ? !workCropId : workSelectedCropIds.length === 0) ? '#fff' : (isDark ? colors.textMuted : '#475569')}
+                    />
+                    <Text style={[styles.pickerChipText, (editingWorkEntry ? !workCropId : workSelectedCropIds.length === 0) && styles.pickerChipTextActive]}>
                       Other / General Farm
                     </Text>
                   </TouchableOpacity>
                 </View>
+                {!editingWorkEntry && workSelectedCropIds.length > 1 && Number(workQty) > 0 && Number(workRate) >= 0 && (
+                  <Text style={{ fontSize: 11, fontFamily: FONT.semiBold, color: '#0284c7', marginTop: 6 }}>
+                    Auto-split: {formatInr((Number(workQty) * Number(workRate)) / workSelectedCropIds.length)} per plot across {workSelectedCropIds.length} plots (Worker total: {formatInr(Number(workQty) * Number(workRate))})
+                  </Text>
+                )}
               </View>
 
               {/* ROW 3: WORK TYPE / EXPENSE CATEGORY DROPDOWN */}
@@ -1215,70 +1340,6 @@ export function LabourManagementSection() {
                   </View>
                   <Ionicons name={isWorkTypeDropdownOpen ? 'chevron-up' : 'chevron-down'} size={15} color={isDark ? colors.textMuted : '#64748b'} />
                 </TouchableOpacity>
-
-                {/* Work Type Dropdown Overlay */}
-                {isWorkTypeDropdownOpen && (
-                  <View
-                    style={{
-                      position: 'absolute',
-                      top: 62,
-                      left: 0,
-                      right: 0,
-                      zIndex: 1000,
-                      backgroundColor: isDark ? colors.cardBg : '#ffffff',
-                      borderRadius: RADIUS.md,
-                      borderWidth: 1.5,
-                      borderColor: isDark ? colors.cardBorder : '#cbd5e1',
-                      maxHeight: 200,
-                      elevation: 10,
-                      shadowColor: '#000',
-                      shadowOpacity: 0.2,
-                      shadowRadius: 8,
-                      shadowOffset: { width: 0, height: 4 },
-                    }}
-                  >
-                    <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
-                      {[
-                        'Planting',
-                        'Harvesting & Cutting',
-                        'Spraying & Fertilizers',
-                        'Weeding & Cleaning',
-                        'Tractor Driving & Tillage',
-                        'Irrigation & Watering',
-                        'Loading, Unloading & Mandi',
-                        'General Labour Work',
-                        'Other Farm Work',
-                      ].map((t) => {
-                        const isSelected = workType === t;
-                        return (
-                          <TouchableOpacity
-                            key={t}
-                            style={{
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              paddingHorizontal: 10,
-                              paddingVertical: 8,
-                              borderBottomWidth: 1,
-                              borderBottomColor: isDark ? colors.cardBorder : '#f1f5f9',
-                              backgroundColor: isSelected ? (isDark ? 'rgba(22, 163, 74, 0.2)' : '#f0fdf4') : (isDark ? colors.cardBg : '#ffffff'),
-                            }}
-                            onPress={() => {
-                              tap();
-                              setWorkType(t);
-                              setIsWorkTypeDropdownOpen(false);
-                            }}
-                          >
-                            <Text style={{ fontSize: 12, fontFamily: isSelected ? FONT.bold : FONT.medium, color: isSelected ? '#16a34a' : (isDark ? colors.text : '#0f172a') }}>
-                              {t}
-                            </Text>
-                            {isSelected && <Ionicons name="checkmark" size={14} color="#16a34a" />}
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </ScrollView>
-                  </View>
-                )}
               </View>
 
               {/* ROW 4: QUANTITY, UNIT DROPDOWN & RATE */}
@@ -1318,68 +1379,6 @@ export function LabourManagementSection() {
                     </Text>
                     <Ionicons name={isUnitDropdownOpen ? 'chevron-up' : 'chevron-down'} size={14} color={isDark ? colors.textMuted : '#64748b'} />
                   </TouchableOpacity>
-
-                  {/* Unit Dropdown Overlay */}
-                  {isUnitDropdownOpen && (
-                    <View
-                      style={{
-                        position: 'absolute',
-                        top: 62,
-                        left: 0,
-                        right: 0,
-                        zIndex: 1000,
-                        backgroundColor: isDark ? colors.cardBg : '#ffffff',
-                        borderRadius: RADIUS.md,
-                        borderWidth: 1.5,
-                        borderColor: isDark ? colors.cardBorder : '#cbd5e1',
-                        maxHeight: 180,
-                        elevation: 10,
-                        shadowColor: '#000',
-                        shadowOpacity: 0.2,
-                        shadowRadius: 8,
-                        shadowOffset: { width: 0, height: 4 },
-                      }}
-                    >
-                      <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
-                        {[
-                          'Days',
-                          'Hours',
-                          'Acre / Kila',
-                          'Bags / Catt',
-                          'Quintal / Kg',
-                          'Trips',
-                          'Fixed Contract',
-                        ].map((u) => {
-                          const isSelected = workUnit === u;
-                          return (
-                            <TouchableOpacity
-                              key={u}
-                              style={{
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                paddingHorizontal: 8,
-                                paddingVertical: 7,
-                                borderBottomWidth: 1,
-                                borderBottomColor: isDark ? colors.cardBorder : '#f1f5f9',
-                                backgroundColor: isSelected ? (isDark ? 'rgba(22, 163, 74, 0.2)' : '#f0fdf4') : (isDark ? colors.cardBg : '#ffffff'),
-                              }}
-                              onPress={() => {
-                                tap();
-                                setWorkUnit(u);
-                                setIsUnitDropdownOpen(false);
-                              }}
-                            >
-                              <Text style={{ fontSize: 11.5, fontFamily: isSelected ? FONT.bold : FONT.medium, color: isSelected ? '#16a34a' : (isDark ? colors.text : '#0f172a') }}>
-                                {u}
-                              </Text>
-                              {isSelected && <Ionicons name="checkmark" size={13} color="#16a34a" />}
-                            </TouchableOpacity>
-                          );
-                        })}
-                      </ScrollView>
-                    </View>
-                  )}
                 </View>
 
                 <View style={{ flex: 1.1 }}>
@@ -1479,93 +1478,6 @@ export function LabourManagementSection() {
                     </View>
                     <Ionicons name={isPaymentWorkerDropdownOpen ? 'chevron-up' : 'chevron-down'} size={15} color={isDark ? colors.textMuted : '#64748b'} />
                   </TouchableOpacity>
-
-                  {/* Worker Search Dropdown Overlay */}
-                  {isPaymentWorkerDropdownOpen && (
-                    <View
-                      style={{
-                        position: 'absolute',
-                        top: 62,
-                        left: 0,
-                        right: 0,
-                        zIndex: 1000,
-                        backgroundColor: isDark ? colors.cardBg : '#ffffff',
-                        borderRadius: RADIUS.md,
-                        borderWidth: 1.5,
-                        borderColor: isDark ? colors.cardBorder : '#cbd5e1',
-                        maxHeight: 220,
-                        elevation: 10,
-                        shadowColor: '#000',
-                        shadowOpacity: 0.2,
-                        shadowRadius: 8,
-                        shadowOffset: { width: 0, height: 4 },
-                        padding: 6,
-                      }}
-                    >
-                      <TextInput
-                        style={{
-                          height: 36,
-                          borderWidth: 1,
-                          borderColor: isDark ? colors.cardBorder : '#cbd5e1',
-                          borderRadius: RADIUS.sm,
-                          paddingHorizontal: 8,
-                          fontSize: 12,
-                          fontFamily: FONT.medium,
-                          color: isDark ? colors.text : '#0f172a',
-                          backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#f8fafc',
-                          marginBottom: 6,
-                        }}
-                        placeholder="Type & search worker..."
-                        placeholderTextColor={isDark ? '#64748b' : '#94a3b8'}
-                        value={paymentWorkerSearchText}
-                        onChangeText={setPaymentWorkerSearchText}
-                        autoFocus
-                      />
-
-                      <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={{ maxHeight: 160 }}>
-                        {filteredWorkersForPaymentSearch.length === 0 ? (
-                          <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b', textAlign: 'center', paddingVertical: 10 }}>
-                            No matching worker found
-                          </Text>
-                        ) : (
-                          filteredWorkersForPaymentSearch.map((w) => {
-                            const isSelected = selectedWorkerForPayment?.id === w.id;
-                            const pending = w.pendingBalance ?? 0;
-                            return (
-                              <TouchableOpacity
-                                key={w.id}
-                                style={{
-                                  flexDirection: 'row',
-                                  alignItems: 'center',
-                                  justifyContent: 'space-between',
-                                  paddingHorizontal: 8,
-                                  paddingVertical: 7,
-                                  borderRadius: RADIUS.sm,
-                                  backgroundColor: isSelected ? (isDark ? 'rgba(22, 163, 74, 0.2)' : '#f0fdf4') : (isDark ? colors.cardBg : '#ffffff'),
-                                  marginBottom: 2,
-                                }}
-                                onPress={() => {
-                                  tap();
-                                  setSelectedWorkerForPayment(w);
-                                  if (pending > 0) setPaymentAmount(String(pending));
-                                  setIsPaymentWorkerDropdownOpen(false);
-                                  setPaymentWorkerSearchText('');
-                                }}
-                              >
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-                                  <Ionicons name="person" size={13} color={isSelected ? '#16a34a' : (isDark ? colors.textMuted : '#64748b')} />
-                                  <Text style={{ fontSize: 12, fontFamily: isSelected ? FONT.bold : FONT.medium, color: isSelected ? '#16a34a' : (isDark ? colors.text : '#0f172a') }}>
-                                    {w.name} {pending > 0 ? `(₹${pending})` : ''}
-                                  </Text>
-                                </View>
-                                {isSelected && <Ionicons name="checkmark" size={14} color="#16a34a" />}
-                              </TouchableOpacity>
-                            );
-                          })
-                        )}
-                      </ScrollView>
-                    </View>
-                  )}
                 </View>
 
                 {/* PAYMENT DATE ON RIGHT SIDE OF SELECT WORKER */}
@@ -1663,6 +1575,714 @@ export function LabourManagementSection() {
       </Modal>
 
       {/* 8. WORKER STATEMENT / KHATA MODAL */}
+      <DropdownPickerModal
+        visible={isAddUnitDropdownOpen}
+        title="Select Default Unit"
+        selectedValue={workerDefaultUnit}
+        options={[
+          'Days',
+          'Hours',
+          'Per Kg',
+          'Per Piece',
+          'Monthly',
+          'Fixed Contract / Lumpsum',
+          'Acre / Kila',
+          'Bags / Catt',
+          'Quintal / Kg',
+          'Trips',
+        ].map((u) => ({ value: u, label: u, icon: 'time-outline' }))}
+        onSelect={(opt) => setWorkerDefaultUnit(opt.value)}
+        onClose={() => setIsAddUnitDropdownOpen(false)}
+      />
+
+      <DropdownPickerModal
+        visible={isWorkerDropdownOpen}
+        title="Select Worker"
+        searchable
+        searchPlaceholder="Type & search worker..."
+        selectedValue={selectedWorkerForWork?.id}
+        options={workers.map((w) => ({
+          value: w.id,
+          label: w.name,
+          subtitle: w.mobile || undefined,
+          icon: 'person',
+        }))}
+        emptyText="No matching worker found"
+        onSelect={(opt) => {
+          const w = workers.find((item) => item.id === opt.value);
+          if (w) {
+            setSelectedWorkerForWork(w);
+            if (w.defaultRate) setWorkRate(String(w.defaultRate));
+            if (w.defaultUnit) setWorkUnit(w.defaultUnit);
+          }
+        }}
+        onClose={() => setIsWorkerDropdownOpen(false)}
+      />
+
+      <DropdownPickerModal
+        visible={isWorkTypeDropdownOpen}
+        title="Select Work Type"
+        selectedValue={workType}
+        options={[
+          'Planting',
+          'Harvesting & Cutting',
+          'Spraying & Fertilizers',
+          'Weeding & Cleaning',
+          'Tractor Driving & Tillage',
+          'Irrigation & Watering',
+          'Loading, Unloading & Mandi',
+          'General Labour Work',
+          'Other Farm Work',
+        ].map((t) => ({ value: t, label: t, icon: 'construct-outline' }))}
+        onSelect={(opt) => setWorkType(opt.value)}
+        onClose={() => setIsWorkTypeDropdownOpen(false)}
+      />
+
+      <DropdownPickerModal
+        visible={isUnitDropdownOpen}
+        title="Select Work Unit"
+        selectedValue={workUnit}
+        options={[
+          'Days',
+          'Hours',
+          'Per Kg',
+          'Per Piece',
+          'Acre / Kila',
+          'Bags / Catt',
+          'Quintal / Kg',
+          'Trips',
+          'Fixed Contract',
+        ].map((u) => ({ value: u, label: u, icon: 'scale-outline' }))}
+        onSelect={(opt) => setWorkUnit(opt.value)}
+        onClose={() => setIsUnitDropdownOpen(false)}
+      />
+
+      {/* DAILY BULK LABOUR SHEET MODAL (Premium, Theme-Linked, Multi-Worker + Multi-Plot Split) */}
+      <Modal
+        visible={showBulkSheetModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowBulkSheetModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View
+            style={[
+              styles.modalCard,
+              {
+                maxHeight: '93%',
+                padding: 0,
+                overflow: 'hidden',
+                backgroundColor: isDark ? colors.cardBg : '#ffffff',
+                borderWidth: 1,
+                borderColor: colors.cardBorder,
+              },
+            ]}
+          >
+            {/* Theme-Linked Gradient Header */}
+            <LinearGradient
+              colors={colors.headerGradient}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{
+                paddingHorizontal: 16,
+                paddingVertical: 14,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 10,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+                <View
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 12,
+                    backgroundColor: 'rgba(255,255,255,0.18)',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderWidth: 1,
+                    borderColor: 'rgba(255,255,255,0.28)',
+                  }}
+                >
+                  <Ionicons name="clipboard" size={20} color="#ffffff" />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={{ fontSize: 16, fontFamily: FONT.extraBold, color: '#ffffff' }} numberOfLines={1}>
+                    Daily Bulk Labour Sheet
+                  </Text>
+                  <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: 'rgba(255,255,255,0.86)' }} numberOfLines={1}>
+                    Mark attendance, units & rates in one sheet
+                  </Text>
+                </View>
+              </View>
+              <TouchableOpacity
+                onPress={() => setShowBulkSheetModal(false)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 17,
+                  backgroundColor: 'rgba(255,255,255,0.16)',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Ionicons name="close" size={18} color="#ffffff" />
+              </TouchableOpacity>
+            </LinearGradient>
+
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ padding: 14, paddingBottom: 16, gap: 12 }}
+            >
+              {/* STEP 1: DATE & WORK TYPE */}
+              <View
+                style={{
+                  backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : '#f8fafc',
+                  borderRadius: RADIUS.lg,
+                  padding: 12,
+                  borderWidth: 1,
+                  borderColor: colors.cardBorder,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                  <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#ffffff' }}>1</Text>
+                  </View>
+                  <Text style={{ fontSize: 12.5, fontFamily: FONT.extraBold, color: colors.text }}>
+                    Date & Work Type
+                  </Text>
+                </View>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.label, { color: colors.textMuted }]}>Work Date *</Text>
+                    <DatePickerField
+                      value={bulkDate}
+                      onChange={setBulkDate}
+                      title="Select Work Date"
+                      style={{ height: 42 }}
+                    />
+                  </View>
+                  <View style={{ flex: 1.35 }}>
+                    <Text style={[styles.label, { color: colors.textMuted }]}>Work Type *</Text>
+                    <TouchableOpacity
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        borderWidth: 1,
+                        borderColor: colors.cardBorder,
+                        borderRadius: RADIUS.md,
+                        paddingHorizontal: 10,
+                        height: 42,
+                        backgroundColor: isDark ? colors.cardBg : '#ffffff',
+                      }}
+                      onPress={() => {
+                        tap();
+                        setIsBulkWorkTypeOpen(true);
+                      }}
+                    >
+                      <Text style={{ flex: 1, fontSize: 12.5, fontFamily: FONT.bold, color: colors.text }} numberOfLines={1}>
+                        {bulkWorkType}
+                      </Text>
+                      <Ionicons name="chevron-down" size={16} color={colors.textMuted} />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+
+              {/* STEP 2: MULTI-PLOT SELECTOR */}
+              <View
+                style={{
+                  backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : '#f8fafc',
+                  borderRadius: RADIUS.lg,
+                  padding: 12,
+                  borderWidth: 1,
+                  borderColor: colors.cardBorder,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, gap: 8 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                    <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#ffffff' }}>2</Text>
+                    </View>
+                    <Text style={{ fontSize: 12.5, fontFamily: FONT.extraBold, color: colors.text }} numberOfLines={1}>
+                      Field (1 or more)
+                    </Text>
+                  </View>
+                  {bulkSelectedCropIds.length > 1 && (
+                    <View style={{ backgroundColor: colors.primaryLight, paddingHorizontal: 8, paddingVertical: 3, borderRadius: RADIUS.pill }}>
+                      <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: colors.primary }}>
+                        Auto-Split ÷ {bulkSelectedCropIds.length}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {activeCrops.map((c) => {
+                    const isSelected = bulkSelectedCropIds.includes(c.id);
+                    const plotLabel = c.plot?.name ? `${c.plot.name} (${c.cropName})` : c.cropName;
+                    return (
+                      <TouchableOpacity
+                        key={c.id}
+                        style={[
+                          styles.pickerChip,
+                          {
+                            paddingVertical: 7,
+                            paddingHorizontal: 11,
+                            borderColor: isSelected ? colors.primary : colors.cardBorder,
+                            backgroundColor: isSelected ? colors.primary : (isDark ? colors.cardBg : '#ffffff'),
+                          },
+                        ]}
+                        onPress={() => toggleBulkCropId(c.id)}
+                      >
+                        <Ionicons name={isSelected ? 'checkmark-circle' : 'leaf-outline'} size={14} color={isSelected ? '#ffffff' : colors.primary} />
+                        <Text style={[styles.pickerChipText, { color: isSelected ? '#ffffff' : colors.text }]}>
+                          {plotLabel}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                  <TouchableOpacity
+                    style={[
+                      styles.pickerChip,
+                      {
+                        paddingVertical: 7,
+                        paddingHorizontal: 11,
+                        borderColor: bulkSelectedCropIds.length === 0 ? colors.primary : colors.cardBorder,
+                        backgroundColor: bulkSelectedCropIds.length === 0 ? colors.primary : (isDark ? colors.cardBg : '#ffffff'),
+                      },
+                    ]}
+                    onPress={() => {
+                      tap();
+                      setBulkSelectedCropIds([]);
+                    }}
+                  >
+                    <Ionicons name="grid-outline" size={14} color={bulkSelectedCropIds.length === 0 ? '#ffffff' : colors.textMuted} />
+                    <Text style={[styles.pickerChipText, { color: bulkSelectedCropIds.length === 0 ? '#ffffff' : colors.text }]}>
+                      General Farm
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                {bulkSelectedCropIds.length > 1 && (
+                  <View
+                    style={{
+                      marginTop: 8,
+                      paddingHorizontal: 10,
+                      paddingVertical: 7,
+                      borderRadius: RADIUS.md,
+                      backgroundColor: colors.primaryLight,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 6,
+                    }}
+                  >
+                    <Ionicons name="information-circle" size={15} color={colors.primary} />
+                    <Text style={{ flex: 1, fontSize: 11, fontFamily: FONT.semiBold, color: colors.primary }}>
+                      Each worker's wage splits equally across {bulkSelectedCropIds.length} plots — worker balance stays 100% exact.
+                    </Text>
+                  </View>
+                )}
+              </View>
+
+              {/* STEP 3: WORKERS LIST */}
+              <View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, gap: 8 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                    <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#ffffff' }}>3</Text>
+                    </View>
+                    <Text style={{ fontSize: 12.5, fontFamily: FONT.extraBold, color: colors.text }}>
+                      Mark Workers ({bulkSelectedSummary.count}/{workers.length})
+                    </Text>
+                  </View>
+
+                  {workers.length > 0 && (
+                    <View style={{ flexDirection: 'row', gap: 6 }}>
+                      <TouchableOpacity
+                        onPress={() => handleToggleAllBulkWorkers(true)}
+                        style={{ paddingHorizontal: 9, paddingVertical: 5, borderRadius: RADIUS.pill, backgroundColor: colors.primaryLight }}
+                      >
+                        <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: colors.primary }}>Select All</Text>
+                      </TouchableOpacity>
+                      {bulkSelectedSummary.count > 0 && (
+                        <TouchableOpacity
+                          onPress={() => handleToggleAllBulkWorkers(false)}
+                          style={{ paddingHorizontal: 9, paddingVertical: 5, borderRadius: RADIUS.pill, backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#f1f5f9' }}
+                        >
+                          <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: colors.textMuted }}>Clear</Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  )}
+                </View>
+
+                {workers.length > 4 && (
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 8,
+                      borderWidth: 1,
+                      borderColor: colors.cardBorder,
+                      backgroundColor: isDark ? colors.cardBg : '#f8fafc',
+                      borderRadius: RADIUS.md,
+                      paddingHorizontal: 10,
+                      height: 38,
+                      marginBottom: 8,
+                    }}
+                  >
+                    <Ionicons name="search" size={15} color={colors.textMuted} />
+                    <TextInput
+                      style={{ flex: 1, fontSize: 12.5, fontFamily: FONT.medium, color: colors.text }}
+                      placeholder="Search worker by name or mobile..."
+                      placeholderTextColor={colors.textMuted}
+                      value={bulkWorkerSearch}
+                      onChangeText={setBulkWorkerSearch}
+                    />
+                    {bulkWorkerSearch.length > 0 && (
+                      <TouchableOpacity onPress={() => setBulkWorkerSearch('')}>
+                        <Ionicons name="close-circle" size={15} color={colors.textMuted} />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                )}
+
+                {filteredBulkWorkers.length === 0 ? (
+                  <View style={{ padding: 20, alignItems: 'center', backgroundColor: isDark ? 'rgba(255,255,255,0.02)' : '#f8fafc', borderRadius: RADIUS.lg }}>
+                    <Text style={{ fontSize: 12.5, fontFamily: FONT.medium, color: colors.textMuted }}>
+                      {workers.length === 0 ? 'No workers registered yet. Add a worker first.' : 'No matching worker found.'}
+                    </Text>
+                  </View>
+                ) : (
+                  <View style={{ gap: 8 }}>
+                    {filteredBulkWorkers.map((w) => {
+                      const row = bulkRows[w.id] || {
+                        selected: false,
+                        unit: w.defaultUnit || 'Days',
+                        rate: w.defaultRate ? String(w.defaultRate) : '',
+                        qty: '1',
+                      };
+                      const rowTotal = (Number(row.qty) || 0) * (Number(row.rate) || 0);
+                      const isHours = row.unit.toLowerCase().includes('hour');
+                      const quickQtys = isHours ? ['2', '4', '6', '8'] : ['0.5', '1', '2'];
+
+                      return (
+                        <View
+                          key={w.id}
+                          style={{
+                            padding: 11,
+                            borderRadius: RADIUS.lg,
+                            borderWidth: row.selected ? 1.5 : 1,
+                            borderColor: row.selected ? colors.primary : colors.cardBorder,
+                            backgroundColor: row.selected
+                              ? (isDark ? 'rgba(255,255,255,0.04)' : colors.primaryLight)
+                              : (isDark ? colors.cardBg : '#ffffff'),
+                          }}
+                        >
+                          <TouchableOpacity
+                            activeOpacity={0.8}
+                            onPress={() => {
+                              tap();
+                              updateBulkRow(w.id, { selected: !row.selected });
+                            }}
+                            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 40 }}
+                          >
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+                              <Ionicons
+                                name={row.selected ? 'checkbox' : 'square-outline'}
+                                size={22}
+                                color={row.selected ? colors.primary : colors.textMuted}
+                              />
+                              <Avatar uri={w.photoUrl} size={36} />
+                              <View style={{ flex: 1, minWidth: 0 }}>
+                                <Text style={{ fontSize: 13.5, fontFamily: FONT.bold, color: colors.text }} numberOfLines={1}>
+                                  {w.name}
+                                </Text>
+                                <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: colors.textMuted }} numberOfLines={1}>
+                                  Default: {w.defaultRate ? `${formatInr(w.defaultRate)} / ${w.defaultUnit || 'Days'}` : 'Set rate below'}
+                                </Text>
+                              </View>
+                            </View>
+                            {row.selected ? (
+                              <View style={{ alignItems: 'flex-end' }}>
+                                <Text style={{ fontSize: 14, fontFamily: FONT.extraBold, color: colors.primary }}>
+                                  {formatInr(rowTotal)}
+                                </Text>
+                                {bulkSelectedCropIds.length > 1 && rowTotal > 0 && (
+                                  <Text style={{ fontSize: 10, fontFamily: FONT.semiBold, color: colors.textMuted }}>
+                                    {formatInr(rowTotal / bulkSelectedCropIds.length)} / plot
+                                  </Text>
+                                )}
+                              </View>
+                            ) : (
+                              <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: colors.textMuted }}>
+                                Tap to add
+                              </Text>
+                            )}
+                          </TouchableOpacity>
+
+                          {row.selected && (
+                            <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.cardBorder, gap: 8 }}>
+                              {/* 1-Tap Quick Qty Chips */}
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: colors.textMuted, marginRight: 2 }}>
+                                  Quick Qty:
+                                </Text>
+                                {quickQtys.map((qOpt) => {
+                                  const activeQty = row.qty === qOpt;
+                                  return (
+                                    <TouchableOpacity
+                                      key={qOpt}
+                                      onPress={() => {
+                                        tap();
+                                        updateBulkRow(w.id, { qty: qOpt });
+                                      }}
+                                      style={{
+                                        paddingHorizontal: 10,
+                                        paddingVertical: 4,
+                                        borderRadius: RADIUS.pill,
+                                        borderWidth: 1,
+                                        borderColor: activeQty ? colors.primary : colors.cardBorder,
+                                        backgroundColor: activeQty ? colors.primary : (isDark ? colors.cardBg : '#ffffff'),
+                                      }}
+                                    >
+                                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: activeQty ? '#ffffff' : colors.text }}>
+                                        {qOpt === '0.5' ? 'Half (0.5)' : qOpt}
+                                      </Text>
+                                    </TouchableOpacity>
+                                  );
+                                })}
+                              </View>
+
+                              {/* Unit, Qty, Rate Row with clear mini-labels */}
+                              <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
+                                <View style={{ flex: 1.25 }}>
+                                  <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: colors.textMuted, marginBottom: 3 }}>
+                                    Unit (Tap to switch)
+                                  </Text>
+                                  <TouchableOpacity
+                                    onPress={() => {
+                                      tap();
+                                      setBulkUnitPickerWorkerId(w.id);
+                                    }}
+                                    style={{
+                                      flexDirection: 'row',
+                                      alignItems: 'center',
+                                      justifyContent: 'space-between',
+                                      gap: 4,
+                                      paddingHorizontal: 9,
+                                      height: 38,
+                                      borderRadius: RADIUS.md,
+                                      borderWidth: 1,
+                                      borderColor: colors.cardBorder,
+                                      backgroundColor: isDark ? colors.cardBg : '#ffffff',
+                                    }}
+                                  >
+                                    <Text style={{ flex: 1, fontSize: 12, fontFamily: FONT.bold, color: colors.text }} numberOfLines={1}>
+                                      {row.unit}
+                                    </Text>
+                                    <Ionicons name="chevron-down" size={14} color={colors.textMuted} />
+                                  </TouchableOpacity>
+                                </View>
+
+                                <View style={{ flex: 0.85 }}>
+                                  <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: colors.textMuted, marginBottom: 3 }}>
+                                    Qty
+                                  </Text>
+                                  <TextInput
+                                    style={[
+                                      styles.input,
+                                      {
+                                        height: 38,
+                                        paddingVertical: 4,
+                                        fontSize: 13,
+                                        fontFamily: FONT.bold,
+                                        textAlign: 'center',
+                                        backgroundColor: isDark ? colors.cardBg : '#ffffff',
+                                      },
+                                    ]}
+                                    placeholder="1"
+                                    placeholderTextColor={colors.textMuted}
+                                    keyboardType="numeric"
+                                    value={row.qty}
+                                    onChangeText={(val) => updateBulkRow(w.id, { qty: val })}
+                                  />
+                                </View>
+
+                                <View style={{ flex: 1 }}>
+                                  <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: colors.textMuted, marginBottom: 3 }}>
+                                    Rate (₹)
+                                  </Text>
+                                  <TextInput
+                                    style={[
+                                      styles.input,
+                                      {
+                                        height: 38,
+                                        paddingVertical: 4,
+                                        fontSize: 13,
+                                        fontFamily: FONT.bold,
+                                        textAlign: 'center',
+                                        backgroundColor: isDark ? colors.cardBg : '#ffffff',
+                                      },
+                                    ]}
+                                    placeholder="₹"
+                                    placeholderTextColor={colors.textMuted}
+                                    keyboardType="numeric"
+                                    value={row.rate}
+                                    onChangeText={(val) => updateBulkRow(w.id, { rate: val })}
+                                  />
+                                </View>
+                              </View>
+                            </View>
+                          )}
+                        </View>
+                      );
+                    })}
+                  </View>
+                )}
+              </View>
+
+              {/* Optional Notes */}
+              <View>
+                <Text style={[styles.label, { color: colors.textMuted }]}>Notes (Optional)</Text>
+                <TextInput
+                  style={[styles.input, { height: 40, backgroundColor: isDark ? colors.cardBg : '#f8fafc' }]}
+                  placeholder="e.g. Morning spray batch..."
+                  placeholderTextColor={colors.textMuted}
+                  value={bulkNotes}
+                  onChangeText={setBulkNotes}
+                />
+              </View>
+
+              {bulkError && <Text style={styles.errorText}>{bulkError}</Text>}
+            </ScrollView>
+
+            {/* Sticky Theme-Linked Footer */}
+            <View
+              style={{
+                borderTopWidth: 1,
+                borderTopColor: colors.cardBorder,
+                backgroundColor: isDark ? colors.cardBg : '#f8fafc',
+                paddingHorizontal: 14,
+                paddingVertical: 12,
+                gap: 8,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={{ fontSize: 12, fontFamily: FONT.semiBold, color: colors.textMuted }}>
+                  Selected: <Text style={{ fontFamily: FONT.extraBold, color: colors.text }}>{bulkSelectedSummary.count} Worker{bulkSelectedSummary.count === 1 ? '' : 's'}</Text>
+                </Text>
+                <Text style={{ fontSize: 15, fontFamily: FONT.extraBold, color: colors.primary }}>
+                  Total: {formatInr(bulkSelectedSummary.totalAmount)}
+                </Text>
+              </View>
+
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <TouchableOpacity
+                  style={[styles.cancelBtn, { minHeight: 44, justifyContent: 'center' }]}
+                  onPress={() => setShowBulkSheetModal(false)}
+                  disabled={bulkSaving}
+                >
+                  <Text style={styles.cancelBtnText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={{ flex: 1.8, borderRadius: RADIUS.md, overflow: 'hidden', minHeight: 44 }}
+                  onPress={handleSaveBulkSheet}
+                  disabled={bulkSaving}
+                  activeOpacity={0.85}
+                >
+                  <LinearGradient
+                    colors={colors.headerGradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 }}
+                  >
+                    {bulkSaving ? (
+                      <ActivityIndicator color="#ffffff" />
+                    ) : (
+                      <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: '#ffffff' }}>
+                        {bulkSelectedSummary.count > 0
+                          ? `Save ${bulkSelectedSummary.count} Entries (${formatInr(bulkSelectedSummary.totalAmount)})`
+                          : 'Save Selected'}
+                      </Text>
+                    )}
+                  </LinearGradient>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <DropdownPickerModal
+        visible={isBulkWorkTypeOpen}
+        title="Select Work Type"
+        selectedValue={bulkWorkType}
+        options={[
+          'Planting',
+          'Harvesting & Cutting',
+          'Spraying & Fertilizers',
+          'Weeding & Cleaning',
+          'Tractor Driving & Tillage',
+          'Irrigation & Watering',
+          'Loading, Unloading & Mandi',
+          'General Labour Work',
+          'Other Farm Work',
+        ].map((t) => ({ value: t, label: t, icon: 'construct-outline' }))}
+        onSelect={(opt) => setBulkWorkType(opt.value)}
+        onClose={() => setIsBulkWorkTypeOpen(false)}
+      />
+
+      <DropdownPickerModal
+        visible={!!bulkUnitPickerWorkerId}
+        title="Select Unit for Today"
+        selectedValue={bulkUnitPickerWorkerId ? bulkRows[bulkUnitPickerWorkerId]?.unit : 'Days'}
+        options={[
+          'Days',
+          'Hours',
+          'Per Kg',
+          'Per Piece',
+          'Acre / Kila',
+          'Bags / Catt',
+          'Quintal / Kg',
+          'Trips',
+          'Fixed Contract',
+        ].map((u) => ({ value: u, label: u, icon: 'scale-outline' }))}
+        onSelect={(opt) => {
+          if (bulkUnitPickerWorkerId) {
+            updateBulkRow(bulkUnitPickerWorkerId, { unit: opt.value });
+          }
+        }}
+        onClose={() => setBulkUnitPickerWorkerId(null)}
+      />
+
+      <DropdownPickerModal
+        visible={isPaymentWorkerDropdownOpen}
+        title="Select Worker for Payment"
+        searchable
+        searchPlaceholder="Type & search worker..."
+        selectedValue={selectedWorkerForPayment?.id}
+        options={workers.map((w) => ({
+          value: w.id,
+          label: w.name,
+          badge: (w.pendingBalance ?? 0) > 0 ? `₹${w.pendingBalance}` : undefined,
+          icon: 'person',
+        }))}
+        emptyText="No matching worker found"
+        onSelect={(opt) => {
+          const w = workers.find((item) => item.id === opt.value);
+          if (w) {
+            setSelectedWorkerForPayment(w);
+            if ((w.pendingBalance ?? 0) > 0) setPaymentAmount(String(w.pendingBalance));
+          }
+        }}
+        onClose={() => setIsPaymentWorkerDropdownOpen(false)}
+      />
+
       <WorkerStatementModal
         workerId={selectedStatementWorkerId}
         onClose={() => setSelectedStatementWorkerId(null)}
@@ -1724,13 +2344,14 @@ export function WorkerStatementModal({
   const farmerMobile = user?.farmMobile || user?.mobile || '';
   const farmerVillage = user?.farmAddress || user?.village || '';
 
-  // Sort timeline newest-first (latest entries on top, older entries below; runningBalance stays accurate)
+  // Backend already returns timeline newest-first with exact chronological runningBalance;
+  // preserve backend order (a.idx - b.idx) on same-date ties so the top entry's balance matches pendingBalance.
   const timeline = useMemo(() => {
     return [...rawTimeline]
       .map((item, idx) => ({ item, idx }))
       .sort((a, b) => {
         const diff = new Date(b.item.date).getTime() - new Date(a.item.date).getTime();
-        return diff !== 0 ? diff : b.idx - a.idx;
+        return diff !== 0 ? diff : a.idx - b.idx;
       })
       .map((x) => x.item);
   }, [rawTimeline]);

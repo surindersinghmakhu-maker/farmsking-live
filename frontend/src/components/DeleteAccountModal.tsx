@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 import { deleteMyAccount, requestDeleteMeOtp } from '@/src/api/users.api';
 import { useAuth } from '@/src/store/auth-context';
+import { useExecutiveTheme } from '@/src/store/theme-context';
 
 interface DeleteAccountModalProps {
   visible: boolean;
@@ -12,6 +13,7 @@ interface DeleteAccountModalProps {
 }
 
 export function DeleteAccountModal({ visible, onClose, portal = 'USER' }: DeleteAccountModalProps) {
+  const { colors, isDark } = useExecutiveTheme();
   const isPartner = portal === 'PARTNER';
   const { user, logout } = useAuth();
   const [mobileInput, setMobileInput] = useState('');
@@ -130,7 +132,7 @@ export function DeleteAccountModal({ visible, onClose, portal = 'USER' }: Delete
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={isDeletedSuccess ? handleFinalSignOut : onClose}>
       <View style={styles.overlay}>
-        <View style={[styles.card, isDeletedSuccess && { borderColor: isPartner ? '#f59e0b' : '#ef4444' }]}>
+        <View style={[styles.card, { backgroundColor: isDark ? colors.cardBg : '#ffffff', borderColor: isDeletedSuccess ? (isPartner ? '#f59e0b' : '#ef4444') : colors.cardBorder, borderWidth: 1 }]}>
           {isDeletedSuccess ? (
             <View style={{ alignItems: 'center', width: '100%', paddingVertical: 6 }}>
               <View style={[styles.iconBg, { backgroundColor: isPartner ? '#fef3c7' : '#fee2e2', width: 56, height: 56, borderRadius: 28, marginBottom: 12 }]}>
@@ -175,8 +177,8 @@ export function DeleteAccountModal({ visible, onClose, portal = 'USER' }: Delete
                 <View style={[styles.iconBg, isPartner && { backgroundColor: '#fef3c7' }]}>
                   <Ionicons name={isPartner ? 'pause-circle-outline' : 'trash-outline'} size={24} color={isPartner ? '#d97706' : '#dc2626'} />
                 </View>
-                <Text style={styles.title}>{isPartner ? 'Deactivate Partner Profile' : 'Delete Account'}</Text>
-                <Text style={styles.subTitle}>
+                <Text style={[styles.title, { color: colors.text }]}>{isPartner ? 'Deactivate Partner Profile' : 'Delete Account'}</Text>
+                <Text style={[styles.subTitle, { color: colors.textMuted }]}>
                   {isPartner
                     ? 'Verify via OTP to suspend partner listings & consultations.'
                     : 'Verify via OTP to permanently delete account.'}

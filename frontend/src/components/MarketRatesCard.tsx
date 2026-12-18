@@ -866,14 +866,31 @@ export function MarketRatesCard() {
       { position: 'relative', overflow: 'hidden' },
     ]}
   >
-      {/* Subtle Background Watermark Grid */}
-      <View style={[styles.posterWatermarkGridContainer, { opacity: colors.isDark ? 0.08 : 0.03 }]} pointerEvents="none">
-        {Array.from({ length: 6 }).map((_, rowIndex) => (
+      {/* Light Centered FarmsKing Logo Watermark */}
+      <View
+        style={{
+          position: 'absolute',
+          top: 0,
+          bottom: 0,
+          left: 0,
+          right: 0,
+          alignItems: 'center',
+          justifyContent: 'center',
+          opacity: isDark ? 0.065 : 0.06,
+        }}
+        pointerEvents="none"
+      >
+        <BrandLogo size={104} useHdQuality useFastBundledOnly />
+      </View>
+
+      {/* Subtle Diagonal Background Watermark Grid */}
+      <View style={[styles.posterWatermarkGridContainer, { opacity: colors.isDark ? 0.06 : 0.04 }]} pointerEvents="none">
+        {Array.from({ length: 5 }).map((_, rowIndex) => (
           <View key={rowIndex} style={styles.posterWatermarkRow}>
             {Array.from({ length: 3 }).map((_, colIndex) => (
               <View key={colIndex} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginHorizontal: 4 }}>
-                <BrandLogo size={14} useGoldRing />
-                <Text style={[styles.posterWatermarkTileText, { color: colors.isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.04)' }]}>FarmsKing</Text>
+                <BrandLogo size={13} useGoldRing />
+                <Text style={[styles.posterWatermarkTileText, { color: colors.isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.12)' }]}>FarmsKing</Text>
               </View>
             ))}
           </View>
@@ -918,12 +935,40 @@ export function MarketRatesCard() {
               No crops in Flowering or Harvesting stage to show live prices.
             </Text>
           ) : (
-            subcategoryRates.map((rate) => {
+            subcategoryRates.map((rate, idx) => {
               const hasLocal = rate.localAvgRate != null && rate.localAvgRate > 0;
               const hasNational = rate.nationalAvgRate != null && rate.nationalAvgRate > 0;
 
+              // Multi-light pastel row palette (soft, readable, theme-aware)
+              const multiLightPalette = [
+                { bg: '#f0fdf4', border: '#bbf7d0', accent: '#16a34a', darkBg: 'rgba(22, 163, 74, 0.10)', darkBorder: 'rgba(74, 222, 128, 0.24)' },
+                { bg: '#f0f9ff', border: '#bae6fd', accent: '#0284c7', darkBg: 'rgba(2, 132, 199, 0.10)', darkBorder: 'rgba(56, 189, 248, 0.24)' },
+                { bg: '#fffbeb', border: '#fde68a', accent: '#d97706', darkBg: 'rgba(217, 119, 6, 0.10)', darkBorder: 'rgba(251, 191, 36, 0.24)' },
+                { bg: '#f5f3ff', border: '#ddd6fe', accent: '#7c3aed', darkBg: 'rgba(124, 58, 237, 0.10)', darkBorder: 'rgba(167, 139, 250, 0.24)' },
+                { bg: '#fff1f2', border: '#fecdd3', accent: '#e11d48', darkBg: 'rgba(225, 29, 72, 0.10)', darkBorder: 'rgba(251, 113, 133, 0.24)' },
+              ];
+              const rowTone = multiLightPalette[idx % multiLightPalette.length];
+
               return (
-                <View key={rate.displayTitle} style={[styles.row, { borderTopColor: colors.isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9' }]}>
+                <View
+                  key={rate.displayTitle}
+                  style={[
+                    styles.row,
+                    {
+                      backgroundColor: isDark ? rowTone.darkBg : rowTone.bg,
+                      borderColor: isDark ? rowTone.darkBorder : rowTone.border,
+                      borderWidth: 1,
+                      borderTopWidth: 1,
+                      borderTopColor: isDark ? rowTone.darkBorder : rowTone.border,
+                      borderLeftWidth: 3.5,
+                      borderLeftColor: rowTone.accent,
+                      borderRadius: 10,
+                      paddingHorizontal: 8,
+                      paddingVertical: 7,
+                      marginVertical: 2.5,
+                    },
+                  ]}
+                >
                   {/* 1. Crop Name (Clickable to open Multi-Mandi State-wise comparison) */}
                   <TouchableOpacity
                     style={styles.cropColumn}
@@ -1388,17 +1433,17 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: '#ffffff',
     borderRadius: RADIUS.lg,
-    padding: 12,
+    padding: 10,
     borderWidth: 1,
     borderColor: '#e2e8f0',
-    marginVertical: 4,
+    marginVertical: 0,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
-    paddingBottom: 6,
+    marginBottom: 8,
+    paddingBottom: 5,
     borderBottomWidth: 1,
     borderBottomColor: '#f1f5f9',
   },

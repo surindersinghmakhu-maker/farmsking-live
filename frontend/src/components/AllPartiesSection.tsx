@@ -53,6 +53,11 @@ const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 };
 
+const cleanPartyAddress = (addr?: string | null): string =>
+  String(addr || '')
+    .replace(/\[(BUYER|SUPPLIER|SERVICE|WORKER|OTHER)\]/gi, '')
+    .trim();
+
 export interface UnifiedPartyItem {
   id: string;
   originalId: string;
@@ -66,7 +71,11 @@ export interface UnifiedPartyItem {
   rawWorker?: LabourWorker;
 }
 
-export function AllPartiesSection() {
+export function AllPartiesSection({
+  onOpenPaymentVoucher,
+}: {
+  onOpenPaymentVoucher?: (type: 'RECEIPT_IN' | 'PAYMENT_OUT', party?: Party | null) => void;
+} = {}) {
   const { colors, isDark } = useExecutiveTheme();
   const { t } = useLanguage();
   const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
@@ -169,15 +178,14 @@ export function AllPartiesSection() {
   const unifiedParties: UnifiedPartyItem[] = useMemo(() => {
     const list: UnifiedPartyItem[] = [];
 
-    // 1. General Parties (Buyers, Suppliers, Traders)
+    // 1. General Parties (Buyers, Suppliers, Traders — clean explicit types, no name guessing)
     (rawParties || []).forEach((p) => {
       const bal = Number(p.balance || 0);
+      const explicitType = String((p as any).partyType || (p as any).role || '').toUpperCase();
       let cat: 'BUYER' | 'SUPPLIER' | 'PARTY' = 'PARTY';
-      const lowerName = (p.name || '').toLowerCase();
-      const upperAddr = (p.address || '').toUpperCase();
-      if (upperAddr.includes('[SUPPLIER]') || lowerName.includes('trader') || lowerName.includes('supplier') || lowerName.includes('kisan') || lowerName.includes('mandi')) {
+      if (explicitType === 'SUPPLIER') {
         cat = 'SUPPLIER';
-      } else if (upperAddr.includes('[BUYER]')) {
+      } else if (explicitType === 'BUYER') {
         cat = 'BUYER';
       } else if (bal > 0) {
         cat = 'BUYER';
@@ -190,7 +198,7 @@ export function AllPartiesSection() {
         originalId: p.id,
         name: p.name,
         mobile: p.mobile,
-        address: p.address,
+        address: cleanPartyAddress(p.address),
         category: cat,
         balance: bal,
         isLabourWorker: false,
@@ -239,7 +247,7 @@ export function AllPartiesSection() {
     setEditingItem(item);
     setEditName(item.name);
     setEditMobile(item.mobile || '');
-    setEditAddress(item.address || '');
+    setEditAddress(cleanPartyAddress(item.address));
     setEditPartyType(
       item.isLabourWorker
         ? 'WORKER'
@@ -307,11 +315,10 @@ export function AllPartiesSection() {
           address: newAddress.trim() || undefined,
         });
       } else {
-        const baseAddr = newAddress.trim() || 'Local Party';
         await createParty.mutateAsync({
           name: newName.trim(),
           mobile: newMobile.trim() || undefined,
-          address: `${baseAddr} [${newPartyType}]`,
+          address: newAddress.trim() || '',
         });
       }
       setShowCreateModal(false);
@@ -478,12 +485,46 @@ export function AllPartiesSection() {
                     </View>
                   </View>
 
-                  {/* Right: Net Balance + Statement Button */}
+                  {/* Right: Net Balance + Pay/Receive + Statement Button */}
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     {/* Party Balance */}
                     <View style={[styles.balanceBadge, { backgroundColor: badgeBg, borderColor: badgeBorder }]}>
                       <Text style={[styles.balanceBadgeText, { color: badgeColor }]}>{balanceText}</Text>
                     </View>
+
+                    {onOpenPaymentVoucher ? (
+                      <TouchableOpacity
+                        style={[
+                          styles.compactBtn,
+                          {
+                            backgroundColor: isDr ? '#fef2f2' : '#f0fdf4',
+                            borderColor: isDr ? '#fecdd3' : '#bbf7d0',
+                            borderWidth: 1,
+                          },
+                        ]}
+                        activeOpacity={0.8}
+                        onPress={() => {
+                          tap();
+                          const targetParty: Party = item.isLabourWorker
+                            ? ({
+                                id: item.originalId,
+                                ownerId: '',
+                                name: item.name.startsWith('👷') ? item.name : `👷 ${item.name}`,
+                                mobile: item.mobile ?? undefined,
+                                address: item.address || 'Labour Worker',
+                                balance: -Math.abs(item.balance),
+                                createdAt: new Date().toISOString(),
+                                isWorker: true,
+                              } as any)
+                            : (item.rawParty as Party);
+                          onOpenPaymentVoucher(isCr ? 'RECEIPT_IN' : 'PAYMENT_OUT', targetParty);
+                        }}
+                      >
+                        <Text style={[styles.compactBtnText, { color: isDr ? '#dc2626' : '#16a34a', fontFamily: FONT.bold }]}>
+                          {isCr ? 'Receive' : 'Pay'}
+                        </Text>
+                      </TouchableOpacity>
+                    ) : null}
 
                     {/* Statement Button at the end */}
                     <TouchableOpacity

@@ -125,7 +125,7 @@ export function ProfessionalOverviewView({
               <Text style={{ flex: 0.9, minWidth: 0, fontSize: 10, fontFamily: FONT.bold, color: '#ffffff', textAlign: 'right' }} numberOfLines={1}>INCOME</Text>
               <Text style={{ flex: 0.9, minWidth: 0, fontSize: 10, fontFamily: FONT.bold, color: '#ffffff', textAlign: 'right' }} numberOfLines={1}>EXPENSE</Text>
               <Text style={{ flex: 1, minWidth: 0, fontSize: 10, fontFamily: FONT.bold, color: '#ffffff', textAlign: 'center' }} numberOfLines={1}>NET</Text>
-              <Text style={{ width: 52, fontSize: 10, fontFamily: FONT.bold, color: '#ffffff', textAlign: 'center' }} numberOfLines={1}>VIEW</Text>
+              <Text style={{ width: 64, fontSize: 9.5, fontFamily: FONT.bold, color: '#ffffff', textAlign: 'center' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>STATEMENT</Text>
             </View>
 
             {rows.map((c, idx) => {
@@ -191,9 +191,9 @@ export function ProfessionalOverviewView({
                     </View>
                   </View>
 
-                  <View style={{ width: 52, alignItems: 'center' }}>
+                  <View style={{ width: 64, alignItems: 'center' }}>
                     <TouchableOpacity
-                      style={[styles.cropStatementBtn, isDark && { backgroundColor: 'rgba(2, 132, 199, 0.2)', borderColor: 'rgba(56, 189, 248, 0.4)' }, { paddingHorizontal: 6, paddingVertical: 4 }]}
+                      style={[styles.cropStatementBtn, isDark && { backgroundColor: 'rgba(2, 132, 199, 0.2)', borderColor: 'rgba(56, 189, 248, 0.4)' }, { paddingHorizontal: 8, paddingVertical: 4 }]}
                       activeOpacity={0.8}
                       onPress={() => {
                         tap();
@@ -201,7 +201,7 @@ export function ProfessionalOverviewView({
                       }}
                     >
                       <Ionicons name="document-text-outline" size={11} color={isDark ? '#38bdf8' : '#0284c7'} />
-                      <Text style={[styles.cropStatementBtnText, isDark && { color: '#38bdf8' }, { fontSize: 9.5 }]}>Stmt</Text>
+                      <Text style={[styles.cropStatementBtnText, isDark && { color: '#38bdf8' }, { fontSize: 9.5 }]}>View</Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -370,9 +370,9 @@ export function ProfessionalOverviewView({
         </View>
       </View>
 
-      {/* 2. Active Crops Performance Overview (stage < COMPLETED) */}
+      {/* 2. Active Crops Performance (stage < COMPLETED) */}
       {renderCropPerformanceSection(
-        '🌱 Crop Performance Overview',
+        '🌱 Crop Performance',
         `${activeCropRows.length} Active Field${activeCropRows.length === 1 ? '' : 's'}`,
         activeCropRows,
         'No Active Crops',

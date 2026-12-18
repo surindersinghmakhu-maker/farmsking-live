@@ -451,7 +451,7 @@ function TabItemButton({
           },
         ]}
       >
-        {isFreshNature && (routeName === 'index' || routeName === 'farm' || routeName === 'garden' || routeName === 'farmers' || routeName === 'records' || routeName === 'shop') ? (
+        {isFreshNature && (routeName === 'index' || routeName === 'farm' || routeName === 'garden' || routeName === 'farmers' || routeName === 'records') ? (
           <Text style={{ fontSize: 19, lineHeight: 22 }}>
             {routeName === 'index'
               ? '🏠'
@@ -459,9 +459,7 @@ function TabItemButton({
               ? '🌱'
               : routeName === 'farm' || routeName === 'farmers'
               ? '🌿'
-              : routeName === 'records'
-              ? '📊'
-              : '🏪'}
+              : '📊'}
           </Text>
         ) : options.tabBarIcon ? (
           options.tabBarIcon({

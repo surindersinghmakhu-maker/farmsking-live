@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useFarmerPlanHistory, PLAN_META } from '@/src/hooks/useFarmerPlan';
 import { FarmerPlanType } from '@/src/api/farmerPlans.api';
+import { useExecutiveTheme } from '@/src/store/theme-context';
 
 interface MembershipHistoryModalProps {
   visible: boolean;
@@ -24,6 +25,7 @@ export const MembershipHistoryModal: React.FC<MembershipHistoryModalProps> = ({
   onClose,
   farmerId,
 }) => {
+  const { colors, isDark } = useExecutiveTheme();
   const { data, isLoading } = useFarmerPlanHistory(farmerId);
 
   const activeRecord = data?.activeRecord;
@@ -39,25 +41,25 @@ export const MembershipHistoryModal: React.FC<MembershipHistoryModalProps> = ({
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>
-        <View style={[styles.card, premiumShadow('#000000', 'lg')]}>
+        <View style={[styles.card, premiumShadow('#000000', 'lg'), { backgroundColor: isDark ? colors.cardBg : '#ffffff', borderWidth: 1, borderColor: colors.cardBorder }]}>
           {/* Header */}
-          <View style={styles.headerRow}>
-            <View style={styles.headerIconCircle}>
-              <Ionicons name="time" size={24} color="#0284c7" />
+          <View style={[styles.headerRow, { borderBottomColor: colors.cardBorder }]}>
+            <View style={[styles.headerIconCircle, { backgroundColor: colors.primaryLight }]}>
+              <Ionicons name="time" size={24} color={colors.primary} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.title}>📜 VIP Pass & Care Plan History</Text>
-              <Text style={styles.subtitle}>
+              <Text style={[styles.title, { color: colors.text }]}>📜 VIP Pass & Care Plan History</Text>
+              <Text style={[styles.subtitle, { color: colors.textMuted }]}>
                 Track Active, Sleep Mode (Paused), and Past VIP Passes
               </Text>
             </View>
             <TouchableOpacity onPress={onClose}>
-              <Ionicons name="close-circle" size={24} color="#94a3b8" />
+              <Ionicons name="close-circle" size={24} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
 
           {isLoading ? (
-            <ActivityIndicator color="#0284c7" style={{ marginVertical: 32 }} />
+            <ActivityIndicator color={colors.primary} style={{ marginVertical: 32 }} />
           ) : (
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingVertical: 4 }}>
               {/* 1. SLEEP MODE PLANS (PAUSED) */}

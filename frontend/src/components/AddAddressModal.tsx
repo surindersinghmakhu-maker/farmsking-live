@@ -17,6 +17,7 @@ import { useCreateAddress, useUpdateAddress } from '@/src/hooks/useAddresses';
 import { CustomerAddress, CreateAddressPayload } from '@/src/api/addresses.api';
 import { lookupPincode, PincodeOffice } from '@/src/api/pincode.api';
 import { FONT, RADIUS } from '@/constants/theme';
+import { useExecutiveTheme } from '@/src/store/theme-context';
 
 const tap = () => {
   if (Platform.OS !== 'web') {
@@ -42,8 +43,10 @@ export default function AddAddressModal({
   editingAddress,
   onClose,
   onSaved,
-  primaryColor = '#15803d',
+  primaryColor,
 }: AddAddressModalProps) {
+  const { colors, isDark } = useExecutiveTheme();
+  const activePrimary = primaryColor || colors.primary;
   const { user } = useAuth();
   const createAddress = useCreateAddress();
   const updateAddress = useUpdateAddress();
@@ -171,16 +174,16 @@ export default function AddAddressModal({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => { reset(); onClose(); }}>
       <View style={modalStyles.modalOverlay}>
-        <View style={modalStyles.modalContent}>
-          <View style={modalStyles.modalHeader}>
+        <View style={[modalStyles.modalContent, { backgroundColor: isDark ? colors.cardBg : '#ffffff', borderWidth: 1, borderColor: colors.cardBorder }]}>
+          <View style={[modalStyles.modalHeader, { borderBottomColor: colors.cardBorder }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Ionicons name="location-sharp" size={18} color={primaryColor} />
-              <Text style={modalStyles.modalTitle}>
+              <Ionicons name="location-sharp" size={18} color={activePrimary} />
+              <Text style={[modalStyles.modalTitle, { color: colors.text }]}>
                 {editingAddress ? 'Edit Registered Address' : 'Add Registered Address'}
               </Text>
             </View>
             <TouchableOpacity onPress={() => { reset(); onClose(); }} style={{ padding: 2 }}>
-              <Ionicons name="close-circle" size={22} color="#64748b" />
+              <Ionicons name="close-circle" size={22} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
 
@@ -192,11 +195,12 @@ export default function AddAddressModal({
                   key={t}
                   style={[
                     modalStyles.tagChip,
-                    tag === t && { backgroundColor: primaryColor, borderColor: primaryColor },
+                    { borderColor: colors.cardBorder, backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : '#f8fafc' },
+                    tag === t && { backgroundColor: activePrimary, borderColor: activePrimary },
                   ]}
                   onPress={() => { tap(); setTag(t); }}
                 >
-                  <Text style={[modalStyles.tagChipText, tag === t && { color: '#ffffff' }]}>
+                  <Text style={[modalStyles.tagChipText, { color: colors.text }, tag === t && { color: '#ffffff' }]}>
                     {t === 'HOME' ? '🏠 HOME' : t === 'FARM' ? '🌾 FARM' : '🏢 WORK'}
                   </Text>
                 </TouchableOpacity>
@@ -235,7 +239,7 @@ export default function AddAddressModal({
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Text style={modalStyles.inputLabel}>6-Digit PIN Code *</Text>
                 {isLoading ? (
-                  <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: primaryColor }}>Fetching branches...</Text>
+                  <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: activePrimary }}>Fetching branches...</Text>
                 ) : null}
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -249,9 +253,9 @@ export default function AddAddressModal({
                   onChangeText={handlePincodeChange}
                 />
                 {isLoading ? (
-                  <ActivityIndicator size="small" color={primaryColor} />
+                  <ActivityIndicator size="small" color={activePrimary} />
                 ) : pincode.length === 6 && district ? (
-                  <Ionicons name="checkmark-circle" size={20} color={primaryColor} />
+                  <Ionicons name="checkmark-circle" size={20} color={activePrimary} />
                 ) : null}
               </View>
             </View>
@@ -277,8 +281,8 @@ export default function AddAddressModal({
                     onPress={() => setIsPostOfficeExpanded(true)}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-                      <Ionicons name="checkmark-circle" size={16} color={primaryColor} />
-                      <Text style={[modalStyles.selectedOfficeText, { color: primaryColor }]}>
+                      <Ionicons name="checkmark-circle" size={16} color={activePrimary} />
+                      <Text style={[modalStyles.selectedOfficeText, { color: activePrimary }]}>
                         {postOffice}
                       </Text>
                       <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#475569' }}>
@@ -286,8 +290,8 @@ export default function AddAddressModal({
                       </Text>
                     </View>
                     <View style={modalStyles.changePill}>
-                      <Text style={[modalStyles.changePillText, { color: primaryColor }]}>Select</Text>
-                      <Ionicons name="chevron-down" size={12} color={primaryColor} />
+                      <Text style={[modalStyles.changePillText, { color: activePrimary }]}>Select</Text>
+                      <Ionicons name="chevron-down" size={12} color={activePrimary} />
                     </View>
                   </TouchableOpacity>
                 ) : (
@@ -313,9 +317,9 @@ export default function AddAddressModal({
                             <Ionicons
                               name={isSelected ? 'radio-button-on' : 'radio-button-off'}
                               size={14}
-                              color={isSelected ? primaryColor : '#94a3b8'}
+                              color={isSelected ? activePrimary : '#94a3b8'}
                             />
-                            <Text style={[modalStyles.expandedOfficeText, isSelected && { color: primaryColor, fontFamily: FONT.bold }]}>
+                            <Text style={[modalStyles.expandedOfficeText, isSelected && { color: activePrimary, fontFamily: FONT.bold }]}>
                               {office.name} ({office.district})
                             </Text>
                           </TouchableOpacity>
@@ -381,7 +385,7 @@ export default function AddAddressModal({
 
             {/* Submit Button */}
             <TouchableOpacity
-              style={[modalStyles.modalSubmitBtn, { backgroundColor: primaryColor }]}
+              style={[modalStyles.modalSubmitBtn, { backgroundColor: activePrimary }]}
               onPress={handleSave}
               disabled={isPending}
             >

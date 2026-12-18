@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from '@/src/utils/haptics';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { CurrentWeather, DailyForecastDay } from '../api/weather.api';
+import { useExecutiveTheme } from '@/src/store/theme-context';
 
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -28,6 +29,7 @@ interface WeatherForecastModalProps {
 }
 
 export function WeatherForecastModal({ visible, weather, onClose }: WeatherForecastModalProps) {
+  const { colors, isDark } = useExecutiveTheme();
   if (!visible || !weather) return null;
 
   let forecastList = weather.forecast ?? [];
@@ -60,22 +62,22 @@ export function WeatherForecastModal({ visible, weather, onClose }: WeatherForec
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
-        <View style={styles.modalCard}>
+        <View style={[styles.modalCard, { backgroundColor: isDark ? colors.cardBg : '#ffffff', borderWidth: 1, borderColor: colors.cardBorder }]}>
           {/* Modal Header */}
-          <View style={styles.modalHeader}>
+          <View style={[styles.modalHeader, { borderBottomColor: colors.cardBorder }]}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.modalTitle}>☀️ 7-Day Weather Forecast</Text>
-              <Text style={styles.locationText} numberOfLines={1}>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>☀️ 7-Day Weather Forecast</Text>
+              <Text style={[styles.locationText, { color: colors.textMuted }]} numberOfLines={1}>
                 📍 {weather.locationLabel || 'Local Location'}
               </Text>
             </View>
-            <TouchableOpacity style={styles.closeBtn} onPress={onClose} activeOpacity={0.7}>
-              <Ionicons name="close" size={18} color="#64748b" />
+            <TouchableOpacity style={[styles.closeBtn, { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#f1f5f9' }]} onPress={onClose} activeOpacity={0.7}>
+              <Ionicons name="close" size={18} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
 
           {/* Current Live Weather Hero */}
-          <View style={[styles.currentHero, weather.isRaining && styles.currentHeroRed]}>
+          <View style={[styles.currentHero, isDark && { backgroundColor: 'rgba(255,255,255,0.04)', borderColor: colors.cardBorder }, weather.isRaining && styles.currentHeroRed]}>
             <View style={styles.currentHeroLeft}>
               <Ionicons
                 name={conditionIcon(weather.condition, weather.isRaining).icon}

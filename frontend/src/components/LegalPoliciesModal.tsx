@@ -12,6 +12,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { FONT, RADIUS, SPACING } from '@/constants/theme';
 import { FARMSKING_CORPORATE_IDENTITY } from '@/src/constants/corporateIdentity';
+import { useExecutiveTheme } from '@/src/store/theme-context';
 
 export type PolicyType = 'TERMS_OF_SERVICE' | 'PRIVACY_POLICY' | 'REFUND_POLICY' | 'SHIPPING_POLICY';
 
@@ -26,6 +27,7 @@ export function LegalPoliciesModal({
   initialType = 'TERMS_OF_SERVICE',
   onClose,
 }: LegalPoliciesModalProps) {
+  const { colors, isDark } = useExecutiveTheme();
   const [activeTab, setActiveTab] = useState<PolicyType>(initialType);
   const { width, height } = useWindowDimensions();
   const isMobile = width < 640;
@@ -78,12 +80,12 @@ export function LegalPoliciesModal({
         />
 
         {/* Modal Card */}
-        <View style={[styles.card, { maxHeight: Math.min(height * 0.9, 740) }]}>
+        <View style={[styles.card, { maxHeight: Math.min(height * 0.9, 740), backgroundColor: isDark ? colors.cardBg : '#0f172a', borderColor: colors.cardBorder }]}>
           {/* Header with Title and Prominent Close [X] Button */}
-          <View style={styles.header}>
+          <View style={[styles.header, { borderBottomColor: colors.cardBorder }]}>
             <View style={styles.headerTitleWrap}>
-              <View style={styles.iconBadge}>
-                <Ionicons name={getHeaderIcon()} size={18} color="#10b981" />
+              <View style={[styles.iconBadge, { backgroundColor: colors.primaryLight }]}>
+                <Ionicons name={getHeaderIcon()} size={18} color={colors.primary} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.title} numberOfLines={1}>

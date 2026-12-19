@@ -16,6 +16,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 import PublicHeader from '@/components/PublicHeader';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { useLanguage } from '@/src/store/language-context';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface FAQItem {
@@ -88,6 +89,7 @@ const FAQS_DATA: FAQItem[] = [
 export default function SupportPage() {
   const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
+  const { t } = useLanguage();
   const { width } = useWindowDimensions();
   const isMobile = width <= 768;
 
@@ -163,7 +165,7 @@ export default function SupportPage() {
             </View>
 
             <Text style={[styles.heroTitle, isDay ? styles.heroTitleDay : styles.heroTitleNight]}>
-              FarmsKing Help Center
+              {t('supportTitle', 'Help & Support')}
             </Text>
             <Text style={[styles.heroSub, isDay ? styles.heroSubDay : styles.heroSubNight]}>
               Comprehensive guidance and 24/7 support for cultivators, farmers, agronomists, and agri-dealers across India.

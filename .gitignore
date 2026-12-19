@@ -83,6 +83,7 @@ data/statutory_promoters_master_data.json
 *.key
 *.p12
 *service-account*.json
+*firebase-adminsdk*.json
 pm2-error.txt
 frontend/public/pm2-error.txt
 

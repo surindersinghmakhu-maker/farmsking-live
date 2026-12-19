@@ -1,7 +1,7 @@
-FarmsKing v3.1.0 (Build 16) - Release Notes
-
-- Gardener Home Redesign: Compact 1-row horizontal My Plantings gallery with category tabs (Plants, Trees, Gardens) and plant age display (days / months+).
-- Visual Growth Timeline: Numbered circular stage timeline with full-size photo gallery, upload date & time stamps, and FarmsKing badge.
-- Plant Sharing & Wallet Rewards: Share lifetime plant gallery links with friends, track views, and earn 0.01 point per unique open (redeemable in payments from 1 point = ₹1).
-- My Garden Management: Edit planting details, upload photos via Live Camera or Gallery with balanced compression, and 5-day delete / finish history protection.
-- Crop Doctor Dashboard: Requests tab pinned leftmost for faster triage.
+<en-US>
+FarmsKing v3.3.0 (Build 18):
+- Crop Doctor SOS Review: Doctors review all farmer photos, crop history & details before prescribing.
+- Upgraded Store & Dashboard: New colorful Store tab icon and cleaner action buttons.
+- Accurate Worker Statements: Fixed chronological order and running balance alignment.
+- Privacy & System Photo Picker compliance, plus stability improvements.
+</en-US>

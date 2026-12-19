@@ -25,6 +25,7 @@ import * as Google from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
 import { useAuth } from '@/src/store/auth-context';
 import { useRole } from '@/src/store/role-context';
+import { useLanguage } from '@/src/store/language-context';
 import { useUpdateMyAddress } from '@/src/hooks/useAdvisorProfile';
 import { useMyAddresses, useCreateAddress, useUpdateAddress, useDeleteAddress, useSetDefaultAddress } from '@/src/hooks/useAddresses';
 import { verifyAccountPassword, sendEmailVerificationApi, sendEmailUpdateOtpApi, verifyEmailUpdateOtpApi, sendUpiUpdateOtpApi, verifyUpiUpdateOtpApi, changePasswordApi, forgotPasswordStart } from '@/src/api/auth.api';
@@ -65,6 +66,7 @@ export default function ProfileScreen() {
   const params = useLocalSearchParams<{ tab?: string; openPassword?: string }>();
   const { user, updateUser, refreshUser, linkGoogle, unlinkGoogle, sendMobileLinkOtp, verifyMobileLinkOtp } = useAuth();
   const { role } = useRole();
+  const { t } = useLanguage();
   const updateAddress = useUpdateMyAddress();
   const isCustomerRole =
     role === 'CUSTOMER' ||
@@ -940,12 +942,12 @@ export default function ProfileScreen() {
         </TouchableOpacity>
         <Text style={styles.headerTitle}>
           {activeTab === 'ADDRESSES'
-            ? 'My Registered Addresses'
+            ? t('myAddresses', 'My Registered Addresses')
             : isAdmin
               ? 'System Admin Profile'
               : isWorker
                 ? 'Worker & Labour Profile'
-                : 'Personal Profile'}
+                : t('profileTitle', 'Personal Profile')}
         </Text>
         <View style={{ width: 36 }} />
       </LinearGradient>

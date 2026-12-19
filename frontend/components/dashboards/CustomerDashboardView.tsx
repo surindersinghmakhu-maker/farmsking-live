@@ -7,6 +7,7 @@ import { RoleHeader } from './RoleHeader';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useAuth } from '@/src/store/auth-context';
+import { useLanguage } from '@/src/store/language-context';
 import { useProducts } from '@/src/hooks/useProducts';
 import { formatInr } from '@/src/utils/formatInr';
 import { useExecutiveTheme } from '@/src/store/theme-context';
@@ -27,6 +28,7 @@ export const CustomerDashboardView: React.FC = () => {
   const { colors: tConfig } = useExecutiveTheme();
   const router = useRouter();
   const { user } = useAuth();
+  const { t } = useLanguage();
   const { data: products } = useProducts();
   const [sortMode, setSortMode] = useState<SortMode>('RECENT');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -69,7 +71,7 @@ export const CustomerDashboardView: React.FC = () => {
       <RoleHeader
         currentRole="CUSTOMER"
         profileName={user?.name || 'Customer'}
-        subtitle="Happy Customer"
+        subtitle={t('customerWorkspaceTitle', 'Happy Customer')}
         avatarUrl={user?.photoUrl || 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150'}
       />
 
@@ -77,9 +79,9 @@ export const CustomerDashboardView: React.FC = () => {
         {/* Products */}
         <View style={[styles.sectionCard, premiumShadow('#0f172a', 'sm')]}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>All Products</Text>
+            <Text style={styles.sectionTitle}>{t('tabProducts', 'All Products')}</Text>
             <TouchableOpacity activeOpacity={0.7} onPress={() => router.push('/(user)/(tabs)/shop' as never)}>
-              <Text style={[styles.viewAllText, { color: theme.primary }]}>Open Shop</Text>
+              <Text style={[styles.viewAllText, { color: theme.primary }]}>{t('customerBrowseStore', 'Open Shop')}</Text>
             </TouchableOpacity>
           </View>
 

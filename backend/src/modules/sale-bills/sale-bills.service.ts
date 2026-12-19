@@ -264,12 +264,18 @@ export class SaleBillsService {
     return bill;
   }
 
-  async listMine(user: AuthUser) {
+  async listMine(user: AuthUser, page?: string, limit?: string) {
     await assertSupervisorPermission(this.prisma, user, 'sales', 'view');
     const farmerId = getEffectiveFarmerId(user);
+    // Cap page size (default 200, max 500) to avoid unbounded full-history scans while keeping array response compatible.
+    const take = Math.min(Math.max(Number(limit) || 200, 1), 500);
+    const currentPage = Math.max(Number(page) || 1, 1);
+    const skip = (currentPage - 1) * take;
     return this.prisma.saleBill.findMany({
       where: { farmerId },
       orderBy: { createdAt: 'desc' },
+      skip,
+      take,
     });
   }
 

@@ -225,12 +225,17 @@ let SaleBillsService = class SaleBillsService {
         }
         return bill;
     }
-    async listMine(user) {
+    async listMine(user, page, limit) {
         await (0, supervisor_permission_util_1.assertSupervisorPermission)(this.prisma, user, 'sales', 'view');
         const farmerId = (0, effective_farmer_util_1.getEffectiveFarmerId)(user);
+        const take = Math.min(Math.max(Number(limit) || 200, 1), 500);
+        const currentPage = Math.max(Number(page) || 1, 1);
+        const skip = (currentPage - 1) * take;
         return this.prisma.saleBill.findMany({
             where: { farmerId },
             orderBy: { createdAt: 'desc' },
+            skip,
+            take,
         });
     }
     async countMine(user) {

@@ -374,8 +374,8 @@ export function AllPartiesSection({
       </View>
 
 
-      {/* 2. Compact Filter Chips */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginBottom: 8 }}>
+      {/* 2. Responsive Filter Chips */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
         {[
           { key: 'ALL', label: `All (${unifiedParties.length})` },
           { key: 'BUYERS', label: 'Buyers' },
@@ -386,20 +386,20 @@ export function AllPartiesSection({
           return (
             <TouchableOpacity
               key={f.key}
-              style={[styles.filterChip, isActive && styles.filterChipActive]}
+              style={[styles.filterChip, { flexGrow: 1, minWidth: 74, alignItems: 'center', justifyContent: 'center' }, isActive && styles.filterChipActive]}
               activeOpacity={0.8}
               onPress={() => {
                 tap();
                 setSelectedFilter(f.key as any);
               }}
             >
-              <Text style={[styles.filterChipText, isActive && styles.filterChipTextActive]}>
+              <Text style={[styles.filterChipText, isActive && styles.filterChipTextActive]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}>
                 {f.label}
               </Text>
             </TouchableOpacity>
           );
         })}
-      </ScrollView>
+      </View>
 
       {/* 3. Compact Professional Parties List */}
       {isLoading ? (
@@ -831,6 +831,9 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
     const rawEntry = row.rawEntries?.[0];
     const saleBillId = row.saleBillId || rawEntry?.saleBillId || rawEntry?.saleBill?.id;
     const paymentReceiptId = row.paymentReceiptId || rawEntry?.paymentReceiptId || rawEntry?.paymentReceipt?.id;
+    // Live chronological balances as of this exact statement entry (stays accurate even if earlier entries were edited)
+    const statementClosingBal = Number(row.runningBalance ?? 0);
+    const statementPrevBal = statementClosingBal - Number(row.netChange ?? 0);
 
     const isSale = Boolean(
       saleBillId ||
@@ -848,9 +851,9 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
           if (bill) {
             const rcvdAmt = bill.amountReceived !== undefined && bill.amountReceived !== null ? Number(bill.amountReceived) : 0;
             const totalAmt = Number(bill.totalAmount || 0);
-            const prevBal = Number(bill.previousBalance || 0);
+            const prevBal = statementPrevBal;
             const thisBal = bill.thisSaleBalance !== undefined ? Number(bill.thisSaleBalance) : Math.max(0, totalAmt - rcvdAmt);
-            const netRecv = bill.netReceivable !== undefined ? Number(bill.netReceivable) : prevBal + thisBal;
+            const netRecv = statementClosingBal;
 
             setPreviewInvoice({
               billNo: bill.billNo,
@@ -929,9 +932,9 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
               receiverName: user?.name || farmerName,
               partyName: receipt.partyName || partyName,
               isReceived: receipt.isReceived,
-              previousBalance: Number(receipt.previousBalance),
+              previousBalance: statementPrevBal,
               paymentAmount: Number(receipt.paymentAmount),
-              netBalance: Number(receipt.netBalance),
+              netBalance: statementClosingBal,
               date: formatDateDDMMYYYY(created),
               time: created.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
             });

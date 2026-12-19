@@ -52,6 +52,7 @@ import { useAllPlants } from '@/src/hooks/useGardens';
 import { scheduleCareTaskReminder, cancelCareTaskReminder } from '@/src/utils/gardenReminders';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { useAuth } from '@/src/store/auth-context';
+import { useLanguage } from '@/src/store/language-context';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { Avatar } from '@/src/components/Avatar';
 
@@ -630,6 +631,7 @@ export const GardenerDashboardView: React.FC = () => {
   const queryClient = useQueryClient();
   const { colors: tConfig, isDark } = useExecutiveTheme();
   const { user } = useAuth();
+  const { t } = useLanguage();
   const { width } = useWindowDimensions();
   const isCompact = width < 400;
   const isDesktop = width >= 768;
@@ -2185,7 +2187,7 @@ export const GardenerDashboardView: React.FC = () => {
               }}
             >
               <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: isDark ? '#86efac' : '#15803d' }}>
-                My Garden →
+                {t('tabGardens', 'My Garden')} →
               </Text>
             </TouchableOpacity>
           </View>

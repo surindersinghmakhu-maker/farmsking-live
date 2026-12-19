@@ -61,7 +61,7 @@ import { useCart } from '@/src/store/cart-context';
 import { Product, CustomerOrder, OrderStatus } from '@/src/types/api';
 import { showToastError, showToastInfo, showToastSuccess } from '@/src/components/GlobalToastHost';
 import { BrandLogo } from '@/src/components/BrandLogo';
-import { UnderMaintenanceView } from '@/src/components/UnderMaintenanceView';
+import { StoreComingSoonBanner } from '@/src/components/StoreComingSoonBanner';
 import { ProductReviewsSection } from '@/src/components/ProductReviewsSection';
 import { CustomerTrustStrip } from '@/src/components/CustomerTrustStrip';
 import { LegalPoliciesModal, PolicyType } from '@/src/components/LegalPoliciesModal';
@@ -419,10 +419,13 @@ export default function AgriStoreScreen({
   }, [isAdminOrSuperAdmin]);
 
   const isMaintenanceOn = Boolean(settings?.storefrontMaintenanceMode);
-
-  if (isMaintenanceOn && !isAdminOrSuperAdmin) {
-    return <UnderMaintenanceView moduleName="E-Commerce Store" />;
-  }
+  // Public launch preview: keep Store browsable while Add to Cart / ordering is disabled until live fulfillment starts.
+  const isStoreComingSoon = !isAdminOrSuperAdmin || isMaintenanceOn;
+  const [comingSoonAlertVisible, setComingSoonAlertVisible] = useState(false);
+  const triggerComingSoonAlert = () => {
+    tap();
+    setComingSoonAlertVisible(true);
+  };
 
   // E-Commerce Admin Sub-tab
   const [adminTab, setAdminTab] = useState<EcomAdminTab>('OVERVIEW');
@@ -1633,66 +1636,6 @@ export default function AgriStoreScreen({
     }
   };
 
-  const { data: appSettings } = useAppSettings();
-
-  if (appSettings?.storefrontMaintenanceMode && !isAdminOrSuperAdmin) {
-    return (
-      <View style={styles.maintenanceContainer}>
-        <ScrollView contentContainerStyle={styles.maintenanceContent} showsVerticalScrollIndicator={false}>
-          {/* Brand-Free Maintenance Illustration Banner */}
-          <View style={styles.maintenanceHeaderBanner}>
-            <Image
-              source={require('@/assets/images/store_maintenance.png')}
-              style={styles.maintenanceImg}
-              resizeMode="contain"
-            />
-          </View>
-
-          {/* Clean Status Badge */}
-          <View style={styles.maintenanceBadge}>
-            <Ionicons name="cog-outline" size={16} color="#dc2626" />
-            <Text style={styles.maintenanceBadgeText}>⚙️ STORE UNDER MAINTENANCE • WORK IN PROGRESS</Text>
-          </View>
-
-          {/* Live Upgrade Status Box */}
-          <View style={styles.maintenanceBox}>
-            <View style={styles.pulseDot} />
-            <Text style={styles.maintenanceBoxText}>
-              <Text style={{ fontFamily: FONT.extraBold, color: '#0369a1' }}>🛠️ Current Status:</Text> System update in progress. Shopping features will automatically resume shortly.
-            </Text>
-          </View>
-
-          {/* Action Buttons Row */}
-          <View style={styles.maintenanceBtnRow}>
-            <TouchableOpacity
-              style={styles.maintenanceRefreshBtn}
-              activeOpacity={0.85}
-              onPress={() => {
-                tap();
-                if (typeof window !== 'undefined') window.location.reload();
-              }}
-            >
-              <Ionicons name="refresh" size={18} color="#ffffff" />
-              <Text style={styles.maintenanceRefreshBtnText}>Refresh Status</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.maintenanceSupportBtn}
-              activeOpacity={0.85}
-              onPress={() => {
-                tap();
-                Linking.openURL('https://api.whatsapp.com/send?phone=919577622000&text=Hello%20FarmsKing%20Support%2C%20I%20have%20an%20inquiry%20regarding%20store%20launch.').catch(() => {});
-              }}
-            >
-              <Ionicons name="logo-whatsapp" size={18} color="#15803d" />
-              <Text style={styles.maintenanceSupportBtnText}>WhatsApp Support</Text>
-            </TouchableOpacity>
-          </View>
-        </ScrollView>
-      </View>
-    );
-  }
-
   return (
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
       {isPublicRoute ? (
@@ -1700,9 +1643,13 @@ export default function AgriStoreScreen({
           <PublicHeader
             onCartPress={() => {
               tap();
+              if (isStoreComingSoon) {
+                triggerComingSoonAlert();
+                return;
+              }
               setActiveSubTab('CHECKOUT');
             }}
-            cartItemCount={itemCount}
+            cartItemCount={isStoreComingSoon ? 0 : itemCount}
           />
           <View style={{ height: storeWindowWidth <= 640 ? 68 : 84 }} />
         </>
@@ -2469,9 +2416,10 @@ export default function AgriStoreScreen({
       ) : (
         /* 🛒 CUSTOMER STOREFRONT VIEW & EMBEDDED DASHBOARD CART */
         <View style={{ flex: 1 }}>
+          {isStoreComingSoon ? <StoreComingSoonBanner /> : null}
           <ScrollView
             style={{ flex: 1 }}
-            contentContainerStyle={{ flexGrow: 1, paddingBottom: itemCount > 0 && activeSubTab !== 'CHECKOUT' ? 84 : 24 }}
+            contentContainerStyle={{ flexGrow: 1, paddingBottom: !isStoreComingSoon && itemCount > 0 && activeSubTab !== 'CHECKOUT' ? 84 : 24 }}
             showsVerticalScrollIndicator={false}
             refreshControl={
               <RefreshControl
@@ -2519,14 +2467,21 @@ export default function AgriStoreScreen({
                   <TouchableOpacity
                     style={[
                       styles.cartIconBtn,
-                      itemCount > 0 && styles.cartIconBtnFilled,
+                      !isStoreComingSoon && itemCount > 0 && styles.cartIconBtnFilled,
                       !isDark && { backgroundColor: '#ffffff', borderColor: '#cbd5e1' },
                     ]}
                     activeOpacity={0.85}
-                    onPress={() => { tap(); setActiveSubTab('CHECKOUT'); }}
+                    onPress={() => {
+                      tap();
+                      if (isStoreComingSoon) {
+                        triggerComingSoonAlert();
+                        return;
+                      }
+                      setActiveSubTab('CHECKOUT');
+                    }}
                   >
-                    <Ionicons name="bag-handle" size={19} color={itemCount > 0 ? '#ffffff' : isDark ? '#ffffff' : '#0f172a'} />
-                    {itemCount > 0 ? (
+                    <Ionicons name="bag-handle" size={19} color={!isStoreComingSoon && itemCount > 0 ? '#ffffff' : isDark ? '#ffffff' : '#0f172a'} />
+                    {!isStoreComingSoon && itemCount > 0 ? (
                       <View style={styles.cartBadge}>
                         <Text style={styles.cartBadgeText}>{itemCount}</Text>
                       </View>
@@ -3181,19 +3136,24 @@ export default function AgriStoreScreen({
                       layoutMode={storeLayoutMode}
                       cardWidth={computedGridCardWidth}
                       isAdmin={isAdminOrSuperAdmin}
+                      isOrderingDisabled={isStoreComingSoon}
                       onToggleActive={(p) => {
                         updateProduct.mutate({ id: p.id, payload: { isActive: !p.isActive } });
                       }}
                       onPressProduct={(p) => setSelectedProductForDetail(p)}
-                      onAdd={() =>
+                      onAdd={() => {
+                        if (isStoreComingSoon) {
+                          triggerComingSoonAlert();
+                          return;
+                        }
                         addItem({
                           productId: product.id,
                           name: product.name,
                           price: Number(product?.price ?? 0),
                           unit: product.unit,
                           imageUrl: product.imageUrl,
-                        })
-                      }
+                        });
+                      }}
                     />
                   ))
                 )}
@@ -3852,7 +3812,7 @@ export default function AgriStoreScreen({
           </ScrollView>
 
           {/* Cart Bottom Checkout Banner */}
-          {itemCount > 0 && activeSubTab !== 'CHECKOUT' && (
+          {!isStoreComingSoon && itemCount > 0 && activeSubTab !== 'CHECKOUT' && (
             <TouchableOpacity
               style={styles.cartFooterBanner}
               activeOpacity={0.9}
@@ -5872,8 +5832,14 @@ export default function AgriStoreScreen({
       <FarmsKingProductDetailModal
         product={selectedProductForDetail}
         cartQty={selectedProductForDetail ? cartQtyFor(selectedProductForDetail.id) : 0}
+        isOrderingDisabled={isStoreComingSoon}
         onClose={() => setSelectedProductForDetail(null)}
         onAddToCart={() => {
+          if (isStoreComingSoon) {
+            setSelectedProductForDetail(null);
+            triggerComingSoonAlert();
+            return;
+          }
           if (selectedProductForDetail) {
             addItem({
               productId: selectedProductForDetail.id,
@@ -5885,6 +5851,11 @@ export default function AgriStoreScreen({
           }
         }}
         onBuyNow={() => {
+          if (isStoreComingSoon) {
+            setSelectedProductForDetail(null);
+            triggerComingSoonAlert();
+            return;
+          }
           if (selectedProductForDetail) {
             addItem({
               productId: selectedProductForDetail.id,
@@ -5901,11 +5872,15 @@ export default function AgriStoreScreen({
 
       {/* 🔥 Shop Launch Hot Deal Promotional Popup Banner */}
       <HotDealPopupModal
-        visible={isHotDealModalVisible && hotDealBannerEnabled}
+        visible={isHotDealModalVisible && hotDealBannerEnabled && !isStoreComingSoon}
         featuredProduct={products && products.length > 0 ? (products?.find(p => p.stockQty > 0) || products[0]) : null}
         headlineTitle={hotDealTitle}
         onClose={() => setIsHotDealModalVisible(false)}
         onAddToCartAndBuy={(prod) => {
+          if (isStoreComingSoon) {
+            triggerComingSoonAlert();
+            return;
+          }
           addItem({
             productId: prod.id,
             name: prod.name,
@@ -5917,6 +5892,98 @@ export default function AgriStoreScreen({
           setActiveSubTab('CHECKOUT');
         }}
       />
+
+      {/* Coming Soon Preview Alert Modal */}
+      <Modal
+        visible={comingSoonAlertVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setComingSoonAlertVisible(false)}
+      >
+        <Pressable
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(15, 23, 42, 0.6)',
+            justifyContent: 'center',
+            alignItems: 'center',
+            padding: 20,
+          }}
+          onPress={() => setComingSoonAlertVisible(false)}
+        >
+          <Pressable
+            onPress={() => {}}
+            style={{
+              width: '100%',
+              maxWidth: 400,
+              backgroundColor: isDark ? '#0f172a' : '#ffffff',
+              borderRadius: RADIUS.xl,
+              padding: 22,
+              borderWidth: 1.5,
+              borderColor: isDark ? 'rgba(245, 158, 11, 0.35)' : '#fde68a',
+              alignItems: 'center',
+              gap: 12,
+              ...premiumShadow('#0f172a', 'md'),
+            }}
+          >
+            <View
+              style={{
+                width: 56,
+                height: 56,
+                borderRadius: 28,
+                backgroundColor: isDark ? 'rgba(245, 158, 11, 0.16)' : '#fef3c7',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Ionicons name="time-outline" size={30} color="#d97706" />
+            </View>
+
+            <Text
+              style={{
+                fontSize: 18,
+                fontFamily: FONT.extraBold,
+                color: isDark ? '#f8fafc' : '#0f172a',
+                textAlign: 'center',
+              }}
+            >
+              {t('storeAlertTitle', 'Store is Coming Soon')}
+            </Text>
+
+            <Text
+              style={{
+                fontSize: 13.5,
+                fontFamily: FONT.medium,
+                color: isDark ? '#cbd5e1' : '#475569',
+                textAlign: 'center',
+                lineHeight: 20,
+              }}
+            >
+              {t('storeAlertMessage', 'Store is going live soon! Ordering is currently paused while we finalize delivery. Farming Products, Farmer-Made Pure Foods, and Gardening Products will be available shortly.')}
+            </Text>
+
+            <TouchableOpacity
+              style={{
+                width: '100%',
+                minHeight: 44,
+                backgroundColor: '#16a34a',
+                borderRadius: RADIUS.md,
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginTop: 4,
+              }}
+              activeOpacity={0.85}
+              onPress={() => {
+                tap();
+                setComingSoonAlertVisible(false);
+              }}
+            >
+              <Text style={{ fontSize: 14, fontFamily: FONT.bold, color: '#ffffff' }}>
+                {t('gotIt', 'Got It')}
+              </Text>
+            </TouchableOpacity>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -5941,16 +6008,19 @@ function getVariantMultiplier(sizeStr: string): number {
 function FarmsKingProductDetailModal({
   product,
   cartQty,
+  isOrderingDisabled = false,
   onClose,
   onAddToCart,
   onBuyNow,
 }: {
   product: Product | null;
   cartQty: number;
+  isOrderingDisabled?: boolean;
   onClose: () => void;
   onAddToCart: () => void;
   onBuyNow: () => void;
 }) {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const { data: reviewsSummary } = useProductReviews(product?.id);
 
@@ -6585,28 +6655,44 @@ function FarmsKingProductDetailModal({
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={{ flex: 1, backgroundColor: cartQty > 0 ? '#166534' : '#15803d', paddingVertical: 12, borderRadius: 10, alignItems: 'center', justifyContent: 'center', opacity: outOfStock ? 0.6 : 1 }}
+            style={{
+              flex: 1,
+              backgroundColor: isOrderingDisabled ? '#cbd5e1' : cartQty > 0 ? '#166534' : '#15803d',
+              paddingVertical: 12,
+              borderRadius: 10,
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: outOfStock || isOrderingDisabled ? 0.7 : 1,
+            }}
             disabled={outOfStock}
             onPress={() => {
               tap();
               onAddToCart();
             }}
           >
-            <Text style={{ color: '#ffffff', fontSize: 13, fontFamily: FONT.bold }}>
-              {cartQty > 0 ? `In Cart (${cartQty}) · Add More` : '🛒 Add to Cart'}
+            <Text style={{ color: isOrderingDisabled ? '#475569' : '#ffffff', fontSize: 13, fontFamily: FONT.bold }}>
+              {isOrderingDisabled ? `🕒 ${t('addToCartSoon', 'Add to Cart (Soon)')}` : cartQty > 0 ? `In Cart (${cartQty}) · Add More` : '🛒 Add to Cart'}
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={{ flex: 1, backgroundColor: '#f59e0b', paddingVertical: 12, borderRadius: 10, alignItems: 'center', justifyContent: 'center', opacity: outOfStock ? 0.6 : 1 }}
+            style={{
+              flex: 1,
+              backgroundColor: isOrderingDisabled ? '#e2e8f0' : '#f59e0b',
+              paddingVertical: 12,
+              borderRadius: 10,
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: outOfStock || isOrderingDisabled ? 0.7 : 1,
+            }}
             disabled={outOfStock}
             onPress={() => {
               tap();
               onBuyNow();
             }}
           >
-            <Text style={{ color: '#0f172a', fontSize: 13, fontFamily: FONT.extraBold }}>
-              ⚡ Buy Now
+            <Text style={{ color: isOrderingDisabled ? '#64748b' : '#0f172a', fontSize: 13, fontFamily: FONT.extraBold }}>
+              {isOrderingDisabled ? t('comingSoonBtn', 'Coming Soon') : '⚡ Buy Now'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -6625,6 +6711,7 @@ function ProductCard({
   layoutMode = 'GRID',
   cardWidth,
   isAdmin,
+  isOrderingDisabled = false,
   onToggleActive,
 }: {
   product: Product;
@@ -6634,8 +6721,10 @@ function ProductCard({
   layoutMode?: 'GRID' | 'COMPACT_LIST';
   cardWidth?: any;
   isAdmin?: boolean;
+  isOrderingDisabled?: boolean;
   onToggleActive?: (product: Product) => void;
 }) {
+  const { t } = useLanguage();
   const outOfStock = product?.stockQty <= 0;
   const isHidden = !product.isActive;
 
@@ -6825,7 +6914,11 @@ function ProductCard({
           </TouchableOpacity>
         ) : (
           <TouchableOpacity
-            style={[styles.addBtn, outOfStock && styles.addBtnDisabled, cartQty > 0 && styles.addBtnActive]}
+            style={[
+              styles.addBtn,
+              (outOfStock || isOrderingDisabled) && styles.addBtnDisabled,
+              !isOrderingDisabled && cartQty > 0 && styles.addBtnActive,
+            ]}
             activeOpacity={0.88}
             disabled={outOfStock}
             onPress={(e) => {
@@ -6834,9 +6927,19 @@ function ProductCard({
               onAdd();
             }}
           >
-            <Ionicons name={cartQty > 0 ? 'checkmark-circle' : 'cart'} size={14} color={outOfStock ? '#94a3b8' : '#ffffff'} />
-            <Text style={[styles.addBtnText, outOfStock && { color: '#94a3b8' }]}>
-              {outOfStock ? 'Out of Stock' : cartQty > 0 ? `In Cart (${cartQty})` : '+ Add to Cart'}
+            <Ionicons
+              name={isOrderingDisabled ? 'time-outline' : cartQty > 0 ? 'checkmark-circle' : 'cart'}
+              size={14}
+              color={outOfStock || isOrderingDisabled ? '#64748b' : '#ffffff'}
+            />
+            <Text style={[styles.addBtnText, (outOfStock || isOrderingDisabled) && { color: '#64748b' }]}>
+              {outOfStock
+                ? t('outOfStockLabel', 'Out of Stock')
+                : isOrderingDisabled
+                  ? t('addToCartSoon', 'Add to Cart (Soon)')
+                  : cartQty > 0
+                    ? `In Cart (${cartQty})`
+                    : '+ Add to Cart'}
             </Text>
           </TouchableOpacity>
         )}

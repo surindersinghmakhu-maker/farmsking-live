@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { FarmLocationPickerModal } from '@/components/FarmLocationPickerModal';
 import { useRole } from '@/src/store/role-context';
+import { useLanguage } from '@/src/store/language-context';
 import { useCrops } from '@/src/store/crops-context';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 
@@ -41,6 +42,7 @@ interface SatelliteZone {
 export default function SatelliteMapScreen() {
   const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
+  const { t } = useLanguage();
   const params = useLocalSearchParams<{
     cropId?: string;
     cropName?: string;
@@ -198,9 +200,9 @@ export default function SatelliteMapScreen() {
               Real Registered Farmer Crops Only ({realPlotsList.length})
             </Text>
           </View>
-          <Text style={styles.bannerHeading}>NDVI Crop Health & Moisture Map</Text>
+          <Text style={styles.bannerHeading}>{t('satelliteMapTitle', 'Satellite Farm Map')}</Text>
           <Text style={styles.bannerSub}>
-            Live ISRO / Sentinel-2 satellite scanning linked directly to your real registered crops.
+            {t('satelliteMapSub', 'Live field boundary & crop health monitoring')}
           </Text>
         </View>
 

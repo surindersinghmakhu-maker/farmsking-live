@@ -50,6 +50,11 @@ export class CreateSaleBillDto {
   @Allow()
   @IsOptional()
   @IsString()
+  farmerUpiId?: string;
+
+  @Allow()
+  @IsOptional()
+  @IsString()
   partyId?: string;
 
   @IsString()

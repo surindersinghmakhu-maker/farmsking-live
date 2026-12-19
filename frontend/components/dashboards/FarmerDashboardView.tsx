@@ -28,6 +28,7 @@ import { WelcomeBonusModal } from '@/src/components/WelcomeBonusModal';
 import { FarmerTrainingRatingBanner } from '@/src/components/FarmerTrainingRatingBanner';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { useLanguage } from '@/src/store/language-context';
+import { useCrops } from '@/src/store/crops-context';
 
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -158,6 +159,14 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
   const [voucherInitialType, setVoucherInitialType] = useState<VoucherType>('RECEIPT_IN');
   const { data: labourWorkers = [] } = useLabourWorkers();
   const { data: parties = [] } = useParties();
+  const { cropFields } = useCrops();
+  // Sale entry on Farmer Home is enabled only when at least one active crop is in FLOWERING or HARVESTING stage.
+  const hasSellableCrop = (cropFields || []).some((c) => {
+    const stage = String(c.stage || '').toUpperCase();
+    const status = String((c as any).status || '').toUpperCase();
+    if (status === 'COMPLETED' || status === 'FAILED' || status === 'DEACTIVE') return false;
+    return stage === 'FLOWERING' || stage === 'HARVESTING';
+  });
 
   // Formatted apply/expiry dates + full amount for paid plans
   const formattedApplyDate = startDate
@@ -219,103 +228,124 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
             ) : null}
 
             <TouchableOpacity
-              style={[
-                styles.combinedMembershipCard,
-                isFreshNature
-                  ? {
-                      backgroundColor: isDark ? 'rgba(66, 46, 12, 0.50)' : 'rgba(254, 247, 214, 0.50)',
-                      borderWidth: 1.5,
-                      borderColor: isDark ? 'rgba(250, 204, 21, 0.55)' : 'rgba(217, 119, 6, 0.50)',
-                      borderRadius: 16,
-                      shadowColor: isDark ? '#000000' : 'rgba(146, 64, 14, 0.18)',
-                      shadowOffset: { width: 0, height: 4 },
-                      shadowOpacity: 1,
-                      shadowRadius: 8,
-                      elevation: 3,
-                    }
-                  : !colors.isDark && {
-                      backgroundColor: 'rgba(255, 255, 255, 0.50)',
-                      borderWidth: 1.5,
-                      borderColor: '#cbd5e1',
-                      shadowColor: 'rgba(0, 0, 0, 0.08)',
-                      shadowOffset: { width: 0, height: 2 },
-                      shadowOpacity: 1,
-                      shadowRadius: 4,
-                      elevation: 2,
-                    },
-              ]}
               activeOpacity={0.88}
               onPress={() => {
                 tap();
                 setModalInitialMode('GET_COUPON');
                 setIsPlanModalOpen(true);
               }}
+              style={{ maxWidth: '100%', borderRadius: 14, overflow: 'hidden', ...premiumShadow('#0f172a', 'sm') }}
             >
-              <View style={styles.combinedCardTopRow}>
-                <Ionicons name={currentPlanMeta.icon} size={14} color="#d97706" />
-                <Text
-                  style={[
-                    styles.combinedCardPlanText,
-                    { color: colors.isDark ? '#ffffff' : '#0f172a', flexShrink: 1 },
-                  ]}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.78}
-                >
-                  {meta?.label ?? 'VIP Pass'}
-                </Text>
-              </View>
+              <LinearGradient
+                colors={
+                  colors.isDark
+                    ? ['#0f172a', '#1e293b', '#090e17']
+                    : ['#fffbeb', '#fef3c7', '#fde68a']
+                }
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={{
+                  borderWidth: 1.5,
+                  borderColor: colors.isDark ? 'rgba(245, 158, 11, 0.55)' : '#f59e0b',
+                  borderRadius: 14,
+                  paddingHorizontal: 11,
+                  paddingVertical: 7,
+                  gap: 3,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 }}>
+                    <View
+                      style={{
+                        width: 22,
+                        height: 22,
+                        borderRadius: 11,
+                        backgroundColor: colors.isDark ? 'rgba(245, 158, 11, 0.20)' : '#f59e0b',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Ionicons name={currentPlanMeta.icon} size={12} color={colors.isDark ? '#fbbf24' : '#ffffff'} />
+                    </View>
+                    <Text
+                      style={{
+                        fontSize: 12.5,
+                        fontFamily: FONT.extraBold,
+                        color: colors.isDark ? '#fef3c7' : '#78350f',
+                        letterSpacing: 0.2,
+                        flexShrink: 1,
+                      }}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.8}
+                    >
+                      {meta?.label ?? 'VIP Pass'}
+                    </Text>
+                  </View>
 
-              {plan !== 'FREE' && !isExpired && (daysUntilExpiry !== null || formattedExpiry) ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 2, flexWrap: 'wrap', maxWidth: '100%' }}>
-                  {daysUntilExpiry !== null ? (
-                    <View style={styles.combinedCardValidRow}>
-                      <Ionicons name="time-outline" size={10} color={colors.isDark ? '#fef08a' : '#d97706'} />
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 2,
+                      backgroundColor: colors.isDark ? 'rgba(22, 163, 74, 0.22)' : '#dcfce7',
+                      paddingHorizontal: 6,
+                      paddingVertical: 2,
+                      borderRadius: RADIUS.pill,
+                      borderWidth: 1,
+                      borderColor: colors.isDark ? 'rgba(74, 222, 128, 0.35)' : '#86efac',
+                    }}
+                  >
+                    <Text style={{ fontSize: 8.5, fontFamily: FONT.extraBold, color: colors.isDark ? '#4ade80' : '#15803d', letterSpacing: 0.4 }}>
+                      {isExpired ? 'EXPIRED' : 'ACTIVE'}
+                    </Text>
+                    <Ionicons name="chevron-forward" size={10} color={colors.isDark ? '#4ade80' : '#15803d'} />
+                  </View>
+                </View>
+
+                {plan !== 'FREE' && !isExpired && (daysUntilExpiry !== null || formattedExpiry) ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
+                    {daysUntilExpiry !== null ? (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                        <Ionicons name="time-outline" size={10} color={colors.isDark ? '#fbbf24' : '#b45309'} />
+                        <Text
+                          style={{ fontSize: 9.5, fontFamily: FONT.bold, color: colors.isDark ? '#fde68a' : '#92400e' }}
+                          numberOfLines={1}
+                        >
+                          {daysUntilExpiry}d left
+                        </Text>
+                      </View>
+                    ) : null}
+                    {daysUntilExpiry !== null && formattedExpiry ? (
+                      <Text style={{ fontSize: 9, color: colors.isDark ? '#fbbf24' : '#b45309', opacity: 0.7 }}>•</Text>
+                    ) : null}
+                    {formattedExpiry ? (
                       <Text
-                        style={[
-                          styles.combinedCardValidText,
-                          { color: colors.isDark ? '#fef08a' : '#b45309', fontSize: 9.5 },
-                        ]}
+                        style={{ fontSize: 9.5, fontFamily: FONT.semiBold, color: colors.isDark ? '#cbd5e1' : '#78350f', flexShrink: 1 }}
                         numberOfLines={1}
                         adjustsFontSizeToFit
                         minimumFontScale={0.8}
                       >
-                        {daysUntilExpiry}d left
+                        Till: {formattedExpiry}
                       </Text>
-                    </View>
-                  ) : null}
-                  {daysUntilExpiry !== null && formattedExpiry ? (
-                    <Text style={{ fontSize: 9, color: colors.isDark ? '#fde68a' : '#b45309', opacity: 0.6 }}>•</Text>
-                  ) : null}
-                  {formattedExpiry ? (
+                    ) : null}
+                  </View>
+                ) : (
+                  <View style={styles.combinedCardValidRow}>
                     <Text
                       style={[
                         styles.combinedCardValidText,
-                        { color: colors.isDark ? '#fde68a' : '#92400e', fontSize: 9.5, opacity: 0.9, flexShrink: 1 },
+                        { color: colors.isDark ? '#fde68a' : '#92400e', fontFamily: FONT.extraBold },
                       ]}
                       numberOfLines={1}
                       adjustsFontSizeToFit
                       minimumFontScale={0.8}
                     >
-                      Till: {formattedExpiry}
+                      Farmer Pass 🎟️
                     </Text>
-                  ) : null}
-                </View>
-              ) : (
-                <View style={styles.combinedCardValidRow}>
-                  <Text
-                    style={[
-                      styles.combinedCardValidText,
-                      { color: colors.isDark ? '#fef08a' : '#15803d', fontFamily: FONT.extraBold },
-                    ]}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.8}
-                  >
-                    Farmer Pass 🎟️
-                  </Text>
-                </View>
-              )}
+                  </View>
+                )}
+              </LinearGradient>
             </TouchableOpacity>
           </View>
         }
@@ -396,21 +426,23 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
               <>
                 <TouchableOpacity
                   activeOpacity={0.88}
-                  style={{ flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '48.6%', minWidth: 0 }}
+                  disabled={!hasSellableCrop}
+                  style={{ flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '48.6%', minWidth: 0, opacity: hasSellableCrop ? 1 : 0.5 }}
                   onPress={() => {
+                    if (!hasSellableCrop) return;
                     tap();
                     router.push({ pathname: '/(user)/(tabs)/records' as any, params: { action: 'NEW_SALE', t: Date.now() } });
                   }}
                 >
                   <LinearGradient
-                    colors={['#34d058', '#15803d', '#0f6b30']}
+                    colors={hasSellableCrop ? ['#34d058', '#15803d', '#0f6b30'] : ['#94a3b8', '#64748b', '#475569']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 0, y: 1 }}
                     style={[styles.freshQuickBtn, isDesktop && styles.freshQuickBtnDesktop]}
                   >
                     <Text style={styles.freshQuickEmoji}>🛒</Text>
                     <Text style={[styles.freshQuickBtnText, isDesktop && { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>+ Sale</Text>
-                    {!isDesktop && <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />}
+                    {!isDesktop && <Ionicons name={hasSellableCrop ? 'chevron-forward' : 'lock-closed'} size={14} color="rgba(255,255,255,0.9)" />}
                   </LinearGradient>
                 </TouchableOpacity>
 
@@ -500,14 +532,24 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
               <>
                 {/* Button 1: + Sale */}
                 <TouchableOpacity
-                  style={[styles.quickAccountsBtn, { flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '48.5%', backgroundColor: '#16a34a' }]}
+                  disabled={!hasSellableCrop}
+                  style={[
+                    styles.quickAccountsBtn,
+                    {
+                      flex: isDesktop ? 1 : undefined,
+                      width: isDesktop ? undefined : '48.5%',
+                      backgroundColor: hasSellableCrop ? '#16a34a' : '#94a3b8',
+                      opacity: hasSellableCrop ? 1 : 0.55,
+                    },
+                  ]}
                   activeOpacity={0.85}
                   onPress={() => {
+                    if (!hasSellableCrop) return;
                     tap();
                     router.push({ pathname: '/(user)/(tabs)/records' as any, params: { action: 'NEW_SALE', t: Date.now() } });
                   }}
                 >
-                  <Ionicons name="add-circle" size={15} color="#ffffff" />
+                  <Ionicons name={hasSellableCrop ? 'add-circle' : 'lock-closed'} size={15} color="#ffffff" />
                   <Text style={styles.quickAccountsBtnText} numberOfLines={1}>+ Sale</Text>
                 </TouchableOpacity>
 

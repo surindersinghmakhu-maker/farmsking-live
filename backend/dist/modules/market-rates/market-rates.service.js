@@ -93,6 +93,9 @@ function doesCropNameMatch(targetName, cropKey) {
     const escapedKey = cropKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     if (new RegExp(`(^|\\s)${escapedKey}(\\s|$)`, 'i').test(t))
         return true;
+    const escapedTarget = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (t.length >= 3 && new RegExp(`(^|\\s)${escapedTarget}(\\s|$)`, 'i').test(cropKey))
+        return true;
     for (const [key, synonyms] of Object.entries(CROP_SYNONYMS)) {
         const matchesKey = key === cropKey || synonyms.includes(cropKey);
         const matchesTarget = synonyms.some((syn) => {
@@ -146,6 +149,7 @@ let MarketRatesService = class MarketRatesService {
         }
         const since = new Date(Date.now() - ONE_DAY_MS);
         const sinceTime = since.getTime();
+        const sinceBillWindow = new Date(Date.now() - 2 * ONE_DAY_MS);
         let cropCycles = [];
         if (user?.id) {
             cropCycles = await this.prisma.cropCycle.findMany({
@@ -185,7 +189,7 @@ let MarketRatesService = class MarketRatesService {
             },
         });
         const recentSaleBills = await this.prisma.saleBill.findMany({
-            where: { createdAt: { gte: since } },
+            where: { createdAt: { gte: sinceBillWindow } },
             select: {
                 farmerId: true,
                 createdAt: true,
@@ -259,10 +263,16 @@ let MarketRatesService = class MarketRatesService {
                 const items = bill.items;
                 if (Array.isArray(items)) {
                     for (const it of items) {
-                        if (matchesCrop(it.cropName || it.productName)) {
+                        const itemCropName = it.cropName || it.productName || it.name;
+                        if (matchesCrop(itemCropName)) {
                             const itemTime = it.timestamp || it.createdAt || bill.createdAt;
                             if (isWithin24h(itemTime)) {
-                                const normalizedRate = normalizeToTargetUnit(Number(it.rate || it.pricePerUnit), it.unit, targetUnit);
+                                const rawItemRate = Number(it.rate ||
+                                    it.pricePerUnit ||
+                                    it.unitPrice ||
+                                    it.price ||
+                                    (Number(it.qty) > 0 && Number(it.amount) > 0 ? Number(it.amount) / Number(it.qty) : 0));
+                                const normalizedRate = normalizeToTargetUnit(rawItemRate, it.unit, targetUnit);
                                 if (normalizedRate !== null && normalizedRate > 0) {
                                     nationalRatePool.push(normalizedRate);
                                     const rawBillState = bill.farmer?.state || bill.farmer?.farms?.[0]?.state;

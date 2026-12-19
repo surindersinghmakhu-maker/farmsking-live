@@ -28,8 +28,8 @@ let SaleBillsController = class SaleBillsController {
     create(user, dto) {
         return this.saleBillsService.create(user, dto);
     }
-    findAllMine(user) {
-        return this.saleBillsService.listMine(user);
+    findAllMine(user, page, limit) {
+        return this.saleBillsService.listMine(user, page, limit);
     }
     countMine(user) {
         return this.saleBillsService.countMine(user);
@@ -56,8 +56,10 @@ __decorate([
 __decorate([
     (0, common_1.Get)(),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Query)('page')),
+    __param(2, (0, common_1.Query)('limit')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", [Object, String, String]),
     __metadata("design:returntype", void 0)
 ], SaleBillsController.prototype, "findAllMine", null);
 __decorate([

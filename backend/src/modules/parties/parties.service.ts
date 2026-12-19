@@ -388,10 +388,75 @@ export class PartiesService {
       });
     }
 
+    await this.recalculatePartyDocumentBalances(targetPartyId);
     this.marketRatesService?.invalidateRatesCache();
     this.chatGateway.broadcastMarketRateUpdate({ source: 'farmer_sale_ledger' });
 
     return this.getStatement(user, partyId);
+  }
+
+  /**
+   * Recalculates chronological previousBalance & closing balance across all SaleBills and PaymentReceipts
+   * for a party so viewing/downloading any historical bill or receipt always reflects edits to earlier entries.
+   */
+  private async recalculatePartyDocumentBalances(partyId: string) {
+    try {
+      const entries = await this.prisma.partyLedgerEntry.findMany({
+        where: { partyId },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      });
+
+      const groups: {
+        saleBillId?: string;
+        paymentReceiptId?: string;
+        netDelta: number;
+      }[] = [];
+      const groupByKey = new Map<string, number>();
+
+      for (const e of entries) {
+        const sign = SIGN[e.type] ?? 1;
+        const delta = Number(e.amount) * sign;
+        const key = e.saleBillId
+          ? `BILL_${e.saleBillId}`
+          : e.paymentReceiptId
+            ? `RCT_${e.paymentReceiptId}`
+            : `SINGLE_${e.id}`;
+        const existingIdx = groupByKey.get(key);
+        if (existingIdx !== undefined) {
+          groups[existingIdx].netDelta += delta;
+        } else {
+          groupByKey.set(key, groups.length);
+          groups.push({
+            saleBillId: e.saleBillId || undefined,
+            paymentReceiptId: e.paymentReceiptId || undefined,
+            netDelta: delta,
+          });
+        }
+      }
+
+      let running = 0;
+      for (const g of groups) {
+        const prevBalance = running;
+        running += g.netDelta;
+        if (g.saleBillId) {
+          await this.prisma.saleBill
+            .update({
+              where: { id: g.saleBillId },
+              data: { previousBalance: prevBalance, netReceivable: running },
+            })
+            .catch(() => {});
+        } else if (g.paymentReceiptId) {
+          await this.prisma.paymentReceipt
+            .update({
+              where: { id: g.paymentReceiptId },
+              data: { previousBalance: prevBalance, netBalance: running },
+            })
+            .catch(() => {});
+        }
+      }
+    } catch (err) {
+      console.warn('[PartiesService] recalculatePartyDocumentBalances notice:', err);
+    }
   }
 
   private async nextReceiptNo(farmerId: string): Promise<string> {
@@ -456,6 +521,7 @@ export class PartiesService {
       },
     });
     await this.prisma.partyLedgerEntry.update({ where: { id: entry.id }, data: { paymentReceiptId: receipt.id } });
+    await this.recalculatePartyDocumentBalances(partyId);
     const after = await this.getStatement(user, partyId);
     return { ...after, receiptNo: receipt.receiptNo };
   }
@@ -486,6 +552,7 @@ export class PartiesService {
       },
     });
     await this.prisma.partyLedgerEntry.update({ where: { id: entry.id }, data: { paymentReceiptId: receipt.id } });
+    await this.recalculatePartyDocumentBalances(partyId);
     const after = await this.getStatement(user, partyId);
     return { ...after, receiptNo: receipt.receiptNo };
   }
@@ -547,6 +614,8 @@ export class PartiesService {
             .catch(() => {});
         }
       }
+
+      await this.recalculatePartyDocumentBalances(partyId);
     }
 
     return this.getStatement(user, partyId);

@@ -56,7 +56,7 @@ export declare class SaleBillsService {
         deliveryCharge: import("@prisma/client/runtime/library").Decimal | null;
     }>;
     findOneOrThrow(user: AuthUser, id: string): Promise<any>;
-    listMine(user: AuthUser): Promise<{
+    listMine(user: AuthUser, page?: string, limit?: string): Promise<{
         id: string;
         createdAt: Date;
         totalAmount: import("@prisma/client/runtime/library").Decimal;

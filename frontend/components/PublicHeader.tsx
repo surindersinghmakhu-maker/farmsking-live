@@ -16,6 +16,7 @@ import {
 import { useRouter, usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/src/store/auth-context';
+import { useLanguage } from '@/src/store/language-context';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 import { buildAppDownloadUrl, resolveShareKingId } from '@/src/utils/referralTracking';
 import Animated, {
@@ -146,8 +147,9 @@ export default function PublicHeader({
   const activeTheme = propThemeMode || internalTheme;
   const isDay = activeTheme === 'day';
 
-  // Synchronized Language state
-  const [lang, setLang] = useState<'EN' | 'PA' | 'HI'>('EN');
+  // Synchronized Language state (works across both Native Mobile App & Web)
+  const { language: ctxLanguage, setLanguage: setCtxLanguage, t } = useLanguage();
+  const lang = (ctxLanguage === 'pa' ? 'PA' : ctxLanguage === 'hi' ? 'HI' : 'EN') as 'EN' | 'PA' | 'HI';
 
   useEffect(() => {
     if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
@@ -155,25 +157,9 @@ export default function PublicHeader({
       if (savedTheme === 'night' || savedTheme === 'day') {
         setInternalTheme(savedTheme);
       }
-      const savedLang = localStorage.getItem('farmsking_user_language');
-      const isExplicit = localStorage.getItem('farmsking_user_language_explicit');
-      if (savedLang && isExplicit === 'true') {
-        const u = savedLang.toUpperCase();
-        if (u === 'EN' || u === 'PA' || u === 'HI') setLang(u as any);
-      } else {
-        setLang('EN');
-      }
       const handleStorage = () => {
-        const t = localStorage.getItem('farmsking_theme_mode');
-        if (t === 'night' || t === 'day') setInternalTheme(t);
-        const l = localStorage.getItem('farmsking_user_language');
-        const exp = localStorage.getItem('farmsking_user_language_explicit');
-        if (l && exp === 'true') {
-          const u = l.toUpperCase();
-          if (u === 'EN' || u === 'PA' || u === 'HI') setLang(u as any);
-        } else {
-          setLang('EN');
-        }
+        const tMode = localStorage.getItem('farmsking_theme_mode');
+        if (tMode === 'night' || tMode === 'day') setInternalTheme(tMode);
       };
       window.addEventListener('storage', handleStorage);
       return () => window.removeEventListener('storage', handleStorage);
@@ -190,13 +176,7 @@ export default function PublicHeader({
   };
 
   const handleLanguageChange = (l: 'EN' | 'PA' | 'HI') => {
-    setLang(l);
-    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-      localStorage.setItem('farmsking_user_language', l.toLowerCase());
-      localStorage.setItem('farmsking_user_language_explicit', 'true');
-      window.dispatchEvent(new Event('storage'));
-      window.dispatchEvent(new CustomEvent('farmsking_language_change', { detail: l }));
-    }
+    void setCtxLanguage(l.toLowerCase() as 'en' | 'pa' | 'hi');
   };
 
   // Animated Gliding Pill for Theme Toggle (Day / Night)
@@ -703,7 +683,17 @@ export default function PublicHeader({
                             : {},
                         ]}
                       >
-                        {link.label}
+                        {link.id === 'home'
+                          ? t('navHome', link.label)
+                          : link.id === 'farming'
+                            ? t('navFarming', link.label)
+                            : link.id === 'doctors'
+                              ? t('navCropDoctors', link.label)
+                              : link.id === 'gardening'
+                                ? t('navGardening', link.label)
+                                : link.id === 'store'
+                                  ? t('navAgriStore', link.label)
+                                  : link.label}
                       </Text>
                     </View>
                   </TouchableOpacity>
@@ -939,7 +929,7 @@ export default function PublicHeader({
                       {user.name ? user.name.split(' ')[0] : (user.mobile || 'Account')}
                     </Text>
                     <View style={styles.dashboardCueRow}>
-                      <Text style={styles.dashboardCueText}>Dashboard</Text>
+                      <Text style={styles.dashboardCueText}>{t('dashboard', 'Dashboard')}</Text>
                       <Ionicons name="arrow-forward" size={10} color="#a7f3d0" />
                     </View>
                   </View>

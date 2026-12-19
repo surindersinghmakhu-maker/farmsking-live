@@ -25,6 +25,7 @@ import { RedeemForFarmerModal } from '@/src/components/RedeemForFarmerModal';
 import { CouponCardPreview, FarmerPlanCouponCardPreview, useShareCouponAsJpg } from '@/src/components/CouponCardPreview';
 
 import { useExecutiveTheme } from '@/src/store/theme-context';
+import { useLanguage } from '@/src/store/language-context';
 
 import { apiClient } from '@/src/api/client';
 import { useQueryClient } from '@tanstack/react-query';
@@ -269,6 +270,7 @@ export default function WalletScreen() {
   const { user } = useAuth();
   const { role: currentRole } = useRole();
   const { colors } = useExecutiveTheme();
+  const { t } = useLanguage();
   const { data: appSettings } = useAppSettings();
   const queryClient = useQueryClient();
   const theme = RoleThemes[currentRole] || RoleThemes.FARM_ADVISOR || RoleThemes.FARMER;
@@ -417,7 +419,7 @@ export default function WalletScreen() {
               {/* Top Row: Balance & Action Buttons (Claim Bonus + Withdraw) */}
               <View style={styles.royalContentRow}>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={styles.royalBalanceLabel}>Available Balance</Text>
+                  <Text style={styles.royalBalanceLabel}>{t('walletBalance', 'Available Balance')}</Text>
                   {isLoadingWallet ? (
                     <ActivityIndicator color="#fbbf24" style={{ alignSelf: 'flex-start', marginVertical: 6 }} />
                   ) : (

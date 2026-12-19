@@ -456,6 +456,7 @@ export declare class AuthService {
             evictedOldest: boolean;
         };
     }>;
+    private activateWelcomeFarmerVipPlan;
     private applyAccountType;
     login(dto: LoginDto): Promise<{
         accessToken: string;

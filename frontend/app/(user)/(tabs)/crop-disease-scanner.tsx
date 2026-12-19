@@ -17,6 +17,7 @@ import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useCart } from '@/src/store/cart-context';
 import { useAuth } from '@/src/store/auth-context';
+import { useLanguage } from '@/src/store/language-context';
 import { recordRealFarmerActivity } from '@/constants/liveFarmerFeed';
 import { AgriAiChatbot } from '@/src/components/AgriAiChatbot';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
@@ -228,6 +229,7 @@ export default function CropDiseaseScannerScreen() {
   const router = useRouter();
   const { addItem } = useCart();
   const { user } = useAuth();
+  const { t } = useLanguage();
 
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState<boolean>(false);
@@ -428,9 +430,9 @@ export default function CropDiseaseScannerScreen() {
           <Ionicons name="arrow-back" size={22} color="#0f172a" />
         </TouchableOpacity>
         <View style={{ alignItems: 'center' }}>
-          <Text style={styles.headerTitle}>ðŸ¤– Universal AI Crop Scanner</Text>
+          <Text style={styles.headerTitle}>🤖 {t('scanLeafTitle', 'Crop Disease Scanner')}</Text>
           <Text style={{ fontSize: 10, fontFamily: 'Inter_600SemiBold', color: '#16a34a' }}>
-            Automatic 1-Step Crop & Disease Identification
+            {t('aiDoctorSub', 'Instant crop disease diagnosis & treatment guidance')}
           </Text>
         </View>
         <TouchableOpacity onPress={() => setSelectedImage(null)}>

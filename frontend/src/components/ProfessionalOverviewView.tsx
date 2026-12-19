@@ -60,6 +60,8 @@ interface ProfessionalOverviewViewProps {
   onNavigateTab: (tab: 'SALES' | 'EXPENSES' | 'LABOUR' | 'ANALYSIS', subTab?: 'RECEIVABLE' | 'PAYABLE') => void;
   onOpenSaleForm: () => void;
   onOpenExpenseForm: () => void;
+  onEditSale?: (sale: any) => void;
+  onEditExpense?: (expense: any) => void;
   refreshing?: boolean;
   onRefresh?: () => void;
 }
@@ -78,11 +80,14 @@ export function ProfessionalOverviewView({
   onNavigateTab,
   onOpenSaleForm,
   onOpenExpenseForm,
+  onEditSale,
+  onEditExpense,
   refreshing = false,
   onRefresh,
 }: ProfessionalOverviewViewProps) {
   const isOverallProfit = overallNet >= 0;
-  const [selectedCropForStatement, setSelectedCropForStatement] = useState<{ cropName: string; fieldName?: string } | null>(null);
+  const [selectedCropForStatement, setSelectedCropForStatement] = useState<{ cropId?: string; cropName: string; fieldName?: string } | null>(null);
+  const [completedCropsExpanded, setCompletedCropsExpanded] = useState(false);
 
   // Profit margin percentage
   const profitMarginPercent = useMemo(() => {
@@ -104,14 +109,47 @@ export function ProfessionalOverviewView({
     rows: CropAnalysisItem[],
     emptyTitle: string,
     emptySub: string,
-  ) => (
-    <View style={{ gap: 6 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 }}>
-        <Text style={[styles.sectionTitle, isDark && { color: '#ffffff' }]}>{title}</Text>
-        <Text style={[styles.sectionSubTitle, isDark && { color: colors.textMuted }]}>{countText}</Text>
-      </View>
+    collapsible?: { isExpanded: boolean; onToggle: () => void },
+  ) => {
+    const isExpanded = collapsible ? collapsible.isExpanded : true;
+    return (
+      <View style={{ gap: 6 }}>
+        {collapsible ? (
+          <TouchableOpacity
+            onPress={collapsible.onToggle}
+            activeOpacity={0.75}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginTop: 2,
+              minHeight: 40,
+              paddingHorizontal: 10,
+              paddingVertical: 6,
+              borderRadius: 10,
+              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc',
+              borderWidth: 1,
+              borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0',
+            }}
+          >
+            <Text style={[styles.sectionTitle, isDark && { color: '#ffffff' }]}>{title}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Text style={[styles.sectionSubTitle, isDark && { color: colors.textMuted }]}>{countText}</Text>
+              <Ionicons
+                name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                size={16}
+                color={isDark ? colors.textMuted : '#475569'}
+              />
+            </View>
+          </TouchableOpacity>
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 }}>
+            <Text style={[styles.sectionTitle, isDark && { color: '#ffffff' }]}>{title}</Text>
+            <Text style={[styles.sectionSubTitle, isDark && { color: colors.textMuted }]}>{countText}</Text>
+          </View>
+        )}
 
-      {rows.length === 0 ? (
+        {isExpanded && (rows.length === 0 ? (
         <View style={[styles.emptyCard, isDark && { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }]}>
           <Ionicons name="leaf-outline" size={24} color={isDark ? '#64748b' : '#cbd5e1'} />
           <Text style={[styles.emptyText, isDark && { color: colors.text }]}>{emptyTitle}</Text>
@@ -197,7 +235,7 @@ export function ProfessionalOverviewView({
                       activeOpacity={0.8}
                       onPress={() => {
                         tap();
-                        setSelectedCropForStatement({ cropName: c.cropName, fieldName: c.fieldName });
+                        setSelectedCropForStatement({ cropId: c.cropId, cropName: c.cropName, fieldName: c.fieldName });
                       }}
                     >
                       <Ionicons name="document-text-outline" size={11} color={isDark ? '#38bdf8' : '#0284c7'} />
@@ -209,9 +247,10 @@ export function ProfessionalOverviewView({
             })}
           </View>
         </View>
-      )}
-    </View>
-  );
+        ))}
+      </View>
+    );
+  };
 
   return (
     <ScrollView
@@ -379,22 +418,32 @@ export function ProfessionalOverviewView({
         'Add active crops to track profitability per crop field.',
       )}
 
-      {/* 3. Completed Crops Overview */}
+      {/* 3. Completed Crops Overview (Collapsed by default; tap header to expand) */}
       {renderCropPerformanceSection(
         '✅ Completed Crops Overview',
         `${completedCropRows.length} Completed Field${completedCropRows.length === 1 ? '' : 's'}`,
         completedCropRows,
         'No Completed Crops',
         'Completed crop cycles will appear here with full income and expense totals.',
+        {
+          isExpanded: completedCropsExpanded,
+          onToggle: () => {
+            tap();
+            setCompletedCropsExpanded((prev) => !prev);
+          },
+        },
       )}
 
       {/* CROP STATEMENT MODAL */}
       {selectedCropForStatement && (
         <CropStatementModal
+          cropId={selectedCropForStatement.cropId}
           cropName={selectedCropForStatement.cropName}
           fieldName={selectedCropForStatement.fieldName}
           salesRecords={salesRecords}
           expenses={expenses}
+          onEditSale={onEditSale}
+          onEditExpense={onEditExpense}
           onClose={() => setSelectedCropForStatement(null)}
         />
       )}
@@ -404,16 +453,22 @@ export function ProfessionalOverviewView({
 
 /** Crop Statement Modal Component */
 function CropStatementModal({
+  cropId,
   cropName,
   fieldName,
   salesRecords = [],
   expenses = [],
+  onEditSale,
+  onEditExpense,
   onClose,
 }: {
+  cropId?: string;
   cropName: string;
   fieldName?: string;
   salesRecords?: any[];
   expenses?: any[];
+  onEditSale?: (sale: any) => void;
+  onEditExpense?: (expense: any) => void;
   onClose: () => void;
 }) {
   const { colors, isDark } = useExecutiveTheme();
@@ -443,56 +498,79 @@ function CropStatementModal({
       return String(val).toLowerCase().trim();
     };
 
-    const norm = (val: any): string => safeStr(val).replace(/[^\w]/g, '');
+    const norm = (val: any): string =>
+      safeStr(val)
+        .replace(/\([^)]*\)/g, '')
+        .replace(/[\s()_\-]+/g, '')
+        .trim();
 
-    const nCropName = norm(cropName); // e.g. "marigold"
+    const nCropName = norm(cropName);
+    const nFieldName = norm(fieldName);
 
-    // Collect all matching Crop IDs for this cropName from myCrops
+    // Collect all matching Crop IDs for this cropName from myCrops (and selected cropId)
     const matchingCropIds = new Set<string>();
+    if (cropId) matchingCropIds.add(safeStr(cropId));
     (myCrops || []).forEach((c) => {
       const cNorm = norm(c.cropName);
-      if (cNorm && (cNorm.includes(nCropName) || nCropName.includes(cNorm))) {
+      if (
+        (cropId && (safeStr(c.id) === safeStr(cropId) || safeStr(c.cropId) === safeStr(cropId))) ||
+        (cNorm && nCropName && (cNorm.includes(nCropName) || nCropName.includes(cNorm)))
+      ) {
         if (c.id) matchingCropIds.add(safeStr(c.id));
         if (c.cropId) matchingCropIds.add(safeStr(c.cropId));
       }
     });
 
-    // 1. Filter Sales (strictly matching this crop)
+    // 1. Filter Sales (matching by cropId, cropName, item list, fieldName, or notes)
     const matchedSales = salesRecords.filter((s) => {
-      const sCropName = norm(s.cropName);
-      const sCropId = safeStr(s.cropId);
+      const sCropId = safeStr(s.cropId || s.cropCycleId);
+      if (sCropId && matchingCropIds.has(sCropId)) return true;
+
+      if (Array.isArray(s.items) && s.items.some((it: any) => {
+        const itId = safeStr(it?.cropId || it?.cropCycleId);
+        const itName = norm(it?.cropName || it?.productName || it?.name);
+        return (itId && matchingCropIds.has(itId)) || (itName && nCropName && (itName.includes(nCropName) || nCropName.includes(itName)));
+      })) {
+        return true;
+      }
+
+      const sCropName = norm(s.cropName || s.crop?.cropName || s.cropCycle?.cropName);
+      const sField = norm(s.fieldName || s.plotName);
       const sNotes = norm(s.notes || s.remarks || s.comment);
 
-      if (sCropName && (sCropName.includes(nCropName) || nCropName.includes(sCropName))) return true;
-      if (sCropId && matchingCropIds.has(sCropId)) return true;
-      if (sNotes && sNotes.includes(nCropName)) return true;
+      if (sCropName && nCropName && (sCropName.includes(nCropName) || nCropName.includes(sCropName))) return true;
+      if (sField && nFieldName && (sField === nFieldName || sField.includes(nCropName))) return true;
+      if (sNotes && nCropName && sNotes.includes(nCropName)) return true;
       return false;
     });
 
-    // 2. Filter Expenses (ONLY explicitly tagged to this crop, exclude OTHER / general farm expenses)
+    // 2. Filter Expenses (exclude general OTHER expenses)
     const matchedExpenses = expenses.filter((e) => {
-      // Do not link general OTHER expenses to any crop
       if (e.cropType === 'OTHER' || e.isOtherCrop) return false;
 
-      const eCrop = norm(e.cropName);
       const eCropId = safeStr(e.cropId || e.cropCycleId || e.cropCycle?.id);
+      if (eCropId && matchingCropIds.has(eCropId)) return true;
+
+      const eCrop = norm(e.cropName || e.crop?.cropName || e.cropCycle?.cropName);
+      const eField = norm(e.fieldName || e.plotName || e.plot?.name || e.cropCycle?.plot?.name);
       const eNotes = norm(e.notes || e.comments || e.particulars || e.description);
 
-      if (eCrop && (eCrop.includes(nCropName) || nCropName.includes(eCrop))) return true;
-      if (eCropId && matchingCropIds.has(eCropId)) return true;
-      if (eNotes && eNotes.includes(nCropName)) return true;
+      if (eCrop && nCropName && (eCrop.includes(nCropName) || nCropName.includes(eCrop))) return true;
+      if (eField && nFieldName && (eField === nFieldName || eField.includes(nCropName))) return true;
+      if (eNotes && nCropName && eNotes.includes(nCropName)) return true;
       return false;
     });
 
-    // 3. Filter Labour Work Entries (strictly matching this crop)
+    // 3. Filter Labour Work Entries
     const matchedLabourWork = (rawLabourWork || []).filter((w: any) => {
-      const wCrop = norm(w.cropName || w.cropCycle?.cropName);
       const wCropId = safeStr(w.cropId || w.cropCycleId || w.cropCycle?.id);
+      if (wCropId && matchingCropIds.has(wCropId)) return true;
+
+      const wCrop = norm(w.cropName || w.crop?.cropName || w.cropCycle?.cropName);
       const wNotes = norm(w.notes || w.comments || w.particulars || w.workType);
 
-      if (wCrop && (wCrop.includes(nCropName) || nCropName.includes(wCrop))) return true;
-      if (wCropId && matchingCropIds.has(wCropId)) return true;
-      if (wNotes && wNotes.includes(nCropName)) return true;
+      if (wCrop && nCropName && (wCrop.includes(nCropName) || nCropName.includes(wCrop))) return true;
+      if (wNotes && nCropName && wNotes.includes(nCropName)) return true;
       return false;
     });
 
@@ -511,6 +589,8 @@ function CropStatementModal({
       comments: string;
       incomeAmt: number;
       expenseAmt: number;
+      rawSale?: any;
+      rawExpense?: any;
     }> = [];
 
     matchedSales.forEach((s, idx) => {
@@ -530,6 +610,7 @@ function CropStatementModal({
         comments: fullComments || 'Crop Sale Recorded',
         incomeAmt: Number(s.totalAmount) || 0,
         expenseAmt: 0,
+        rawSale: s,
       });
     });
 
@@ -558,6 +639,7 @@ function CropStatementModal({
         comments: fullComments || 'Crop Expense Logged',
         incomeAmt: 0,
         expenseAmt: Number(e.amount) || 0,
+        rawExpense: e,
       });
     });
 
@@ -597,7 +679,7 @@ function CropStatementModal({
       totalExpense: totalExp,
       netMargin: totalInc - totalExp,
     };
-  }, [cropName, salesRecords, expenses]);
+  }, [cropId, cropName, fieldName, salesRecords, expenses, rawLabourWork, myCrops]);
 
   const isProfit = netMargin >= 0;
   const [isProcessing, setIsProcessing] = useState(false);
@@ -863,18 +945,21 @@ function CropStatementModal({
               </View>
             ) : (
               <View style={{ borderWidth: 1, borderColor: isDark ? colors.cardBorder : '#cbd5e1', borderRadius: 6, overflow: 'hidden' }}>
-                <View style={{ flexDirection: 'row', backgroundColor: isDark ? '#0f172a' : '#334155', paddingVertical: 6, paddingHorizontal: 8 }}>
-                  <Text style={{ width: 60, fontSize: 10, fontFamily: FONT.bold, color: '#ffffff' }}>Date</Text>
-                  <Text style={{ flex: 2.2, fontSize: 10, fontFamily: FONT.bold, color: '#ffffff' }}>Particulars / Comments</Text>
-                  <Text style={{ flex: 1, fontSize: 10, fontFamily: FONT.bold, color: '#bbf7d0', textAlign: 'right' }}>Income</Text>
-                  <Text style={{ flex: 1, fontSize: 10, fontFamily: FONT.bold, color: '#fca5a5', textAlign: 'right' }}>Expense</Text>
+                <View style={{ flexDirection: 'row', backgroundColor: isDark ? '#0f172a' : '#334155', paddingVertical: 6, paddingHorizontal: 8, alignItems: 'center' }}>
+                  <Text style={{ width: 54, fontSize: 10, fontFamily: FONT.bold, color: '#ffffff' }}>Date</Text>
+                  <Text style={{ flex: 2.1, fontSize: 10, fontFamily: FONT.bold, color: '#ffffff' }}>Particulars / Comments</Text>
+                  <Text style={{ flex: 0.9, fontSize: 10, fontFamily: FONT.bold, color: '#bbf7d0', textAlign: 'right' }}>Income</Text>
+                  <Text style={{ flex: 0.9, fontSize: 10, fontFamily: FONT.bold, color: '#fca5a5', textAlign: 'right' }}>Expense</Text>
+                  {(onEditSale || onEditExpense) ? (
+                    <Text style={{ width: 34, fontSize: 9.5, fontFamily: FONT.bold, color: '#fde68a', textAlign: 'center' }}>Edit</Text>
+                  ) : null}
                 </View>
                 {jpgTimeline.map((row, idx) => (
-                  <View key={row.id || idx} style={{ flexDirection: 'row', paddingHorizontal: 8, paddingVertical: 6, backgroundColor: isDark ? (idx % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.05)') : (idx % 2 === 0 ? '#fff' : '#f8fafc'), borderBottomWidth: 1, borderBottomColor: isDark ? colors.cardBorder : '#f1f5f9' }}>
-                    <Text style={{ width: 60, fontSize: 9.5, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#475569' }}>
+                  <View key={row.id || idx} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 6, backgroundColor: isDark ? (idx % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.05)') : (idx % 2 === 0 ? '#fff' : '#f8fafc'), borderBottomWidth: 1, borderBottomColor: isDark ? colors.cardBorder : '#f1f5f9' }}>
+                    <Text style={{ width: 54, fontSize: 9.5, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#475569' }}>
                       {new Date(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
                     </Text>
-                    <View style={{ flex: 2.2 }}>
+                    <View style={{ flex: 2.1, minWidth: 0 }}>
                       <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? colors.text : '#0f172a' }}>{row.category}</Text>
                       {row.comments ? (
                         <Text style={{ fontSize: 10, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#475569', marginTop: 1 }}>
@@ -882,12 +967,12 @@ function CropStatementModal({
                         </Text>
                       ) : null}
                     </View>
-                    <Text style={{ flex: 1, fontSize: 10.5, fontFamily: FONT.bold, color: '#16a34a', textAlign: 'right' }}>
+                    <Text style={{ flex: 0.9, fontSize: 10.5, fontFamily: FONT.bold, color: '#16a34a', textAlign: 'right' }}>
                       {row.type === 'INCOME' ? `+₹${row.incomeAmt.toLocaleString('en-IN')}` : '—'}
                     </Text>
                     {row.type === 'EXPENSE' ? (
                       row.expenseAmt === 0 ? (
-                        <View style={{ flex: 1, alignItems: 'flex-end', justifyContent: 'center' }}>
+                        <View style={{ flex: 0.9, alignItems: 'flex-end', justifyContent: 'center' }}>
                           <View style={{ backgroundColor: isDark ? 'rgba(22, 163, 74, 0.2)' : '#dcfce7', paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 4, borderWidth: 1, borderColor: isDark ? 'rgba(74, 222, 128, 0.3)' : '#86efac' }}>
                             <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: isDark ? '#4ade80' : '#15803d' }}>
                               ₹0 Free
@@ -895,15 +980,42 @@ function CropStatementModal({
                           </View>
                         </View>
                       ) : (
-                        <Text style={{ flex: 1, fontSize: 10.5, fontFamily: FONT.bold, color: '#dc2626', textAlign: 'right' }}>
+                        <Text style={{ flex: 0.9, fontSize: 10.5, fontFamily: FONT.bold, color: '#dc2626', textAlign: 'right' }}>
                           -₹{row.expenseAmt.toLocaleString('en-IN')}
                         </Text>
                       )
                     ) : (
-                      <Text style={{ flex: 1, fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? colors.textMuted : '#94a3b8', textAlign: 'right' }}>
+                      <Text style={{ flex: 0.9, fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? colors.textMuted : '#94a3b8', textAlign: 'right' }}>
                         —
                       </Text>
                     )}
+                    {(onEditSale || onEditExpense) ? (
+                      <View style={{ width: 34, alignItems: 'center', justifyContent: 'center' }}>
+                        {(row.rawSale && onEditSale) || (row.rawExpense && onEditExpense) ? (
+                          <TouchableOpacity
+                            onPress={() => {
+                              tap();
+                              onClose();
+                              if (row.rawSale && onEditSale) onEditSale(row.rawSale);
+                              else if (row.rawExpense && onEditExpense) onEditExpense(row.rawExpense);
+                            }}
+                            style={{
+                              width: 26,
+                              height: 26,
+                              borderRadius: 6,
+                              backgroundColor: isDark ? 'rgba(2, 132, 199, 0.2)' : '#e0f2fe',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                            accessibilityLabel="Edit entry"
+                          >
+                            <Ionicons name="create-outline" size={14} color={isDark ? '#38bdf8' : '#0284c7'} />
+                          </TouchableOpacity>
+                        ) : (
+                          <Text style={{ fontSize: 10, color: '#94a3b8' }}>—</Text>
+                        )}
+                      </View>
+                    ) : null}
                   </View>
                 ))}
                 {moreCropEntriesText ? (

@@ -94,3 +94,11 @@
 ## 21. Mandatory Web + Native App Sync (Unless Explicitly Scoped)
 - Every UI, feature, or bugfix change MUST be applied to **both Web and Native Mobile App** together (including any platform-specific `.tsx`, `.web.tsx`, or `.native.tsx` files), **unless** the user explicitly specifies `"only on web"` or `"only on native/app"`.
 - If the user says `"only here"` / `"only web"` / `"only app"`, apply the change **only** to that specified platform; otherwise always update **both**.
+
+## 22. Mandatory Multi-Language (`EN` / `PA` / `HI`) Support on All New UI & Features
+- Whenever any new screen, component, modal, alert, button, or feature is built in `frontend/`, wire all user-facing strings through `useLanguage()` (`t(...)`) and add complete **English (`en`)**, **Punjabi (`pa`)**, and **Hindi (`hi`)** translations in `frontend/src/constants/translations.ts` at the same time.
+- **Default Language Strictly English:** Always keep **English (`en`)** as the strict default language (per Rule 1); Punjabi and Hindi must activate dynamically when selected by the user via the Language Selector (`language-context.tsx`), with zero layout clipping or text overflow across Web and Native Mobile App.
+
+## 23. Clean Punjabi-First Chat Replies (No Code / System Clutter)
+- In normal chat replies to the user, respond in **clean, simple Punjabi** with **only the essential points** (what was done, status, and any required next step).
+- **Never show raw code snippets, system internals, or web/React code blocks** in chat replies unless the user explicitly asks to see code (or asks for copy-paste prompts under Rule 11). Keep replies concise, human-readable, and free of technical clutter.

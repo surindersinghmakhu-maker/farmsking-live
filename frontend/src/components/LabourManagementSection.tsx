@@ -724,7 +724,7 @@ export function LabourManagementSection({
             size={14}
             color={subTab === 'WORKERS' ? '#ffffff' : (isDark ? colors.textMuted : '#475569')}
           />
-          <Text style={[styles.subTabText, isDark && { color: colors.textMuted }, subTab === 'WORKERS' && styles.subTabTextActive]}>
+          <Text style={[styles.subTabText, isDark && { color: colors.textMuted }, subTab === 'WORKERS' && styles.subTabTextActive]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}>
             Worker ({workers.length})
           </Text>
         </TouchableOpacity>
@@ -742,7 +742,7 @@ export function LabourManagementSection({
             size={14}
             color={subTab === 'WORK_ENTRIES' ? '#ffffff' : (isDark ? colors.textMuted : '#475569')}
           />
-          <Text style={[styles.subTabText, isDark && { color: colors.textMuted }, subTab === 'WORK_ENTRIES' && styles.subTabTextActive]}>
+          <Text style={[styles.subTabText, isDark && { color: colors.textMuted }, subTab === 'WORK_ENTRIES' && styles.subTabTextActive]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}>
             Daily Work ({workEntries.length})
           </Text>
         </TouchableOpacity>
@@ -760,7 +760,7 @@ export function LabourManagementSection({
             size={14}
             color={subTab === 'PAYMENTS' ? '#ffffff' : (isDark ? colors.textMuted : '#475569')}
           />
-          <Text style={[styles.subTabText, isDark && { color: colors.textMuted }, subTab === 'PAYMENTS' && styles.subTabTextActive]}>
+          <Text style={[styles.subTabText, isDark && { color: colors.textMuted }, subTab === 'PAYMENTS' && styles.subTabTextActive]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}>
             Payments ({payments.length})
           </Text>
         </TouchableOpacity>
@@ -3251,24 +3251,28 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
   quickActionBtnText: { fontSize: 11.5, fontFamily: FONT.bold },
   subTabRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     backgroundColor: isDark ? 'rgba(0, 0, 0, 0.45)' : '#f1f5f9',
-    borderRadius: RADIUS.pill,
-    padding: 3,
+    borderRadius: RADIUS.lg,
+    padding: 4,
     borderWidth: isDark ? 1 : 0,
     borderColor: isDark ? colors.cardBorder : 'transparent',
     gap: 4,
   },
   subTabChip: {
     flex: 1,
+    minWidth: 96,
+    minHeight: 38,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
     paddingVertical: 6,
-    borderRadius: RADIUS.pill,
+    paddingHorizontal: 8,
+    borderRadius: RADIUS.md,
   },
   subTabChipActive: { backgroundColor: '#16a34a' },
-  subTabText: { fontSize: 11, fontFamily: FONT.bold, color: isDark ? colors.textMuted : '#475569' },
+  subTabText: { flexShrink: 1, fontSize: 11, fontFamily: FONT.bold, color: isDark ? colors.textMuted : '#475569' },
   subTabTextActive: { color: '#ffffff' },
   emptyCard: {
     backgroundColor: isDark ? colors.cardBg : '#ffffff',

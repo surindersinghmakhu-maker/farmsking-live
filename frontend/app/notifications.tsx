@@ -8,6 +8,7 @@ import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useMarkAllNotificationsRead, useMarkNotificationRead, useMyNotifications } from '@/src/hooks/useNotifications';
 import { AppNotification, NotificationType } from '@/src/types/api';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { useLanguage } from '@/src/store/language-context';
 
 const theme = RoleThemes.FARMER;
 
@@ -34,6 +35,7 @@ function timeAgo(iso: string): string {
 export default function NotificationsScreen() {
   const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
+  const { t } = useLanguage();
   const { data: notifications, isLoading } = useMyNotifications();
   const markRead = useMarkNotificationRead();
   const markAllRead = useMarkAllNotificationsRead();
@@ -77,11 +79,11 @@ export default function NotificationsScreen() {
         <TouchableOpacity style={styles.backButton} onPress={() => router.back()} activeOpacity={0.75}>
           <Ionicons name="arrow-back" size={18} color="#0f172a" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Notifications</Text>
+        <Text style={styles.headerTitle}>{t('notificationsTitle', 'Notifications')}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           {hasUnread ? (
             <TouchableOpacity onPress={() => markAllRead.mutate()}>
-              <Text style={styles.markAllText}>Mark all read</Text>
+              <Text style={styles.markAllText}>{t('markAllRead', 'Mark all read')}</Text>
             </TouchableOpacity>
           ) : null}
           <TouchableOpacity
@@ -106,7 +108,7 @@ export default function NotificationsScreen() {
           ListEmptyComponent={
             <View style={styles.emptyCenter}>
               <Ionicons name="notifications-off-outline" size={40} color="#cbd5e1" />
-              <Text style={styles.emptyText}>No notifications yet.</Text>
+              <Text style={styles.emptyText}>{t('noNotifications', 'No notifications yet.')}</Text>
             </View>
           }
         />

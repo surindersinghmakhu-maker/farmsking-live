@@ -82,6 +82,7 @@ export class NotificationsService {
             sound: 'default',
             priority: 'high',
             channelId: 'default',
+            ttl: 86400,
             title,
             body,
             data: data && typeof data === 'object' ? data : {},
@@ -97,6 +98,28 @@ export class NotificationsService {
           });
           if (!res.ok) {
             this.logger.warn(`Expo push HTTP ${res.status}: ${await res.text()}`);
+          } else {
+            const payload = (await res.json().catch(() => null)) as
+              | { data?: Array<{ status?: string; message?: string; details?: { error?: string } }> }
+              | null;
+            const tickets = Array.isArray(payload?.data) ? payload.data : [];
+            const unregistered: string[] = [];
+            tickets.forEach((ticket, idx) => {
+              if (ticket?.status === 'error') {
+                this.logger.warn(`Expo push ticket error: ${ticket.message || ticket.details?.error || 'unknown'}`);
+                if (ticket.details?.error === 'DeviceNotRegistered' && chunk[idx]) {
+                  unregistered.push(chunk[idx]);
+                }
+              }
+            });
+            if (unregistered.length > 0) {
+              await this.prisma.user
+                .updateMany({
+                  where: { pushToken: { in: unregistered } },
+                  data: { pushToken: null, pushPlatform: null },
+                })
+                .catch(() => {});
+            }
           }
         } catch (err) {
           this.logger.warn(`Expo push dispatch failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -115,7 +138,15 @@ export class NotificationsService {
             data: stringData,
             android: {
               priority: 'high',
-              notification: { sound: 'default', channelId: 'default' },
+              ttl: 86400 * 1000,
+              notification: {
+                sound: 'default',
+                channelId: 'default',
+                priority: 'max',
+                visibility: 'public',
+                defaultSound: true,
+                defaultVibrateTimings: true,
+              },
             },
             apns: {
               payload: {

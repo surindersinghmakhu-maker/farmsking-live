@@ -183,15 +183,31 @@ export function MarketRatesCard() {
     const ratesList = data?.rates || [];
 
     // Filter rates: ONLY include rates for crops present in logged in farmer's active crops
+    const canonicalCropKey = (raw: string): string => {
+      const k = raw.split('(')[0].trim().toLowerCase();
+      if (['wheat', 'kanak', 'gehu', 'ਕਣਕ', 'गेहूं'].some((s) => k.includes(s))) return 'wheat';
+      if (['paddy', 'rice', 'jona', 'dhan', 'ਝੋਨਾ', 'ਚਾਵਲ', 'धान'].some((s) => k.includes(s))) return 'paddy';
+      if (['mustard', 'sarson', 'ਸਰ੍ਹੋਂ', 'सरसों'].some((s) => k.includes(s))) return 'mustard';
+      if (['cotton', 'narma', 'kapas', 'ਨਰਮਾ', 'ਕਪਾਹ', 'कपास'].some((s) => k.includes(s))) return 'cotton';
+      if (['maize', 'makki', 'ਮੱਕੀ', 'मक्का'].some((s) => k.includes(s))) return 'maize';
+      if (['sugarcane', 'ganna', 'kamaad', 'ਗੰਨਾ', 'ਕਮਾਦ', 'गन्ना'].some((s) => k.includes(s))) return 'sugarcane';
+      if (['tomato', 'tamatar', 'ਟਮਾਟਰ', 'टमाटर'].some((s) => k.includes(s))) return 'tomato';
+      if (['potato', 'aloo', 'ਆਲੂ', 'आलू'].some((s) => k.includes(s))) return 'potato';
+      if (['onion', 'pyaz', 'ਪਿਆਜ਼', 'प्याज'].some((s) => k.includes(s))) return 'onion';
+      if (['marigold', 'genda', 'ਗੈਂਦਾ', 'गेंदा'].some((s) => k.includes(s))) return 'marigold';
+      if (['rose', 'gulab', 'ਗੁਲਾਬ', 'गुलाब'].some((s) => k.includes(s))) return 'rose';
+      return k;
+    };
+
     const ratesMap = new Map<string, (typeof ratesList)[0]>();
     ratesList.forEach((r) => {
-      const rKey = r.cropName.split('(')[0].trim().toLowerCase();
+      const rKey = canonicalCropKey(r.cropName);
       if (allUserCropNames.has(rKey)) {
         ratesMap.set(rKey, r);
       } else {
-        // Fallback match for variety/synonym differences (e.g. "Wheat HD-2967" vs "Wheat")
         allUserCropNames.forEach((uKey) => {
-          if (!ratesMap.has(uKey) && (rKey.includes(uKey) || uKey.includes(rKey))) {
+          const uCanon = canonicalCropKey(uKey);
+          if (!ratesMap.has(uKey) && (rKey === uCanon || rKey.includes(uCanon) || uCanon.includes(rKey))) {
             ratesMap.set(uKey, r);
           }
         });
@@ -883,14 +899,13 @@ export function MarketRatesCard() {
         <BrandLogo size={104} useHdQuality useFastBundledOnly />
       </View>
 
-      {/* Subtle Diagonal Background Watermark Grid */}
-      <View style={[styles.posterWatermarkGridContainer, { opacity: colors.isDark ? 0.06 : 0.04 }]} pointerEvents="none">
+      {/* Subtle Diagonal Background Logo-Only Watermark Grid */}
+      <View style={[styles.posterWatermarkGridContainer, { opacity: colors.isDark ? 0.20 : 0.16 }]} pointerEvents="none">
         {Array.from({ length: 5 }).map((_, rowIndex) => (
           <View key={rowIndex} style={styles.posterWatermarkRow}>
             {Array.from({ length: 3 }).map((_, colIndex) => (
-              <View key={colIndex} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginHorizontal: 4 }}>
-                <BrandLogo size={13} useGoldRing />
-                <Text style={[styles.posterWatermarkTileText, { color: colors.isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.12)' }]}>FarmsKing</Text>
+              <View key={colIndex} style={{ alignItems: 'center', justifyContent: 'center', marginHorizontal: 14 }}>
+                <BrandLogo size={22} useGoldRing />
               </View>
             ))}
           </View>
@@ -900,7 +915,7 @@ export function MarketRatesCard() {
       {/* Compact Header with LIVE Indicator & Mobile Widget Launcher */}
       <View style={styles.header}>
         <View style={styles.titleRow}>
-          <Text style={[styles.title, { color: colors.text }]}>{t('cropPricesLive', 'Crop Prices')}</Text>
+          <Text style={[styles.title, { color: colors.text }]}>{t('cropPricesLive', 'Crops Price')}</Text>
           <View style={styles.liveBadge}>
             <View style={styles.redDot} />
             <Text style={styles.liveText}>Live</Text>
@@ -920,7 +935,7 @@ export function MarketRatesCard() {
       ) : isError ? (
         <Text style={[styles.emptyText, { color: colors.isDark ? '#94a3b8' : '#334155' }]}>{t('noMandiData', 'Could not load crop prices right now.')}</Text>
       ) : (
-        <>
+        <View style={{ position: 'relative', overflow: 'hidden' }}>
           {/* Table Header */}
           <View style={[styles.columnHeaderRow, { borderBottomColor: colors.isDark ? 'rgba(255, 255, 255, 0.08)' : '#cbd5e1' }]}>
             <Text style={[styles.columnHeader, styles.cropColumn, { color: colors.isDark ? '#cbd5e1' : '#0f172a' }]}>{t('tabCrops', 'CROP')}</Text>
@@ -1057,7 +1072,36 @@ export function MarketRatesCard() {
               );
             })
           )}
-        </>
+
+          {/* Diagonal Table Logo-Only Watermark Overlay (visible in screenshots over opaque rows, non-blocking) */}
+          {subcategoryRates.length > 0 && (
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                zIndex: 5,
+                justifyContent: 'space-evenly',
+                alignItems: 'center',
+                opacity: colors.isDark ? 0.22 : 0.18,
+                transform: [{ rotate: '-18deg' }],
+              }}
+            >
+              {Array.from({ length: 3 }).map((_, rIdx) => (
+                <View key={rIdx} style={{ flexDirection: 'row', alignItems: 'center', gap: 44 }}>
+                  {Array.from({ length: 3 }).map((__, cIdx) => (
+                    <View key={cIdx} style={{ alignItems: 'center', justifyContent: 'center' }}>
+                      <BrandLogo size={30} useGoldRing />
+                    </View>
+                  ))}
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
       )}
 
       {/* Share Options Modal (Text vs Image Card) */}

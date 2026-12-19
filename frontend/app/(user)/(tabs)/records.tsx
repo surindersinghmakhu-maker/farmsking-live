@@ -2062,7 +2062,6 @@ export default function RecordsScreen() {
       const billPayload = {
         billNo: targetBillNo,
         farmerName: user?.name || 'Farmer',
-        farmerUpiId: user?.upiId || undefined,
         partyId: paymentMode === 'PARTY' ? selectedParty?.id : undefined,
         partyName: paymentMode === 'PARTY' && selectedParty ? selectedParty.name : cashName || 'Cash',
         partyMobile: paymentMode === 'PARTY' ? selectedParty?.mobile ?? undefined : cashBuyerMobile.trim() || undefined,
@@ -2079,7 +2078,7 @@ export default function RecordsScreen() {
         discountAmount: discountVal,
         deliveryCharge: deliveryVal,
         notes: saleDescription.trim() || undefined,
-        createdAt: saleDate ? new Date(`${saleDate}T12:00:00.000Z`).toISOString() : undefined,
+        createdAt: saleDate && saleDate !== todayIso() ? new Date(`${saleDate}T12:00:00.000Z`).toISOString() : new Date().toISOString(),
       };
 
       // Save/update the bill snapshot FIRST so its real DB id can be linked onto the ledger entry.
@@ -2104,8 +2103,11 @@ export default function RecordsScreen() {
           billNo = savedBill.billNo || targetBillNo;
           realDbBillId = savedBill.id;
         } catch (err: any) {
-          console.warn('Create sale bill online sync warning, saving locally:', err);
-          billNo = targetBillNo;
+          console.warn('Create sale bill error:', err);
+          const msg = err?.response?.data?.message || err?.message || 'Could not save sale bill to server.';
+          Alert.alert(t('common.error') || 'Error', Array.isArray(msg) ? msg.join(', ') : String(msg));
+          setIsSavingSale(false);
+          return;
         }
       }
 
@@ -4352,6 +4354,14 @@ export default function RecordsScreen() {
               cropAnalysis={cropAnalysis}
               salesRecords={unifiedSalesRecords}
               expenses={expenses}
+              onEditSale={(sale) => {
+                setRecordType('SALES');
+                void handleOpenEditSale(sale);
+              }}
+              onEditExpense={(exp) => {
+                setRecordType('EXPENSES');
+                handleOpenEditExpense(exp);
+              }}
               onNavigateTab={(tab, subTab) => {
                 if (subTab) setAnalysisSubTab(subTab);
                 if (tab === 'ANALYSIS') {
@@ -4378,23 +4388,32 @@ export default function RecordsScreen() {
           ) : (
             /* KHATA TAB — Unified Ledger, Parties & Workers */
             <View style={{ flex: 1 }}>
-              {/* Khata Sub-View Switcher: Payments | All Parties | Workers */}
-              <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 4 }}>
+              {/* Khata Sub-View Switcher: Payments | All Parties | Workers (Responsive) */}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 4, width: '100%', maxWidth: 1200, alignSelf: 'center' }}>
                 {(canViewSales || canViewExpenses) && (
                   <TouchableOpacity
                     activeOpacity={0.8}
                     onPress={() => { tap(); setKhataSubView('PAYMENTS'); }}
                     style={{
                       flex: 1,
+                      minWidth: 96,
+                      minHeight: 40,
                       paddingVertical: 8,
+                      paddingHorizontal: 10,
                       borderRadius: RADIUS.md,
                       alignItems: 'center',
+                      justifyContent: 'center',
                       backgroundColor: khataSubView === 'PAYMENTS' ? theme.primary : (isDark ? colors.cardBg : '#f1f5f9'),
                       borderWidth: 1,
                       borderColor: khataSubView === 'PAYMENTS' ? theme.primary : (isDark ? colors.cardBorder : '#e2e8f0'),
                     }}
                   >
-                    <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: khataSubView === 'PAYMENTS' ? '#ffffff' : (isDark ? colors.textMuted : '#475569') }}>
+                    <Text
+                      style={{ fontSize: 12, fontFamily: FONT.bold, color: khataSubView === 'PAYMENTS' ? '#ffffff' : (isDark ? colors.textMuted : '#475569') }}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.82}
+                    >
                       Payments
                     </Text>
                   </TouchableOpacity>
@@ -4405,15 +4424,24 @@ export default function RecordsScreen() {
                     onPress={() => { tap(); setKhataSubView('ALL_PARTIES'); }}
                     style={{
                       flex: 1,
+                      minWidth: 96,
+                      minHeight: 40,
                       paddingVertical: 8,
+                      paddingHorizontal: 10,
                       borderRadius: RADIUS.md,
                       alignItems: 'center',
+                      justifyContent: 'center',
                       backgroundColor: khataSubView === 'ALL_PARTIES' ? theme.primary : (isDark ? colors.cardBg : '#f1f5f9'),
                       borderWidth: 1,
                       borderColor: khataSubView === 'ALL_PARTIES' ? theme.primary : (isDark ? colors.cardBorder : '#e2e8f0'),
                     }}
                   >
-                    <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: khataSubView === 'ALL_PARTIES' ? '#ffffff' : (isDark ? colors.textMuted : '#475569') }}>
+                    <Text
+                      style={{ fontSize: 12, fontFamily: FONT.bold, color: khataSubView === 'ALL_PARTIES' ? '#ffffff' : (isDark ? colors.textMuted : '#475569') }}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.82}
+                    >
                       All Parties
                     </Text>
                   </TouchableOpacity>
@@ -4424,15 +4452,24 @@ export default function RecordsScreen() {
                     onPress={() => { tap(); setKhataSubView('WORKERS'); }}
                     style={{
                       flex: 1,
+                      minWidth: 96,
+                      minHeight: 40,
                       paddingVertical: 8,
+                      paddingHorizontal: 10,
                       borderRadius: RADIUS.md,
                       alignItems: 'center',
+                      justifyContent: 'center',
                       backgroundColor: khataSubView === 'WORKERS' ? theme.primary : (isDark ? colors.cardBg : '#f1f5f9'),
                       borderWidth: 1,
                       borderColor: khataSubView === 'WORKERS' ? theme.primary : (isDark ? colors.cardBorder : '#e2e8f0'),
                     }}
                   >
-                    <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: khataSubView === 'WORKERS' ? '#ffffff' : (isDark ? colors.textMuted : '#475569') }}>
+                    <Text
+                      style={{ fontSize: 12, fontFamily: FONT.bold, color: khataSubView === 'WORKERS' ? '#ffffff' : (isDark ? colors.textMuted : '#475569') }}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.82}
+                    >
                       Workers
                     </Text>
                   </TouchableOpacity>

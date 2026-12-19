@@ -3,11 +3,13 @@ import { View, StyleSheet, StatusBar, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AgriAiChatbot } from '@/src/components/AgriAiChatbot';
 import { useExecutiveTheme } from '@/src/store/theme-context';
+import { useLanguage } from '@/src/store/language-context';
 import { FONT, RADIUS } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 
 export default function AiDoctorScreen() {
   const { colors } = useExecutiveTheme();
+  const { t } = useLanguage();
 
   return (
     <SafeAreaView edges={['left', 'right']} style={[styles.safeArea, { backgroundColor: colors.bg }]}>
@@ -22,8 +24,8 @@ export default function AiDoctorScreen() {
             <Ionicons name="sparkles" size={18} color="#ffffff" />
           </View>
           <View>
-            <Text style={styles.headerTitle}>Farmsking Kisan AI Doctor 🌾</Text>
-            <Text style={styles.headerSubtitle}>Google Gemini 2.5 Flash Grounded · All India Farmers</Text>
+            <Text style={styles.headerTitle}>{t('aiDoctorTitle', 'AI Crop Doctor')} 🌾</Text>
+            <Text style={styles.headerSubtitle}>{t('aiDoctorSub', 'Instant crop disease diagnosis & treatment guidance')}</Text>
           </View>
         </View>
       </View>

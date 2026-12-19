@@ -12,6 +12,7 @@ import { Product } from '@/src/types/api';
 
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { useLanguage } from '@/src/store/language-context';
 
 const theme = RoleThemes.CUSTOMER;
 
@@ -21,6 +22,7 @@ const tap = () => {
 
 export default function CategoriesScreen() {
   const { refreshing, onRefresh } = usePullToRefresh();
+  const { t } = useLanguage();
   const { data: products, isLoading } = useProducts();
   const { addItem, items } = useCart();
   const [activeCategory, setActiveCategory] = useState('All');
@@ -37,7 +39,7 @@ export default function CategoriesScreen() {
   return (
     <View style={styles.container}>
       <LinearGradient colors={theme.gradient} style={styles.hero}>
-        <Text style={styles.heroTitle}>Shop</Text>
+        <Text style={styles.heroTitle}>{t('categoriesTitle', 'Store Categories')}</Text>
         <Text style={styles.heroSubtitle}>Browse everything your farm needs</Text>
       </LinearGradient>
 

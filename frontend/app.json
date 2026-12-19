@@ -2,7 +2,7 @@
   "expo": {
     "name": "FarmsKing",
     "slug": "farmsking",
-    "version": "3.1.21",
+    "version": "3.3.8",
     "platforms": [
       "ios",
       "android",
@@ -30,7 +30,12 @@
     "android": {
       "jsEngine": "hermes",
       "package": "com.farmsking.app",
-      "versionCode": 16,
+      "googleServicesFile": "./google-services.json",
+      "versionCode": 18,
+      "blockedPermissions": [
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO"
+      ],
       "targetSdkVersion": 35,
       "compileSdkVersion": 35,
       "adaptiveIcon": {
@@ -116,12 +121,30 @@
           }
         }
       ],
-      "expo-audio"
+      "expo-audio",
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "FarmsKingCropsPrice",
+              "label": "FarmsKing Crops Price (24h)",
+              "description": "Live 24-hour Crops Price for your farm",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
     },
-    "runtimeVersion": "3.1.0",
+    "runtimeVersion": "3.3.0",
     "updates": {
       "url": "https://u.expo.dev/ad9bd2ac-409b-4f76-b6cb-37bf1bec59dd",
       "fallbackToCacheTimeout": 3000,

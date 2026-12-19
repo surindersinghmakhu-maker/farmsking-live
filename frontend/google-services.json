@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "742233980320",
+    "project_id": "farmsking-510606",
+    "storage_bucket": "farmsking-510606.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:742233980320:android:41988079168dcbb157b8c5",
+        "android_client_info": {
+          "package_name": "com.farmsking.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "742233980320-ito7h8q3iq5vdon6b93qc08q5l8c3v9v.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCG0ifwnHPyht0im9svEVP_rituMb4XmJc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "742233980320-ito7h8q3iq5vdon6b93qc08q5l8c3v9v.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -94,7 +94,7 @@ export function toEnglishCropName(rawName: string): string {
   return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 }
 
-/** Shared strict crop-name matcher supporting English/Punjabi/Hindi synonyms without cross-crop bleed. */
+/** Shared strict crop-name matcher supporting English/Punjabi/Hindi synonyms and variety suffixes without cross-crop bleed. */
 function doesCropNameMatch(targetName: string, cropKey: string): boolean {
   if (!targetName || !cropKey) return false;
   const t = targetName.split('(')[0].trim().toLowerCase();
@@ -103,6 +103,9 @@ function doesCropNameMatch(targetName: string, cropKey: string): boolean {
 
   const escapedKey = cropKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (new RegExp(`(^|\\s)${escapedKey}(\\s|$)`, 'i').test(t)) return true;
+
+  const escapedTarget = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (t.length >= 3 && new RegExp(`(^|\\s)${escapedTarget}(\\s|$)`, 'i').test(cropKey)) return true;
 
   for (const [key, synonyms] of Object.entries(CROP_SYNONYMS)) {
     const matchesKey = key === cropKey || synonyms.includes(cropKey);
@@ -187,6 +190,8 @@ export class MarketRatesService {
 
     const since = new Date(Date.now() - ONE_DAY_MS);
     const sinceTime = since.getTime();
+    // Query 48h of bills so items appended to an earlier/noon-UTC bill still get checked against the strict 24h window.
+    const sinceBillWindow = new Date(Date.now() - 2 * ONE_DAY_MS);
 
     // 1. Fetch user's active crops (all non-completed/non-failed active crop cycles)
     let cropCycles: any[] = [];
@@ -230,9 +235,9 @@ export class MarketRatesService {
       },
     });
 
-    // 3. Fetch all SaleBills recorded across the app in the last 24 hours
+    // 3. Fetch all SaleBills recorded across the app in the recent window (filtered strictly to 24h per item below)
     const recentSaleBills = await this.prisma.saleBill.findMany({
-      where: { createdAt: { gte: since } },
+      where: { createdAt: { gte: sinceBillWindow } },
       select: {
         farmerId: true,
         createdAt: true,
@@ -322,10 +327,18 @@ export class MarketRatesService {
           const items = bill.items as any[];
           if (Array.isArray(items)) {
             for (const it of items) {
-              if (matchesCrop(it.cropName || it.productName)) {
+              const itemCropName = it.cropName || it.productName || it.name;
+              if (matchesCrop(itemCropName)) {
                 const itemTime = it.timestamp || it.createdAt || bill.createdAt;
                 if (isWithin24h(itemTime)) {
-                  const normalizedRate = normalizeToTargetUnit(Number(it.rate || it.pricePerUnit), it.unit, targetUnit);
+                  const rawItemRate = Number(
+                    it.rate ||
+                      it.pricePerUnit ||
+                      it.unitPrice ||
+                      it.price ||
+                      (Number(it.qty) > 0 && Number(it.amount) > 0 ? Number(it.amount) / Number(it.qty) : 0),
+                  );
+                  const normalizedRate = normalizeToTargetUnit(rawItemRate, it.unit, targetUnit);
                   if (normalizedRate !== null && normalizedRate > 0) {
                     nationalRatePool.push(normalizedRate);
                     const rawBillState = bill.farmer?.state || bill.farmer?.farms?.[0]?.state;

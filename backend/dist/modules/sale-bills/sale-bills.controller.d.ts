@@ -27,7 +27,7 @@ export declare class SaleBillsController {
         netReceivable: import("@prisma/client/runtime/library").Decimal;
         deliveryCharge: import("@prisma/client/runtime/library").Decimal | null;
     }>;
-    findAllMine(user: AuthUser): Promise<{
+    findAllMine(user: AuthUser, page?: string, limit?: string): Promise<{
         id: string;
         createdAt: Date;
         totalAmount: import("@prisma/client/runtime/library").Decimal;

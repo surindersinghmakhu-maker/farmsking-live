@@ -149,7 +149,7 @@ export default function LoginScreen() {
   const { refreshing, onRefresh } = usePullToRefresh();
   const { user, login, sendLoginOtp, otpLogin, completeOtpRegistration, firebaseLogin, logout } = useAuth();
   const { data: appSettings } = useAppSettings();
-  const { setLanguage } = useLanguage();
+  const { setLanguage, t } = useLanguage();
   const router = useRouter();
   const { redirect, portal, ref: refParam, referralCode: referralCodeParam } = useLocalSearchParams<{
     redirect?: string;
@@ -1641,7 +1641,7 @@ export default function LoginScreen() {
                             >
                               {portalMode === 'PARTNER'
                                 ? 'Send Agent OTP Code'
-                                : 'Send OTP'}
+                                : t('sendOtp', 'Send OTP')}
                             </Text>
                           </View>
                         )}
@@ -1730,7 +1730,7 @@ export default function LoginScreen() {
                         </Text>
                       ) : (
                         <TouchableOpacity onPress={handleSendOtp} disabled={otpSending}>
-                          <Text style={styles.resendActiveText}>Resend OTP Code</Text>
+                          <Text style={styles.resendActiveText}>{t('resendOtp', 'Resend OTP')}</Text>
                         </TouchableOpacity>
                       )}
                     </View>
@@ -2141,7 +2141,7 @@ export default function LoginScreen() {
                     style={styles.gradientBtn}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <Text style={styles.buttonText}>Continue</Text>
+                      <Text style={styles.buttonText}>{t('continueBtn', 'Continue')}</Text>
                       <Ionicons name="arrow-forward" size={17} color="#fff" />
                     </View>
                   </LinearGradient>
@@ -2367,7 +2367,7 @@ export default function LoginScreen() {
                     ) : (
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <Ionicons name="checkmark-circle" size={16} color="#fff" />
-                        <Text style={styles.buttonText}>Verify OTP Code</Text>
+                        <Text style={styles.buttonText}>{t('verifyOtp', 'Verify OTP')}</Text>
                       </View>
                     )}
                   </LinearGradient>
@@ -2456,7 +2456,7 @@ export default function LoginScreen() {
                 <Ionicons name="sparkles" size={11} color="#10b981" />
                 <Text style={[styles.modalBadgeText, { color: '#10b981' }]}>REGISTRATION COMPLETE</Text>
               </View>
-              <Text style={styles.modalTitle}>Welcome to FarmsKing! 🎉</Text>
+              <Text style={styles.modalTitle}>{t('welcomeToFarmsKing', 'Welcome to FarmsKing!')} 🎉</Text>
               <Text style={styles.modalSubtitle}>
                 Your account is ready. We have created a secure 8-digit default password for your mobile number:
               </Text>

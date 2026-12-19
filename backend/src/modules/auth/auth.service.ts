@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, Optional, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { FarmerSubscriptionPlan, NotificationType, PartnerApplicationStatus, Role, SellerType, VerifiedLeadStatus } from '@prisma/client';
+import { FarmerPlanRecordStatus, FarmerSubscriptionPlan, NotificationType, PartnerApplicationStatus, Role, SellerType, VerifiedLeadStatus } from '@prisma/client';
 import * as argon2 from 'argon2';
 import * as crypto from 'crypto';
 import { SmsService } from '../sms/sms.service';
@@ -2087,28 +2087,82 @@ export class AuthService {
   }
 
   /**
-   * Farmer/Gardener signup grants FARMER or GARDENER role plus FREE plan record.
+   * Activates the complimentary 3-month Welcome Farmer VIP Plan when a user signs up as a Farmer.
+   */
+  private async activateWelcomeFarmerVipPlan(userId: string) {
+    const startDate = new Date();
+    const endDate = new Date(startDate);
+    endDate.setMonth(endDate.getMonth() + 3);
+    const daysGranted = Math.max(
+      90,
+      Math.round((endDate.getTime() - startDate.getTime()) / (24 * 60 * 60 * 1000)),
+    );
+
+    const existing = await this.prisma.farmerPlan.findUnique({
+      where: { farmerId: userId },
+    });
+
+    const shouldGrant =
+      !existing ||
+      existing.plan === FarmerSubscriptionPlan.FREE ||
+      !existing.endDate ||
+      existing.endDate <= startDate;
+
+    if (!shouldGrant) return;
+
+    await this.prisma.$transaction([
+      this.prisma.farmerPlan.upsert({
+        where: { farmerId: userId },
+        create: {
+          farmerId: userId,
+          plan: FarmerSubscriptionPlan.VIP,
+          startDate,
+          endDate,
+          expiredAt: null,
+        },
+        update: {
+          plan: FarmerSubscriptionPlan.VIP,
+          startDate,
+          endDate,
+          expiredAt: null,
+        },
+      }),
+      this.prisma.farmerPlanHistory.create({
+        data: {
+          farmerId: userId,
+          plan: FarmerSubscriptionPlan.VIP,
+          status: FarmerPlanRecordStatus.ACTIVE,
+          daysGranted,
+          startDate,
+          endDate,
+          notes: 'Welcome Farmer VIP Plan activated for 3 months on signup',
+        },
+      }),
+    ]);
+
+    void this.notificationsService
+      ?.create(
+        userId,
+        NotificationType.SYSTEM,
+        'Welcome Farmer VIP Plan Activated!',
+        'Your complimentary Welcome Farmer VIP Plan is active for 3 months. Enjoy all premium farming features!',
+        { event: 'WELCOME_FARMER_VIP_ACTIVATED', daysGranted },
+      )
+      .catch(() => {});
+  }
+
+  /**
+   * Farmer/Gardener signup grants FARMER or GARDENER role plus initial plan record.
    * NOTE: Role.AGENT is NOT automatically assigned. Only Super Admin/Admin can assign BUSINESS_PARTNER.
    */
   private async applyAccountType(userId: string, accountType?: 'CUSTOMER' | 'FARMER' | 'GARDENER') {
     if (accountType === 'FARMER') {
-      const [updated] = await this.prisma.$transaction([
-        this.prisma.user.update({
-          where: { id: userId },
-          data: { role: Role.FARMER, roles: { push: [Role.FARMER] } },
-          select: SAFE_USER_SELECT,
-        }),
-        this.prisma.farmerPlan.upsert({
-          where: { farmerId: userId },
-          create: {
-            farmerId: userId,
-            plan: new Date() <= new Date('2026-12-12T18:29:59.999Z') ? FarmerSubscriptionPlan.VIP : FarmerSubscriptionPlan.FREE,
-            startDate: new Date(),
-            endDate: new Date() <= new Date('2026-12-12T18:29:59.999Z') ? new Date('2026-12-12T18:29:59.999Z') : null,
-          },
-          update: {},
-        }),
-      ]);
+      const updated = await this.prisma.user.update({
+        where: { id: userId },
+        data: { role: Role.FARMER, roles: { push: [Role.FARMER] } },
+        select: SAFE_USER_SELECT,
+      });
+      await this.activateWelcomeFarmerVipPlan(userId);
       return updated;
     }
     if (accountType === 'GARDENER') {
@@ -3034,6 +3088,9 @@ export class AuthService {
         if (!existingAny.referredById && referrer) {
           await this.finalizeSignupReferral(updatedUser.id, referrer);
         }
+        if (assignedRoles.includes(Role.FARMER)) {
+          await this.activateWelcomeFarmerVipPlan(updatedUser.id);
+        }
         await this.markVerifiedLeadCompleted(cleanMobile, updatedUser, VerifiedLeadStatus.COMPLETED_SELF);
         const { passwordHash: _ph, securityAnswerHash: _sah, ...safeUser } = (updatedUser || {}) as any;
         return {
@@ -3154,6 +3211,9 @@ export class AuthService {
     await provisionInviteCoupon(this.prisma, newUser.id).catch(() => null);
     if (referrer) {
       await this.finalizeSignupReferral(newUser.id, referrer);
+    }
+    if (assignedRoles.includes(Role.FARMER)) {
+      await this.activateWelcomeFarmerVipPlan(newUser.id);
     }
 
     try {

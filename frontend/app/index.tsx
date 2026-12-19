@@ -25,6 +25,7 @@ import Animated, {
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '@/src/store/auth-context';
+import { useLanguage } from '@/src/store/language-context';
 import { useCart } from '@/src/store/cart-context';
 import PublicHeader from '@/components/PublicHeader';
 import { MobileHomeView } from '@/components/mobile/MobileHomeView';
@@ -503,11 +504,87 @@ const TRANSLATIONS = {
     mcaDisclosures: 'MCA & Statutory Disclosures',
     returnHome: 'Return to FarmsKing Homepage',
   },
-  PA: null as any,
-  HI: null as any,
+  PA: {
+    badge: 'FarmsKing (ਸਮਾਰਟ ਖੇਤੀ ਪਲੇਟਫਾਰਮ)',
+    heroTitle: 'ਭਾਰਤ ਦਾ ਸਮਾਰਟ ਖੇਤੀਬਾੜੀ ਈਕੋਸਿਸਟਮ',
+    heroSub: 'AI ਫਸਲ ਡਾਕਟਰ • ਲਾਈਵ APMC ਮੰਡੀ ਰੇਟ • 100% ਪ੍ਰਮਾਣਿਤ ਖੇਤੀਬਾੜੀ ਪ੍ਰੋਡਕਟ ਸਿੱਧੇ ਤੁਹਾਡੇ ਤੱਕ।',
+    getStarted: 'ਫਸਲ ਦਾ ਪੱਤਾ ਮੁਫ਼ਤ ਸਕੈਨ ਕਰੋ',
+    exploreStore: 'ਐਗਰੀ ਸਟੋਰ ਦੇਖੋ',
+    cultivators: 'ਕਿਸਾਨ',
+    traded: 'ਵਪਾਰ',
+    agronomists: 'ਖੇਤੀ ਮਾਹਿਰ',
+    liveApmc: 'ਲਾਈਵ',
+    liveRates: 'ਲਾਈਵ ਰੇਟ',
+    instantMandi: 'ਆਲ ਇੰਡੀਆ ਮੰਡੀ ਰੇਟ',
+    cropLabel: 'ਫਸਲ',
+    mandiLabel: 'ਮੰਡੀ',
+    today: 'ਅੱਜ',
+    bestMandi: 'ਸਭ ਤੋਂ ਵਧੀਆ ਰੇਟ',
+    myRates: 'ਮੇਰੇ ਰੇਟ',
+    officialRates: 'ਸਰਕਾਰੀ ਰੇਟ',
+    officialRatesBtn: 'ਸਰਕਾਰੀ ਰੇਟ',
+    officialAccuracyNotice: 'ਸਰਕਾਰੀ ਰੇਟ ਦੇਖਣ ਲਈ ਸਾਈਨ ਇਨ ਕਰੋ',
+    officialRatesModalTitle: 'ਸਰਕਾਰੀ ਮੰਡੀ ਰੇਟ',
+    officialRatesModalSub: 'ਪ੍ਰਮਾਣਿਤ ਸਰਕਾਰੀ APMC ਬੋਲੀ ਰੇਟ ਦੇਖਣ ਲਈ ਸਾਈਨ ਇਨ ਕਰੋ।',
+    officialRatesPerk1: 'ਰੀਅਲ-ਟਾਈਮ APMC ਲਾਈਵ ਬੋਲੀ ਕੀਮਤਾਂ',
+    officialRatesPerk2: 'ਪ੍ਰਮਾਣਿਤ ਘੱਟੋ-ਘੱਟ, ਵੱਧ ਤੋਂ ਵੱਧ ਅਤੇ ਔਸਤ ਰੇਟ',
+    officialRatesPerk3: 'ਸਿੱਧੇ ਆੜ੍ਹਤੀਆਂ/ਏਜੰਟਾਂ ਨਾਲ ਸੰਪਰਕ',
+    officialRatesPerk4: 'ਰੋਜ਼ਾਨਾ WhatsApp ਰੇਟ ਅਲਰਟ',
+    signInToUnlock: 'ਖੋਲ੍ਹਣ ਲਈ ਸਾਈਨ ਇਨ ਕਰੋ',
+    closePreview: 'ਪ੍ਰੀਵਿਊ ਬੰਦ ਕਰੋ',
+    fourPillarsTitle: 'ਸਮਾਰਟ ਖੇਤੀਬਾੜੀ ਦੇ ਚਾਰ ਥੰਮ੍ਹ',
+    fourPillarsSub: 'ਵੱਧ ਝਾੜ, 5 ਸਕਿੰਟਾਂ ਵਿੱਚ ਫਸਲ ਰੋਗ ਪਛਾਣ, ਅਤੇ ਮੰਡੀ ਵਿੱਚ ਸਹੀ ਮੁੱਲ ਦਿਵਾਉਣ ਲਈ ਤਿਆਰ ਕੀਤਾ ਗਿਆ ਡਿਜੀਟਲ ਸਿਸਟਮ।',
+    appDownloadTitle: 'ਮੋਬਾਈਲ ਅਤੇ ਵੈੱਬ \u2019ਤੇ FarmsKing ਵਰਤੋ',
+    appDownloadSub: 'ਸਿੱਧਾ www.farmsking.in ਖੋਲ੍ਹਣ ਲਈ ਕਿਸੇ ਵੀ ਫ਼ੋਨ ਕੈਮਰੇ ਨਾਲ QR ਕੋਡ ਸਕੈਨ ਕਰੋ।',
+    scanWithPhone: 'ਫ਼ੋਨ ਨਾਲ ਸਕੈਨ ਕਰੋ',
+    openFarmsKing: 'ਯੂਨੀਵਰਸਲ ਵੈੱਬ ਤੇ ਐਪ QR ਕੋਡ',
+    farmerHelpline: 'ਕਿਸਾਨ ਹੈਲਪਲਾਈਨ',
+    helplineHours: 'ਕਿਸਾਨ ਹੈਲਪਲਾਈਨ • ਸਵੇਰੇ 10:00 – ਸ਼ਾਮ 5:00 IST',
+    legalHeading: 'ਕਾਨੂੰਨੀ ਜਾਣਕਾਰੀ ਅਤੇ ਨਿਯਮ',
+    mcaDisclosures: 'MCA ਅਤੇ ਕਾਨੂੰਨੀ ਵੇਰਵੇ',
+    returnHome: 'FarmsKing ਹੋਮਪੇਜ \u2019ਤੇ ਵਾਪਸ ਜਾਓ',
+  },
+  HI: {
+    badge: 'FarmsKing (स्मार्ट खेती प्लेटफॉर्म)',
+    heroTitle: 'भारत का इंटेलिजेंट कृषि इकोसिस्टम',
+    heroSub: 'AI फसल डॉक्टर • लाइव APMC मंडी भाव • 100% प्रमाणित कृषि उत्पाद सीधे आपके पास।',
+    getStarted: 'फसल का पत्ता मुफ्त स्कैन करें',
+    exploreStore: 'एग्री स्टोर देखें',
+    cultivators: 'किसान',
+    traded: 'व्यापार',
+    agronomists: 'कृषि विशेषज्ञ',
+    liveApmc: 'लाइव',
+    liveRates: 'लाइव भाव',
+    instantMandi: 'ऑल इंडिया मंडी भाव',
+    cropLabel: 'फसल',
+    mandiLabel: 'मंडी',
+    today: 'आज',
+    bestMandi: 'सर्वोत्तम भाव',
+    myRates: 'मेरे भाव',
+    officialRates: 'सरकारी भाव',
+    officialRatesBtn: 'सरकारी भाव',
+    officialAccuracyNotice: 'सरकारी भाव देखने के लिए साइन इन करें',
+    officialRatesModalTitle: 'सरकारी मंडी भाव',
+    officialRatesModalSub: 'प्रमाणित सरकारी APMC नीलामी भाव देखने के लिए साइन इन करें।',
+    officialRatesPerk1: 'रीयल-टाइम APMC लाइव नीलामी कीमतें',
+    officialRatesPerk2: 'प्रमाणित न्यूनतम, अधिकतम और औसत भाव',
+    officialRatesPerk3: 'सीधे मंडी एजेंटों से संपर्क',
+    officialRatesPerk4: 'दैनिक WhatsApp भाव अलर्ट',
+    signInToUnlock: 'अनलॉक करने के लिए साइन इन करें',
+    closePreview: 'प्रीव्यू बंद करें',
+    fourPillarsTitle: 'स्मार्ट कृषि के चार स्तंभ',
+    fourPillarsSub: 'अधिक पैदावार, 5 सेकंड में फसल रोग की पहचान और मंडी में सही दाम दिलाने वाला डिजिटल इकोसिस्टम।',
+    appDownloadTitle: 'मोबाइल और वेब पर FarmsKing का अनुभव लें',
+    appDownloadSub: 'सीधे www.farmsking.in खोलने के लिए किसी भी स्मार्टफोन कैमरे से QR कोड स्कैन करें।',
+    scanWithPhone: 'स्मार्टफोन से स्कैन करें',
+    openFarmsKing: 'यूनिवर्सल वेब और ऐप QR कोड',
+    farmerHelpline: 'किसान हेल्पलाइन',
+    helplineHours: 'किसान हेल्पलाइन • सुबह 10:00 – शाम 5:00 IST',
+    legalHeading: 'कानूनी और अनुपालन',
+    mcaDisclosures: 'MCA और वैधानिक विवरण',
+    returnHome: 'FarmsKing होमपेज पर लौटें',
+  },
 };
-TRANSLATIONS.PA = TRANSLATIONS.EN;
-TRANSLATIONS.HI = TRANSLATIONS.EN;
 
 
 // ── Real-Time Dynamic Pan-India Social Proof Farmer Activity Feed ──
@@ -1194,8 +1271,12 @@ export default function PublicLandingPage() {
   // Mobile navigation drawer state
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Selected language state
-  const [lang, setLang] = useState<'EN' | 'PA' | 'HI'>('EN');
+  // Selected language state (synced with LanguageProvider across Native Mobile & Web)
+  const { language: ctxLanguage, setLanguage: setCtxLanguage } = useLanguage();
+  const lang = (ctxLanguage === 'pa' ? 'PA' : ctxLanguage === 'hi' ? 'HI' : 'EN') as 'EN' | 'PA' | 'HI';
+  const setLang = (l: 'EN' | 'PA' | 'HI') => {
+    void setCtxLanguage(l.toLowerCase() as 'en' | 'pa' | 'hi');
+  };
   const t = TRANSLATIONS[lang] || TRANSLATIONS.EN;
 
   // Dynamic support contact and app download url fetched from Admin Settings backend
@@ -1249,41 +1330,13 @@ export default function PublicLandingPage() {
       if (savedTheme === 'night' || savedTheme === 'day') {
         setThemeMode(savedTheme);
       }
-      const savedLang = localStorage.getItem('farmsking_user_language');
-      const isExplicit = localStorage.getItem('farmsking_user_language_explicit');
-      if (savedLang && isExplicit === 'true') {
-        const u = savedLang.toUpperCase();
-        if (u === 'EN' || u === 'PA' || u === 'HI') setLang(u as any);
-      } else {
-        setLang('EN');
-      }
       const handleStorage = () => {
         const theme = localStorage.getItem('farmsking_theme_mode');
         if (theme === 'night' || theme === 'day') setThemeMode(theme);
-        const l = localStorage.getItem('farmsking_user_language');
-        const exp = localStorage.getItem('farmsking_user_language_explicit');
-        if (l && exp === 'true') {
-          const u = l.toUpperCase();
-          if (u === 'EN' || u === 'PA' || u === 'HI') setLang(u as any);
-        } else {
-          setLang('EN');
-        }
-      };
-      const handleCustomLang = (e: any) => {
-        const l = e?.detail || localStorage.getItem('farmsking_user_language');
-        const exp = localStorage.getItem('farmsking_user_language_explicit');
-        if (l && exp === 'true') {
-          const u = String(l).toUpperCase();
-          if (u === 'EN' || u === 'PA' || u === 'HI') setLang(u as any);
-        } else {
-          setLang('EN');
-        }
       };
       window.addEventListener('storage', handleStorage);
-      window.addEventListener('farmsking_language_change', handleCustomLang);
       return () => {
         window.removeEventListener('storage', handleStorage);
-        window.removeEventListener('farmsking_language_change', handleCustomLang);
       };
     }
   }, []);

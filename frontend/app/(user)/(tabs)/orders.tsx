@@ -12,6 +12,7 @@ import { useCancelOrder, useMyOrders, useInitiateCashfreePayment } from '@/src/h
 import { openPaymentGateway } from '@/src/utils/openPaymentGateway';
 import { CustomerOrder, OrderStatus } from '@/src/types/api';
 import { showAppToast } from '@/src/components/GlobalToastHost';
+import { useLanguage } from '@/src/store/language-context';
 
 const theme = RoleThemes.CUSTOMER;
 
@@ -31,6 +32,7 @@ const STATUS_META: Record<OrderStatus, { label: string; bg: string; color: strin
 
 export default function OrdersScreen() {
   const { data: orders, isLoading } = useMyOrders();
+  const { t } = useLanguage();
   const { refreshing, onRefresh } = usePullToRefresh();
   const [filter, setFilter] = useState<'ALL' | 'ACTIVE' | 'DELIVERED' | 'CANCELLED'>('ALL');
   const slideAnim = useRef(new Animated.Value(0)).current;
@@ -77,7 +79,7 @@ export default function OrdersScreen() {
     <View style={styles.container}>
       <View style={styles.hero}>
         <View style={styles.heroInner}>
-          <Text style={styles.heroTitle}>My Orders</Text>
+          <Text style={styles.heroTitle}>{t('myOrdersTitle', 'My Orders')}</Text>
           <View style={styles.orderCountPill}>
             <Text style={styles.orderCountText}>{allOrders.length} Total</Text>
           </View>
@@ -149,7 +151,7 @@ export default function OrdersScreen() {
               <Ionicons name="receipt-outline" size={38} color="#cbd5e1" />
               <Text style={styles.emptyText}>
                 {filter === 'ALL'
-                  ? 'No orders yet.'
+                  ? t('noOrdersYet', 'No orders yet.')
                   : `No ${filter.toLowerCase()} orders.`}
               </Text>
             </View>

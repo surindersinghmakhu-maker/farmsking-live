@@ -114,6 +114,7 @@ export declare class PartiesService {
         balance: number;
         entries: any[];
     }>;
+    private recalculatePartyDocumentBalances;
     private nextReceiptNo;
     recordPaymentReceived(user: AuthUser, partyId: string, dto: RecordPaymentDto): Promise<{
         receiptNo: string;

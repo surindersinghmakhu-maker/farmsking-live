@@ -12,6 +12,7 @@ declare class SaleBillItemDto {
 export declare class CreateSaleBillDto {
     billNo?: string;
     farmerName: string;
+    farmerUpiId?: string;
     partyId?: string;
     partyName: string;
     partyMobile?: string;

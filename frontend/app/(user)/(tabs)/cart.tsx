@@ -22,6 +22,7 @@ import { useAuth } from '@/src/store/auth-context';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { useCart } from '@/src/store/cart-context';
 import { useExecutiveTheme } from '@/src/store/theme-context';
+import { useLanguage } from '@/src/store/language-context';
 import { useCreateOrder, useInitiateCashfreePayment } from '@/src/hooks/useOrders';
 import { openPaymentGateway } from '@/src/utils/openPaymentGateway';
 import { useCouponPreview } from '@/src/hooks/useCoupons';
@@ -44,6 +45,7 @@ export default function CartScreen() {
   const router = useRouter();
   const { user } = useAuth();
   const { colors: tConfig } = useExecutiveTheme();
+  const { t } = useLanguage();
   const { items, itemCount, subtotal, updateQuantity, removeItem, clearCart } = useCart();
   const { data: wallet } = useMyWallet();
   const { data: settings } = useAppSettings();
@@ -233,7 +235,7 @@ export default function CartScreen() {
               <Ionicons name="cart" size={24} color="#4ade80" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.heroTitle}>My Shopping Cart</Text>
+              <Text style={styles.heroTitle}>{t('cartTitle', 'My Shopping Cart')}</Text>
               <Text style={styles.heroSubtitle}>100% Genuine Certified Seeds, Nutrition & Tools</Text>
             </View>
           </View>
@@ -261,7 +263,7 @@ export default function CartScreen() {
               <View style={styles.emptyIconCircle}>
                 <Ionicons name="cart-outline" size={46} color="#94a3b8" />
               </View>
-              <Text style={styles.emptyTitle}>Your shopping cart is empty</Text>
+              <Text style={styles.emptyTitle}>{t('emptyCartTitle', 'Your shopping cart is empty')}</Text>
               <Text style={styles.emptySubtitle}>
                 Explore certified seeds, fertilizers, organic pesticides and tools from our official AgriStore.
               </Text>

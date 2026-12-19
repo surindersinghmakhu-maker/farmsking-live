@@ -597,19 +597,27 @@ export function AdminWalletManagementView() {
             <>
               <View style={styles.summaryGrid}>
                 <View style={styles.summaryCard}>
-                  <Text style={styles.summaryVal}>₹{bonusReport?.summary?.totalBonusIssued ?? 0}</Text>
+                  <Text style={styles.summaryVal}>{bonusReport?.summary?.totalBonusIssued ?? 0} Pts</Text>
                   <Text style={styles.summaryLab}>Total Bonus Issued</Text>
                 </View>
                 <View style={styles.summaryCard}>
-                  <Text style={styles.summaryVal}>₹{bonusReport?.summary?.totalWalletLiability ?? 0}</Text>
-                  <Text style={styles.summaryLab}>Total System Liability</Text>
+                  <Text style={styles.summaryVal}>{bonusReport?.summary?.totalWalletLiability ?? 0} Pts</Text>
+                  <Text style={styles.summaryLab}>Active Wallet Points</Text>
                 </View>
                 <View style={styles.summaryCard}>
-                  <Text style={styles.summaryVal}>₹{bonusReport?.summary?.totalWelcome ?? 0}</Text>
+                  <Text style={styles.summaryVal}>{bonusReport?.summary?.totalExpiredPoints ?? 0} Pts</Text>
+                  <Text style={styles.summaryLab}>Expired Points (180d)</Text>
+                </View>
+                <View style={styles.summaryCard}>
+                  <Text style={styles.summaryVal}>{bonusReport?.summary?.pendingSevenDayOrderCount ?? 0}</Text>
+                  <Text style={styles.summaryLab}>7-Day Hold Orders</Text>
+                </View>
+                <View style={styles.summaryCard}>
+                  <Text style={styles.summaryVal}>{bonusReport?.summary?.totalWelcome ?? 0} Pts</Text>
                   <Text style={styles.summaryLab}>Welcome Signup Bonus</Text>
                 </View>
                 <View style={styles.summaryCard}>
-                  <Text style={styles.summaryVal}>₹{bonusReport?.summary?.totalReferralSignup ?? 0}</Text>
+                  <Text style={styles.summaryVal}>{bonusReport?.summary?.totalReferralSignup ?? 0} Pts</Text>
                   <Text style={styles.summaryLab}>Referral Signup Bonus</Text>
                 </View>
               </View>

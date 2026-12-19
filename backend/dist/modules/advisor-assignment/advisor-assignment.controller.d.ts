@@ -71,10 +71,10 @@ export declare class AdvisorAssignmentController {
             startDate: Date | null;
             endDate: Date | null;
             status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+            cancelledAt: Date | null;
             requestedAt: Date;
             notes: string | null;
             farmerId: string;
-            cancelledAt: Date | null;
             planId: string;
             approvedAt: Date | null;
             approvedById: string | null;
@@ -160,10 +160,10 @@ export declare class AdvisorAssignmentController {
                 startDate: Date | null;
                 endDate: Date | null;
                 status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+                cancelledAt: Date | null;
                 requestedAt: Date;
                 notes: string | null;
                 farmerId: string;
-                cancelledAt: Date | null;
                 planId: string;
                 approvedAt: Date | null;
                 approvedById: string | null;

@@ -63,7 +63,7 @@ export function WelcomeBonusModal({ visible, onClose }: WelcomeBonusModalProps) 
       queryClient.invalidateQueries({ queryKey: ['my-wallet'] });
       Alert.alert(
         '🎉 Congratulations!',
-        `₹${bonusAmount} Welcome Cash Bonus has been credited to your FarmsKing Wallet! 💶✨`
+        `${bonusAmount} Welcome Points (1 Pt = ₹1) have been credited to your FarmsKing Wallet! ✨`
       );
     } catch {
       // fallback
@@ -97,14 +97,14 @@ export function WelcomeBonusModal({ visible, onClose }: WelcomeBonusModalProps) 
               <Animated.View style={[styles.badgeCircle, { transform: [{ scale: scaleAnim }] }]}>
                 <Text style={styles.badgeEmoji}>🎁</Text>
               </Animated.View>
-              <Text style={styles.welcomeHeading}>Welcome Cash Reward! 🎉</Text>
-              <Text style={styles.welcomeSub}>A free welcome cashback is waiting for you</Text>
+              <Text style={styles.welcomeHeading}>Welcome Points Reward! 🎉</Text>
+              <Text style={styles.welcomeSub}>Free welcome wallet points are waiting for you (1 Pt = ₹1)</Text>
 
               <View style={styles.bonusAmountWrap}>
-                <Text style={styles.currencySymbol}>₹</Text>
                 <Text style={styles.bonusAmountText}>{bonusAmount}</Text>
+                <Text style={[styles.currencySymbol, { marginLeft: 6 }]}>Pts</Text>
               </View>
-              <Text style={styles.bonusTagline}>Direct Wallet Cashback 💶</Text>
+              <Text style={styles.bonusTagline}>Direct Wallet Points · 1 Pt = ₹1 ✨</Text>
             </LinearGradient>
 
             <TouchableOpacity

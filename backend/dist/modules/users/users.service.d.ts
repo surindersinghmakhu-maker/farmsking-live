@@ -2047,10 +2047,10 @@ export declare class UsersService implements OnModuleInit {
             updatedAt: Date;
             startDate: Date;
             endDate: Date | null;
+            couponId: string | null;
             farmerId: string;
             plan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
             expiredAt: Date | null;
-            couponId: string | null;
         } | null;
         gardenerPlan: {
             id: string;
@@ -2058,9 +2058,9 @@ export declare class UsersService implements OnModuleInit {
             updatedAt: Date;
             startDate: Date;
             endDate: Date | null;
+            couponId: string | null;
             plan: import(".prisma/client").$Enums.GardenerSubscriptionPlan;
             expiredAt: Date | null;
-            couponId: string | null;
             gardenerId: string;
             hasUsedVipTrial: boolean;
             trialStartedAt: Date | null;

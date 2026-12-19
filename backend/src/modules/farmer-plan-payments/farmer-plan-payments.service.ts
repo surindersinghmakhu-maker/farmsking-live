@@ -414,16 +414,13 @@ export class FarmerPlanPaymentsService {
 
     let amount = Math.max(0, Math.round((baseAmount - proratedCredit) * 100) / 100);
 
-    // Wallet Points Redemption: ONLY allowed on Farmer Plan (not Doctor/Advisor Care) and capped at 10%.
-    // NOTE: Points are held logically and ONLY debited once payment confirms inside fulfillPaymentRequest().
+    // Wallet Points Redemption: Paid plans (Farmer Plan & Crop Care / Doctor) allow up to 100% of plan price in points.
+    // NOTE: Points are held logically and ONLY debited once the plan activates inside fulfillPaymentRequest().
     let walletPointsUsed = 0;
     if (dto.useWalletPoints) {
       const currentWalletPoints = await this.walletService.getBalance(targetFarmerId);
       if (currentWalletPoints > 0 && amount > 0) {
-        // Crop Care (Doctor) plans allow up to 100% wallet balance; Farmer Plan keeps 10% points cap
-        const maxRedeemable = explicitDoctorOrAdvisorId
-          ? amount
-          : Math.round(amount * 0.10 * 100) / 100;
+        const maxRedeemable = amount;
         walletPointsUsed = Math.min(currentWalletPoints, maxRedeemable);
         if (walletPointsUsed > 0) {
           amount = Math.max(0, Math.round((amount - walletPointsUsed) * 100) / 100);

@@ -137,7 +137,7 @@ export default function RefundPolicyScreen() {
                 <Text style={[styles.bulletDot, isDay ? styles.bulletDotDay : styles.bulletDotNight]}>•</Text>
                 <Text style={[styles.bulletText, isDay ? styles.bulletTextDay : styles.bulletTextNight]}>
                   <Text style={{ fontFamily: FONT.bold }}>Pre-Dispatch Cancellations: </Text>
-                  You can cancel any marketplace order free of charge before it is dispatched from the seller's hub or regional fulfillment warehouse. A 100% refund is credited immediately to your original payment method or FarmsKing Wallet.
+                  You can cancel any marketplace order free of charge before it is dispatched from the seller's hub or regional fulfillment warehouse. Only the actual cash/online payment transferred is refunded to your original payment method; any Wallet Points redeemed on the order are non-refundable and will not be returned upon cancellation.
                 </Text>
               </View>
               <View style={styles.bulletItem}>

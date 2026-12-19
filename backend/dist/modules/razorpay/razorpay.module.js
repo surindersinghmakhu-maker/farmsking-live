@@ -15,7 +15,6 @@ const prisma_module_1 = require("../prisma/prisma.module");
 const app_settings_module_1 = require("../app-settings/app-settings.module");
 const farmer_plan_payments_module_1 = require("../farmer-plan-payments/farmer-plan-payments.module");
 const orders_module_1 = require("../orders/orders.module");
-const nursery_module_1 = require("../nursery/nursery.module");
 let RazorpayModule = class RazorpayModule {
 };
 exports.RazorpayModule = RazorpayModule;
@@ -26,7 +25,6 @@ exports.RazorpayModule = RazorpayModule = __decorate([
             (0, common_1.forwardRef)(() => app_settings_module_1.AppSettingsModule),
             (0, common_1.forwardRef)(() => farmer_plan_payments_module_1.FarmerPlanPaymentsModule),
             (0, common_1.forwardRef)(() => orders_module_1.OrdersModule),
-            (0, common_1.forwardRef)(() => nursery_module_1.NurseryModule),
             referrals_module_1.ReferralsModule,
         ],
         controllers: [razorpay_controller_1.RazorpayController],

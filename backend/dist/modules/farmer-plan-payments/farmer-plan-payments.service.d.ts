@@ -69,8 +69,6 @@ export declare class FarmerPlanPaymentsService {
         requestedAt: Date;
         farmerId: string;
         daysGranted: number;
-        doctorKingId: string | null;
-        advisorKingId: string | null;
         targetPlan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
         utr: string | null;
         screenshotUrl: string | null;
@@ -79,6 +77,8 @@ export declare class FarmerPlanPaymentsService {
         confirmedById: string | null;
         selectedDoctorId: string | null;
         selectedAdvisorId: string | null;
+        doctorKingId: string | null;
+        advisorKingId: string | null;
         rejectedAt: Date | null;
     } | {
         activeGateway: "PHONEPE" | "CASHFREE" | "RAZORPAY" | "PAYU" | "STRIPE" | "PAYTM" | "CCAVENUE" | "INSTAMOJO" | "EASEBUZZ";
@@ -111,8 +111,6 @@ export declare class FarmerPlanPaymentsService {
         requestedAt: Date;
         farmerId: string;
         daysGranted: number;
-        doctorKingId: string | null;
-        advisorKingId: string | null;
         targetPlan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
         utr: string | null;
         screenshotUrl: string | null;
@@ -121,6 +119,8 @@ export declare class FarmerPlanPaymentsService {
         confirmedById: string | null;
         selectedDoctorId: string | null;
         selectedAdvisorId: string | null;
+        doctorKingId: string | null;
+        advisorKingId: string | null;
         rejectedAt: Date | null;
     }>;
     listMine(user: AuthUser): import(".prisma/client").Prisma.PrismaPromise<({
@@ -138,8 +138,6 @@ export declare class FarmerPlanPaymentsService {
         requestedAt: Date;
         farmerId: string;
         daysGranted: number;
-        doctorKingId: string | null;
-        advisorKingId: string | null;
         targetPlan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
         utr: string | null;
         screenshotUrl: string | null;
@@ -148,6 +146,8 @@ export declare class FarmerPlanPaymentsService {
         confirmedById: string | null;
         selectedDoctorId: string | null;
         selectedAdvisorId: string | null;
+        doctorKingId: string | null;
+        advisorKingId: string | null;
         rejectedAt: Date | null;
     })[]>;
     private findOwnedOrThrow;
@@ -166,8 +166,6 @@ export declare class FarmerPlanPaymentsService {
         requestedAt: Date;
         farmerId: string;
         daysGranted: number;
-        doctorKingId: string | null;
-        advisorKingId: string | null;
         targetPlan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
         utr: string | null;
         screenshotUrl: string | null;
@@ -176,6 +174,8 @@ export declare class FarmerPlanPaymentsService {
         confirmedById: string | null;
         selectedDoctorId: string | null;
         selectedAdvisorId: string | null;
+        doctorKingId: string | null;
+        advisorKingId: string | null;
         rejectedAt: Date | null;
     }) | {
         isAutoActivated: boolean;
@@ -196,8 +196,6 @@ export declare class FarmerPlanPaymentsService {
         requestedAt: Date;
         farmerId: string;
         daysGranted: number;
-        doctorKingId: string | null;
-        advisorKingId: string | null;
         targetPlan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
         utr: string | null;
         screenshotUrl: string | null;
@@ -206,6 +204,8 @@ export declare class FarmerPlanPaymentsService {
         confirmedById: string | null;
         selectedDoctorId: string | null;
         selectedAdvisorId: string | null;
+        doctorKingId: string | null;
+        advisorKingId: string | null;
         rejectedAt: Date | null;
     }>;
     listPending(): import(".prisma/client").Prisma.PrismaPromise<({
@@ -223,8 +223,6 @@ export declare class FarmerPlanPaymentsService {
         requestedAt: Date;
         farmerId: string;
         daysGranted: number;
-        doctorKingId: string | null;
-        advisorKingId: string | null;
         targetPlan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
         utr: string | null;
         screenshotUrl: string | null;
@@ -233,6 +231,8 @@ export declare class FarmerPlanPaymentsService {
         confirmedById: string | null;
         selectedDoctorId: string | null;
         selectedAdvisorId: string | null;
+        doctorKingId: string | null;
+        advisorKingId: string | null;
         rejectedAt: Date | null;
     })[]>;
     private creditDoctorOrAdvisorShare;
@@ -256,8 +256,6 @@ export declare class FarmerPlanPaymentsService {
             requestedAt: Date;
             farmerId: string;
             daysGranted: number;
-            doctorKingId: string | null;
-            advisorKingId: string | null;
             targetPlan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
             utr: string | null;
             screenshotUrl: string | null;
@@ -266,6 +264,8 @@ export declare class FarmerPlanPaymentsService {
             confirmedById: string | null;
             selectedDoctorId: string | null;
             selectedAdvisorId: string | null;
+            doctorKingId: string | null;
+            advisorKingId: string | null;
             rejectedAt: Date | null;
         };
         alreadyConfirmed: boolean;
@@ -292,8 +292,6 @@ export declare class FarmerPlanPaymentsService {
             requestedAt: Date;
             farmerId: string;
             daysGranted: number;
-            doctorKingId: string | null;
-            advisorKingId: string | null;
             targetPlan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
             utr: string | null;
             screenshotUrl: string | null;
@@ -302,6 +300,8 @@ export declare class FarmerPlanPaymentsService {
             confirmedById: string | null;
             selectedDoctorId: string | null;
             selectedAdvisorId: string | null;
+            doctorKingId: string | null;
+            advisorKingId: string | null;
             rejectedAt: Date | null;
         };
         coupon: {
@@ -313,24 +313,24 @@ export declare class FarmerPlanPaymentsService {
             expiresAt: Date | null;
             plan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
             daysGranted: number;
-            isUsed: boolean;
-            usedAt: Date | null;
-            generationCostAmount: import("@prisma/client/runtime/library").Decimal | null;
-            doctorFeeAmount: import("@prisma/client/runtime/library").Decimal | null;
-            adminPlatformFeePercent: import("@prisma/client/runtime/library").Decimal | null;
-            adminPlatformFeeAmount: import("@prisma/client/runtime/library").Decimal | null;
-            includeMembership: boolean;
-            includedMembershipPlan: import(".prisma/client").$Enums.FarmerSubscriptionPlan | null;
-            includedMembershipDays: number | null;
-            createdByRole: import(".prisma/client").$Enums.Role | null;
-            payoutAmount: import("@prisma/client/runtime/library").Decimal | null;
-            payoutRecipientId: string | null;
+            assignedAdvisorId: string | null;
             doctorKingId: string | null;
             advisorKingId: string | null;
             assignedFarmerId: string | null;
-            assignedAdvisorId: string | null;
             assignedBusinessPartnerId: string | null;
+            doctorFeeAmount: import("@prisma/client/runtime/library").Decimal | null;
+            includeMembership: boolean;
+            includedMembershipPlan: import(".prisma/client").$Enums.FarmerSubscriptionPlan | null;
+            includedMembershipDays: number | null;
+            isUsed: boolean;
+            usedAt: Date | null;
             usedByFarmerId: string | null;
+            generationCostAmount: import("@prisma/client/runtime/library").Decimal | null;
+            adminPlatformFeePercent: import("@prisma/client/runtime/library").Decimal | null;
+            adminPlatformFeeAmount: import("@prisma/client/runtime/library").Decimal | null;
+            createdByRole: import(".prisma/client").$Enums.Role | null;
+            payoutAmount: import("@prisma/client/runtime/library").Decimal | null;
+            payoutRecipientId: string | null;
         };
         alreadyConfirmed?: undefined;
     } | null>;
@@ -352,8 +352,6 @@ export declare class FarmerPlanPaymentsService {
             requestedAt: Date;
             farmerId: string;
             daysGranted: number;
-            doctorKingId: string | null;
-            advisorKingId: string | null;
             targetPlan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
             utr: string | null;
             screenshotUrl: string | null;
@@ -362,6 +360,8 @@ export declare class FarmerPlanPaymentsService {
             confirmedById: string | null;
             selectedDoctorId: string | null;
             selectedAdvisorId: string | null;
+            doctorKingId: string | null;
+            advisorKingId: string | null;
             rejectedAt: Date | null;
         };
     }>;
@@ -381,8 +381,6 @@ export declare class FarmerPlanPaymentsService {
             requestedAt: Date;
             farmerId: string;
             daysGranted: number;
-            doctorKingId: string | null;
-            advisorKingId: string | null;
             targetPlan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
             utr: string | null;
             screenshotUrl: string | null;
@@ -391,6 +389,8 @@ export declare class FarmerPlanPaymentsService {
             confirmedById: string | null;
             selectedDoctorId: string | null;
             selectedAdvisorId: string | null;
+            doctorKingId: string | null;
+            advisorKingId: string | null;
             rejectedAt: Date | null;
         };
         coupon: any;
@@ -413,8 +413,6 @@ export declare class FarmerPlanPaymentsService {
         requestedAt: Date;
         farmerId: string;
         daysGranted: number;
-        doctorKingId: string | null;
-        advisorKingId: string | null;
         targetPlan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
         utr: string | null;
         screenshotUrl: string | null;
@@ -423,6 +421,8 @@ export declare class FarmerPlanPaymentsService {
         confirmedById: string | null;
         selectedDoctorId: string | null;
         selectedAdvisorId: string | null;
+        doctorKingId: string | null;
+        advisorKingId: string | null;
         rejectedAt: Date | null;
     }>;
 }

@@ -6,7 +6,6 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { AppSettingsModule } from '../app-settings/app-settings.module';
 import { FarmerPlanPaymentsModule } from '../farmer-plan-payments/farmer-plan-payments.module';
 import { OrdersModule } from '../orders/orders.module';
-import { NurseryModule } from '../nursery/nursery.module';
 
 @Module({
   imports: [
@@ -14,7 +13,6 @@ import { NurseryModule } from '../nursery/nursery.module';
     forwardRef(() => AppSettingsModule),
     forwardRef(() => FarmerPlanPaymentsModule),
     forwardRef(() => OrdersModule),
-    forwardRef(() => NurseryModule),
     ReferralsModule,
   ],
   controllers: [RazorpayController],

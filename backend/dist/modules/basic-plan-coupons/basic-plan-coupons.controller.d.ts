@@ -145,10 +145,10 @@ export declare class BasicPlanCouponsController {
             updatedAt: Date;
             startDate: Date;
             endDate: Date | null;
+            couponId: string | null;
             farmerId: string;
             plan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
             expiredAt: Date | null;
-            couponId: string | null;
         };
         daysAdded: number;
         newEndDate: Date;

@@ -23,8 +23,13 @@ export class GardenerPlansController {
 
   @Roles(Role.GARDENER)
   @Post('buy')
-  initiatePayment(@CurrentUser() user: AuthUser, @Body('plan') plan: GardenerSubscriptionPlan) {
-    return this.gardenerPlansService.initiatePayment(user, plan);
+  initiatePayment(
+    @CurrentUser() user: AuthUser,
+    @Body('plan') plan: GardenerSubscriptionPlan,
+    @Body('useWalletPoints') useWalletPoints?: boolean,
+    @Body('useWalletBalance') useWalletBalance?: boolean,
+  ) {
+    return this.gardenerPlansService.initiatePayment(user, plan, Boolean(useWalletPoints || useWalletBalance));
   }
 
   @Roles(Role.GARDENER)

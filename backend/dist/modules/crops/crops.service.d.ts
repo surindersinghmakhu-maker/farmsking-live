@@ -32,8 +32,8 @@ export declare class CropsService {
         unit: string | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
-        assignedAdvisorId: string | null;
         plotId: string;
+        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
         cropId: string | null;
@@ -91,8 +91,8 @@ export declare class CropsService {
         unit: string | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
-        assignedAdvisorId: string | null;
         plotId: string;
+        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
         cropId: string | null;
@@ -120,8 +120,8 @@ export declare class CropsService {
         unit: string | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
-        assignedAdvisorId: string | null;
         plotId: string;
+        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
         cropId: string | null;
@@ -188,8 +188,8 @@ export declare class CropsService {
         unit: string | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
-        assignedAdvisorId: string | null;
         plotId: string;
+        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
         cropId: string | null;
@@ -249,8 +249,8 @@ export declare class CropsService {
         unit: string | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
-        assignedAdvisorId: string | null;
         plotId: string;
+        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
         cropId: string | null;
@@ -310,8 +310,8 @@ export declare class CropsService {
         unit: string | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
-        assignedAdvisorId: string | null;
         plotId: string;
+        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
         cropId: string | null;
@@ -340,8 +340,8 @@ export declare class CropsService {
         unit: string | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
-        assignedAdvisorId: string | null;
         plotId: string;
+        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
         cropId: string | null;
@@ -371,8 +371,8 @@ export declare class CropsService {
         unit: string | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
-        assignedAdvisorId: string | null;
         plotId: string;
+        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
         cropId: string | null;
@@ -400,8 +400,8 @@ export declare class CropsService {
         unit: string | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
-        assignedAdvisorId: string | null;
         plotId: string;
+        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
         cropId: string | null;
@@ -429,8 +429,8 @@ export declare class CropsService {
         unit: string | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
-        assignedAdvisorId: string | null;
         plotId: string;
+        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
         cropId: string | null;
@@ -458,8 +458,8 @@ export declare class CropsService {
         unit: string | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
-        assignedAdvisorId: string | null;
         plotId: string;
+        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
         cropId: string | null;
@@ -487,8 +487,8 @@ export declare class CropsService {
         unit: string | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
-        assignedAdvisorId: string | null;
         plotId: string;
+        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
         cropId: string | null;
@@ -519,8 +519,8 @@ export declare class CropsService {
         unit: string | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
-        assignedAdvisorId: string | null;
         plotId: string;
+        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
         cropId: string | null;
@@ -548,8 +548,8 @@ export declare class CropsService {
         unit: string | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
-        assignedAdvisorId: string | null;
         plotId: string;
+        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
         cropId: string | null;
@@ -577,8 +577,8 @@ export declare class CropsService {
         unit: string | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
-        assignedAdvisorId: string | null;
         plotId: string;
+        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
         cropId: string | null;
@@ -611,8 +611,8 @@ export declare class CropsService {
         unit: string | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
-        assignedAdvisorId: string | null;
         plotId: string;
+        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
         cropId: string | null;
@@ -679,8 +679,8 @@ export declare class CropsService {
         unit: string | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
-        assignedAdvisorId: string | null;
         plotId: string;
+        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
         cropId: string | null;
@@ -714,8 +714,8 @@ export declare class CropsService {
             unit: string | null;
             status: import(".prisma/client").$Enums.CropStatus;
             notes: string | null;
-            assignedAdvisorId: string | null;
             plotId: string;
+            assignedAdvisorId: string | null;
             subscriptionId: string | null;
             hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
             cropId: string | null;
@@ -753,8 +753,8 @@ export declare class CropsService {
             unit: string | null;
             status: import(".prisma/client").$Enums.CropStatus;
             notes: string | null;
-            assignedAdvisorId: string | null;
             plotId: string;
+            assignedAdvisorId: string | null;
             subscriptionId: string | null;
             hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
             cropId: string | null;
@@ -814,8 +814,8 @@ export declare class CropsService {
         unit: string | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
-        assignedAdvisorId: string | null;
         plotId: string;
+        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
         cropId: string | null;
@@ -873,8 +873,8 @@ export declare class CropsService {
         unit: string | null;
         status: import(".prisma/client").$Enums.CropStatus;
         notes: string | null;
-        assignedAdvisorId: string | null;
         plotId: string;
+        assignedAdvisorId: string | null;
         subscriptionId: string | null;
         hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
         cropId: string | null;

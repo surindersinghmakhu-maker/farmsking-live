@@ -9,9 +9,9 @@ export declare class SaleBillsController {
         createdAt: Date;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
         items: import("@prisma/client/runtime/library").JsonValue;
+        discountAmount: import("@prisma/client/runtime/library").Decimal | null;
         notes: string | null;
         farmerId: string;
-        discountAmount: import("@prisma/client/runtime/library").Decimal | null;
         partyId: string | null;
         billNo: string;
         farmerName: string;
@@ -32,9 +32,9 @@ export declare class SaleBillsController {
         createdAt: Date;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
         items: import("@prisma/client/runtime/library").JsonValue;
+        discountAmount: import("@prisma/client/runtime/library").Decimal | null;
         notes: string | null;
         farmerId: string;
-        discountAmount: import("@prisma/client/runtime/library").Decimal | null;
         partyId: string | null;
         billNo: string;
         farmerName: string;
@@ -59,9 +59,9 @@ export declare class SaleBillsController {
         createdAt: Date;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
         items: import("@prisma/client/runtime/library").JsonValue;
+        discountAmount: import("@prisma/client/runtime/library").Decimal | null;
         notes: string | null;
         farmerId: string;
-        discountAmount: import("@prisma/client/runtime/library").Decimal | null;
         partyId: string | null;
         billNo: string;
         farmerName: string;
@@ -82,9 +82,9 @@ export declare class SaleBillsController {
         createdAt: Date;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
         items: import("@prisma/client/runtime/library").JsonValue;
+        discountAmount: import("@prisma/client/runtime/library").Decimal | null;
         notes: string | null;
         farmerId: string;
-        discountAmount: import("@prisma/client/runtime/library").Decimal | null;
         partyId: string | null;
         billNo: string;
         farmerName: string;

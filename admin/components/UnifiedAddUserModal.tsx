@@ -84,7 +84,6 @@ const ROLES_BY_CATEGORY: Record<AdminCreateCategory, RoleOption[]> = {
     { value: 'ACCOUNTANT', label: 'Accountant (CA)', desc: 'GST, TDS, payouts & audit desk', icon: 'calculator-outline' },
   ],
   PARTNERS: [
-    { value: 'NURSERY_OWNER', label: 'Nursery Owner', desc: 'HSN 0602 live seedlings, plugs & booking hub', icon: 'leaf-outline' },
     { value: 'AGENT', label: 'Sales Manager', desc: 'Coupons, referrals & sales commission', icon: 'briefcase-outline' },
     { value: 'SELLER', label: 'Seller', desc: 'Verified marketplace store & inventory', icon: 'storefront-outline' },
     { value: 'FARM_ADVISOR', label: 'Crop Doctor', desc: 'Field agronomy & prescription desk', icon: 'medical-outline' },

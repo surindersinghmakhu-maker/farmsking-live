@@ -12,6 +12,7 @@ import { CreateGardenerPlanCouponDto } from './dto/create-gardener-plan-coupon.d
 import { RedeemGardenerPlanCouponDto } from './dto/redeem-gardener-plan-coupon.dto';
 import { AppSettingsService } from '../app-settings/app-settings.service';
 import { CashfreeService } from '../cashfree/cashfree.service';
+import { WalletService } from '../wallet/wallet.service';
 
 /** Plan limits for FREE tier */
 export const FREE_PLAN_MAX_PLANTS = 5;
@@ -33,6 +34,7 @@ export class GardenerPlansService {
     private readonly prisma: PrismaService,
     private readonly appSettingsService: AppSettingsService,
     private readonly cashfreeService: CashfreeService,
+    private readonly walletService: WalletService,
   ) {}
 
   /** Same lifecycle as FarmerPlansService.getEffectivePlan (5-day warning, 2-day grace, 3-month renew-history window). */
@@ -232,29 +234,75 @@ export class GardenerPlansService {
     return coupon;
   }
 
-  async initiatePayment(user: AuthUser, plan: GardenerSubscriptionPlan) {
+  async initiatePayment(user: AuthUser, plan: GardenerSubscriptionPlan, useWalletPoints = false) {
     if (plan === GardenerSubscriptionPlan.FREE) {
       throw new BadRequestException('Cannot purchase FREE plan.');
     }
 
     const settings = await this.appSettingsService.get();
-    const price = plan === GardenerSubscriptionPlan.VIP ? settings.gardenerVipCardPrice : settings.gardenerProCardPrice;
+    const priceNum = Number(plan === GardenerSubscriptionPlan.VIP ? settings.gardenerVipCardPrice : settings.gardenerProCardPrice);
+
+    // Paid plans allow up to 100% of plan price in Wallet Points; deducted only when plan activates.
+    let walletPointsUsed = 0;
+    let payableAmount = priceNum;
+    if (useWalletPoints && priceNum > 0) {
+      const walletBalance = await this.walletService.getBalance(user.id);
+      if (walletBalance >= 1) {
+        walletPointsUsed = Math.min(Math.floor(walletBalance * 100) / 100, priceNum);
+        payableAmount = Math.max(0, Number((priceNum - walletPointsUsed).toFixed(2)));
+      }
+    }
 
     const request = await this.prisma.gardenerPlanPaymentRequest.create({
       data: {
         gardenerId: user.id,
         plan,
-        amount: price,
+        amount: payableAmount,
       },
     });
 
     const orderId = `GCARD-${request.id}`;
+
+    // If 100% covered by Wallet Points, debit atomically and activate plan immediately
+    if (payableAmount <= 0 && walletPointsUsed > 0) {
+      await this.walletService.debit(
+        user.id,
+        walletPointsUsed,
+        `Gardener ${plan} Plan activation (${walletPointsUsed} Pts, 1 Pt = ₹1)`,
+      );
+      const now = new Date();
+      const endDate = new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000);
+      await this.prisma.gardenerPlanPaymentRequest.update({
+        where: { id: request.id },
+        data: { status: 'CONFIRMED', paidAt: now },
+      });
+      await this.prisma.gardenerPlan.upsert({
+        where: { gardenerId: user.id },
+        create: { gardenerId: user.id, plan, startDate: now, endDate },
+        update: { plan, startDate: now, endDate, expiredAt: null },
+      });
+      await this.walletService.processPaidPlanReferralBonus(user.id);
+      return {
+        paidByWallet: true,
+        walletPointsUsed,
+        payableAmount: 0,
+        paymentSessionId: null,
+        orderId,
+      };
+    }
 
     const integrations = await this.appSettingsService.getIntegrations();
     const activeGateway = integrations?.gateway?.routing?.gardenStoreGateway || integrations?.gateway?.activeGateway || 'CASHFREE';
     const allowTestEnv =
       process.env.NODE_ENV !== 'production' || process.env.ALLOW_TEST_PAYMENTS === 'true';
     if (allowTestEnv && activeGateway === 'TEST_MODE') {
+      if (walletPointsUsed > 0) {
+        await this.walletService.debit(
+          user.id,
+          walletPointsUsed,
+          `Gardener ${plan} Plan activation (${walletPointsUsed} Pts, 1 Pt = ₹1)`,
+        );
+      }
       const now = new Date();
       const trialEndDate = new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000);
       await this.prisma.gardenerPlan.upsert({
@@ -272,19 +320,19 @@ export class GardenerPlansService {
           expiredAt: null,
         },
       });
-      return { isTestPayment: true, paymentSessionId: null, orderId };
+      return { isTestPayment: true, walletPointsUsed, payableAmount, paymentSessionId: null, orderId };
     }
     
-    // Request Cashfree Order Creation
+    // Request Cashfree Order Creation for remaining payable amount
     const cfOrder = await this.cashfreeService.createStandardOrder({
       orderId,
-      amount: Number(price),
+      amount: payableAmount,
       customerId: user.id,
       customerPhone: user.mobile,
       customerName: user.name || 'Gardener',
     });
 
-    return { paymentSessionId: cfOrder.paymentSessionId, orderId };
+    return { paymentSessionId: cfOrder.paymentSessionId, orderId, walletPointsUsed, payableAmount };
   }
 
   /** Activate FREE 30-day VIP Trial — only once per gardener */

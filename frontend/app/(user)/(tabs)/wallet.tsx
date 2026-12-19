@@ -9,7 +9,6 @@ import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useMyWallet, useReferralStatement } from '@/src/hooks/useWallet';
 import { useAppSettings } from '@/src/hooks/useAppSettings';
-import { useCreateWithdrawal, useMyWithdrawals } from '@/src/hooks/useWithdrawals';
 import { useCouponRedemptions, useMyCoupons } from '@/src/hooks/useCoupons';
 import { useMineFarmerPlanCoupons, useMinePartnerFarmerPlanCoupons, useFarmerPlanPricing } from '@/src/hooks/useFarmerPlan';
 import { useFarmersList } from '@/src/hooks/useAdvisorAssignments';
@@ -276,8 +275,6 @@ export default function WalletScreen() {
   const theme = RoleThemes[currentRole] || RoleThemes.FARM_ADVISOR || RoleThemes.FARMER;
   const { data: wallet, isLoading: isLoadingWallet } = useMyWallet();
   const { data: referralData } = useReferralStatement();
-  const { data: withdrawals } = useMyWithdrawals();
-  const [isWithdrawOpen, setIsWithdrawOpen] = useState(false);
   const [showBillingInfoModal, setShowBillingInfoModal] = useState(false);
   const [isRedeemForFarmerOpen, setIsRedeemForFarmerOpen] = useState(false);
   const [showWelcomeModal, setShowWelcomeModal] = useState(false);
@@ -325,8 +322,6 @@ export default function WalletScreen() {
     ).start();
   }, [giftScaleAnim]);
 
-  const pendingWithdrawals = (withdrawals ?? []).filter((w) => w.status === 'PENDING');
-
   const userDeactivated = user?.deactivatedRoles ?? [];
   const userRoles: string[] = (Array.isArray(user?.roles) && user.roles.length > 0 ? user.roles : [user?.role || currentRole])
     .filter((r) => r && !userDeactivated.includes(r as any)) as string[];
@@ -337,12 +332,6 @@ export default function WalletScreen() {
   const isAdvisor = userRoles.includes('ADVISOR') || userRoles.includes('FARM_ADVISOR') || userRoles.includes('GARDEN_ADVISOR') || currentRole === 'FARM_ADVISOR' || currentRole === 'GARDEN_ADVISOR';
   const isPartner = userRoles.includes('AGENT') || currentRole === 'AGENT';
   const isAdvisorOrPartner = isAdvisor || isPartner;
-
-// Platform Policy: Wallet withdrawals are permanently closed across all wallets and roles
-  const isWithdrawalGloballyEnabled = false;
-  const configuredWithdrawalRoles: string[] = [];
-  const canWithdraw = false;
-  const isClient = true;
 
   const isWelcomeClaimed = (wallet?.transactions ?? []).some(
     (t) => t.type === 'CREDIT' && t.reason?.toLowerCase().includes('welcome')
@@ -419,33 +408,29 @@ export default function WalletScreen() {
               {/* Top Row: Balance & Action Buttons (Claim Bonus + Withdraw) */}
               <View style={styles.royalContentRow}>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={styles.royalBalanceLabel}>{t('walletBalance', 'Available Balance')}</Text>
+                  <Text style={styles.royalBalanceLabel}>{t('walletBalance', 'Available Points')}</Text>
                   {isLoadingWallet ? (
                     <ActivityIndicator color="#fbbf24" style={{ alignSelf: 'flex-start', marginVertical: 6 }} />
                   ) : (
                     <View style={styles.balanceAmountRow}>
-                      <Text style={styles.royalCurrencySymbol}>₹</Text>
                       <Text style={styles.royalBalanceValue} adjustsFontSizeToFit numberOfLines={1}>
-                        {(wallet?.balance ?? 0).toLocaleString('en-IN')}
+                        {Math.floor(wallet?.balance ?? 0).toLocaleString('en-IN')}
+                      </Text>
+                      <Text style={[styles.royalCurrencySymbol, { marginLeft: 6 }]}>
+                        {t('walletPointsUnit', 'Pts')}
                       </Text>
                     </View>
                   )}
 
-                  {isClient ? (
-                    <View style={styles.billingPolicyPill}>
-                      <Ionicons name="receipt-outline" size={13} color="#7dd3fc" />
-                      <Text style={styles.billingPolicyText}>
-                        Billing Credit: Applied on orders &amp; services
-                      </Text>
-                    </View>
-                  ) : pendingWithdrawals.length > 0 ? (
-                    <Text style={styles.royalPendingNote}>
-                      ⏳ ₹{pendingWithdrawals.reduce((sum, w) => sum + Number(w.requestedAmount), 0).toLocaleString('en-IN')} pending
+                  <View style={styles.billingPolicyPill}>
+                    <Ionicons name="sparkles-outline" size={13} color="#7dd3fc" />
+                    <Text style={styles.billingPolicyText}>
+                      {t('walletPointConversion', '1 Point = ₹1 · Non-withdrawable')}
                     </Text>
-                  ) : null}
+                  </View>
                 </View>
 
-                {/* Right Action Column: Claim Bonus + Adjust in Billing / Withdraw */}
+                {/* Right Action Column: Claim Bonus + Where to Use */}
                 <View style={{ gap: 8, alignItems: 'flex-end' }}>
                   {showClaimBonusButton && (
                     <TouchableOpacity
@@ -463,39 +448,42 @@ export default function WalletScreen() {
                     </TouchableOpacity>
                   )}
 
-                  {isClient ? (
-                    <TouchableOpacity
-                      style={styles.royalWithdrawBtn}
-                      activeOpacity={0.85}
-                      onPress={() => {
-                        tap();
-                        setShowBillingInfoModal(true);
-                      }}
-                    >
-                      <LinearGradient colors={['#0284c7', '#0369a1', '#075985']} style={styles.royalWithdrawGradient}>
-                        <Ionicons name="receipt-outline" size={15} color="#ffffff" />
-                        <Text style={[styles.royalWithdrawBtnText, { color: '#ffffff' }]}>Adjust in Billing</Text>
-                      </LinearGradient>
-                    </TouchableOpacity>
-                  ) : (
-                    <TouchableOpacity
-                      style={styles.royalWithdrawBtn}
-                      activeOpacity={0.85}
-                      onPress={() => {
-                        tap();
-                        setIsWithdrawOpen(true);
-                      }}
-                    >
-                      <LinearGradient colors={['#fbbf24', '#d97706', '#b45309']} style={styles.royalWithdrawGradient}>
-                        <Ionicons name="cash-outline" size={15} color="#0f172a" />
-                        <Text style={styles.royalWithdrawBtnText}>Withdraw</Text>
-                      </LinearGradient>
-                    </TouchableOpacity>
-                  )}
+                  <TouchableOpacity
+                    style={styles.royalWithdrawBtn}
+                    activeOpacity={0.85}
+                    onPress={() => {
+                      tap();
+                      setShowBillingInfoModal(true);
+                    }}
+                  >
+                    <LinearGradient colors={['#0284c7', '#0369a1', '#075985']} style={styles.royalWithdrawGradient}>
+                      <Ionicons name="receipt-outline" size={15} color="#ffffff" />
+                      <Text style={[styles.royalWithdrawBtnText, { color: '#ffffff' }]}>Adjust in Billing</Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
                 </View>
               </View>
 
             </LinearGradient>
+
+            {/* Where to Use Wallet Points Card */}
+            <View style={{ backgroundColor: colors.cardBg, borderRadius: RADIUS.lg, borderWidth: 1, borderColor: '#e2e8f0', padding: 14, gap: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Ionicons name="compass-outline" size={17} color="#16a34a" />
+                <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: colors.text }}>
+                  {t('whereToUseWalletTitle', 'Where to Use Wallet Points')}
+                </Text>
+              </View>
+              <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: colors.textMuted, lineHeight: 17 }}>
+                • {t('whereToUsePlans', 'Paid Plans (Farmer, Crop Care / Doctor & Gardener): Use up to 100% of plan price in points (deducted on activation).')}
+              </Text>
+              <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: colors.textMuted, lineHeight: 17 }}>
+                • {t('whereToUseStore', 'Agri Store Orders: Redeem max 100 Points or 10% of order (whichever is lower). Points are non-refundable on cancellation.')}
+              </Text>
+              <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: colors.textMuted, lineHeight: 17 }}>
+                • {t('whereToUseCoupons', 'Plan Coupons & Validity: Redeem for plan coupons. Unused bonus points expire after 180 days.')}
+              </Text>
+            </View>
 
             {/* 🎁 Light Fresh & Effective Green Banner Card */}
             <LinearGradient colors={['#f0fdf4', '#dcfce7', '#bbf7d0']} style={[styles.claimBanner, premiumShadow('#16a34a', 'sm')]}>
@@ -599,7 +587,6 @@ export default function WalletScreen() {
         }}
       />
 
-      <WithdrawModal visible={isWithdrawOpen} balance={wallet?.balance ?? 0} onClose={() => setIsWithdrawOpen(false)} />
       <BillingAdjustmentInfoModal
         visible={showBillingInfoModal}
         balance={wallet?.balance ?? 0}
@@ -1205,6 +1192,15 @@ function ReferralStatementTable({ theme }: { theme: RoleTheme }) {
                     <View style={{ flex: 1.4 }}>
                       <Text style={styles.tableNameText} numberOfLines={1}>{item.refereeName}</Text>
                       <Text style={styles.tableSubText}>{maskMobileNumber(item.refereeKingId)}</Text>
+                      {item.shoppingBonusStatus === 'PENDING_7_DAYS' ? (
+                        <Text style={{ fontSize: 10, fontFamily: FONT.semiBold, color: '#b45309', marginTop: 2 }}>
+                          ⏳ 7-Day Clearance Pending
+                        </Text>
+                      ) : item.shoppingBonusStatus === 'CREDITED' ? (
+                        <Text style={{ fontSize: 10, fontFamily: FONT.semiBold, color: '#15803d', marginTop: 2 }}>
+                          🛍️ Shopping Bonus ✅
+                        </Text>
+                      ) : null}
                     </View>
 
                     {/* Registration Date */}
@@ -1215,7 +1211,7 @@ function ReferralStatementTable({ theme }: { theme: RoleTheme }) {
                     {/* Registration Bonus */}
                     <View style={{ flex: 1.1, justifyContent: 'center', alignItems: 'center' }}>
                       <View style={styles.bonusStatusPillSuccess}>
-                        <Text style={styles.bonusStatusTextSuccess}>₹{signupBonusVal} ✅</Text>
+                        <Text style={styles.bonusStatusTextSuccess}>{signupBonusVal} Pts ✅</Text>
                       </View>
                     </View>
 
@@ -1223,7 +1219,7 @@ function ReferralStatementTable({ theme }: { theme: RoleTheme }) {
                     <View style={{ flex: 1.1, justifyContent: 'center', alignItems: 'center' }}>
                       <View style={isPlanPaid ? styles.bonusStatusPillSuccess : styles.bonusStatusPillWaiting}>
                         <Text style={isPlanPaid ? styles.bonusStatusTextSuccess : styles.bonusStatusTextWaiting}>
-                          ₹{planBonusVal} {isPlanPaid ? '✅' : '⏳'}
+                          {planBonusVal} Pts {isPlanPaid ? '✅' : '⏳'}
                         </Text>
                       </View>
                     </View>
@@ -1476,7 +1472,7 @@ function TransactionRow({
         </View>
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
           <Text style={[styles.txAmount, { color: positive ? theme.primary : '#dc2626' }]}>
-            {positive ? '+' : '-'} ₹{Number(tx.amount).toLocaleString('en-IN')}
+            {positive ? '+' : '-'}{Number(tx.amount).toLocaleString('en-IN')} Pts
           </Text>
           <Ionicons name={isExpanded ? 'chevron-up' : 'chevron-down'} size={14} color="#94a3b8" />
         </View>
@@ -1495,8 +1491,8 @@ function TransactionRow({
             </Text>
           </View>
           <View style={styles.txDetailRow}>
-            <Text style={styles.txDetailLabel}>Amount</Text>
-            <Text style={[styles.txDetailValue, { flex: 1, textAlign: 'right' }]}>₹{Number(tx.amount).toLocaleString('en-IN')}</Text>
+            <Text style={styles.txDetailLabel}>Points (1 Pt = ₹1)</Text>
+            <Text style={[styles.txDetailValue, { flex: 1, textAlign: 'right' }]}>{Number(tx.amount).toLocaleString('en-IN')} Pts</Text>
           </View>
           <View style={styles.txDetailRow}>
             <Text style={styles.txDetailLabel}>Reason</Text>
@@ -1911,83 +1907,6 @@ function MyPartnerPlanCouponsSection() {
 }
 
 
-
-function WithdrawModal({ visible, balance, onClose }: { visible: boolean; balance: number; onClose: () => void }) {
-  const createWithdrawal = useCreateWithdrawal();
-  const [amount, setAmount] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
-
-  const reset = () => {
-    setAmount('');
-    setError(null);
-    setSuccess(false);
-  };
-
-  const handleSubmit = async () => {
-    const value = Number(amount);
-    if (!value || value <= 0) {
-      setError('Enter a valid amount.');
-      return;
-    }
-    if (value < 50) {
-      setError('Minimum withdrawal limit is ₹50.');
-      return;
-    }
-    if (value > balance) {
-      setError(`Amount exceeds your available balance of ₹${balance.toLocaleString('en-IN')}.`);
-      return;
-    }
-    try {
-      await createWithdrawal.mutateAsync(value);
-      setSuccess(true);
-    } catch (err: any) {
-      setError(err?.response?.data?.message ?? 'Could not submit the request.');
-    }
-  };
-
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={() => { reset(); onClose(); }}>
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalCard}>
-          <View style={styles.modalHeaderRow}>
-            <Text style={styles.modalTitle}>Withdraw Funds</Text>
-            <TouchableOpacity onPress={() => { reset(); onClose(); }}>
-              <Ionicons name="close-circle" size={24} color="#64748b" />
-            </TouchableOpacity>
-          </View>
-
-          {success ? (
-            <View style={{ gap: 10 }}>
-              <View style={styles.successBox}>
-                <Ionicons name="checkmark-circle" size={20} color="#16a34a" />
-                <Text style={styles.successText}>Withdrawal request sent. The admin will review and approve it.</Text>
-              </View>
-              <TouchableOpacity style={styles.submitBtn} onPress={() => { reset(); onClose(); }}>
-                <Text style={styles.submitBtnText}>Done</Text>
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <View style={{ gap: 12 }}>
-                <View style={{ backgroundColor: '#fef2f2', borderWidth: 1, borderColor: '#fca5a5', borderRadius: 8, padding: 12 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                    <Ionicons name="lock-closed" size={16} color="#dc2626" />
-                    <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#991b1b' }}>Withdrawals Disabled</Text>
-                  </View>
-                  <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: '#7f1d1d', lineHeight: 16 }}>
-                    Wallet withdrawals are permanently closed across the platform. All wallet balance can be utilized directly as billing credits for agricultural inputs, crop care plans, and services.
-                  </Text>
-                </View>
-                <TouchableOpacity style={styles.submitBtn} onPress={() => { reset(); onClose(); }}>
-                  <Text style={styles.submitBtnText}>Understood</Text>
-                </TouchableOpacity>
-              </View>
-          )}
-        </View>
-      </View>
-    </Modal>
-  );
-}
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: staticTheme.bg },

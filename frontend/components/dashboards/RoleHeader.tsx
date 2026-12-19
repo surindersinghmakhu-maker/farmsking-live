@@ -215,26 +215,15 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
               styles.freshProfilePill,
               {
                 maxWidth: isDesktop ? 460 : '100%',
-                backgroundColor: 'transparent',
-                borderWidth: 0,
-                shadowOpacity: 0,
-                elevation: 0,
+                backgroundColor: isDark ? 'rgba(13, 35, 24, 0.90)' : 'rgba(255, 255, 255, 0.94)',
+                borderWidth: 1,
+                borderColor: isDark ? 'rgba(74, 222, 128, 0.30)' : 'rgba(22, 163, 74, 0.24)',
+                borderRadius: 16,
                 overflow: 'hidden',
+                ...premiumShadow(isDark ? '#000000' : '#15803d', 'sm'),
               },
             ]}
           >
-            <LinearGradient
-              pointerEvents="none"
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              locations={[0, 0.55, 1]}
-              colors={
-                isDark
-                  ? ['rgba(13, 35, 24, 0.88)', 'rgba(13, 35, 24, 0.45)', 'rgba(13, 35, 24, 0)']
-                  : ['rgba(255, 255, 255, 0.92)', 'rgba(255, 255, 255, 0.45)', 'rgba(255, 255, 255, 0)']
-              }
-              style={StyleSheet.absoluteFill}
-            />
             <View
               style={[
                 styles.freshAvatarOuterRing,
@@ -267,34 +256,32 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
               >
                 {profileName}
               </Text>
-              {/* Role badge (kept responsive so "Crop Doctor" never clips inside the profile card) */}
-              {currentRole !== 'FARMER' ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 3, maxWidth: '100%' }}>
-                  <View
+              {/* Role badge (kept responsive across all roles including Farmer so card is balanced) */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 3, maxWidth: '100%' }}>
+                <View
+                  style={[
+                    styles.roleTagPill,
+                    {
+                      backgroundColor: isDark ? 'rgba(74,222,128,0.18)' : '#dcfce7',
+                      borderColor: isDark ? 'rgba(74,222,128,0.35)' : '#86efac',
+                      maxWidth: '100%',
+                      flexShrink: 1,
+                    },
+                  ]}
+                >
+                  <Text
                     style={[
-                      styles.roleTagPill,
-                      {
-                        backgroundColor: isDark ? 'rgba(74,222,128,0.18)' : '#dcfce7',
-                        borderColor: isDark ? 'rgba(74,222,128,0.35)' : '#86efac',
-                        maxWidth: '100%',
-                        flexShrink: 1,
-                      },
+                      styles.roleTagText,
+                      { color: isDark ? '#bbf7d0' : '#14532d', flexShrink: 1 },
                     ]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
                   >
-                    <Text
-                      style={[
-                        styles.roleTagText,
-                        { color: isDark ? '#bbf7d0' : '#14532d', flexShrink: 1 },
-                      ]}
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
-                      minimumFontScale={0.8}
-                    >
-                      {roleMeta.icon} {getRoleLabel(currentRole)}
-                    </Text>
-                  </View>
+                    {roleMeta.icon} {getRoleLabel(currentRole)}
+                  </Text>
                 </View>
-              ) : null}
+              </View>
             </View>
           </TouchableOpacity>
 

@@ -24,13 +24,26 @@ export declare class GardenerPlansController {
         daysUntilExpiry: number | null;
         gardenerId: string;
     }>;
-    initiatePayment(user: AuthUser, plan: GardenerSubscriptionPlan): Promise<{
-        isTestPayment: boolean;
+    initiatePayment(user: AuthUser, plan: GardenerSubscriptionPlan, useWalletPoints?: boolean, useWalletBalance?: boolean): Promise<{
+        paidByWallet: boolean;
+        walletPointsUsed: number;
+        payableAmount: number;
         paymentSessionId: null;
         orderId: string;
+        isTestPayment?: undefined;
+    } | {
+        isTestPayment: boolean;
+        walletPointsUsed: number;
+        payableAmount: number;
+        paymentSessionId: null;
+        orderId: string;
+        paidByWallet?: undefined;
     } | {
         paymentSessionId: any;
         orderId: string;
+        walletPointsUsed: number;
+        payableAmount: number;
+        paidByWallet?: undefined;
         isTestPayment?: undefined;
     }>;
     activateVipTrial(user: AuthUser): Promise<{
@@ -54,9 +67,9 @@ export declare class GardenerPlansController {
             updatedAt: Date;
             startDate: Date;
             endDate: Date | null;
+            couponId: string | null;
             plan: import(".prisma/client").$Enums.GardenerSubscriptionPlan;
             expiredAt: Date | null;
-            couponId: string | null;
             gardenerId: string;
             hasUsedVipTrial: boolean;
             trialStartedAt: Date | null;
@@ -123,9 +136,9 @@ export declare class GardenerPlansController {
         updatedAt: Date;
         startDate: Date;
         endDate: Date | null;
+        couponId: string | null;
         plan: import(".prisma/client").$Enums.GardenerSubscriptionPlan;
         expiredAt: Date | null;
-        couponId: string | null;
         gardenerId: string;
         hasUsedVipTrial: boolean;
         trialStartedAt: Date | null;

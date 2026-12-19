@@ -3,7 +3,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AppSettingsService } from '../app-settings/app-settings.service';
 import { FarmerPlanPaymentsService } from '../farmer-plan-payments/farmer-plan-payments.service';
 import { OrdersService } from '../orders/orders.service';
-import { NurseryService } from '../nursery/nursery.service';
 import { ReferralsService } from '../referrals/referrals.service';
 import { CreateRazorpayOrderDto, CreateRazorpaySubscriptionDto, VerifyRazorpayPaymentDto } from './dto/razorpay.dto';
 import type { AuthUser } from '../../common/types/auth-user.type';
@@ -13,13 +12,12 @@ export declare class RazorpayService {
     private readonly appSettingsService?;
     private readonly farmerPlanPaymentsService?;
     private readonly ordersService?;
-    private readonly nurseryService?;
     private readonly referralsService?;
     private readonly logger;
     private keyId;
     private keySecret;
     private webhookSecret;
-    constructor(configService: ConfigService, prisma: PrismaService, appSettingsService?: AppSettingsService | undefined, farmerPlanPaymentsService?: FarmerPlanPaymentsService | undefined, ordersService?: OrdersService | undefined, nurseryService?: NurseryService | undefined, referralsService?: ReferralsService | undefined);
+    constructor(configService: ConfigService, prisma: PrismaService, appSettingsService?: AppSettingsService | undefined, farmerPlanPaymentsService?: FarmerPlanPaymentsService | undefined, ordersService?: OrdersService | undefined, referralsService?: ReferralsService | undefined);
     createOrderForCaller(user: AuthUser, dto: CreateRazorpayOrderDto): Promise<{
         orderId: string;
         razorpayOrderId: any;

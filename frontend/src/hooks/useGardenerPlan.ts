@@ -12,10 +12,16 @@ export function useMyGardenerPlan() {
 }
 
 export function useBuyGardenerPlan() {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (plan: string) => {
-      const { data } = await api.post('/gardener-plans/buy', { plan });
+    mutationFn: async (input: string | { plan: string; useWalletPoints?: boolean }) => {
+      const payload = typeof input === 'string' ? { plan: input } : input;
+      const { data } = await api.post('/gardener-plans/buy', payload);
       return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-gardener-plan'] });
+      queryClient.invalidateQueries({ queryKey: ['my-wallet'] });
     },
   });
 }

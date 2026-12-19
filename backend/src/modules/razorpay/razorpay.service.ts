@@ -4,7 +4,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AppSettingsService } from '../app-settings/app-settings.service';
 import { FarmerPlanPaymentsService } from '../farmer-plan-payments/farmer-plan-payments.service';
 import { OrdersService } from '../orders/orders.service';
-import { NurseryService } from '../nursery/nursery.service';
 import { ReferralsService } from '../referrals/referrals.service';
 import { CreateRazorpayOrderDto, CreateRazorpaySubscriptionDto, VerifyRazorpayPaymentDto } from './dto/razorpay.dto';
 import { PlanPaymentStatus, Role } from '@prisma/client';
@@ -28,8 +27,6 @@ export class RazorpayService {
     private readonly farmerPlanPaymentsService?: FarmerPlanPaymentsService,
     @Optional() @Inject(forwardRef(() => OrdersService))
     private readonly ordersService?: OrdersService,
-    @Optional() @Inject(forwardRef(() => NurseryService))
-    private readonly nurseryService?: NurseryService,
     @Optional() private readonly referralsService?: ReferralsService,
   ) {
     this.keyId = this.configService.get<string>('RAZORPAY_KEY_ID') || '';
@@ -62,16 +59,6 @@ export class RazorpayService {
       if (!isStaff && req.gardenerId !== user.id) throw new ForbiddenException('Unauthorized payment access.');
       if (req.status === PlanPaymentStatus.CONFIRMED) throw new BadRequestException('Already paid.');
       authoritativeAmount = Number(req.amount);
-    } else if (orderId.startsWith('NURSERY-')) {
-      const nOrderId = orderId.replace('NURSERY-', '');
-      const nOrder = await this.prisma.plotNurseryOrder.findFirst({
-        where: { OR: [{ id: nOrderId }, { orderNumber: nOrderId }] },
-        select: { buyerId: true, orderSubtotal: true, farmerPlatformFee: true, status: true },
-      });
-      if (!nOrder) throw new NotFoundException('Nursery booking not found.');
-      if (!isStaff && nOrder.buyerId !== user.id) throw new ForbiddenException('Unauthorized nursery access.');
-      if (nOrder.status === 'BOOKED_ESCROW_PAID') throw new BadRequestException('Already paid.');
-      authoritativeAmount = Number(nOrder.orderSubtotal || 0) + Number(nOrder.farmerPlatformFee || 0);
     } else if (orderId.startsWith('WALLET-')) {
       const walletMatch = /^WALLET-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})-/i.exec(orderId);
       const ownerId = walletMatch?.[1];
@@ -449,9 +436,6 @@ export class RazorpayService {
       await this.handlePlanPaymentSuccess(orderId, paymentData, isRecurringCharge);
     } else if (orderId.startsWith('GCARD-')) {
       await this.handleGardenerPlanPaymentSuccess(orderId, paymentData);
-    } else if (orderId.startsWith('NURSERY-')) {
-      const paidAmountRupees = Number(paymentData?.amount ?? 0) / 100;
-      await this.nurseryService?.confirmOrderPayment(orderId.replace('NURSERY-', ''), paidAmountRupees);
     } else if (this.ordersService) {
       const paidAmountRupees = Number(paymentData?.amount ?? 0) / 100;
       await this.ordersService.fulfillPaidOrder(orderId, {

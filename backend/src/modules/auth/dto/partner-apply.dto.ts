@@ -23,12 +23,12 @@ export class PartnerApplyDto {
   @Matches(/^\+?\d{10,15}$/, { message: 'Valid 10-digit mobile number is required.' })
   mobile: string;
 
-  @ApiProperty({ enum: ['AGENT', 'ADVISOR', 'SELLER', 'NURSERY_OWNER'] })
+  @ApiProperty({ enum: ['AGENT', 'ADVISOR', 'SELLER'] })
   @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value))
-  @IsIn(['AGENT', 'ADVISOR', 'SELLER', 'NURSERY_OWNER'], {
-    message: 'requestedRole must be one of: AGENT, ADVISOR, SELLER, NURSERY_OWNER',
+  @IsIn(['AGENT', 'ADVISOR', 'SELLER'], {
+    message: 'requestedRole must be one of: AGENT, ADVISOR, SELLER',
   })
-  requestedRole: 'AGENT' | 'ADVISOR' | 'SELLER' | 'NURSERY_OWNER';
+  requestedRole: 'AGENT' | 'ADVISOR' | 'SELLER';
 
   @ApiPropertyOptional({ enum: AdvisorType })
   @IsOptional()

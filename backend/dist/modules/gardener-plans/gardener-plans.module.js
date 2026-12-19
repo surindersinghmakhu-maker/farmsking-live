@@ -11,6 +11,7 @@ const common_1 = require("@nestjs/common");
 const prisma_module_1 = require("../prisma/prisma.module");
 const app_settings_module_1 = require("../app-settings/app-settings.module");
 const cashfree_module_1 = require("../cashfree/cashfree.module");
+const wallet_module_1 = require("../wallet/wallet.module");
 const gardener_plans_service_1 = require("./gardener-plans.service");
 const gardener_plans_controller_1 = require("./gardener-plans.controller");
 let GardenerPlansModule = class GardenerPlansModule {
@@ -18,7 +19,7 @@ let GardenerPlansModule = class GardenerPlansModule {
 exports.GardenerPlansModule = GardenerPlansModule;
 exports.GardenerPlansModule = GardenerPlansModule = __decorate([
     (0, common_1.Module)({
-        imports: [prisma_module_1.PrismaModule, app_settings_module_1.AppSettingsModule, cashfree_module_1.CashfreeModule],
+        imports: [prisma_module_1.PrismaModule, app_settings_module_1.AppSettingsModule, cashfree_module_1.CashfreeModule, wallet_module_1.WalletModule],
         controllers: [gardener_plans_controller_1.GardenerPlansController],
         providers: [gardener_plans_service_1.GardenerPlansService],
         exports: [gardener_plans_service_1.GardenerPlansService],

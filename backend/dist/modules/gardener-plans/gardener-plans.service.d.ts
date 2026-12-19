@@ -5,6 +5,7 @@ import { CreateGardenerPlanCouponDto } from './dto/create-gardener-plan-coupon.d
 import { RedeemGardenerPlanCouponDto } from './dto/redeem-gardener-plan-coupon.dto';
 import { AppSettingsService } from '../app-settings/app-settings.service';
 import { CashfreeService } from '../cashfree/cashfree.service';
+import { WalletService } from '../wallet/wallet.service';
 export declare const FREE_PLAN_MAX_PLANTS = 5;
 export declare const EXPIRY_WARNING_DAYS = 5;
 export declare const GRACE_PERIOD_DAYS = 2;
@@ -13,7 +14,8 @@ export declare class GardenerPlansService {
     private readonly prisma;
     private readonly appSettingsService;
     private readonly cashfreeService;
-    constructor(prisma: PrismaService, appSettingsService: AppSettingsService, cashfreeService: CashfreeService);
+    private readonly walletService;
+    constructor(prisma: PrismaService, appSettingsService: AppSettingsService, cashfreeService: CashfreeService, walletService: WalletService);
     getEffectivePlan(gardenerId: string): Promise<{
         plan: GardenerSubscriptionPlan;
         endDate: Date | null;
@@ -56,9 +58,9 @@ export declare class GardenerPlansService {
             updatedAt: Date;
             startDate: Date;
             endDate: Date | null;
+            couponId: string | null;
             plan: import(".prisma/client").$Enums.GardenerSubscriptionPlan;
             expiredAt: Date | null;
-            couponId: string | null;
             gardenerId: string;
             hasUsedVipTrial: boolean;
             trialStartedAt: Date | null;
@@ -125,21 +127,34 @@ export declare class GardenerPlansService {
         updatedAt: Date;
         startDate: Date;
         endDate: Date | null;
+        couponId: string | null;
         plan: import(".prisma/client").$Enums.GardenerSubscriptionPlan;
         expiredAt: Date | null;
-        couponId: string | null;
         gardenerId: string;
         hasUsedVipTrial: boolean;
         trialStartedAt: Date | null;
     })[]>;
     private resolveCoupon;
-    initiatePayment(user: AuthUser, plan: GardenerSubscriptionPlan): Promise<{
-        isTestPayment: boolean;
+    initiatePayment(user: AuthUser, plan: GardenerSubscriptionPlan, useWalletPoints?: boolean): Promise<{
+        paidByWallet: boolean;
+        walletPointsUsed: number;
+        payableAmount: number;
         paymentSessionId: null;
         orderId: string;
+        isTestPayment?: undefined;
+    } | {
+        isTestPayment: boolean;
+        walletPointsUsed: number;
+        payableAmount: number;
+        paymentSessionId: null;
+        orderId: string;
+        paidByWallet?: undefined;
     } | {
         paymentSessionId: any;
         orderId: string;
+        walletPointsUsed: number;
+        payableAmount: number;
+        paidByWallet?: undefined;
         isTestPayment?: undefined;
     }>;
     activateVipTrial(user: AuthUser): Promise<{

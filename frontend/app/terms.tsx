@@ -320,6 +320,13 @@ export default function TermsOfServiceScreen() {
               <View style={styles.bulletItem}>
                 <Text style={[styles.bulletDot, isDay ? styles.bulletDotDay : styles.bulletDotNight]}>•</Text>
                 <Text style={[styles.bulletText, isDay ? styles.bulletTextDay : styles.bulletTextNight]}>
+                  <Text style={{ fontFamily: FONT.bold }}>Wallet Points Rules (1 Point = ₹1): </Text>
+                  Wallet balances are non-withdrawable Points (1 Point = ₹1 INR). Paid Plans (Farmer, Crop Care / Doctor, Gardener) allow up to 100% of plan value in Points (deducted upon plan activation). AgriStore orders allow up to 100 Points or 10% of order value (whichever is lower); used Points are forfeited on order cancellation, and only the actual cash/online payment transferred is eligible for refund. Unused bonus Points expire after 180 days, and shopping referral bonuses credit 7 days after order delivery once the return window clears.
+                </Text>
+              </View>
+              <View style={styles.bulletItem}>
+                <Text style={[styles.bulletDot, isDay ? styles.bulletDotDay : styles.bulletDotNight]}>•</Text>
+                <Text style={[styles.bulletText, isDay ? styles.bulletTextDay : styles.bulletTextNight]}>
                   <Text style={{ fontFamily: FONT.bold }}>Zero Cash on Delivery (COD) on Software Plans: </Text>
                   COD is exclusively restricted to physical AgriStore packages and is never available for software subscriptions.
                 </Text>

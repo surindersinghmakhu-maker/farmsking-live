@@ -72,6 +72,7 @@ export declare class WalletController {
             planBonusIssued: number;
             pendingAmount: number;
             status: string;
+            shoppingBonusStatus: "CREDITED" | "PENDING_7_DAYS" | null;
             referenceCodeUsed: string;
         }[];
     }>;
@@ -112,6 +113,8 @@ export declare class WalletController {
             totalOtherBonus: number;
             countOtherBonus: number;
             totalWalletLiability: number;
+            totalExpiredPoints: number;
+            pendingSevenDayOrderCount: number;
             totalBonusTransactions: number;
         };
         transactions: {
@@ -182,13 +185,13 @@ export declare class WalletController {
         } & {
             id: string;
             businessPartnerId: string;
+            status: import(".prisma/client").$Enums.WithdrawalStatus;
+            platformExpense: boolean;
             requestedAmount: import("@prisma/client/runtime/library").Decimal;
             approvedAmount: import("@prisma/client/runtime/library").Decimal | null;
             platformFeeAmount: import("@prisma/client/runtime/library").Decimal | null;
             gstAmount: import("@prisma/client/runtime/library").Decimal | null;
             netPayableAmount: import("@prisma/client/runtime/library").Decimal | null;
-            platformExpense: boolean;
-            status: import(".prisma/client").$Enums.WithdrawalStatus;
             requestedAt: Date;
             processedAt: Date | null;
             processedById: string | null;

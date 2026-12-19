@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -12,6 +12,7 @@ import { AdminSupportModal } from '@/src/components/AdminSupportModal';
 import { useCrops } from '@/src/store/crops-context';
 import { SwitchDashboardSection } from '@/src/components/SwitchDashboardSection';
 import { useExecutiveTheme } from '@/src/store/theme-context';
+import { getAdminBonusReport, AdminBonusReportResponse } from '@/src/api/wallet.api';
 import { FuturisticGridBackground } from '../ui/FuturisticGridBackground';
 import { GlassCard4D } from '../ui/GlassCard4D';
 import { AnimatedCounter } from '../ui/AnimatedCounter';
@@ -19,6 +20,8 @@ import { AnimatedCounter } from '../ui/AnimatedCounter';
 export const AdminDashboardView: React.FC = () => {
   const theme = RoleThemes.ADMIN;
   const { colors: tConfig, isLight, isDarkTheme, isMedium, textColor, subTextColor } = useExecutiveTheme();
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 768;
   const router = useRouter();
   const { user } = useAuth();
   const { gpsUnlockRequests, acceptGpsUnlockRequest, declineGpsUnlockRequest } = useCrops();
@@ -26,6 +29,13 @@ export const AdminDashboardView: React.FC = () => {
   const { data: conversations = [], isLoading: isLoadingConversations } = useAdminConversations();
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
   const [selectedFarmerChat, setSelectedFarmerChat] = useState<{ farmerId?: string; farmerName?: string } | null>(null);
+  const [bonusSummary, setBonusSummary] = useState<AdminBonusReportResponse['summary'] | null>(null);
+
+  useEffect(() => {
+    getAdminBonusReport()
+      .then((res) => setBonusSummary(res?.summary ?? null))
+      .catch(() => {});
+  }, []);
 
   const totalUnread = conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
 
@@ -45,6 +55,104 @@ export const AdminDashboardView: React.FC = () => {
 
         <View style={styles.content}>
           <SwitchDashboardSection />
+
+          {/* Executive KPI Grid (2-col Mobile / 4-col Desktop) */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {[
+              {
+                label: 'Support Desk',
+                value: `${totalUnread} Unread`,
+                sub: `${conversations.length} active threads`,
+                icon: 'chatbubbles-outline' as const,
+                accent: '#10b981',
+                route: '/admin/(tabs)/chat',
+              },
+              {
+                label: 'Active Wallet Points',
+                value: `${(bonusSummary?.totalWalletLiability ?? 0).toLocaleString('en-IN')} Pts`,
+                sub: `${bonusSummary?.totalExpiredPoints ?? 0} Pts expired (180d)`,
+                icon: 'wallet-outline' as const,
+                accent: '#3b82f6',
+                route: '/admin/(tabs)/wallet',
+              },
+              {
+                label: '7-Day Order Hold',
+                value: `${bonusSummary?.pendingSevenDayOrderCount ?? 0} Orders`,
+                sub: 'Return window clearance',
+                icon: 'time-outline' as const,
+                accent: '#f59e0b',
+                route: '/admin/(tabs)/admin-orders',
+              },
+              {
+                label: 'ISO Governance',
+                value: '9001 / 27001',
+                sub: 'Controls & Audit Active',
+                icon: 'shield-checkmark-outline' as const,
+                accent: '#8b5cf6',
+                route: '/admin/(tabs)/super-audit-log',
+              },
+            ].map((kpi) => (
+              <TouchableOpacity
+                key={kpi.label}
+                onPress={() => router.push(kpi.route as any)}
+                activeOpacity={0.85}
+                style={{
+                  width: isDesktop ? '23.8%' : '48.2%',
+                  minHeight: 88,
+                  backgroundColor: isLight ? '#ffffff' : '#0f172a',
+                  borderWidth: 1,
+                  borderColor: isLight ? '#e2e8f0' : 'rgba(148,163,184,0.18)',
+                  borderRadius: 14,
+                  padding: 12,
+                  justifyContent: 'space-between',
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Text style={{ fontSize: 11.5, fontFamily: FONT.semiBold, color: subTextColor }} numberOfLines={1}>
+                    {kpi.label}
+                  </Text>
+                  <Ionicons name={kpi.icon} size={16} color={kpi.accent} />
+                </View>
+                <Text style={{ fontSize: 17, fontFamily: FONT.extraBold, color: textColor, marginTop: 4 }} numberOfLines={1} adjustsFontSizeToFit>
+                  {kpi.value}
+                </Text>
+                <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: subTextColor, marginTop: 2 }} numberOfLines={1}>
+                  {kpi.sub}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* Quick Command Strip (44px touch targets) */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {[
+              { label: 'Users & Roles', icon: 'people-outline' as const, route: '/admin/(tabs)/super-users' },
+              { label: 'Orders & Dispatch', icon: 'receipt-outline' as const, route: '/admin/(tabs)/admin-orders' },
+              { label: 'Partners & KYC', icon: 'briefcase-outline' as const, route: '/admin/(tabs)/partners' },
+              { label: 'Finance & Payouts', icon: 'cash-outline' as const, route: '/admin/(tabs)/new-finance' },
+              { label: 'Control & Alerts', icon: 'settings-outline' as const, route: '/admin/(tabs)/new-settings' },
+            ].map((cmd) => (
+              <TouchableOpacity
+                key={cmd.label}
+                onPress={() => router.push(cmd.route as any)}
+                activeOpacity={0.8}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  minHeight: 44,
+                  paddingHorizontal: 13,
+                  borderRadius: 12,
+                  backgroundColor: isLight ? '#f8fafc' : 'rgba(15, 23, 42, 0.85)',
+                  borderWidth: 1,
+                  borderColor: isLight ? '#cbd5e1' : 'rgba(148, 163, 184, 0.22)',
+                }}
+              >
+                <Ionicons name={cmd.icon} size={15} color={isLight ? '#059669' : '#34d399'} />
+                <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: textColor }}>{cmd.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
 
           {/* Real-time Farmer Support Chat Card Banner */}
           <GlassCard4D

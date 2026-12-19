@@ -30,8 +30,8 @@ let GardenerPlansController = class GardenerPlansController {
     getMyPlan(user) {
         return this.gardenerPlansService.getMyPlan(user);
     }
-    initiatePayment(user, plan) {
-        return this.gardenerPlansService.initiatePayment(user, plan);
+    initiatePayment(user, plan, useWalletPoints, useWalletBalance) {
+        return this.gardenerPlansService.initiatePayment(user, plan, Boolean(useWalletPoints || useWalletBalance));
     }
     activateVipTrial(user) {
         return this.gardenerPlansService.activateVipTrial(user);
@@ -66,8 +66,10 @@ __decorate([
     (0, common_1.Post)('buy'),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Body)('plan')),
+    __param(2, (0, common_1.Body)('useWalletPoints')),
+    __param(3, (0, common_1.Body)('useWalletBalance')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [Object, String, Boolean, Boolean]),
     __metadata("design:returntype", void 0)
 ], GardenerPlansController.prototype, "initiatePayment", null);
 __decorate([

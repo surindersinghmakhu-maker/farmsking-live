@@ -93,9 +93,9 @@ export declare class LabourController {
             updatedAt: Date;
             deletedAt: Date | null;
             amount: import("@prisma/client/runtime/library").Decimal;
+            paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
             notes: string | null;
             farmerId: string;
-            paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
             recordedById: string;
             paymentDate: Date;
             workerId: string;
@@ -148,9 +148,9 @@ export declare class LabourController {
                 updatedAt: Date;
                 deletedAt: Date | null;
                 amount: import("@prisma/client/runtime/library").Decimal;
+                paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
                 notes: string | null;
                 farmerId: string;
-                paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
                 recordedById: string;
                 paymentDate: Date;
                 workerId: string;
@@ -343,9 +343,9 @@ export declare class LabourController {
         updatedAt: Date;
         deletedAt: Date | null;
         amount: import("@prisma/client/runtime/library").Decimal;
+        paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
         notes: string | null;
         farmerId: string;
-        paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
         recordedById: string;
         paymentDate: Date;
         workerId: string;
@@ -361,9 +361,9 @@ export declare class LabourController {
         updatedAt: Date;
         deletedAt: Date | null;
         amount: import("@prisma/client/runtime/library").Decimal;
+        paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
         notes: string | null;
         farmerId: string;
-        paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
         recordedById: string;
         paymentDate: Date;
         workerId: string;
@@ -379,9 +379,9 @@ export declare class LabourController {
         updatedAt: Date;
         deletedAt: Date | null;
         amount: import("@prisma/client/runtime/library").Decimal;
+        paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
         notes: string | null;
         farmerId: string;
-        paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
         recordedById: string;
         paymentDate: Date;
         workerId: string;
@@ -448,9 +448,9 @@ export declare class LabourController {
             updatedAt: Date;
             deletedAt: Date | null;
             amount: import("@prisma/client/runtime/library").Decimal;
+            paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
             notes: string | null;
             farmerId: string;
-            paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
             recordedById: string;
             paymentDate: Date;
             workerId: string;

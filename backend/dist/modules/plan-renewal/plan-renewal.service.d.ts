@@ -15,19 +15,19 @@ export declare class PlanRenewalService {
         createdById: string;
         code: string;
         daysGranted: number;
+        assignedAdvisorId: string | null;
+        assignedFarmerId: string | null;
         isUsed: boolean;
         usedAt: Date | null;
-        assignedFarmerId: string | null;
-        assignedAdvisorId: string | null;
         bonusDayApplied: boolean;
     }>;
     listAll(): import(".prisma/client").Prisma.PrismaPromise<({
-        assignedFarmer: {
+        assignedAdvisor: {
             id: string;
             mobile: string;
             name: string;
         } | null;
-        assignedAdvisor: {
+        assignedFarmer: {
             id: string;
             mobile: string;
             name: string;
@@ -38,10 +38,10 @@ export declare class PlanRenewalService {
         createdById: string;
         code: string;
         daysGranted: number;
+        assignedAdvisorId: string | null;
+        assignedFarmerId: string | null;
         isUsed: boolean;
         usedAt: Date | null;
-        assignedFarmerId: string | null;
-        assignedAdvisorId: string | null;
         bonusDayApplied: boolean;
     })[]>;
     listMineForAdvisor(user: AuthUser): import(".prisma/client").Prisma.PrismaPromise<{
@@ -50,10 +50,10 @@ export declare class PlanRenewalService {
         createdById: string;
         code: string;
         daysGranted: number;
+        assignedAdvisorId: string | null;
+        assignedFarmerId: string | null;
         isUsed: boolean;
         usedAt: Date | null;
-        assignedFarmerId: string | null;
-        assignedAdvisorId: string | null;
         bonusDayApplied: boolean;
     }[]>;
     private resolveCouponAndFarmer;
@@ -72,10 +72,10 @@ export declare class PlanRenewalService {
             startDate: Date | null;
             endDate: Date | null;
             status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+            cancelledAt: Date | null;
             requestedAt: Date;
             notes: string | null;
             farmerId: string;
-            cancelledAt: Date | null;
             planId: string;
             approvedAt: Date | null;
             approvedById: string | null;
@@ -100,10 +100,10 @@ export declare class PlanRenewalService {
             startDate: Date | null;
             endDate: Date | null;
             status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+            cancelledAt: Date | null;
             requestedAt: Date;
             notes: string | null;
             farmerId: string;
-            cancelledAt: Date | null;
             planId: string;
             approvedAt: Date | null;
             approvedById: string | null;

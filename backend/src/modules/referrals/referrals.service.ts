@@ -96,9 +96,6 @@ export class ReferralsService {
       }).catch(() => null);
     }
 
-    // 20-Referral Milestone Reward: Check if referrer reached 20 referrals to issue 1 Free Admin Plan Coupon
-    await this.checkAndRewardMilestoneFreeCoupon(referrer.id).catch(() => null);
-
     return directRef;
   }
 
@@ -186,39 +183,6 @@ export class ReferralsService {
             relatedUserId: sourceUserId,
           },
         });
-      });
-    }
-  }
-
-  /** Check 20-referral milestone for a referrer and auto-generate 1 Free Admin Coupon in their account */
-  async checkAndRewardMilestoneFreeCoupon(referrerId: string, planTier: FarmerSubscriptionPlan = FarmerSubscriptionPlan.PRO) {
-    const threshold = 20; // 20 referrals threshold rule
-    const directCount = await this.prisma.userReferral.count({
-      where: { referrerId, level: 1 },
-    });
-
-    if (directCount > 0 && directCount % threshold === 0) {
-      const superAdmin = await this.prisma.user.findFirst({
-        where: { role: Role.SUPER_ADMIN, deletedAt: null },
-        select: { id: true },
-      });
-      if (!superAdmin) return;
-
-      const prefix = planTier === FarmerSubscriptionPlan.PRO ? 'FB' : planTier === FarmerSubscriptionPlan.SMART ? 'FP' : 'FS';
-      const digits = Math.floor(100000 + Math.random() * 900000);
-      const code = `${prefix}${digits}`;
-
-      return this.prisma.farmerPlanCoupon.create({
-        data: {
-          code,
-          category: PlanCouponCategory.FARMER_PLAN,
-          plan: planTier,
-          daysGranted: 365,
-          assignedFarmerId: referrerId,
-          createdById: superAdmin.id,
-          createdByRole: Role.SUPER_ADMIN,
-          generationCostAmount: null, // ₹0 Admin reward
-        },
       });
     }
   }

@@ -16,6 +16,7 @@ export interface RefereeStatementItem {
   planBonusIssued: number;
   pendingAmount: number;
   status: 'PENDING' | 'SUCCESS';
+  shoppingBonusStatus?: 'CREDITED' | 'PENDING_7_DAYS' | null;
   referenceCodeUsed: string;
 }
 

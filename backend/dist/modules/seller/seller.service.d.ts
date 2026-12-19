@@ -575,8 +575,8 @@ export declare class SellerService {
                 subtotal: Prisma.Decimal;
                 tcsAmount: Prisma.Decimal;
             }[];
-            status: import(".prisma/client").$Enums.OrderStatus;
             orderNumber: string;
+            status: import(".prisma/client").$Enums.OrderStatus;
             deliveryAddress: string | null;
             orderDate: Date;
             courierName: string | null;

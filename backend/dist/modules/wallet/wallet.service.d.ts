@@ -24,7 +24,7 @@ export declare class WalletService {
         couponRedemptionId?: string;
         withdrawalRequestId?: string;
         relatedUserId?: string;
-    }): import(".prisma/client").Prisma.Prisma__WalletTransactionClient<{
+    }): Promise<{
         id: string;
         createdAt: Date;
         type: import(".prisma/client").$Enums.WalletTransactionType;
@@ -34,7 +34,8 @@ export declare class WalletService {
         couponRedemptionId: string | null;
         withdrawalRequestId: string | null;
         relatedUserId: string | null;
-    }, never, import("@prisma/client/runtime/library").DefaultArgs, import(".prisma/client").Prisma.PrismaClientOptions>;
+    }>;
+    expireStaleBonusPoints(userId: string): Promise<number>;
     getBalance(userId: string): Promise<number>;
     ensureWelcomeBonus(userId: string): Promise<void>;
     syncAllUserReferralBonuses(): Promise<void>;
@@ -62,6 +63,8 @@ export declare class WalletService {
             relatedUserId: string | null;
         })[];
     }>;
+    processDeliveredOrderReferralBonus(customerId: string): Promise<void>;
+    processAllMaturedOrderReferralBonuses(): Promise<void>;
     getWalletForUser(userId: string): Promise<{
         balance: number;
         welcomeEarnings: number;
@@ -98,6 +101,8 @@ export declare class WalletService {
             totalOtherBonus: number;
             countOtherBonus: number;
             totalWalletLiability: number;
+            totalExpiredPoints: number;
+            pendingSevenDayOrderCount: number;
             totalBonusTransactions: number;
         };
         transactions: {
@@ -168,13 +173,13 @@ export declare class WalletService {
         } & {
             id: string;
             businessPartnerId: string;
+            status: import(".prisma/client").$Enums.WithdrawalStatus;
+            platformExpense: boolean;
             requestedAmount: import("@prisma/client/runtime/library").Decimal;
             approvedAmount: import("@prisma/client/runtime/library").Decimal | null;
             platformFeeAmount: import("@prisma/client/runtime/library").Decimal | null;
             gstAmount: import("@prisma/client/runtime/library").Decimal | null;
             netPayableAmount: import("@prisma/client/runtime/library").Decimal | null;
-            platformExpense: boolean;
-            status: import(".prisma/client").$Enums.WithdrawalStatus;
             requestedAt: Date;
             processedAt: Date | null;
             processedById: string | null;
@@ -288,6 +293,7 @@ export declare class WalletService {
             planBonusIssued: number;
             pendingAmount: number;
             status: string;
+            shoppingBonusStatus: "CREDITED" | "PENDING_7_DAYS" | null;
             referenceCodeUsed: string;
         }[];
     }>;
@@ -316,4 +322,9 @@ export declare class WalletService {
             createdAt: Date;
         }[];
     }>;
+    getUsersWithExpiringBonusPoints(daysBefore?: number): Promise<Array<{
+        userId: string;
+        expiringPoints: number;
+        preferredLanguage: string | null;
+    }>>;
 }

@@ -100,8 +100,8 @@ export declare class ExpensesController {
         description: string | null;
         unit: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
-        notes: string | null;
         paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
+        notes: string | null;
         recordedById: string;
         expenseDate: Date;
         vendorName: string | null;
@@ -168,8 +168,8 @@ export declare class ExpensesController {
         description: string | null;
         unit: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
-        notes: string | null;
         paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
+        notes: string | null;
         recordedById: string;
         expenseDate: Date;
         vendorName: string | null;
@@ -207,8 +207,8 @@ export declare class ExpensesController {
         description: string | null;
         unit: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
-        notes: string | null;
         paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
+        notes: string | null;
         recordedById: string;
         expenseDate: Date;
         vendorName: string | null;
@@ -262,8 +262,8 @@ export declare class ExpensesController {
         description: string | null;
         unit: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
-        notes: string | null;
         paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
+        notes: string | null;
         recordedById: string;
         expenseDate: Date;
         vendorName: string | null;
@@ -301,8 +301,8 @@ export declare class ExpensesController {
         description: string | null;
         unit: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
-        notes: string | null;
         paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
+        notes: string | null;
         recordedById: string;
         expenseDate: Date;
         vendorName: string | null;
@@ -323,8 +323,8 @@ export declare class ExpensesController {
         description: string | null;
         unit: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
-        notes: string | null;
         paymentMode: import(".prisma/client").$Enums.PaymentMode | null;
+        notes: string | null;
         recordedById: string;
         expenseDate: Date;
         vendorName: string | null;

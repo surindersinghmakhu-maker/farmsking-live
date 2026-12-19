@@ -11,7 +11,6 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ReferralsService = void 0;
 const common_1 = require("@nestjs/common");
-const client_1 = require("@prisma/client");
 const prisma_service_1 = require("../prisma/prisma.service");
 const wallet_service_1 = require("../wallet/wallet.service");
 let ReferralsService = class ReferralsService {
@@ -89,7 +88,6 @@ let ReferralsService = class ReferralsService {
                 },
             }).catch(() => null);
         }
-        await this.checkAndRewardMilestoneFreeCoupon(referrer.id).catch(() => null);
         return directRef;
     }
     async creditLifetimeRoyalty(sourceUserId, purchaseAmount, royaltyType, referenceCode) {
@@ -163,35 +161,6 @@ let ReferralsService = class ReferralsService {
                         relatedUserId: sourceUserId,
                     },
                 });
-            });
-        }
-    }
-    async checkAndRewardMilestoneFreeCoupon(referrerId, planTier = client_1.FarmerSubscriptionPlan.PRO) {
-        const threshold = 20;
-        const directCount = await this.prisma.userReferral.count({
-            where: { referrerId, level: 1 },
-        });
-        if (directCount > 0 && directCount % threshold === 0) {
-            const superAdmin = await this.prisma.user.findFirst({
-                where: { role: client_1.Role.SUPER_ADMIN, deletedAt: null },
-                select: { id: true },
-            });
-            if (!superAdmin)
-                return;
-            const prefix = planTier === client_1.FarmerSubscriptionPlan.PRO ? 'FB' : planTier === client_1.FarmerSubscriptionPlan.SMART ? 'FP' : 'FS';
-            const digits = Math.floor(100000 + Math.random() * 900000);
-            const code = `${prefix}${digits}`;
-            return this.prisma.farmerPlanCoupon.create({
-                data: {
-                    code,
-                    category: client_1.PlanCouponCategory.FARMER_PLAN,
-                    plan: planTier,
-                    daysGranted: 365,
-                    assignedFarmerId: referrerId,
-                    createdById: superAdmin.id,
-                    createdByRole: client_1.Role.SUPER_ADMIN,
-                    generationCostAmount: null,
-                },
             });
         }
     }

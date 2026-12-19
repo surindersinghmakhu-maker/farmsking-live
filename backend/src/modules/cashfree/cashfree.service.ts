@@ -4,7 +4,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AppSettingsService } from '../app-settings/app-settings.service';
 import { FarmerPlanPaymentsService } from '../farmer-plan-payments/farmer-plan-payments.service';
 import { OrdersService } from '../orders/orders.service';
-import { NurseryService } from '../nursery/nursery.service';
 import { ReferralsService } from '../referrals/referrals.service';
 import { CreateCashfreeVendorDto, CreateSplitOrderDto } from './dto/cashfree.dto';
 import { OrderPaymentMode, OrderPaymentStatus, PlanPaymentStatus, Role, SellerPayoutStatus } from '@prisma/client';
@@ -30,8 +29,6 @@ export class CashfreeService {
     private readonly appSettingsService?: AppSettingsService,
     @Optional() @Inject(forwardRef(() => OrdersService))
     private readonly ordersService?: OrdersService,
-    @Optional() @Inject(forwardRef(() => NurseryService))
-    private readonly nurseryService?: NurseryService,
   ) {
     this.appId = this.configService.get<string>('CASHFREE_APP_ID') || '';
     this.secretKey = this.configService.get<string>('CASHFREE_SECRET_KEY') || '';
@@ -126,16 +123,6 @@ export class CashfreeService {
       if (!isStaff && req.gardenerId !== user.id) throw new ForbiddenException('Unauthorized payment request access.');
       if (req.status === PlanPaymentStatus.CONFIRMED) throw new BadRequestException('This payment has already been confirmed.');
       authoritativeAmount = Number(req.amount);
-    } else if (orderId.startsWith('NURSERY-')) {
-      const nOrderId = orderId.replace('NURSERY-', '');
-      const nOrder = await this.prisma.plotNurseryOrder.findFirst({
-        where: { OR: [{ id: nOrderId }, { orderNumber: nOrderId }] },
-        select: { buyerId: true, orderSubtotal: true, farmerPlatformFee: true, status: true },
-      });
-      if (!nOrder) throw new NotFoundException('Nursery booking not found.');
-      if (!isStaff && nOrder.buyerId !== user.id) throw new ForbiddenException('Unauthorized nursery booking access.');
-      if (nOrder.status === 'BOOKED_ESCROW_PAID') throw new BadRequestException('Nursery booking is already paid.');
-      authoritativeAmount = Number(nOrder.orderSubtotal || 0) + Number(nOrder.farmerPlatformFee || 0);
     } else if (orderId.startsWith('WALLET-')) {
       const walletMatch = /^WALLET-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})-/i.exec(orderId);
       const ownerId = walletMatch?.[1];
@@ -775,7 +762,33 @@ export class CashfreeService {
       throw new BadRequestException('Paid amount does not match Garden Card fee.');
     }
 
+    const settings = this.appSettingsService ? await this.appSettingsService.get().catch(() => null) : null;
+    const fullPlanPrice = settings
+      ? Number(request.plan === 'VIP' ? settings.gardenerVipCardPrice : settings.gardenerProCardPrice)
+      : Number(request.amount);
+    const walletPointsUsed = Math.max(0, Number((fullPlanPrice - Number(request.amount)).toFixed(2)));
+
     await this.prisma.$transaction(async (tx) => {
+      if (walletPointsUsed > 0) {
+        await tx.$executeRaw`SELECT "id" FROM "users" WHERE "id" = ${request.gardenerId} FOR UPDATE`;
+        const [credits, debits] = await Promise.all([
+          tx.walletTransaction.aggregate({ where: { userId: request.gardenerId, type: 'CREDIT' }, _sum: { amount: true } }),
+          tx.walletTransaction.aggregate({ where: { userId: request.gardenerId, type: 'DEBIT' }, _sum: { amount: true } }),
+        ]);
+        const bal = Number(credits._sum.amount ?? 0) - Number(debits._sum.amount ?? 0);
+        if (bal + 0.0001 < walletPointsUsed) {
+          throw new BadRequestException('Insufficient wallet points balance to activate Gardener plan.');
+        }
+        await tx.walletTransaction.create({
+          data: {
+            userId: request.gardenerId,
+            type: 'DEBIT',
+            amount: walletPointsUsed,
+            reason: `Gardener ${request.plan} Plan activation (${walletPointsUsed} Pts, 1 Pt = ₹1)`,
+          },
+        });
+      }
+
       // Mark as paid
       await tx.gardenerPlanPaymentRequest.update({
         where: { id: requestId },

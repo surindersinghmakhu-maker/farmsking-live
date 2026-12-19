@@ -9,13 +9,13 @@ export declare class WithdrawalsController {
     listMine(user: AuthUser): import(".prisma/client").Prisma.PrismaPromise<{
         id: string;
         businessPartnerId: string;
+        status: import(".prisma/client").$Enums.WithdrawalStatus;
+        platformExpense: boolean;
         requestedAmount: import("@prisma/client/runtime/library").Decimal;
         approvedAmount: import("@prisma/client/runtime/library").Decimal | null;
         platformFeeAmount: import("@prisma/client/runtime/library").Decimal | null;
         gstAmount: import("@prisma/client/runtime/library").Decimal | null;
         netPayableAmount: import("@prisma/client/runtime/library").Decimal | null;
-        platformExpense: boolean;
-        status: import(".prisma/client").$Enums.WithdrawalStatus;
         requestedAt: Date;
         processedAt: Date | null;
         processedById: string | null;
@@ -41,13 +41,13 @@ export declare class WithdrawalsController {
         };
         id: string;
         businessPartnerId: string;
+        status: import(".prisma/client").$Enums.WithdrawalStatus;
+        platformExpense: boolean;
         requestedAmount: import("@prisma/client/runtime/library").Decimal;
         approvedAmount: import("@prisma/client/runtime/library").Decimal | null;
         platformFeeAmount: import("@prisma/client/runtime/library").Decimal | null;
         gstAmount: import("@prisma/client/runtime/library").Decimal | null;
         netPayableAmount: import("@prisma/client/runtime/library").Decimal | null;
-        platformExpense: boolean;
-        status: import(".prisma/client").$Enums.WithdrawalStatus;
         requestedAt: Date;
         processedAt: Date | null;
         processedById: string | null;
@@ -59,10 +59,10 @@ export declare class WithdrawalsController {
         netPayableAmount: number;
         id: string;
         businessPartnerId: string;
+        status: import(".prisma/client").$Enums.WithdrawalStatus;
+        platformExpense: boolean;
         requestedAmount: import("@prisma/client/runtime/library").Decimal;
         approvedAmount: import("@prisma/client/runtime/library").Decimal | null;
-        platformExpense: boolean;
-        status: import(".prisma/client").$Enums.WithdrawalStatus;
         requestedAt: Date;
         processedAt: Date | null;
         processedById: string | null;
@@ -71,13 +71,13 @@ export declare class WithdrawalsController {
     reject(user: AuthUser, id: string, notes?: string): Promise<{
         id: string;
         businessPartnerId: string;
+        status: import(".prisma/client").$Enums.WithdrawalStatus;
+        platformExpense: boolean;
         requestedAmount: import("@prisma/client/runtime/library").Decimal;
         approvedAmount: import("@prisma/client/runtime/library").Decimal | null;
         platformFeeAmount: import("@prisma/client/runtime/library").Decimal | null;
         gstAmount: import("@prisma/client/runtime/library").Decimal | null;
         netPayableAmount: import("@prisma/client/runtime/library").Decimal | null;
-        platformExpense: boolean;
-        status: import(".prisma/client").$Enums.WithdrawalStatus;
         requestedAt: Date;
         processedAt: Date | null;
         processedById: string | null;

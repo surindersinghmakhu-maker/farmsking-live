@@ -65,15 +65,6 @@ interface PartnerRoleCardConfig {
 
 const PARTNER_ROLE_CARDS: PartnerRoleCardConfig[] = [
   {
-    id: 'NURSERY_OWNER',
-    role: 'NURSERY_OWNER',
-    title: 'Nursery Owner',
-    badge: 'HSN 0602 Exempt',
-    subtitle: 'Live flower, vegetable & paddy seedlings hub',
-    icon: 'leaf-outline',
-    accent: '#10b981',
-  },
-  {
     id: 'AGENT',
     role: 'AGENT',
     title: 'Brand Promoter',

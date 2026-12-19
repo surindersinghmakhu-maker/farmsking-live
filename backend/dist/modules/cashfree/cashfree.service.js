@@ -53,21 +53,19 @@ const prisma_service_1 = require("../prisma/prisma.service");
 const app_settings_service_1 = require("../app-settings/app-settings.service");
 const farmer_plan_payments_service_1 = require("../farmer-plan-payments/farmer-plan-payments.service");
 const orders_service_1 = require("../orders/orders.service");
-const nursery_service_1 = require("../nursery/nursery.service");
 const referrals_service_1 = require("../referrals/referrals.service");
 const client_1 = require("@prisma/client");
 const auth_user_util_1 = require("../../common/utils/auth-user.util");
 const tax_compliance_util_1 = require("../../common/utils/tax-compliance.util");
 const crypto = __importStar(require("crypto"));
 let CashfreeService = CashfreeService_1 = class CashfreeService {
-    constructor(configService, prisma, farmerPlanPaymentsService, referralsService, appSettingsService, ordersService, nurseryService) {
+    constructor(configService, prisma, farmerPlanPaymentsService, referralsService, appSettingsService, ordersService) {
         this.configService = configService;
         this.prisma = prisma;
         this.farmerPlanPaymentsService = farmerPlanPaymentsService;
         this.referralsService = referralsService;
         this.appSettingsService = appSettingsService;
         this.ordersService = ordersService;
-        this.nurseryService = nurseryService;
         this.logger = new common_1.Logger(CashfreeService_1.name);
         this.appId = this.configService.get('CASHFREE_APP_ID') || '';
         this.secretKey = this.configService.get('CASHFREE_SECRET_KEY') || '';
@@ -156,20 +154,6 @@ let CashfreeService = CashfreeService_1 = class CashfreeService {
             if (req.status === client_1.PlanPaymentStatus.CONFIRMED)
                 throw new common_1.BadRequestException('This payment has already been confirmed.');
             authoritativeAmount = Number(req.amount);
-        }
-        else if (orderId.startsWith('NURSERY-')) {
-            const nOrderId = orderId.replace('NURSERY-', '');
-            const nOrder = await this.prisma.plotNurseryOrder.findFirst({
-                where: { OR: [{ id: nOrderId }, { orderNumber: nOrderId }] },
-                select: { buyerId: true, orderSubtotal: true, farmerPlatformFee: true, status: true },
-            });
-            if (!nOrder)
-                throw new common_1.NotFoundException('Nursery booking not found.');
-            if (!isStaff && nOrder.buyerId !== user.id)
-                throw new common_1.ForbiddenException('Unauthorized nursery booking access.');
-            if (nOrder.status === 'BOOKED_ESCROW_PAID')
-                throw new common_1.BadRequestException('Nursery booking is already paid.');
-            authoritativeAmount = Number(nOrder.orderSubtotal || 0) + Number(nOrder.farmerPlatformFee || 0);
         }
         else if (orderId.startsWith('WALLET-')) {
             const walletMatch = /^WALLET-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})-/i.exec(orderId);
@@ -723,7 +707,31 @@ let CashfreeService = CashfreeService_1 = class CashfreeService {
             this.logger.error(`Cashfree amount mismatch for ${orderId}: paid=${paidAmount}, expected=${request.amount}`);
             throw new common_1.BadRequestException('Paid amount does not match Garden Card fee.');
         }
+        const settings = this.appSettingsService ? await this.appSettingsService.get().catch(() => null) : null;
+        const fullPlanPrice = settings
+            ? Number(request.plan === 'VIP' ? settings.gardenerVipCardPrice : settings.gardenerProCardPrice)
+            : Number(request.amount);
+        const walletPointsUsed = Math.max(0, Number((fullPlanPrice - Number(request.amount)).toFixed(2)));
         await this.prisma.$transaction(async (tx) => {
+            if (walletPointsUsed > 0) {
+                await tx.$executeRaw `SELECT "id" FROM "users" WHERE "id" = ${request.gardenerId} FOR UPDATE`;
+                const [credits, debits] = await Promise.all([
+                    tx.walletTransaction.aggregate({ where: { userId: request.gardenerId, type: 'CREDIT' }, _sum: { amount: true } }),
+                    tx.walletTransaction.aggregate({ where: { userId: request.gardenerId, type: 'DEBIT' }, _sum: { amount: true } }),
+                ]);
+                const bal = Number(credits._sum.amount ?? 0) - Number(debits._sum.amount ?? 0);
+                if (bal + 0.0001 < walletPointsUsed) {
+                    throw new common_1.BadRequestException('Insufficient wallet points balance to activate Gardener plan.');
+                }
+                await tx.walletTransaction.create({
+                    data: {
+                        userId: request.gardenerId,
+                        type: 'DEBIT',
+                        amount: walletPointsUsed,
+                        reason: `Gardener ${request.plan} Plan activation (${walletPointsUsed} Pts, 1 Pt = ₹1)`,
+                    },
+                });
+            }
             await tx.gardenerPlanPaymentRequest.update({
                 where: { id: requestId },
                 data: { status: client_1.PlanPaymentStatus.CONFIRMED, paidAt: new Date() },
@@ -793,14 +801,11 @@ exports.CashfreeService = CashfreeService = CashfreeService_1 = __decorate([
     __param(4, (0, common_1.Inject)((0, common_1.forwardRef)(() => app_settings_service_1.AppSettingsService))),
     __param(5, (0, common_1.Optional)()),
     __param(5, (0, common_1.Inject)((0, common_1.forwardRef)(() => orders_service_1.OrdersService))),
-    __param(6, (0, common_1.Optional)()),
-    __param(6, (0, common_1.Inject)((0, common_1.forwardRef)(() => nursery_service_1.NurseryService))),
     __metadata("design:paramtypes", [config_1.ConfigService,
         prisma_service_1.PrismaService,
         farmer_plan_payments_service_1.FarmerPlanPaymentsService,
         referrals_service_1.ReferralsService,
         app_settings_service_1.AppSettingsService,
-        orders_service_1.OrdersService,
-        nursery_service_1.NurseryService])
+        orders_service_1.OrdersService])
 ], CashfreeService);
 //# sourceMappingURL=cashfree.service.js.map

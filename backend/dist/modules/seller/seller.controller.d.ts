@@ -323,8 +323,8 @@ export declare class SellerController {
                 subtotal: import("@prisma/client/runtime/library").Decimal;
                 tcsAmount: import("@prisma/client/runtime/library").Decimal;
             }[];
-            status: import(".prisma/client").$Enums.OrderStatus;
             orderNumber: string;
+            status: import(".prisma/client").$Enums.OrderStatus;
             deliveryAddress: string | null;
             orderDate: Date;
             courierName: string | null;

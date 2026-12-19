@@ -53,19 +53,17 @@ const prisma_service_1 = require("../prisma/prisma.service");
 const app_settings_service_1 = require("../app-settings/app-settings.service");
 const farmer_plan_payments_service_1 = require("../farmer-plan-payments/farmer-plan-payments.service");
 const orders_service_1 = require("../orders/orders.service");
-const nursery_service_1 = require("../nursery/nursery.service");
 const referrals_service_1 = require("../referrals/referrals.service");
 const client_1 = require("@prisma/client");
 const auth_user_util_1 = require("../../common/utils/auth-user.util");
 const crypto = __importStar(require("crypto"));
 let RazorpayService = RazorpayService_1 = class RazorpayService {
-    constructor(configService, prisma, appSettingsService, farmerPlanPaymentsService, ordersService, nurseryService, referralsService) {
+    constructor(configService, prisma, appSettingsService, farmerPlanPaymentsService, ordersService, referralsService) {
         this.configService = configService;
         this.prisma = prisma;
         this.appSettingsService = appSettingsService;
         this.farmerPlanPaymentsService = farmerPlanPaymentsService;
         this.ordersService = ordersService;
-        this.nurseryService = nurseryService;
         this.referralsService = referralsService;
         this.logger = new common_1.Logger(RazorpayService_1.name);
         this.keyId = this.configService.get('RAZORPAY_KEY_ID') || '';
@@ -103,20 +101,6 @@ let RazorpayService = RazorpayService_1 = class RazorpayService {
             if (req.status === client_1.PlanPaymentStatus.CONFIRMED)
                 throw new common_1.BadRequestException('Already paid.');
             authoritativeAmount = Number(req.amount);
-        }
-        else if (orderId.startsWith('NURSERY-')) {
-            const nOrderId = orderId.replace('NURSERY-', '');
-            const nOrder = await this.prisma.plotNurseryOrder.findFirst({
-                where: { OR: [{ id: nOrderId }, { orderNumber: nOrderId }] },
-                select: { buyerId: true, orderSubtotal: true, farmerPlatformFee: true, status: true },
-            });
-            if (!nOrder)
-                throw new common_1.NotFoundException('Nursery booking not found.');
-            if (!isStaff && nOrder.buyerId !== user.id)
-                throw new common_1.ForbiddenException('Unauthorized nursery access.');
-            if (nOrder.status === 'BOOKED_ESCROW_PAID')
-                throw new common_1.BadRequestException('Already paid.');
-            authoritativeAmount = Number(nOrder.orderSubtotal || 0) + Number(nOrder.farmerPlatformFee || 0);
         }
         else if (orderId.startsWith('WALLET-')) {
             const walletMatch = /^WALLET-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})-/i.exec(orderId);
@@ -441,10 +425,6 @@ let RazorpayService = RazorpayService_1 = class RazorpayService {
         else if (orderId.startsWith('GCARD-')) {
             await this.handleGardenerPlanPaymentSuccess(orderId, paymentData);
         }
-        else if (orderId.startsWith('NURSERY-')) {
-            const paidAmountRupees = Number(paymentData?.amount ?? 0) / 100;
-            await this.nurseryService?.confirmOrderPayment(orderId.replace('NURSERY-', ''), paidAmountRupees);
-        }
         else if (this.ordersService) {
             const paidAmountRupees = Number(paymentData?.amount ?? 0) / 100;
             await this.ordersService.fulfillPaidOrder(orderId, {
@@ -527,14 +507,11 @@ exports.RazorpayService = RazorpayService = RazorpayService_1 = __decorate([
     __param(4, (0, common_1.Optional)()),
     __param(4, (0, common_1.Inject)((0, common_1.forwardRef)(() => orders_service_1.OrdersService))),
     __param(5, (0, common_1.Optional)()),
-    __param(5, (0, common_1.Inject)((0, common_1.forwardRef)(() => nursery_service_1.NurseryService))),
-    __param(6, (0, common_1.Optional)()),
     __metadata("design:paramtypes", [config_1.ConfigService,
         prisma_service_1.PrismaService,
         app_settings_service_1.AppSettingsService,
         farmer_plan_payments_service_1.FarmerPlanPaymentsService,
         orders_service_1.OrdersService,
-        nursery_service_1.NurseryService,
         referrals_service_1.ReferralsService])
 ], RazorpayService);
 //# sourceMappingURL=razorpay.service.js.map

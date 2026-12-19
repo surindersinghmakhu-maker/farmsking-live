@@ -124,6 +124,8 @@ export interface AdminBonusReportResponse {
     totalOtherBonus: number;
     countOtherBonus: number;
     totalWalletLiability: number;
+    totalExpiredPoints?: number;
+    pendingSevenDayOrderCount?: number;
     totalBonusTransactions: number;
   };
   transactions: AdminBonusItem[];

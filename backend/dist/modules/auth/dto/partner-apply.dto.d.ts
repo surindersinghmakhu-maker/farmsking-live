@@ -1,7 +1,7 @@
 import { AdvisorType, SellerType } from '@prisma/client';
 export declare class PartnerApplyDto {
     mobile: string;
-    requestedRole: 'AGENT' | 'ADVISOR' | 'SELLER' | 'NURSERY_OWNER';
+    requestedRole: 'AGENT' | 'ADVISOR' | 'SELLER';
     advisorType?: AdvisorType;
     name: string;
     email?: string;

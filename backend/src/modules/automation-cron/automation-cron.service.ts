@@ -989,4 +989,61 @@ export class AutomationCronService {
       this.logger.warn(`[Worker Morning Cron] Failed: ${err?.message}`);
     }
   }
+
+  /** Every 6 hours: credit referral bonus points for delivered Store orders that cleared the 7-day return window. */
+  @Cron(CronExpression.EVERY_6_HOURS)
+  async handleMaturedOrderReferralBonuses() {
+    if (!this.walletService) return;
+    try {
+      await this.walletService.processAllMaturedOrderReferralBonuses();
+    } catch (err: any) {
+      this.logger.warn(`[Order Referral Cron] Failed: ${err?.message}`);
+    }
+  }
+
+  /** Daily 10:00 AM IST: warn users 7 days before their bonus Wallet Points reach the 180-day expiry. */
+  @Cron('0 10 * * *', { timeZone: 'Asia/Kolkata' })
+  async handleExpiringWalletPointsWarning() {
+    if (!this.walletService || !this.notificationsService) return;
+    try {
+      const candidates = await this.walletService.getUsersWithExpiringBonusPoints(7);
+      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      for (const item of candidates) {
+        const alreadyWarned = await this.prisma.notification.findFirst({
+          where: {
+            userId: item.userId,
+            createdAt: { gte: sevenDaysAgo },
+            title: { contains: 'Points' },
+            body: { contains: '7' },
+          },
+          select: { id: true },
+        });
+        if (alreadyWarned) continue;
+
+        const lang = item.preferredLanguage === 'pa' || item.preferredLanguage === 'hi' ? item.preferredLanguage : 'en';
+        const copy =
+          lang === 'pa'
+            ? {
+                title: '⏳ ਵਾਲਿਟ ਪੁਆਇੰਟ Expire ਚੇਤਾਵਨੀ',
+                body: `ਤੁਹਾਡੇ ${item.expiringPoints} ਵਾਲਿਟ ਪੁਆਇੰਟ (₹${item.expiringPoints}) 7 ਦਿਨਾਂ ਵਿੱਚ ਖਤਮ ਹੋ ਜਾਣਗੇ — ਪਲਾਨ ਜਾਂ ਐਗਰੀ ਸਟੋਰ 'ਤੇ ਵਰਤੋ।`,
+              }
+            : lang === 'hi'
+              ? {
+                  title: '⏳ वॉलेट पॉइंट्स एक्सपायरी अलर्ट',
+                  body: `आपके ${item.expiringPoints} वॉलेट पॉइंट्स (₹${item.expiringPoints}) 7 दिनों में समाप्त हो जाएंगे — प्लान या एग्री स्टोर पर उपयोग करें।`,
+                }
+              : {
+                  title: '⏳ Wallet Points Expiring in 7 Days',
+                  body: `Your ${item.expiringPoints} Wallet Points (₹${item.expiringPoints}) expire in 7 days — redeem them on a Paid Plan or AgriStore order.`,
+                };
+
+        await this.notificationsService.create(item.userId, NotificationType.SYSTEM, copy.title, copy.body, {
+          kind: 'EXPIRING_POINTS_7D',
+          route: '/wallet',
+        });
+      }
+    } catch (err: any) {
+      this.logger.warn(`[Expiring Points Cron] Failed: ${err?.message}`);
+    }
+  }
 }

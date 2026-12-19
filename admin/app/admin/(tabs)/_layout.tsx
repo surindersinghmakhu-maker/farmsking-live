@@ -171,6 +171,7 @@ export default function TabLayout() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isHealthRadarOpen, setIsHealthRadarOpen] = useState(false);
   const [isPillarsMenuOpen, setIsPillarsMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [impersonationTarget, setImpersonationTarget] = useState<ImpersonationTarget | null>(null);
   const [selectedPillarId, setSelectedPillarId] = useState<string>(() =>
     detectPillarFromRoute(pathname, localParams)
@@ -450,7 +451,172 @@ export default function TabLayout() {
 
   return (
     <PortalGuard portalId="ADMIN_HQ">
-      <View style={[layoutStyles.rootContainer, { backgroundColor: colors.bg, flexDirection: 'column' }]}>
+      <View style={[layoutStyles.rootContainer, { backgroundColor: colors.bg, flexDirection: isDesktop ? 'row' : 'column' }]}>
+      {/* 🖥️ EXECUTIVE COLLAPSIBLE LEFT SIDEBAR (Desktop >= 768px) */}
+      {isDesktop && (
+        <View
+          style={{
+            width: sidebarCollapsed ? 72 : 244,
+            backgroundColor: isLight ? '#ffffff' : '#090e17',
+            borderRightWidth: 1,
+            borderRightColor: isLight ? '#e2e8f0' : 'rgba(148, 163, 184, 0.16)',
+            paddingVertical: 14,
+            paddingHorizontal: sidebarCollapsed ? 8 : 12,
+            justifyContent: 'space-between',
+          }}
+        >
+          <View style={{ flex: 1, minHeight: 0 }}>
+            {/* Sidebar Brand & Collapse Button */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: sidebarCollapsed ? 'center' : 'space-between', marginBottom: 14, paddingHorizontal: 4 }}>
+              {!sidebarCollapsed && (
+                <TouchableOpacity onPress={() => router.push('/admin/(tabs)')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <BrandLogo height={26} width={88} useHdQuality={true} dark={!isLight} resizeMode="contain" />
+                  <View style={{ backgroundColor: isLight ? '#dcfce7' : 'rgba(16, 185, 129, 0.18)', borderWidth: 1, borderColor: isLight ? '#86efac' : 'rgba(16, 185, 129, 0.4)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
+                    <Text style={{ fontSize: 9.5, fontFamily: FONT.extraBold, color: isLight ? '#15803d' : '#34d399', letterSpacing: 0.5 }}>ISO HQ</Text>
+                  </View>
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity
+                onPress={() => setSidebarCollapsed((v) => !v)}
+                style={{ width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: isLight ? '#f1f5f9' : 'rgba(255,255,255,0.06)' }}
+                accessibilityLabel="Toggle Sidebar"
+              >
+                <Ionicons name={sidebarCollapsed ? 'chevron-forward' : 'chevron-back'} size={16} color={isLight ? '#475569' : '#94a3b8'} />
+              </TouchableOpacity>
+            </View>
+
+            {/* Quick Search Button */}
+            <TouchableOpacity
+              onPress={() => setIsSearchOpen(true)}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: sidebarCollapsed ? 'center' : 'space-between',
+                backgroundColor: isLight ? '#f8fafc' : '#0f172a',
+                borderWidth: 1,
+                borderColor: isLight ? '#e2e8f0' : 'rgba(148,163,184,0.2)',
+                borderRadius: 10,
+                paddingHorizontal: 10,
+                height: 40,
+                marginBottom: 12,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Ionicons name="search" size={15} color={isLight ? '#64748b' : '#94a3b8'} />
+                {!sidebarCollapsed && <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: isLight ? '#64748b' : '#94a3b8' }}>Search...</Text>}
+              </View>
+              {!sidebarCollapsed && (
+                <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isLight ? '#94a3b8' : '#64748b', backgroundColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.08)', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 4 }}>
+                  Ctrl+K
+                </Text>
+              )}
+            </TouchableOpacity>
+
+            {/* Pillars Navigation List */}
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 4 }}>
+              {rolePillars.map((pillar) => {
+                const isActive = pillar.id === activePillar?.id;
+                return (
+                  <View key={pillar.id}>
+                    <TouchableOpacity
+                      onPress={() => handleSelectPillar(pillar)}
+                      activeOpacity={0.8}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: sidebarCollapsed ? 'center' : 'space-between',
+                        paddingHorizontal: sidebarCollapsed ? 0 : 10,
+                        height: 42,
+                        borderRadius: 10,
+                        backgroundColor: isActive
+                          ? isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.16)'
+                          : 'transparent',
+                        borderWidth: isActive ? 1 : 0,
+                        borderColor: isActive ? (isLight ? '#a7f3d0' : 'rgba(16, 185, 129, 0.35)') : 'transparent',
+                      }}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: sidebarCollapsed ? 0 : 1, minWidth: 0 }}>
+                        <Ionicons
+                          name={isActive ? pillar.iconFilled : pillar.icon}
+                          size={17}
+                          color={isActive ? (isLight ? '#059669' : '#34d399') : (isLight ? '#64748b' : '#94a3b8')}
+                        />
+                        {!sidebarCollapsed && (
+                          <Text
+                            numberOfLines={1}
+                            style={{
+                              fontSize: 13,
+                              fontFamily: isActive ? FONT.bold : FONT.semiBold,
+                              color: isActive ? (isLight ? '#065f46' : '#ecfdf5') : (isLight ? '#334155' : '#cbd5e1'),
+                              flex: 1,
+                            }}
+                          >
+                            {pillar.shortTitle || pillar.title}
+                          </Text>
+                        )}
+                      </View>
+                    </TouchableOpacity>
+
+                    {/* Expanded Sub-Tabs for Active Pillar */}
+                    {isActive && !sidebarCollapsed && pillar.subTabs?.length > 0 && (
+                      <View style={{ marginLeft: 18, marginTop: 3, marginBottom: 6, paddingLeft: 10, borderLeftWidth: 1, borderLeftColor: isLight ? '#cbd5e1' : 'rgba(148,163,184,0.2)', gap: 2 }}>
+                        {pillar.subTabs.map((sub) => {
+                          const isSubActive = pathname === sub.path || (sub.path === '/admin/(tabs)' && (pathname === '/' || pathname === '/admin' || pathname === '/admin/(tabs)/index'));
+                          return (
+                            <TouchableOpacity
+                              key={sub.id}
+                              onPress={() => handleSelectSubTab(sub)}
+                              style={{ paddingVertical: 6, paddingHorizontal: 8, borderRadius: 7, backgroundColor: isSubActive ? (isLight ? '#f1f5f9' : 'rgba(255,255,255,0.06)') : 'transparent' }}
+                            >
+                              <Text
+                                numberOfLines={1}
+                                style={{
+                                  fontSize: 11.5,
+                                  fontFamily: isSubActive ? FONT.bold : FONT.medium,
+                                  color: isSubActive ? (isLight ? '#0f172a' : '#f8fafc') : (isLight ? '#64748b' : '#94a3b8'),
+                                }}
+                              >
+                                {sub.shortTitle || sub.title}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    )}
+                  </View>
+                );
+              })}
+            </ScrollView>
+          </View>
+
+          {/* Sidebar Footer: Health Radar */}
+          <TouchableOpacity
+            onPress={() => setIsHealthRadarOpen(true)}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
+              gap: 8,
+              paddingHorizontal: 10,
+              height: 40,
+              borderRadius: 10,
+              backgroundColor: isLight ? '#f0fdf4' : 'rgba(16, 185, 129, 0.10)',
+              borderWidth: 1,
+              borderColor: isLight ? '#bbf7d0' : 'rgba(16, 185, 129, 0.25)',
+            }}
+          >
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#10b981' }} />
+            {!sidebarCollapsed && (
+              <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: isLight ? '#15803d' : '#34d399' }}>
+                System Health OK
+              </Text>
+            )}
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Main Content Wrapper */}
+      <View style={{ flex: 1, minWidth: 0, flexDirection: 'column' }}>
       {/* 📱 DEDICATED MOBILE EXECUTIVE APP HEADER (Visible on Mobile < 768px) */}
         {!isDesktop && (
           <View
@@ -508,7 +674,7 @@ export default function TabLayout() {
                       isDarkTheme && { color: '#38bdf8' },
                     ]}
                   >
-                    4D
+                    ISO HQ
                   </Text>
                 </View>
               </View>
@@ -679,7 +845,7 @@ export default function TabLayout() {
                           isDarkTheme && { color: '#38bdf8' },
                         ]}
                       >
-                        4D
+                        ISO HQ
                       </Text>
                     </View>
                   </TouchableOpacity>
@@ -1072,6 +1238,7 @@ export default function TabLayout() {
           activePillarId={selectedPillarId}
         />
         <AdminLiveToastNotification />
+      </View>
       </View>
     <UniversalCommandPalette activePortalId="ADMIN_HQ" />
   </PortalGuard>

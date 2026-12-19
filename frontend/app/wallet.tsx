@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { FONT } from '@/constants/theme';
+import { useLanguage } from '@/src/store/language-context';
 import UserWalletScreen from './(user)/(tabs)/wallet';
 
 /**
@@ -14,6 +15,7 @@ import UserWalletScreen from './(user)/(tabs)/wallet';
  */
 export default function StandaloneWalletScreen() {
   const router = useRouter();
+  const { t } = useLanguage();
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -36,12 +38,12 @@ export default function StandaloneWalletScreen() {
           style={styles.backBtn}
           activeOpacity={0.75}
           onPress={handleBack}
-          accessibilityLabel="Back to More"
+          accessibilityLabel={t('backToMore', 'Back to More')}
         >
           <Ionicons name="arrow-back" size={19} color="#ffffff" />
         </TouchableOpacity>
         <Text style={styles.title} numberOfLines={1}>
-          FarmsKing Wallet
+          {t('walletTitle', 'FarmsKing Wallet')}
         </Text>
         <View style={{ width: 36 }} />
       </LinearGradient>

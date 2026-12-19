@@ -67,7 +67,6 @@ import { AiChatModule } from './modules/ai-chat/ai-chat.module';
 import { IsoControlsModule } from './modules/iso-controls/iso-controls.module';
 import { ComplianceModule } from './modules/compliance/compliance.module';
 import { SeoModule } from './modules/seo/seo.module';
-import { NurseryModule } from './modules/nursery/nursery.module';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
 
 
@@ -142,7 +141,6 @@ import { AutomationCronModule } from './modules/automation-cron/automation-cron.
     AiChatModule,
     ComplianceModule,
     SeoModule,
-    NurseryModule,
     AutomationCronModule,
   ],
 

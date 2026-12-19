@@ -261,8 +261,10 @@ export class OrdersService {
           const costMultiplier = 1 + feeRate + feeRate * gstRate;
           const maxUsableForOrder = Math.floor((walletBalance / costMultiplier) * 100) / 100;
           const tenPercentCap = Number((postCouponAmount * 0.10).toFixed(2));
+          // Shopping orders cap wallet redemption at max 100 points OR 10% of order total, whichever is lower
+          const maxStorePointsCap = Math.min(100, tenPercentCap);
 
-          walletDeduction = Number(Math.min(tenPercentCap, maxUsableForOrder).toFixed(2));
+          walletDeduction = Number(Math.min(maxStorePointsCap, maxUsableForOrder).toFixed(2));
           walletPlatformFee = Number((walletDeduction * feeRate).toFixed(2));
           walletGstAmount = Number((walletPlatformFee * gstRate).toFixed(2));
           totalWalletDeduction = Number((walletDeduction + walletPlatformFee + walletGstAmount).toFixed(2));

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { WalletTransactionType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { WhatsappBotService } from '../whatsapp/whatsapp.service';
@@ -17,10 +17,91 @@ export class WalletService {
     });
   }
 
-  debit(userId: string, amount: number, reason: string, meta?: { couponRedemptionId?: string; withdrawalRequestId?: string; relatedUserId?: string }) {
-    return this.prisma.walletTransaction.create({
-      data: { userId, type: WalletTransactionType.DEBIT, amount, reason, ...meta },
+  async debit(userId: string, amount: number, reason: string, meta?: { couponRedemptionId?: string; withdrawalRequestId?: string; relatedUserId?: string }) {
+    const safeAmount = Number(amount);
+    if (!Number.isFinite(safeAmount) || safeAmount <= 0) {
+      throw new BadRequestException('Debit amount must be greater than zero.');
+    }
+    return this.prisma.$transaction(async (tx) => {
+      // Lock the user row first so concurrent debits cannot race or push balance negative.
+      await tx.$executeRaw`SELECT "id" FROM "users" WHERE "id" = ${userId} FOR UPDATE`;
+      const [credits, debits] = await Promise.all([
+        tx.walletTransaction.aggregate({
+          where: { userId, type: WalletTransactionType.CREDIT },
+          _sum: { amount: true },
+        }),
+        tx.walletTransaction.aggregate({
+          where: { userId, type: WalletTransactionType.DEBIT },
+          _sum: { amount: true },
+        }),
+      ]);
+      const balance = Number(credits._sum.amount ?? 0) - Number(debits._sum.amount ?? 0);
+      if (balance + 0.0001 < safeAmount) {
+        throw new BadRequestException(`Insufficient wallet points balance (available: ${Math.max(0, Math.floor(balance))}, required: ${safeAmount}).`);
+      }
+      return tx.walletTransaction.create({
+        data: { userId, type: WalletTransactionType.DEBIT, amount: safeAmount, reason, ...meta },
+      });
     });
+  }
+
+  /**
+   * Expires unused promotional/bonus points older than 180 days (FIFO against total debits).
+   */
+  async expireStaleBonusPoints(userId: string): Promise<number> {
+    const expiryDays = 180;
+    const cutoff = new Date(Date.now() - expiryDays * 24 * 60 * 60 * 1000);
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT "id" FROM "users" WHERE "id" = ${userId} FOR UPDATE`;
+        const [allCredits, debitsAgg] = await Promise.all([
+          tx.walletTransaction.findMany({
+            where: { userId, type: WalletTransactionType.CREDIT },
+            orderBy: { createdAt: 'asc' },
+            select: { amount: true, reason: true, createdAt: true },
+          }),
+          tx.walletTransaction.aggregate({
+            where: { userId, type: WalletTransactionType.DEBIT },
+            _sum: { amount: true },
+          }),
+        ]);
+        let remainingDebits = Number(debitsAgg._sum.amount ?? 0);
+        let expirable = 0;
+
+        for (const c of allCredits) {
+          const amt = Number(c.amount ?? 0);
+          if (amt <= 0) continue;
+          const used = Math.min(amt, remainingDebits);
+          remainingDebits = Math.max(0, remainingDebits - used);
+          const unspent = amt - used;
+          const reasonLower = (c.reason || '').toLowerCase();
+          const isPromoBonus =
+            reasonLower.includes('welcome') ||
+            reasonLower.includes('referral') ||
+            reasonLower.includes('bonus') ||
+            reasonLower.includes('offer');
+          if (unspent > 0 && isPromoBonus && c.createdAt < cutoff) {
+            expirable += unspent;
+          }
+        }
+
+        const toExpire = Math.floor(expirable * 100) / 100;
+        if (toExpire >= 1) {
+          await tx.walletTransaction.create({
+            data: {
+              userId,
+              type: WalletTransactionType.DEBIT,
+              amount: toExpire,
+              reason: '⏳ Bonus Points Expired (180-day validity)',
+            },
+          });
+          return toExpire;
+        }
+        return 0;
+      });
+    } catch {
+      return 0;
+    }
   }
 
   async getBalance(userId: string): Promise<number> {
@@ -166,7 +247,95 @@ export class WalletService {
 
   async getMyWallet(user: AuthUser) {
     await this.ensureWelcomeBonus(user.id);
+    await this.expireStaleBonusPoints(user.id);
     return this.getWalletForUser(user.id);
+  }
+
+  /**
+   * Credits referral bonus ONLY after a referred user's first Store order has cleared the 7-day post-delivery return window.
+   */
+  async processDeliveredOrderReferralBonus(customerId: string) {
+    try {
+      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      await this.prisma.$transaction(async (tx) => {
+        const dbUser = await tx.user.findUnique({
+          where: { id: customerId },
+          select: { id: true, name: true, kingId: true, referredById: true },
+        });
+        if (!dbUser || !dbUser.referredById) return;
+
+        const referrerId = dbUser.referredById;
+        await tx.$executeRaw`SELECT "id" FROM "users" WHERE "id" = ${referrerId} FOR UPDATE`;
+
+        const [alreadyCredited, maturedOrder, settings, referrer] = await Promise.all([
+          tx.walletTransaction.findFirst({
+            where: {
+              userId: referrerId,
+              type: WalletTransactionType.CREDIT,
+              relatedUserId: customerId,
+              reason: { contains: 'Shopping Referral Bonus' },
+            },
+            select: { id: true },
+          }),
+          tx.customerOrder.findFirst({
+            where: {
+              customerId,
+              status: 'DELIVERED',
+              OR: [
+                { deliveryDate: { lte: sevenDaysAgo } },
+                { deliveryDate: null, orderDate: { lte: sevenDaysAgo } },
+              ],
+            },
+            orderBy: { orderDate: 'asc' },
+            select: { id: true, orderNumber: true },
+          }),
+          tx.appSetting.findUnique({ where: { id: 'default' } }),
+          tx.user.findUnique({ where: { id: referrerId }, select: { id: true, role: true, roles: true } }),
+        ]);
+
+        if (alreadyCredited || !maturedOrder || !referrer) return;
+
+        const flags = ((settings as any)?.featureFlags as Record<string, any>) || {};
+        const isPartner = referrer.role === 'AGENT' || (Array.isArray(referrer.roles) && referrer.roles.includes('AGENT'));
+        const bonusPoints = isPartner
+          ? Number(flags.partnerShoppingReferralBonus ?? (settings as any)?.referralPaidPlanBonusAmount ?? 50)
+          : Number(flags.shoppingReferralBonus ?? (settings as any)?.referralSignupBonusAmount ?? 10);
+
+        if (bonusPoints > 0) {
+          await tx.walletTransaction.create({
+            data: {
+              userId: referrerId,
+              type: WalletTransactionType.CREDIT,
+              amount: bonusPoints,
+              reason: `🛍️ Shopping Referral Bonus (7-day return window cleared · Order #${maturedOrder.orderNumber}: ${dbUser.name || dbUser.kingId || 'User'})`,
+              relatedUserId: customerId,
+            },
+          });
+        }
+      });
+    } catch (e) {
+      console.warn('Failed to process 7-day delivered order referral bonus:', e);
+    }
+  }
+
+  async processAllMaturedOrderReferralBonuses() {
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const maturedOrders = await this.prisma.customerOrder.findMany({
+      where: {
+        status: 'DELIVERED',
+        customer: { referredById: { not: null }, deletedAt: null },
+        OR: [
+          { deliveryDate: { lte: sevenDaysAgo } },
+          { deliveryDate: null, orderDate: { lte: sevenDaysAgo } },
+        ],
+      },
+      select: { customerId: true },
+      distinct: ['customerId'],
+      take: 200,
+    });
+    for (const o of maturedOrders) {
+      await this.processDeliveredOrderReferralBonus(o.customerId);
+    }
   }
 
   /** Admin: full ledger for any partner/advisor wallet — same shape as getMyWallet, just not scoped to the caller. */
@@ -271,7 +440,8 @@ export class WalletService {
 
     const totalBonusIssued = totalWelcome + totalReferralSignup + totalReferralPlan + totalOtherBonus;
 
-    const [allCredits, allDebits] = await Promise.all([
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const [allCredits, allDebits, expiredDebits, recentDeliveredOrders] = await Promise.all([
       this.prisma.walletTransaction.aggregate({
         where: { type: WalletTransactionType.CREDIT },
         _sum: { amount: true },
@@ -280,9 +450,24 @@ export class WalletService {
         where: { type: WalletTransactionType.DEBIT },
         _sum: { amount: true },
       }),
+      this.prisma.walletTransaction.aggregate({
+        where: { type: WalletTransactionType.DEBIT, reason: { contains: 'Expired' } },
+        _sum: { amount: true },
+      }),
+      this.prisma.customerOrder.count({
+        where: {
+          status: 'DELIVERED',
+          customer: { referredById: { not: null }, deletedAt: null },
+          OR: [
+            { deliveryDate: { gt: sevenDaysAgo } },
+            { deliveryDate: null, orderDate: { gt: sevenDaysAgo } },
+          ],
+        },
+      }),
     ]);
 
     const totalWalletLiability = Number(allCredits._sum.amount ?? 0) - Number(allDebits._sum.amount ?? 0);
+    const totalExpiredPoints = Number(expiredDebits._sum.amount ?? 0);
 
     return {
       summary: {
@@ -296,6 +481,8 @@ export class WalletService {
         totalOtherBonus,
         countOtherBonus,
         totalWalletLiability: Math.max(0, totalWalletLiability),
+        totalExpiredPoints,
+        pendingSevenDayOrderCount: recentDeliveredOrders,
         totalBonusTransactions: bonusTxs.length,
       },
       transactions: formattedTxs,
@@ -637,26 +824,47 @@ export class WalletService {
       orderBy: { createdAt: 'desc' },
     });
 
-    // Fetch wallet transactions for these referees
+    // Fetch wallet transactions and recent delivered orders for these referees
     const refereeIds = referees.map((r) => r.id);
-    const walletTxs = await this.prisma.walletTransaction.findMany({
-      where: {
-        userId,
-        type: WalletTransactionType.CREDIT,
-        relatedUserId: { in: refereeIds },
-      },
-      select: {
-        amount: true,
-        reason: true,
-        relatedUserId: true,
-        createdAt: true,
-      },
-    });
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const [walletTxs, deliveredOrders] = await Promise.all([
+      this.prisma.walletTransaction.findMany({
+        where: {
+          userId,
+          type: WalletTransactionType.CREDIT,
+          relatedUserId: { in: refereeIds },
+        },
+        select: {
+          amount: true,
+          reason: true,
+          relatedUserId: true,
+          createdAt: true,
+        },
+      }),
+      refereeIds.length > 0
+        ? this.prisma.customerOrder.findMany({
+            where: {
+              customerId: { in: refereeIds },
+              status: 'DELIVERED',
+            },
+            select: { customerId: true, deliveryDate: true, orderDate: true },
+            orderBy: { orderDate: 'asc' },
+          })
+        : Promise.resolve([] as Array<{ customerId: string; deliveryDate: Date | null; orderDate: Date }>),
+    ]);
 
     const refereeStatement = referees.map((referee) => {
       const refereeTxs = walletTxs.filter((tx) => tx.relatedUserId === referee.id);
       const signupTx = refereeTxs.find((tx) => tx.reason.includes('Referral Income') || tx.reason.includes('joined'));
       const planTx = refereeTxs.find((tx) => tx.reason.includes('Plan Bonus'));
+      const shoppingTx = refereeTxs.find((tx) => tx.reason.includes('Shopping Referral Bonus'));
+      const refDeliveredOrder = deliveredOrders.find((o) => o.customerId === referee.id);
+      const deliveredAt = refDeliveredOrder?.deliveryDate || refDeliveredOrder?.orderDate;
+      const shoppingBonusStatus: 'CREDITED' | 'PENDING_7_DAYS' | null = shoppingTx
+        ? 'CREDITED'
+        : refDeliveredOrder && deliveredAt && deliveredAt > sevenDaysAgo
+          ? 'PENDING_7_DAYS'
+          : null;
 
       const hasPaidPlan =
         (referee.farmerPlan && referee.farmerPlan.plan !== 'FREE') ||
@@ -679,6 +887,7 @@ export class WalletService {
         planBonusIssued,
         pendingAmount,
         status,
+        shoppingBonusStatus,
         referenceCodeUsed: referee.kingId ? `REF-${referee.kingId}` : 'DIRECT',
       };
     });
@@ -831,5 +1040,49 @@ export class WalletService {
       totalPages: Math.ceil(total / limit),
       items,
     };
+  }
+
+  /**
+   * Returns users who have unspent promotional/bonus points that will expire within the next `daysBefore` days (180-day validity).
+   */
+  async getUsersWithExpiringBonusPoints(daysBefore = 7): Promise<Array<{ userId: string; expiringPoints: number; preferredLanguage: string | null }>> {
+    const expiryDays = 180;
+    const warnCutoff = new Date(Date.now() - (expiryDays - daysBefore) * 24 * 60 * 60 * 1000);
+    const hardCutoff = new Date(Date.now() - expiryDays * 24 * 60 * 60 * 1000);
+
+    const candidateTxs = await this.prisma.walletTransaction.findMany({
+      where: {
+        type: WalletTransactionType.CREDIT,
+        createdAt: { gte: hardCutoff, lte: warnCutoff },
+        user: { deletedAt: null, notificationsEnabled: true },
+      },
+      select: {
+        userId: true,
+        amount: true,
+        reason: true,
+        user: { select: { preferredLanguage: true } },
+      },
+      take: 1000,
+    });
+
+    const userMap = new Map<string, { rawBonus: number; preferredLanguage: string | null }>();
+    for (const tx of candidateTxs) {
+      const r = (tx.reason || '').toLowerCase();
+      if (r.includes('welcome') || r.includes('referral') || r.includes('bonus') || r.includes('offer')) {
+        const cur = userMap.get(tx.userId) || { rawBonus: 0, preferredLanguage: tx.user?.preferredLanguage ?? null };
+        cur.rawBonus += Number(tx.amount ?? 0);
+        userMap.set(tx.userId, cur);
+      }
+    }
+
+    const results: Array<{ userId: string; expiringPoints: number; preferredLanguage: string | null }> = [];
+    for (const [userId, info] of userMap.entries()) {
+      const bal = await this.getBalance(userId);
+      const expiringPoints = Math.floor(Math.min(bal, info.rawBonus));
+      if (expiringPoints >= 1) {
+        results.push({ userId, expiringPoints, preferredLanguage: info.preferredLanguage });
+      }
+    }
+    return results;
   }
 }

@@ -103,7 +103,6 @@ export declare class CropProblemsService {
         description: string;
         title: string;
         status: import(".prisma/client").$Enums.CropProblemStatus;
-        assignedAdvisorId: string | null;
         cancelledAt: Date | null;
         cropCycleId: string;
         reportedById: string;
@@ -125,6 +124,7 @@ export declare class CropProblemsService {
         refundedAt: Date | null;
         refundAmount: import("@prisma/client/runtime/library").Decimal | null;
         closedAt: Date | null;
+        assignedAdvisorId: string | null;
     }>;
     submitMediaAndSendToDoctor(user: AuthUser, id: string, dto: {
         photoUrls?: string[];
@@ -216,7 +216,6 @@ export declare class CropProblemsService {
         description: string;
         title: string;
         status: import(".prisma/client").$Enums.CropProblemStatus;
-        assignedAdvisorId: string | null;
         cancelledAt: Date | null;
         cropCycleId: string;
         reportedById: string;
@@ -238,6 +237,7 @@ export declare class CropProblemsService {
         refundedAt: Date | null;
         refundAmount: import("@prisma/client/runtime/library").Decimal | null;
         closedAt: Date | null;
+        assignedAdvisorId: string | null;
     }>;
     findAllForFarmer(user: AuthUser): Promise<{
         doseCompleted: boolean;
@@ -326,7 +326,6 @@ export declare class CropProblemsService {
         description: string;
         title: string;
         status: import(".prisma/client").$Enums.CropProblemStatus;
-        assignedAdvisorId: string | null;
         cancelledAt: Date | null;
         cropCycleId: string;
         reportedById: string;
@@ -348,6 +347,7 @@ export declare class CropProblemsService {
         refundedAt: Date | null;
         refundAmount: import("@prisma/client/runtime/library").Decimal | null;
         closedAt: Date | null;
+        assignedAdvisorId: string | null;
     }[]>;
     findAllForAdvisor(user: AuthUser): Promise<({
         cropCycle: {
@@ -436,7 +436,6 @@ export declare class CropProblemsService {
         description: string;
         title: string;
         status: import(".prisma/client").$Enums.CropProblemStatus;
-        assignedAdvisorId: string | null;
         cancelledAt: Date | null;
         cropCycleId: string;
         reportedById: string;
@@ -458,6 +457,7 @@ export declare class CropProblemsService {
         refundedAt: Date | null;
         refundAmount: import("@prisma/client/runtime/library").Decimal | null;
         closedAt: Date | null;
+        assignedAdvisorId: string | null;
     })[]>;
     findOneOrThrow(user: AuthUser, id: string): Promise<{
         cropCycle: {
@@ -546,7 +546,6 @@ export declare class CropProblemsService {
         description: string;
         title: string;
         status: import(".prisma/client").$Enums.CropProblemStatus;
-        assignedAdvisorId: string | null;
         cancelledAt: Date | null;
         cropCycleId: string;
         reportedById: string;
@@ -568,6 +567,7 @@ export declare class CropProblemsService {
         refundedAt: Date | null;
         refundAmount: import("@prisma/client/runtime/library").Decimal | null;
         closedAt: Date | null;
+        assignedAdvisorId: string | null;
     }>;
     private pickSprayInsertDate;
     startReview(user: AuthUser, id: string): Promise<{
@@ -657,7 +657,6 @@ export declare class CropProblemsService {
         description: string;
         title: string;
         status: import(".prisma/client").$Enums.CropProblemStatus;
-        assignedAdvisorId: string | null;
         cancelledAt: Date | null;
         cropCycleId: string;
         reportedById: string;
@@ -679,6 +678,7 @@ export declare class CropProblemsService {
         refundedAt: Date | null;
         refundAmount: import("@prisma/client/runtime/library").Decimal | null;
         closedAt: Date | null;
+        assignedAdvisorId: string | null;
     }>;
     respond(user: AuthUser, id: string, dto: RespondCropProblemDto): Promise<{
         insertedScheduleDate: Date | null;
@@ -767,7 +767,6 @@ export declare class CropProblemsService {
         description: string;
         title: string;
         status: import(".prisma/client").$Enums.CropProblemStatus;
-        assignedAdvisorId: string | null;
         cancelledAt: Date | null;
         cropCycleId: string;
         reportedById: string;
@@ -789,6 +788,7 @@ export declare class CropProblemsService {
         refundedAt: Date | null;
         refundAmount: import("@prisma/client/runtime/library").Decimal | null;
         closedAt: Date | null;
+        assignedAdvisorId: string | null;
     }>;
     updateStatus(user: AuthUser, id: string, dto: UpdateCropProblemStatusDto): Promise<{
         cropCycle: {
@@ -877,7 +877,6 @@ export declare class CropProblemsService {
         description: string;
         title: string;
         status: import(".prisma/client").$Enums.CropProblemStatus;
-        assignedAdvisorId: string | null;
         cancelledAt: Date | null;
         cropCycleId: string;
         reportedById: string;
@@ -899,6 +898,7 @@ export declare class CropProblemsService {
         refundedAt: Date | null;
         refundAmount: import("@prisma/client/runtime/library").Decimal | null;
         closedAt: Date | null;
+        assignedAdvisorId: string | null;
     }>;
     sendReminder(user: AuthUser, id: string): Promise<{
         cropCycle: {
@@ -987,7 +987,6 @@ export declare class CropProblemsService {
         description: string;
         title: string;
         status: import(".prisma/client").$Enums.CropProblemStatus;
-        assignedAdvisorId: string | null;
         cancelledAt: Date | null;
         cropCycleId: string;
         reportedById: string;
@@ -1009,6 +1008,7 @@ export declare class CropProblemsService {
         refundedAt: Date | null;
         refundAmount: import("@prisma/client/runtime/library").Decimal | null;
         closedAt: Date | null;
+        assignedAdvisorId: string | null;
     }>;
     cancelAndRefund(user: AuthUser, id: string): Promise<{
         cropCycle: {
@@ -1097,7 +1097,6 @@ export declare class CropProblemsService {
         description: string;
         title: string;
         status: import(".prisma/client").$Enums.CropProblemStatus;
-        assignedAdvisorId: string | null;
         cancelledAt: Date | null;
         cropCycleId: string;
         reportedById: string;
@@ -1119,6 +1118,7 @@ export declare class CropProblemsService {
         refundedAt: Date | null;
         refundAmount: import("@prisma/client/runtime/library").Decimal | null;
         closedAt: Date | null;
+        assignedAdvisorId: string | null;
     }>;
     rate(user: AuthUser, id: string, dto: {
         rating: number;
@@ -1210,7 +1210,6 @@ export declare class CropProblemsService {
         description: string;
         title: string;
         status: import(".prisma/client").$Enums.CropProblemStatus;
-        assignedAdvisorId: string | null;
         cancelledAt: Date | null;
         cropCycleId: string;
         reportedById: string;
@@ -1232,6 +1231,7 @@ export declare class CropProblemsService {
         refundedAt: Date | null;
         refundAmount: import("@prisma/client/runtime/library").Decimal | null;
         closedAt: Date | null;
+        assignedAdvisorId: string | null;
     }>;
     forwardToSeniorDoctor(user: AuthUser, id: string): Promise<{
         cropCycle: {
@@ -1320,7 +1320,6 @@ export declare class CropProblemsService {
         description: string;
         title: string;
         status: import(".prisma/client").$Enums.CropProblemStatus;
-        assignedAdvisorId: string | null;
         cancelledAt: Date | null;
         cropCycleId: string;
         reportedById: string;
@@ -1342,5 +1341,6 @@ export declare class CropProblemsService {
         refundedAt: Date | null;
         refundAmount: import("@prisma/client/runtime/library").Decimal | null;
         closedAt: Date | null;
+        assignedAdvisorId: string | null;
     }>;
 }

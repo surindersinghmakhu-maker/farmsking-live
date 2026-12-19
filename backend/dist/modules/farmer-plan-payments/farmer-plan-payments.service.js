@@ -375,9 +375,7 @@ let FarmerPlanPaymentsService = FarmerPlanPaymentsService_1 = class FarmerPlanPa
         if (dto.useWalletPoints) {
             const currentWalletPoints = await this.walletService.getBalance(targetFarmerId);
             if (currentWalletPoints > 0 && amount > 0) {
-                const maxRedeemable = explicitDoctorOrAdvisorId
-                    ? amount
-                    : Math.round(amount * 0.10 * 100) / 100;
+                const maxRedeemable = amount;
                 walletPointsUsed = Math.min(currentWalletPoints, maxRedeemable);
                 if (walletPointsUsed > 0) {
                     amount = Math.max(0, Math.round((amount - walletPointsUsed) * 100) / 100);

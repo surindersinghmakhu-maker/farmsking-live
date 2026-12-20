@@ -17,6 +17,7 @@ import 'react-native-reanimated';
 
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { AuthProvider, useAuth, hasActiveAdminStaffRole } from '@/src/store/auth-context';
+import { usePushNotifications } from '@/src/hooks/useNotifications';
 import { RoleProvider } from '@/src/store/role-context';
 import { CropsProvider } from '@/src/store/crops-context';
 import { CartProvider } from '@/src/store/cart-context';
@@ -51,6 +52,7 @@ import { PORTALS, getPortalForRole, isRoleAllowedInPortal, PortalId, getSavedPor
 
 function RootNavigation() {
   const { user, isLoading } = useAuth();
+  usePushNotifications(Boolean(user));
   const segments = useSegments();
   const router = useRouter();
   const segmentsPath = segments.join('/');

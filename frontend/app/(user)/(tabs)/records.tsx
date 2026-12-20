@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import * as AppStorage from '@/src/lib/storage';
 // Updated Records Screen with Sales tab label & syntax fix
 const stripCropBrackets = (name?: string | null): string =>
   String(name || '').replace(/\s*\([^)]*\)/g, '').trim();
@@ -696,6 +697,8 @@ export default function RecordsScreen() {
   const [selectedCropId, setSelectedCropId] = useState<string>('');
   const [saleQuantity, setSaleQuantity] = useState('');
   const [saleRate, setSaleRate] = useState('');
+  const [lastBuyerCropRates, setLastBuyerCropRates] = useState<Record<string, string>>({});
+  const [autoFilledBuyerRate, setAutoFilledBuyerRate] = useState<string | null>(null);
   const [saleDate, setSaleDate] = useState(todayIso());
   const [saleItems, setSaleItems] = useState<SaleCartItem[]>([]);
   const [amountReceived, setAmountReceived] = useState('');
@@ -1883,12 +1886,82 @@ export default function RecordsScreen() {
 
   const selectedFarmerCrop = (harvestingCrops || [])?.find((c) => c.id === selectedCropId);
 
+  // Load persisted last buyer+crop sale rates for autofill
+  useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
+    AppStorage.getItemAsync(`farmsking_last_buyer_crop_rates_${user.id}`)
+      .then((raw) => {
+        if (!active || !raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          setLastBuyerCropRates(parsed);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
+  const currentBuyerRateKey = useMemo(() => {
+    if (paymentMode === 'PARTY' && selectedParty?.id) return `party:${selectedParty.id}`;
+    const cleanCash = cashBuyerName.trim().toLowerCase();
+    return cleanCash ? `cash:${cleanCash}` : '';
+  }, [paymentMode, selectedParty?.id, cashBuyerName]);
+
+  const resolveLastBuyerCropRate = (cropId: string, cropName?: string, fallbackRate?: string): { rate: string; fromBuyerHistory: boolean } => {
+    const baseCrop = stripCropBrackets(cropName).toLowerCase();
+    if (currentBuyerRateKey) {
+      const byId = lastBuyerCropRates[`${currentBuyerRateKey}::${cropId}`];
+      if (byId && Number(byId) > 0) return { rate: byId, fromBuyerHistory: true };
+      const byName = baseCrop ? lastBuyerCropRates[`${currentBuyerRateKey}::${baseCrop}`] : undefined;
+      if (byName && Number(byName) > 0) return { rate: byName, fromBuyerHistory: true };
+
+      // Fallback to historical DB SaleBills (already ordered newest first)
+      if (Array.isArray(rawSaleBillsList)) {
+        for (const bill of rawSaleBillsList) {
+          const matchesBuyer =
+            paymentMode === 'PARTY' && selectedParty?.id
+              ? bill.partyId === selectedParty.id
+              : bill.isCash && String(bill.partyName || '').trim().toLowerCase() === cashBuyerName.trim().toLowerCase();
+          if (!matchesBuyer || !Array.isArray(bill.items)) continue;
+          const matchedItem = bill.items.find(
+            (it: any) =>
+              (cropId && it.cropId === cropId) ||
+              (baseCrop && stripCropBrackets(it.cropName).toLowerCase() === baseCrop),
+          );
+          if (matchedItem && Number(matchedItem.rate) > 0) {
+            return { rate: String(matchedItem.rate), fromBuyerHistory: true };
+          }
+        }
+      }
+    }
+    return { rate: fallbackRate || '', fromBuyerHistory: false };
+  };
+
+  // Autofill last sold rate for selected buyer + crop (only when not editing an existing bill)
+  useEffect(() => {
+    if (editingBillId || !selectedCropId) {
+      setAutoFilledBuyerRate(null);
+      return;
+    }
+    const found = (harvestingCrops || [])?.find((c) => c.id === selectedCropId);
+    if (!found) return;
+    const { rate, fromBuyerHistory } = resolveLastBuyerCropRate(found.id, found.cropName, found.pricePerUnit);
+    setSaleRate(rate);
+    setAutoFilledBuyerRate(fromBuyerHistory ? rate : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedCropId, currentBuyerRateKey, editingBillId, rawSaleBillsList, lastBuyerCropRates]);
+
   const handleSelectFarmerCrop = (cropId: string) => {
     tap();
     setSelectedCropId(cropId);
     const found = (harvestingCrops || [])?.find((c) => c.id === cropId);
     if (found) {
-      setSaleRate(found.pricePerUnit);
+      const { rate, fromBuyerHistory } = resolveLastBuyerCropRate(found.id, found.cropName, found.pricePerUnit);
+      setSaleRate(rate);
+      setAutoFilledBuyerRate(fromBuyerHistory ? rate : null);
     }
   };
 
@@ -2206,6 +2279,26 @@ export default function RecordsScreen() {
               amountReceivedMode: currentReceivedMode,
             }).catch(() => {});
           }
+        });
+      }
+
+      // Persist last sold rate per buyer + crop so next sale to this buyer autofills automatically
+      if (currentBuyerRateKey && itemsToSave.length > 0) {
+        setLastBuyerCropRates((prev) => {
+          const next = { ...prev };
+          itemsToSave.forEach((it) => {
+            const rateNum = Number(it.rate);
+            if (rateNum > 0) {
+              const rateStr = String(rateNum);
+              if (it.cropId) next[`${currentBuyerRateKey}::${it.cropId}`] = rateStr;
+              const baseCrop = stripCropBrackets(it.cropName).toLowerCase();
+              if (baseCrop) next[`${currentBuyerRateKey}::${baseCrop}`] = rateStr;
+            }
+          });
+          if (user?.id) {
+            AppStorage.setItemAsync(`farmsking_last_buyer_crop_rates_${user.id}`, JSON.stringify(next)).catch(() => {});
+          }
+          return next;
         });
       }
 
@@ -3277,6 +3370,11 @@ export default function RecordsScreen() {
                                   value={saleRate}
                                   onChangeText={setSaleRate}
                                 />
+                                {autoFilledBuyerRate ? (
+                                  <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#16a34a', marginTop: 2 }} numberOfLines={1}>
+                                    {t('lastBuyerRateHint', 'Last rate for this buyer')}: ₹{autoFilledBuyerRate}
+                                  </Text>
+                                ) : null}
                               </View>
 
                               {/* 4. Amount Subtotal */}
@@ -4523,107 +4621,78 @@ export default function RecordsScreen() {
                   />
                 </ScrollView>
               ) : (
-                <>
-              {/* Quick Action Buttons: Payment In & Payment Out (Pill layout from Home) */}
-              <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 6 }}>
-                <TouchableOpacity
-                  style={{
-                    flex: 1,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 6,
-                    backgroundColor: '#0284c7',
-                    paddingVertical: 10,
-                    borderRadius: RADIUS.pill,
-                  }}
-                  activeOpacity={0.85}
-                  onPress={() => {
-                    tap();
-                    setVoucherInitialType('RECEIPT_IN');
-                    setVoucherInitialParty(null);
-                    setLockVoucherParty(false);
-                    setShowPaymentVoucherModal(true);
-                  }}
-                >
-                  <Ionicons name="arrow-down-circle" size={16} color="#ffffff" />
-                  <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#ffffff' }}>💰 Payment In</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={{
-                    flex: 1,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 6,
-                    backgroundColor: '#ea580c',
-                    paddingVertical: 10,
-                    borderRadius: RADIUS.pill,
-                  }}
-                  activeOpacity={0.85}
-                  onPress={() => {
-                    tap();
-                    setVoucherInitialType('PAYMENT_OUT');
-                    setVoucherInitialParty(null);
-                    setLockVoucherParty(false);
-                    setShowPaymentVoucherModal(true);
-                  }}
-                >
-                  <Ionicons name="arrow-up-circle" size={16} color="#ffffff" />
-                  <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: '#ffffff' }}>💸 Payment Out</Text>
-                </TouchableOpacity>
-              </View>
-
+                <View style={{ flex: 1, backgroundColor: colors.bg }}>
               {/* Receivable/Payable/All subtabs */}
 
-              <View style={[styles.analysisSubTabRow, isDark && { backgroundColor: colors.cardBg, borderBottomColor: colors.cardBorder }]}>
-                {(['RECEIVABLE', 'PAYABLE', 'ALL'] as const).map((tab) => (
-                  <TouchableOpacity
-                    key={tab}
-                    style={[styles.analysisSubTabBtn, isDark && { backgroundColor: '#0b1329' }, analysisSubTab === tab && styles.analysisSubTabBtnActive]}
-                    activeOpacity={0.8}
-                    onPress={() => {
-                      tap();
-                      setAnalysisSubTab(tab);
-                    }}
-                  >
-                    <Text style={[styles.analysisSubTabText, isDark && { color: colors.textMuted }, analysisSubTab === tab && styles.analysisSubTabTextActive]}>
-                      {tab === 'RECEIVABLE'
-                        ? `Receivable ${formatInr(totalReceivable)}`
-                        : tab === 'PAYABLE'
-                        ? `Payable ${formatInr(totalPayable)}`
-                        : `All (${unifiedAccountParties.length})`}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+              <View style={[styles.analysisSubTabRow, { backgroundColor: colors.cardBg, borderBottomColor: colors.cardBorder }]}>
+                {(['RECEIVABLE', 'PAYABLE', 'ALL'] as const).map((tab) => {
+                  const isActive = analysisSubTab === tab;
+                  const activeBg =
+                    tab === 'RECEIVABLE' ? '#16a34a' : tab === 'PAYABLE' ? '#dc2626' : colors.primary;
+                  return (
+                    <TouchableOpacity
+                      key={tab}
+                      style={[
+                        styles.analysisSubTabBtn,
+                        {
+                          backgroundColor: isActive ? activeBg : isDark ? 'rgba(255,255,255,0.05)' : '#f1f5f9',
+                          borderWidth: 1,
+                          borderColor: isActive ? activeBg : colors.cardBorder,
+                          minHeight: 38,
+                          justifyContent: 'center',
+                        },
+                      ]}
+                      activeOpacity={0.8}
+                      onPress={() => {
+                        tap();
+                        setAnalysisSubTab(tab);
+                      }}
+                    >
+                      <Text
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.8}
+                        style={[
+                          styles.analysisSubTabText,
+                          { color: isActive ? '#ffffff' : colors.textMuted },
+                        ]}
+                      >
+                        {tab === 'RECEIVABLE'
+                          ? `Receivable ${formatInr(totalReceivable)}`
+                          : tab === 'PAYABLE'
+                          ? `Payable ${formatInr(totalPayable)}`
+                          : `All (${unifiedAccountParties.length})`}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
 
               {/* Search Bar for Accounts */}
-              <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4, backgroundColor: isDark ? colors.bg : '#ffffff' }}>
+              <View style={{ paddingHorizontal: 12, paddingTop: 10, paddingBottom: 6, backgroundColor: colors.bg }}>
                 <View
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
-                    backgroundColor: isDark ? colors.cardBg : '#f8fafc',
+                    backgroundColor: colors.cardBg,
                     borderWidth: 1,
-                    borderColor: isDark ? colors.cardBorder : '#cbd5e1',
+                    borderColor: colors.cardBorder,
                     borderRadius: RADIUS.md,
                     paddingHorizontal: 10,
-                    height: 38,
+                    height: 42,
                   }}
                 >
-                  <Ionicons name="search" size={16} color={isDark ? colors.textMuted : '#64748b'} style={{ marginRight: 6 }} />
+                  <Ionicons name="search" size={16} color={colors.textMuted} style={{ marginRight: 6 }} />
                   <TextInput
-                    style={{ flex: 1, fontSize: 12.5, fontFamily: FONT.medium, color: isDark ? colors.text : '#0f172a' }}
+                    style={{ flex: 1, fontSize: 13, fontFamily: FONT.medium, color: colors.text }}
                     placeholder="Search worker, supplier, buyer or party..."
-                    placeholderTextColor={isDark ? '#64748b' : '#94a3b8'}
+                    placeholderTextColor={colors.textMuted}
                     value={accountSearchQuery}
                     onChangeText={setAccountSearchQuery}
                   />
                   {accountSearchQuery.length > 0 && (
-                    <TouchableOpacity onPress={() => setAccountSearchQuery('')}>
-                      <Ionicons name="close-circle" size={16} color={isDark ? colors.textMuted : '#94a3b8'} />
+                    <TouchableOpacity onPress={() => setAccountSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                      <Ionicons name="close-circle" size={17} color={colors.textMuted} />
                     </TouchableOpacity>
                   )}
                 </View>
@@ -4722,49 +4791,145 @@ export default function RecordsScreen() {
               {/* Party Statement Modal */}
               <Modal visible={!!statementPartyId} transparent animationType="slide" onRequestClose={closeStatementModal}>
                 <View style={styles.modalOverlay}>
-                  <View style={[styles.modalCard, isDark && { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, borderWidth: 1 }, { maxHeight: '85%' }]}>
+                  <View
+                    style={[
+                      styles.modalCard,
+                      {
+                        backgroundColor: colors.cardBg,
+                        borderColor: colors.cardBorder,
+                        borderWidth: 1,
+                        maxWidth: 620,
+                        width: '100%',
+                        maxHeight: '88%',
+                        padding: 16,
+                      },
+                    ]}
+                  >
                     {isLoadingStatement || !statement ? (
                       <View style={styles.center}>
-                        <ActivityIndicator color={theme.primary} size="large" />
+                        <ActivityIndicator color={colors.primary} size="large" />
                       </View>
                     ) : (
                       <>
-                        <View style={styles.modalHeaderRow}>
-                          <View style={{ flex: 1 }}>
-                            <Text style={[styles.formTitle, isDark && { color: colors.text }]}>{statement.party.name}</Text>
-                            <Text style={[styles.formSubTitle, { color: statement.balance >= 0 ? '#16a34a' : '#dc2626' }]}>
-                              {statement.balance >= 0 ? 'To Receive' : 'To Pay'}: {formatInr(Math.abs(statement.balance))}
-                            </Text>
+                        <View style={[styles.modalHeaderRow, { alignItems: 'center', gap: 10, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: colors.cardBorder }]}>
+                          <View
+                            style={{
+                              width: 42,
+                              height: 42,
+                              borderRadius: 21,
+                              backgroundColor: statement.balance >= 0
+                                ? (isDark ? 'rgba(22, 163, 74, 0.2)' : '#dcfce7')
+                                : (isDark ? 'rgba(220, 38, 38, 0.2)' : '#fee2e2'),
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                          >
+                            <Ionicons name="person" size={20} color={statement.balance >= 0 ? '#16a34a' : '#dc2626'} />
                           </View>
-                          <TouchableOpacity onPress={closeStatementModal}>
-                            <Ionicons name="close-circle" size={24} color="#64748b" />
+                          <View style={{ flex: 1, minWidth: 0 }}>
+                            <Text style={[styles.formTitle, { color: colors.text }]} numberOfLines={1}>
+                              {statement.party.name}
+                            </Text>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2, flexWrap: 'wrap' }}>
+                              <View
+                                style={{
+                                  paddingHorizontal: 8,
+                                  paddingVertical: 2,
+                                  borderRadius: RADIUS.pill,
+                                  backgroundColor: statement.balance >= 0
+                                    ? (isDark ? 'rgba(22, 163, 74, 0.2)' : '#dcfce7')
+                                    : (isDark ? 'rgba(220, 38, 38, 0.2)' : '#fee2e2'),
+                                }}
+                              >
+                                <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: statement.balance >= 0 ? '#16a34a' : '#dc2626' }}>
+                                  {statement.balance >= 0 ? 'To Receive' : 'To Pay'}: {formatInr(Math.abs(statement.balance))}
+                                </Text>
+                              </View>
+                            </View>
+                          </View>
+                          <TouchableOpacity
+                            onPress={closeStatementModal}
+                            style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9' }}
+                            accessibilityLabel="Close party statement"
+                          >
+                            <Ionicons name="close" size={20} color={colors.textMuted} />
                           </TouchableOpacity>
                         </View>
 
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginVertical: 6 }}>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginVertical: 10 }}>
+                          {statement.balance !== 0 && (
+                            <TouchableOpacity
+                              style={{
+                                flex: 1,
+                                minWidth: 115,
+                                minHeight: 40,
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: 5,
+                                backgroundColor: statement.balance >= 0 ? '#16a34a' : '#dc2626',
+                                paddingHorizontal: 10,
+                                borderRadius: RADIUS.md,
+                              }}
+                              onPress={() => {
+                                tap();
+                                setIsPaymentFormOpen((v) => !v);
+                              }}
+                            >
+                              <Ionicons name="cash-outline" size={15} color="#ffffff" />
+                              <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: '#ffffff' }}>
+                                {statement.balance >= 0 ? 'Receive' : 'Pay'}
+                              </Text>
+                            </TouchableOpacity>
+                          )}
+
                           <TouchableOpacity
-                            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: isDark ? 'rgba(22, 163, 74, 0.2)' : '#f0fdf4', borderWidth: 1, borderColor: isDark ? '#15803d' : '#bbf7d0', paddingHorizontal: 10, paddingVertical: 7, borderRadius: RADIUS.md }}
+                            style={{
+                              flex: 1,
+                              minWidth: 115,
+                              minHeight: 40,
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: 6,
+                              backgroundColor: isDark ? 'rgba(22, 163, 74, 0.18)' : '#f0fdf4',
+                              borderWidth: 1,
+                              borderColor: isDark ? 'rgba(74, 222, 128, 0.35)' : '#bbf7d0',
+                              paddingHorizontal: 10,
+                              borderRadius: RADIUS.md,
+                            }}
                             onPress={() => {
                               tap();
                               setShowFullStatementModal(true);
                             }}
                           >
-                            <Ionicons name="document-text-outline" size={15} color="#16a34a" />
-                            <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#16a34a' }}>
-                              📜 View / PDF
+                            <Ionicons name="document-text-outline" size={15} color={isDark ? '#4ade80' : '#16a34a'} />
+                            <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: isDark ? '#4ade80' : '#16a34a' }}>
+                              View / PDF
                             </Text>
                           </TouchableOpacity>
 
                           <TouchableOpacity
-                            style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: isDark ? colors.cardBg : '#f8fafc', borderWidth: 1, borderColor: isDark ? colors.cardBorder : '#cbd5e1', paddingHorizontal: 10, paddingVertical: 7, borderRadius: RADIUS.md }}
+                            style={{
+                              minHeight: 40,
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: 4,
+                              backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#f8fafc',
+                              borderWidth: 1,
+                              borderColor: colors.cardBorder,
+                              paddingHorizontal: 10,
+                              borderRadius: RADIUS.md,
+                            }}
                             onPress={() => {
                               tap();
                               setStatementSortAsc(!statementSortAsc);
                             }}
                           >
-                            <Ionicons name="swap-vertical" size={14} color="#0284c7" />
-                            <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#38bdf8' : '#0369a1' }}>
-                              {statementSortAsc ? '🔼 Seq (#1 -> #N)' : '🔽 Newest First'}
+                            <Ionicons name="swap-vertical" size={14} color={isDark ? '#38bdf8' : '#0284c7'} />
+                            <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: isDark ? '#38bdf8' : '#0369a1' }}>
+                              {statementSortAsc ? '#1 -> #N' : 'Newest'}
                             </Text>
                           </TouchableOpacity>
                         </View>
@@ -4942,35 +5107,34 @@ export default function RecordsScreen() {
                           </View>
                         ) : null}
 
-                        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 6 }}>
-                          <View style={{ borderWidth: 1, borderColor: isDark ? colors.cardBorder : '#cbd5e1', borderRadius: 6, overflow: 'hidden' }}>
-                            <View style={{ flexDirection: 'row', backgroundColor: isDark ? '#1e293b' : '#334155', paddingVertical: 7, paddingHorizontal: 6, alignItems: 'center' }}>
-                              <Text style={{ width: 28, fontSize: 9.5, fontFamily: FONT.bold, color: '#fbbf24' }}>Sr.</Text>
-                              <Text style={{ width: 48, fontSize: 9.5, fontFamily: FONT.bold, color: '#ffffff' }}>Date</Text>
-                              <Text style={{ width: 56, fontSize: 9.5, fontFamily: FONT.bold, color: '#e2e8f0' }}>Bill No.</Text>
-                              <Text style={{ flex: 1, fontSize: 9.5, fontFamily: FONT.bold, color: '#ffffff' }}>Particulars</Text>
-                              <Text style={{ width: 50, fontSize: 9.5, fontFamily: FONT.bold, color: '#fca5a5', textAlign: 'right' }}>Dr. (₹)</Text>
-                              <Text style={{ width: 50, fontSize: 9.5, fontFamily: FONT.bold, color: '#86efac', textAlign: 'right' }}>Cr. (₹)</Text>
-                              <Text style={{ width: 66, fontSize: 9.5, fontFamily: FONT.bold, color: '#38bdf8', textAlign: 'right' }}>Balance</Text>
-                              <Text style={{ width: 32, fontSize: 9.5, fontFamily: FONT.bold, color: '#fbbf24', textAlign: 'center' }}>Edit</Text>
+                        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
+                          {statementLedgerRows.length === 0 ? (
+                            <View style={{ padding: 24, alignItems: 'center', backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : '#f8fafc', borderRadius: RADIUS.md, borderWidth: 1, borderColor: colors.cardBorder }}>
+                              <Ionicons name="document-text-outline" size={28} color={colors.textMuted} />
+                              <Text style={[styles.emptyText, { color: colors.textMuted, marginTop: 6 }]}>No ledger entries yet.</Text>
                             </View>
-
-                            {statementLedgerRows.length === 0 ? (
-                              <View style={{ padding: 16, alignItems: 'center' }}>
-                                <Text style={[styles.emptyText, isDark && { color: colors.textMuted }]}>No ledger entries yet.</Text>
-                              </View>
-                            ) : (
-                              statementLedgerRows.map((row, idx) => (
-                                <View key={row.id || idx} style={{ flexDirection: 'row', paddingHorizontal: 6, paddingVertical: 7, backgroundColor: idx % 2 === 0 ? (isDark ? colors.cardBg : '#ffffff') : (isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc'), borderBottomWidth: 1, borderBottomColor: isDark ? colors.cardBorder : '#f1f5f9', alignItems: 'center' }}>
-                                  <Text style={{ width: 28, fontSize: 9.5, fontFamily: FONT.bold, color: '#0369a1' }}>
-                                    {row.entryNo || `#${row.srNo}`}
-                                  </Text>
-
-                                  <Text style={{ width: 48, fontSize: 9.5, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#475569' }}>
-                                    {new Date(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
-                                  </Text>
-
-                                  <View style={{ width: 56 }}>
+                          ) : (
+                            statementLedgerRows.map((row, idx) => (
+                              <View
+                                key={row.id || idx}
+                                style={{
+                                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc',
+                                  borderRadius: RADIUS.md,
+                                  borderWidth: 1,
+                                  borderColor: colors.cardBorder,
+                                  padding: 10,
+                                  gap: 6,
+                                }}
+                              >
+                                {/* Top Meta Row: Entry #, Date, Bill Pill, Edit */}
+                                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0, flexWrap: 'wrap' }}>
+                                    <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: isDark ? '#38bdf8' : '#0369a1' }}>
+                                      {row.entryNo || `#${row.srNo}`}
+                                    </Text>
+                                    <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: colors.textMuted }}>
+                                      • {new Date(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })}
+                                    </Text>
                                     {row.billNo && row.billNo !== '—' ? (
                                       <TouchableOpacity
                                         activeOpacity={0.7}
@@ -4994,59 +5158,68 @@ export default function RecordsScreen() {
                                             });
                                           }
                                         }}
-                                        style={{ backgroundColor: isDark ? 'rgba(37, 99, 235, 0.2)' : '#eff6ff', borderWidth: 1, borderColor: isDark ? '#1e40af' : '#bfdbfe', borderRadius: 4, paddingHorizontal: 4, paddingVertical: 2, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 2 }}
+                                        style={{ backgroundColor: isDark ? 'rgba(37, 99, 235, 0.2)' : '#eff6ff', borderWidth: 1, borderColor: isDark ? '#1e40af' : '#bfdbfe', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 3 }}
                                       >
-                                        <Ionicons name="document-text-outline" size={10} color={isDark ? '#60a5fa' : '#1d4ed8'} />
-                                        <Text style={{ fontSize: 8.5, fontFamily: FONT.bold, color: isDark ? '#60a5fa' : '#1d4ed8' }}>{row.billNo}</Text>
+                                        <Ionicons name="document-text-outline" size={11} color={isDark ? '#60a5fa' : '#1d4ed8'} />
+                                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#60a5fa' : '#1d4ed8' }}>{row.billNo}</Text>
                                       </TouchableOpacity>
-                                    ) : (
-                                      <Text style={{ fontSize: 9.5, fontFamily: FONT.medium, color: '#94a3b8' }}>—</Text>
-                                    )}
+                                    ) : null}
                                   </View>
 
-                                  <Text style={{ flex: 1, fontSize: 10, fontFamily: FONT.bold, color: isDark ? colors.text : '#0f172a' }} numberOfLines={2}>
-                                    {row.reason}
-                                  </Text>
-
-                                  <Text style={{ width: 50, fontSize: 10, fontFamily: FONT.bold, color: row.drAmount > 0 ? '#b91c1c' : '#94a3b8', textAlign: 'right' }}>
-                                    {row.drAmount > 0 ? `₹${row.drAmount.toLocaleString('en-IN')}` : '—'}
-                                  </Text>
-
-                                  <Text style={{ width: 50, fontSize: 10, fontFamily: FONT.bold, color: row.crAmount > 0 ? '#15803d' : '#94a3b8', textAlign: 'right' }}>
-                                    {row.crAmount > 0 ? `₹${row.crAmount.toLocaleString('en-IN')}` : '—'}
-                                  </Text>
-
-                                  <Text style={{ width: 78, fontSize: 9.5, fontFamily: FONT.extraBold, color: row.runningBalance >= 0 ? '#16a34a' : '#dc2626', textAlign: 'right' }}>
-                                    ₹{Math.abs(row.runningBalance).toLocaleString('en-IN')} {row.runningBalance >= 0 ? 'To Receive' : 'To Pay'}
-                                  </Text>
-
-                                  <View style={{ width: 32, alignItems: 'center', justifyContent: 'center' }}>
-                                    <TouchableOpacity
-                                      activeOpacity={0.75}
-                                      onPress={() => {
-                                        tap();
-                                        const raw = row.rawEntries?.[0];
-                                        const targetEntryId = raw?.id || row.id;
-                                        const currentAmt = raw?.amount ?? (row.drAmount > 0 ? row.drAmount : row.crAmount);
-                                        setEditEntryError(null);
-                                        setEditingStatementEntry({
-                                          partyId: statement.party.id,
-                                          entryId: targetEntryId,
-                                          amount: String(currentAmt || ''),
-                                          reason: raw?.reason || row.reason || '',
-                                          label: row.entryNo || `#${row.srNo}`,
-                                        });
-                                      }}
-                                      style={{ padding: 4, borderRadius: 5, backgroundColor: isDark ? 'rgba(2, 132, 199, 0.2)' : '#e0f2fe' }}
-                                      accessibilityLabel={`Edit entry ${row.entryNo || row.srNo}`}
-                                    >
-                                      <Ionicons name="pencil" size={11} color={isDark ? '#38bdf8' : '#0284c7'} />
-                                    </TouchableOpacity>
-                                  </View>
+                                  <TouchableOpacity
+                                    activeOpacity={0.75}
+                                    onPress={() => {
+                                      tap();
+                                      const raw = row.rawEntries?.[0];
+                                      const targetEntryId = raw?.id || row.id;
+                                      const currentAmt = raw?.amount ?? (row.drAmount > 0 ? row.drAmount : row.crAmount);
+                                      setEditEntryError(null);
+                                      setEditingStatementEntry({
+                                        partyId: statement.party.id,
+                                        entryId: targetEntryId,
+                                        amount: String(currentAmt || ''),
+                                        reason: raw?.reason || row.reason || '',
+                                        label: row.entryNo || `#${row.srNo}`,
+                                      });
+                                    }}
+                                    style={{ width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? 'rgba(2, 132, 199, 0.2)' : '#e0f2fe' }}
+                                    accessibilityLabel={`Edit entry ${row.entryNo || row.srNo}`}
+                                  >
+                                    <Ionicons name="pencil" size={13} color={isDark ? '#38bdf8' : '#0284c7'} />
+                                  </TouchableOpacity>
                                 </View>
-                              ))
-                            )}
-                          </View>
+
+                                {/* Particulars */}
+                                <Text style={{ fontSize: 12.5, fontFamily: FONT.semiBold, color: colors.text, lineHeight: 18 }}>
+                                  {row.reason}
+                                </Text>
+
+                                {/* Bottom Row: Dr/Cr + Running Balance */}
+                                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 4, borderTopWidth: 1, borderTopColor: isDark ? 'rgba(255,255,255,0.06)' : '#e2e8f0', gap: 8 }}>
+                                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                    {row.drAmount > 0 ? (
+                                      <View style={{ backgroundColor: isDark ? 'rgba(220, 38, 38, 0.16)' : '#fee2e2', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
+                                        <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#fca5a5' : '#b91c1c' }}>
+                                          Dr: ₹{row.drAmount.toLocaleString('en-IN')}
+                                        </Text>
+                                      </View>
+                                    ) : null}
+                                    {row.crAmount > 0 ? (
+                                      <View style={{ backgroundColor: isDark ? 'rgba(22, 163, 74, 0.16)' : '#dcfce7', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
+                                        <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#86efac' : '#15803d' }}>
+                                          Cr: ₹{row.crAmount.toLocaleString('en-IN')}
+                                        </Text>
+                                      </View>
+                                    ) : null}
+                                  </View>
+
+                                  <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: row.runningBalance >= 0 ? '#16a34a' : '#dc2626', textAlign: 'right' }}>
+                                    Bal: ₹{Math.abs(row.runningBalance).toLocaleString('en-IN')} ({row.runningBalance >= 0 ? 'To Receive' : 'To Pay'})
+                                  </Text>
+                                </View>
+                              </View>
+                            ))
+                          )}
                         </ScrollView>
                       </>
                     )}
@@ -5104,7 +5277,7 @@ export default function RecordsScreen() {
                   </View>
                 </View>
               </Modal>
-                </>
+                </View>
               )}
 
             </View>

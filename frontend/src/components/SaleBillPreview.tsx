@@ -985,8 +985,8 @@ export async function exportBillAsPdf(inv: SavedSaleInvoice, fileName?: string, 
               <strong style="color: #16a34a;">₹${inv.amountReceived.toLocaleString('en-IN')}</strong>
             </div>
             <div class="summary-line">
-              <span>Previous Balance</span>
-              <strong>₹${inv.previousBalance.toLocaleString('en-IN')}</strong>
+              <span>${Number(inv.previousBalance) < 0 ? 'Previous Payable Balance' : 'Previous Balance'}</span>
+              <strong style="${Number(inv.previousBalance) < 0 ? 'color: #dc2626;' : ''}">${Number(inv.previousBalance) < 0 ? '- ₹' + Math.abs(Number(inv.previousBalance)).toLocaleString('en-IN') : '₹' + Number(inv.previousBalance).toLocaleString('en-IN')}</strong>
             </div>
             <div class="summary-line summary-net" style="${Number(inv.netReceivable) < 0 ? 'border-top-color: #fecaca; background: #fef2f2;' : ''}">
               <span style="${Number(inv.netReceivable) < 0 ? 'color: #dc2626; font-weight: 800;' : ''}">${Number(inv.netReceivable) < 0 ? 'Net Payable Balance' : 'Net Receivable Balance'}</span>

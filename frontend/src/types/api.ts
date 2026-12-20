@@ -577,6 +577,7 @@ export interface SprayItemTemplate {
   dose?: string | null;
   alternative1?: string | null;
   alternative2?: string | null;
+  photoUrl?: string | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -1,4 +1,4 @@
-import { IsBoolean, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsBoolean, IsIn, IsNumber, IsOptional, IsString, Min, MinLength } from 'class-validator';
 
 export class CreatePartyDto {
   @IsString()
@@ -24,4 +24,13 @@ export class CreatePartyDto {
   @IsOptional()
   @IsBoolean()
   isVerified?: boolean;
+
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  openingBalance?: number;
+
+  @IsOptional()
+  @IsIn(['PAYABLE', 'RECEIVABLE'])
+  openingBalanceType?: 'PAYABLE' | 'RECEIVABLE';
 }

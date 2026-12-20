@@ -7,6 +7,35 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:742233980320:android:bf8ce373fe2a674457b8c5",
+        "android_client_info": {
+          "package_name": "admin.farmsking.in"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "742233980320-ito7h8q3iq5vdon6b93qc08q5l8c3v9v.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCG0ifwnHPyht0im9svEVP_rituMb4XmJc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "742233980320-ito7h8q3iq5vdon6b93qc08q5l8c3v9v.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:742233980320:android:59fc1ba700b2198757b8c5",
         "android_client_info": {
           "package_name": "com.farmsking.admin"

@@ -34,10 +34,23 @@ let PartiesService = class PartiesService {
     getFarmerId(user) {
         return (0, effective_farmer_util_1.getEffectiveFarmerId)(user);
     }
-    create(user, name, address, mobile) {
-        return this.prisma.party.create({
+    async create(user, name, address, mobile, openingBalance, openingBalanceType) {
+        const party = await this.prisma.party.create({
             data: { ownerId: this.getFarmerId(user), name: name.trim(), address: address.trim(), mobile: mobile?.trim() || null },
         });
+        const amt = Number(openingBalance || 0);
+        if (amt > 0) {
+            const isPayable = openingBalanceType === 'PAYABLE';
+            await this.prisma.partyLedgerEntry.create({
+                data: {
+                    partyId: party.id,
+                    type: isPayable ? client_1.PartyLedgerEntryType.EXPENSE_CREDIT : client_1.PartyLedgerEntryType.SALE_CREDIT,
+                    amount: amt,
+                    reason: isPayable ? 'Opening Balance (Payable)' : 'Opening Balance (Receivable)',
+                },
+            });
+        }
+        return party;
     }
     async update(user, partyId, dto) {
         const party = await this.findOwnedOrThrow(user, partyId);
@@ -102,12 +115,68 @@ let PartiesService = class PartiesService {
                 createdAt: unified.createdAt,
                 kingId: unified.kingId,
                 isUnified: true,
+                isWorker: false,
+            };
+        }
+        const worker = await this.prisma.labourWorker.findFirst({
+            where: { id: partyId, farmerId: ownerId, deletedAt: null },
+        });
+        if (worker) {
+            return {
+                id: worker.id,
+                ownerId: worker.farmerId,
+                name: worker.name,
+                address: worker.address || 'Labour Worker',
+                mobile: worker.mobile || null,
+                createdAt: worker.createdAt,
+                isUnified: false,
+                isWorker: true,
             };
         }
         throw new common_1.NotFoundException('Party not found.');
     }
     async getStatement(user, partyId) {
         const party = await this.findOwnedOrThrow(user, partyId);
+        if (party.isWorker) {
+            const farmerId = this.getFarmerId(user);
+            const [workEntries, payments] = await Promise.all([
+                this.prisma.labourWorkEntry.findMany({
+                    where: { workerId: party.id, farmerId, deletedAt: null },
+                    orderBy: { workDate: 'desc' },
+                }),
+                this.prisma.labourPayment.findMany({
+                    where: { workerId: party.id, farmerId, deletedAt: null },
+                    orderBy: { paymentDate: 'desc' },
+                }),
+            ]);
+            const mappedEntries = [
+                ...workEntries.map((e) => ({
+                    id: e.id,
+                    partyId: party.id,
+                    type: client_1.PartyLedgerEntryType.EXPENSE_CREDIT,
+                    amount: e.totalAmount,
+                    reason: `${e.workType || 'Labour Wage'} (${Number(e.quantity || 0)} × ₹${Number(e.rate || 0)})${e.notes ? ` · ${e.notes}` : ''}`,
+                    saleBillId: null,
+                    paymentReceiptId: null,
+                    createdAt: e.workDate,
+                })),
+                ...payments.map((p) => {
+                    const isSaleDeduction = Boolean(p.notes?.includes('[SALE_BILL:'));
+                    const billMatch = p.notes?.match(/\[SALE_BILL:([^\]]+)\]/);
+                    return {
+                        id: p.id,
+                        partyId: party.id,
+                        type: isSaleDeduction ? client_1.PartyLedgerEntryType.SALE_CREDIT : client_1.PartyLedgerEntryType.EXPENSE_PAYMENT,
+                        amount: p.amount,
+                        reason: (p.notes || 'Worker Payment').replace(/\[SALE_BILL:[^\]]+\]\s*/g, '').trim() || 'Worker Payment',
+                        saleBillId: billMatch?.[1] && billMatch[1] !== 'DIRECT' ? billMatch[1] : null,
+                        paymentReceiptId: null,
+                        createdAt: p.paymentDate,
+                    };
+                }),
+            ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+            return { party, balance: this.computeBalance(mappedEntries), entries: mappedEntries };
+        }
         const partyIds = new Set([partyId, party.id]);
         if (party.kingId) {
             partyIds.add(party.kingId);
@@ -227,6 +296,51 @@ let PartiesService = class PartiesService {
     async recordSaleLedger(user, partyId, dto) {
         const partyObj = await this.findOwnedOrThrow(user, partyId);
         const farmerId = this.getFarmerId(user);
+        if (partyObj.isWorker) {
+            const netSaleCredit = Math.max(0, Number(dto.totalAmount) - (Number(dto.amountReceived) || 0));
+            const tag = `[SALE_BILL:${dto.saleBillId || 'DIRECT'}]`;
+            const existingWorkerDeduction = dto.saleBillId
+                ? await this.prisma.labourPayment.findFirst({
+                    where: {
+                        farmerId,
+                        workerId: partyObj.id,
+                        deletedAt: null,
+                        notes: { contains: tag },
+                    },
+                })
+                : null;
+            if (netSaleCredit > 0) {
+                const noteText = `${tag} Crop Sale: ${dto.reason}`;
+                if (existingWorkerDeduction) {
+                    await this.prisma.labourPayment.update({
+                        where: { id: existingWorkerDeduction.id },
+                        data: { amount: netSaleCredit, notes: noteText },
+                    });
+                }
+                else {
+                    await this.prisma.labourPayment.create({
+                        data: {
+                            farmerId,
+                            workerId: partyObj.id,
+                            paymentDate: new Date(),
+                            amount: netSaleCredit,
+                            paymentMode: 'CREDIT',
+                            notes: noteText,
+                            recordedById: user.id,
+                        },
+                    });
+                }
+            }
+            else if (existingWorkerDeduction) {
+                await this.prisma.labourPayment.update({
+                    where: { id: existingWorkerDeduction.id },
+                    data: { deletedAt: new Date() },
+                });
+            }
+            this.marketRatesService?.invalidateRatesCache();
+            this.chatGateway.broadcastMarketRateUpdate({ source: 'farmer_sale_ledger' });
+            return this.getStatement(user, partyId);
+        }
         let targetPartyId = partyObj.id;
         const dbParty = await this.prisma.party.findFirst({ where: { id: partyObj.id, ownerId: farmerId, deletedAt: null } });
         if (!dbParty) {
@@ -446,18 +560,43 @@ let PartiesService = class PartiesService {
         }
         return candidate;
     }
+    parseVoucherDate(dateStr) {
+        if (dateStr) {
+            const parsed = new Date(dateStr);
+            if (!isNaN(parsed.getTime()))
+                return parsed;
+        }
+        return new Date();
+    }
     async recordPaymentReceived(user, partyId, dto) {
         const before = await this.getStatement(user, partyId);
+        const farmerId = this.getFarmerId(user);
+        const txDate = this.parseVoucherDate(dto.date);
+        if (before.party.isWorker) {
+            await this.prisma.labourPayment.create({
+                data: {
+                    farmerId,
+                    workerId: before.party.id,
+                    paymentDate: txDate,
+                    amount: -Number(dto.amount),
+                    paymentMode: 'CASH',
+                    notes: `Payment received: ${dto.reason?.trim() || 'Settlement'}`,
+                    recordedById: user.id,
+                },
+            });
+            const after = await this.getStatement(user, partyId);
+            return { ...after, receiptNo: `WR-${Date.now().toString().slice(-6)}` };
+        }
         const entry = await this.prisma.partyLedgerEntry.create({
             data: {
                 partyId,
                 type: client_1.PartyLedgerEntryType.SALE_PAYMENT,
                 amount: dto.amount,
                 reason: dto.reason?.trim() || 'Payment received',
+                createdAt: txDate,
             },
         });
         const afterBeforeLink = await this.getStatement(user, partyId);
-        const farmerId = this.getFarmerId(user);
         const receipt = await this.prisma.paymentReceipt.create({
             data: {
                 farmerId,
@@ -468,6 +607,7 @@ let PartiesService = class PartiesService {
                 previousBalance: before.balance,
                 paymentAmount: dto.amount,
                 netBalance: afterBeforeLink.balance,
+                createdAt: txDate,
             },
         });
         await this.prisma.partyLedgerEntry.update({ where: { id: entry.id }, data: { paymentReceiptId: receipt.id } });
@@ -477,16 +617,33 @@ let PartiesService = class PartiesService {
     }
     async recordPaymentMade(user, partyId, dto) {
         const before = await this.getStatement(user, partyId);
+        const farmerId = this.getFarmerId(user);
+        const txDate = this.parseVoucherDate(dto.date);
+        if (before.party.isWorker) {
+            await this.prisma.labourPayment.create({
+                data: {
+                    farmerId,
+                    workerId: before.party.id,
+                    paymentDate: txDate,
+                    amount: Number(dto.amount),
+                    paymentMode: 'CASH',
+                    notes: dto.reason?.trim() || 'Payment made',
+                    recordedById: user.id,
+                },
+            });
+            const after = await this.getStatement(user, partyId);
+            return { ...after, receiptNo: `WP-${Date.now().toString().slice(-6)}` };
+        }
         const entry = await this.prisma.partyLedgerEntry.create({
             data: {
                 partyId,
                 type: client_1.PartyLedgerEntryType.EXPENSE_PAYMENT,
                 amount: dto.amount,
                 reason: dto.reason?.trim() || 'Payment made',
+                createdAt: txDate,
             },
         });
         const afterBeforeLink = await this.getStatement(user, partyId);
-        const farmerId = this.getFarmerId(user);
         const receipt = await this.prisma.paymentReceipt.create({
             data: {
                 farmerId,
@@ -497,6 +654,7 @@ let PartiesService = class PartiesService {
                 previousBalance: before.balance,
                 paymentAmount: dto.amount,
                 netBalance: afterBeforeLink.balance,
+                createdAt: txDate,
             },
         });
         await this.prisma.partyLedgerEntry.update({ where: { id: entry.id }, data: { paymentReceiptId: receipt.id } });
@@ -919,6 +1077,12 @@ let PartiesService = class PartiesService {
                     record.totalPaid += amt;
                     record.balanceDue -= amt;
                 }
+                else if (entry.type === client_1.PartyLedgerEntryType.EXPENSE_CREDIT) {
+                    record.balanceDue -= amt;
+                }
+                else if (entry.type === client_1.PartyLedgerEntryType.EXPENSE_PAYMENT) {
+                    record.balanceDue += amt;
+                }
                 if (!record.lastTransactionDate || new Date(entry.createdAt) > new Date(record.lastTransactionDate)) {
                     record.lastTransactionDate = entry.createdAt;
                 }
@@ -988,6 +1152,341 @@ let PartiesService = class PartiesService {
                 totalBalanceDue: Math.round(totalBalance * 100) / 100,
             },
             farmers: farmersList.sort((a, b) => b.totalPurchases - a.totalPurchases),
+        };
+    }
+    mobileMatchClauses(mobile) {
+        const rawDigits = (mobile || '').replace(/\D/g, '');
+        const clean10 = rawDigits.slice(-10);
+        if (!clean10 || clean10.length < 7)
+            return [];
+        return [
+            { mobile: clean10 },
+            { mobile: mobile },
+            { mobile: `+91${clean10}` },
+            { mobile: { endsWith: clean10 } },
+        ];
+    }
+    isMatchingUserMobile(user, candidateMobile) {
+        const uDigits = (user.mobile || '').replace(/\D/g, '').slice(-10);
+        const cDigits = (candidateMobile || '').replace(/\D/g, '').slice(-10);
+        return Boolean(uDigits && cDigits && uDigits === cDigits);
+    }
+    async getLinkedOppositeAccounts(user) {
+        const myFarmerId = this.getFarmerId(user);
+        const mobileOr = this.mobileMatchClauses(user.mobile);
+        if (mobileOr.length === 0) {
+            return { totalReceivable: 0, totalPayable: 0, netBalance: 0, accounts: [] };
+        }
+        const [linkedParties, linkedUnified, linkedWorkers] = await Promise.all([
+            this.prisma.party.findMany({
+                where: {
+                    ownerId: { not: myFarmerId },
+                    deletedAt: null,
+                    OR: mobileOr,
+                },
+                include: {
+                    owner: {
+                        select: { id: true, name: true, farmName: true, mobile: true, kingId: true, village: true, district: true },
+                    },
+                    ledgerEntries: {
+                        select: { id: true, type: true, amount: true, createdAt: true },
+                    },
+                },
+            }),
+            this.prisma.unifiedParty.findMany({
+                where: {
+                    ownerFarmerId: { not: myFarmerId },
+                    deletedAt: null,
+                    OR: [{ userId: user.id }, ...mobileOr],
+                },
+                include: {
+                    ownerFarmer: {
+                        select: { id: true, name: true, farmName: true, mobile: true, kingId: true, village: true, district: true },
+                    },
+                    arhtiyaTransactions: {
+                        select: { id: true, type: true, amount: true, netAmount: true, transactionDate: true },
+                    },
+                },
+            }),
+            this.prisma.labourWorker.findMany({
+                where: {
+                    farmerId: { not: myFarmerId },
+                    deletedAt: null,
+                    OR: mobileOr,
+                },
+                include: {
+                    farmer: {
+                        select: { id: true, name: true, farmName: true, mobile: true, kingId: true, village: true, district: true },
+                    },
+                    workEntries: {
+                        where: { deletedAt: null },
+                        select: { id: true, totalAmount: true, workDate: true },
+                    },
+                    payments: {
+                        where: { deletedAt: null },
+                        select: { id: true, amount: true, paymentDate: true },
+                    },
+                },
+            }),
+        ]);
+        const accounts = [];
+        for (const p of linkedParties) {
+            if (!p.owner)
+                continue;
+            const ownerBalance = this.computeBalance(p.ledgerEntries);
+            const oppositeBalance = Math.round(-ownerBalance * 100) / 100;
+            const lastDate = p.ledgerEntries.reduce((latest, e) => (!latest || new Date(e.createdAt) > latest ? new Date(e.createdAt) : latest), null);
+            accounts.push({
+                id: p.id,
+                sourceType: 'PARTY',
+                counterpartyId: p.owner.id,
+                counterpartyName: p.owner.farmName || p.owner.name,
+                ownerName: p.owner.name,
+                counterpartyMobile: p.owner.mobile,
+                counterpartyKingId: p.owner.kingId || null,
+                location: [p.owner.village, p.owner.district].filter(Boolean).join(', ') || null,
+                partyNameInOwnerBook: p.name,
+                balance: oppositeBalance,
+                ownerPerspectiveBalance: Math.round(ownerBalance * 100) / 100,
+                entryCount: p.ledgerEntries.length,
+                lastTransactionDate: lastDate,
+            });
+        }
+        for (const u of linkedUnified) {
+            if (!u.ownerFarmer)
+                continue;
+            let ownerBalance = 0;
+            let lastDate = null;
+            for (const tx of u.arhtiyaTransactions) {
+                const amt = Number(tx.netAmount ?? tx.amount ?? 0);
+                if (tx.type === client_1.ArhtiyaTransactionType.CROP_SALE_CREDIT) {
+                    ownerBalance += amt;
+                }
+                else {
+                    ownerBalance -= amt;
+                }
+                const d = new Date(tx.transactionDate);
+                if (!lastDate || d > lastDate)
+                    lastDate = d;
+            }
+            const extraEntries = await this.prisma.partyLedgerEntry.findMany({
+                where: { partyId: { in: [u.id, u.kingId].filter(Boolean) } },
+                select: { type: true, amount: true, createdAt: true },
+            });
+            ownerBalance += this.computeBalance(extraEntries);
+            for (const e of extraEntries) {
+                const d = new Date(e.createdAt);
+                if (!lastDate || d > lastDate)
+                    lastDate = d;
+            }
+            const oppositeBalance = Math.round(-ownerBalance * 100) / 100;
+            accounts.push({
+                id: u.id,
+                sourceType: 'UNIFIED',
+                counterpartyId: u.ownerFarmer.id,
+                counterpartyName: u.ownerFarmer.farmName || u.ownerFarmer.name,
+                ownerName: u.ownerFarmer.name,
+                counterpartyMobile: u.ownerFarmer.mobile,
+                counterpartyKingId: u.ownerFarmer.kingId || null,
+                location: [u.ownerFarmer.village, u.ownerFarmer.district].filter(Boolean).join(', ') || null,
+                partyNameInOwnerBook: u.name,
+                balance: oppositeBalance,
+                ownerPerspectiveBalance: Math.round(ownerBalance * 100) / 100,
+                entryCount: u.arhtiyaTransactions.length + extraEntries.length,
+                lastTransactionDate: lastDate,
+            });
+        }
+        for (const w of linkedWorkers) {
+            if (!w.farmer)
+                continue;
+            const totalEarned = w.workEntries.reduce((s, e) => s + Number(e.totalAmount || 0), 0);
+            const totalPaid = w.payments.reduce((s, p) => s + Number(p.amount || 0), 0);
+            const oppositeBalance = Math.round((totalEarned - totalPaid) * 100) / 100;
+            const ownerBalance = Math.round(-oppositeBalance * 100) / 100;
+            let lastDate = null;
+            for (const e of w.workEntries) {
+                const d = new Date(e.workDate);
+                if (!lastDate || d > lastDate)
+                    lastDate = d;
+            }
+            for (const p of w.payments) {
+                const d = new Date(p.paymentDate);
+                if (!lastDate || d > lastDate)
+                    lastDate = d;
+            }
+            accounts.push({
+                id: w.id,
+                sourceType: 'WORKER',
+                counterpartyId: w.farmer.id,
+                counterpartyName: w.farmer.farmName || w.farmer.name,
+                ownerName: w.farmer.name,
+                counterpartyMobile: w.farmer.mobile,
+                counterpartyKingId: w.farmer.kingId || null,
+                location: [w.farmer.village, w.farmer.district].filter(Boolean).join(', ') || null,
+                partyNameInOwnerBook: `${w.name} (Worker)`,
+                balance: oppositeBalance,
+                ownerPerspectiveBalance: ownerBalance,
+                entryCount: w.workEntries.length + w.payments.length,
+                lastTransactionDate: lastDate,
+            });
+        }
+        accounts.sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance));
+        const totalReceivable = Math.round(accounts.filter((a) => a.balance > 0).reduce((s, a) => s + a.balance, 0) * 100) / 100;
+        const totalPayable = Math.round(accounts.filter((a) => a.balance < 0).reduce((s, a) => s + Math.abs(a.balance), 0) * 100) / 100;
+        const netBalance = Math.round((totalReceivable - totalPayable) * 100) / 100;
+        return { totalReceivable, totalPayable, netBalance, accounts };
+    }
+    async getLinkedOppositeStatement(user, sourceType, recordId) {
+        const typeUpper = String(sourceType || '').toUpperCase();
+        const myFarmerId = this.getFarmerId(user);
+        const rawEntries = [];
+        let accountMeta = null;
+        if (typeUpper === 'PARTY') {
+            const p = await this.prisma.party.findFirst({
+                where: { id: recordId, deletedAt: null },
+                include: {
+                    owner: { select: { id: true, name: true, farmName: true, mobile: true, kingId: true, village: true, district: true } },
+                    ledgerEntries: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
+                },
+            });
+            if (!p || p.ownerId === myFarmerId || !this.isMatchingUserMobile(user, p.mobile)) {
+                throw new common_1.ForbiddenException('Linked party account not accessible.');
+            }
+            accountMeta = {
+                id: p.id,
+                sourceType: 'PARTY',
+                counterpartyName: p.owner.farmName || p.owner.name,
+                ownerName: p.owner.name,
+                counterpartyMobile: p.owner.mobile,
+                counterpartyKingId: p.owner.kingId || null,
+                partyNameInOwnerBook: p.name,
+            };
+            for (const e of p.ledgerEntries) {
+                const amt = Number(e.amount);
+                const oppositeDelta = -(SIGN[e.type] * amt);
+                const label = e.type === client_1.PartyLedgerEntryType.SALE_CREDIT
+                    ? 'Crop / Goods Purchased (Payable)'
+                    : e.type === client_1.PartyLedgerEntryType.SALE_PAYMENT
+                        ? 'Payment Paid'
+                        : e.type === client_1.PartyLedgerEntryType.EXPENSE_CREDIT
+                            ? 'Sale / Service Credit (Receivable)'
+                            : 'Payment Received';
+                rawEntries.push({
+                    id: e.id,
+                    date: new Date(e.createdAt),
+                    label,
+                    reason: e.reason || label,
+                    delta: oppositeDelta,
+                });
+            }
+        }
+        else if (typeUpper === 'UNIFIED') {
+            const u = await this.prisma.unifiedParty.findFirst({
+                where: { id: recordId, deletedAt: null },
+                include: {
+                    ownerFarmer: { select: { id: true, name: true, farmName: true, mobile: true, kingId: true, village: true, district: true } },
+                    arhtiyaTransactions: { orderBy: [{ transactionDate: 'asc' }, { id: 'asc' }] },
+                },
+            });
+            if (!u || u.ownerFarmerId === myFarmerId || (u.userId !== user.id && !this.isMatchingUserMobile(user, u.mobile))) {
+                throw new common_1.ForbiddenException('Linked account not accessible.');
+            }
+            accountMeta = {
+                id: u.id,
+                sourceType: 'UNIFIED',
+                counterpartyName: u.ownerFarmer?.farmName || u.ownerFarmer?.name || 'Farmer',
+                ownerName: u.ownerFarmer?.name || 'Farmer',
+                counterpartyMobile: u.ownerFarmer?.mobile || null,
+                counterpartyKingId: u.ownerFarmer?.kingId || null,
+                partyNameInOwnerBook: u.name,
+            };
+            for (const tx of u.arhtiyaTransactions) {
+                const amt = Number(tx.netAmount ?? tx.amount ?? 0);
+                const ownerDelta = tx.type === client_1.ArhtiyaTransactionType.CROP_SALE_CREDIT ? amt : -amt;
+                const oppositeDelta = -ownerDelta;
+                const label = tx.type === client_1.ArhtiyaTransactionType.CROP_SALE_CREDIT
+                    ? `Crop Purchased${tx.cropName ? ` (${tx.cropName})` : ''}`
+                    : 'Settlement / Advance';
+                rawEntries.push({
+                    id: tx.id,
+                    date: new Date(tx.transactionDate),
+                    label,
+                    reason: tx.notes || label,
+                    delta: oppositeDelta,
+                });
+            }
+            const extraEntries = await this.prisma.partyLedgerEntry.findMany({
+                where: { partyId: { in: [u.id, u.kingId].filter(Boolean) } },
+                orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+            });
+            for (const e of extraEntries) {
+                const amt = Number(e.amount);
+                rawEntries.push({
+                    id: e.id,
+                    date: new Date(e.createdAt),
+                    label: e.type.replace(/_/g, ' '),
+                    reason: e.reason || 'Ledger Entry',
+                    delta: -(SIGN[e.type] * amt),
+                });
+            }
+        }
+        else if (typeUpper === 'WORKER') {
+            const w = await this.prisma.labourWorker.findFirst({
+                where: { id: recordId, deletedAt: null },
+                include: {
+                    farmer: { select: { id: true, name: true, farmName: true, mobile: true, kingId: true, village: true, district: true } },
+                    workEntries: { where: { deletedAt: null }, orderBy: [{ workDate: 'asc' }, { id: 'asc' }] },
+                    payments: { where: { deletedAt: null }, orderBy: [{ paymentDate: 'asc' }, { id: 'asc' }] },
+                },
+            });
+            if (!w || w.farmerId === myFarmerId || !this.isMatchingUserMobile(user, w.mobile)) {
+                throw new common_1.ForbiddenException('Linked worker account not accessible.');
+            }
+            accountMeta = {
+                id: w.id,
+                sourceType: 'WORKER',
+                counterpartyName: w.farmer.farmName || w.farmer.name,
+                ownerName: w.farmer.name,
+                counterpartyMobile: w.farmer.mobile,
+                counterpartyKingId: w.farmer.kingId || null,
+                partyNameInOwnerBook: `${w.name} (Worker)`,
+            };
+            for (const e of w.workEntries) {
+                rawEntries.push({
+                    id: e.id,
+                    date: new Date(e.workDate),
+                    label: `${e.workType || 'Work'} (${Number(e.quantity || 0)} × ₹${Number(e.rate || 0)})`,
+                    reason: e.notes || e.workType || 'Work Earned',
+                    delta: Number(e.totalAmount || 0),
+                });
+            }
+            for (const p of w.payments) {
+                const isSale = Boolean(p.notes?.includes('[SALE_BILL:'));
+                rawEntries.push({
+                    id: p.id,
+                    date: new Date(p.paymentDate),
+                    label: isSale ? 'Crop Purchased (Deducted)' : 'Payment Received',
+                    reason: (p.notes || (isSale ? 'Crop Purchase' : 'Payment Received')).replace(/\[SALE_BILL:[^\]]+\]\s*/g, '').trim(),
+                    delta: -Number(p.amount || 0),
+                });
+            }
+        }
+        else {
+            throw new common_1.NotFoundException('Unknown linked account type.');
+        }
+        rawEntries.sort((a, b) => a.date.getTime() - b.date.getTime());
+        let runningBalance = 0;
+        const entriesChrono = rawEntries.map((item) => {
+            runningBalance = Math.round((runningBalance + item.delta) * 100) / 100;
+            return {
+                ...item,
+                runningBalance,
+            };
+        });
+        return {
+            account: accountMeta,
+            balance: runningBalance,
+            entries: entriesChrono.reverse(),
         };
     }
 };

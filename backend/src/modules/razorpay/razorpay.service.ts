@@ -146,6 +146,35 @@ export class RazorpayService {
     };
   }
 
+  /** Checks Razorpay Payment Link status by reference_id (e.g. "PLAN-<id>") for live verification. */
+  async checkPaymentLinkByReferenceId(referenceId: string): Promise<{ paid: boolean; status: string; paymentId?: string }> {
+    try {
+      const authHeader = await this.getBasicAuthHeader();
+      const res = await fetch(
+        `https://api.razorpay.com/v1/payment_links?reference_id=${encodeURIComponent(referenceId)}`,
+        {
+          method: 'GET',
+          headers: { Authorization: authHeader },
+        },
+      );
+      if (!res.ok) return { paid: false, status: 'UNKNOWN' };
+      const data: any = await res.json();
+      const links: any[] = Array.isArray(data?.payment_links) ? data.payment_links : Array.isArray(data?.items) ? data.items : [];
+      const paidLink = links.find((l) => String(l?.status || '').toLowerCase() === 'paid');
+      if (paidLink) {
+        return {
+          paid: true,
+          status: 'PAID',
+          paymentId: paidLink.payments?.[0]?.payment_id || paidLink.id,
+        };
+      }
+      const latestStatus = String(links[0]?.status || 'PENDING').toUpperCase();
+      return { paid: false, status: latestStatus };
+    } catch {
+      return { paid: false, status: 'UNKNOWN' };
+    }
+  }
+
   /**
    * Lazily refresh credentials from AppSettings systemIntegrations if configured by Admin.
    */

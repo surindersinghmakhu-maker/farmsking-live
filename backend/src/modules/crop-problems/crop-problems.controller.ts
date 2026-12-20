@@ -68,7 +68,7 @@ export class CropProblemsController {
   submitMedia(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
-    @Body() dto: { photoUrls?: string[]; videoUrl?: string },
+    @Body() dto: { photoUrls?: string[]; videoUrl?: string; audioUrl?: string },
   ) {
     return this.cropProblemsService.submitMediaAndSendToDoctor(user, id, dto);
   }

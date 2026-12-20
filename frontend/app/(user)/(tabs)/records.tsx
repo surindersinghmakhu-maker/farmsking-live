@@ -36,7 +36,8 @@ import { usePlotsForFarm } from '@/src/hooks/usePlots';
 import { useCreateExpense, useUpdateExpense, useExpenseCategories, useExpensesForFarm } from '@/src/hooks/useExpenses';
 import { useCrops, CropSaleRecord } from '@/src/store/crops-context';
 import { useMyCrops } from '@/src/hooks/useCrops';
-import { useParties, useCreateParty, usePartyStatement, useRecordSaleLedger, useRecordPaymentReceived, useRecordPaymentMade, useUpdatePartyLedgerEntry } from '@/src/hooks/useParties';
+import { useParties, useCreateParty, usePartyStatement, useRecordSaleLedger, useRecordPaymentReceived, useRecordPaymentMade, useUpdatePartyLedgerEntry, useLinkedOppositeAccounts, useLinkedOppositeStatement } from '@/src/hooks/useParties';
+import type { LinkedOppositeAccount } from '@/src/api/parties.api';
 import { useCreateSaleBill, useDeleteSaleBill, useFetchSaleBill, useMySaleBillCount, useUpdateSaleBill, useSaleBills } from '@/src/hooks/useSaleBills';
 import * as saleBillsApi from '@/src/api/saleBills.api';
 import { useFetchPaymentReceipt, useMyPaymentReceiptCount } from '@/src/hooks/usePaymentReceipts';
@@ -248,8 +249,14 @@ export default function RecordsScreen() {
     : 'OVERVIEW';
 
   const [recordType, setRecordType] = useState<'OVERVIEW' | 'SALES' | 'EXPENSES' | 'KHATA'>(initialRecordType);
-  const [khataSubView, setKhataSubView] = useState<'PAYMENTS' | 'ALL_PARTIES' | 'WORKERS'>(
+  const [khataSubView, setKhataSubView] = useState<'PAYMENTS' | 'ALL_PARTIES' | 'WORKERS' | 'LINKED'>(
     isSupervisor && user?.employerFarmerId && !canViewSales && !canViewExpenses && canViewLabour ? 'WORKERS' : 'PAYMENTS'
+  );
+  const [selectedLinkedAccount, setSelectedLinkedAccount] = useState<LinkedOppositeAccount | null>(null);
+  const { data: linkedAccountsData, isLoading: isLoadingLinkedAccounts, refetch: refetchLinkedAccounts } = useLinkedOppositeAccounts(Boolean(user));
+  const { data: linkedStatementData, isLoading: isLoadingLinkedStatement } = useLinkedOppositeStatement(
+    selectedLinkedAccount?.sourceType,
+    selectedLinkedAccount?.id,
   );
   const [showSaleMoreDetails, setShowSaleMoreDetails] = useState(false);
   const [showExpenseMoreDetails, setShowExpenseMoreDetails] = useState(false);
@@ -2308,6 +2315,9 @@ export default function RecordsScreen() {
       queryClient.invalidateQueries({ queryKey: ['farmer-crops'] });
       queryClient.invalidateQueries({ queryKey: ['parties'] });
       queryClient.invalidateQueries({ queryKey: ['parties', 'statement'] });
+      queryClient.invalidateQueries({ queryKey: ['unified-parties'] });
+      queryClient.invalidateQueries({ queryKey: ['labour-workers'] });
+      queryClient.invalidateQueries({ queryKey: ['labour-dashboard'] });
 
       const now = new Date();
       const saleDateForBill = saleDate ? formatDateDDMMYYYY(saleDate) : now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -3510,22 +3520,35 @@ export default function RecordsScreen() {
 
                               {paymentMode === 'PARTY' && (
                                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 }}>
-                                  <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#d97706' }}>Previous Balance (+):</Text>
-                                  <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#d97706' }}>{formatInr(previousPartyBalance)}</Text>
+                                  <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: previousPartyBalance < 0 ? '#dc2626' : '#d97706' }}>
+                                    {previousPartyBalance < 0 ? 'Previous Payable (-):' : 'Previous Balance (+):'}
+                                  </Text>
+                                  <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: previousPartyBalance < 0 ? '#dc2626' : '#d97706' }}>
+                                    {formatInr(Math.abs(previousPartyBalance))}
+                                  </Text>
                                 </View>
                               )}
 
-                              <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: isDark ? colors.cardBorder : '#f1f5f9', paddingTop: 4, marginTop: 2 }}>
-                                <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#16a34a' }}>
-                                  {paymentMode === 'CASH' ? 'Cash Received:' : 'Net Receivable Amount:'}
-                                </Text>
-                                <Text style={{ fontSize: 12.5, fontFamily: FONT.extraBold, color: '#16a34a' }}>
-                                  {formatInr(
-                                    (totalCartAmount - (Number(saleDiscount) || 0) + (Number(saleDelivery) || 0)) +
-                                    (paymentMode === 'PARTY' ? previousPartyBalance : 0)
-                                  )}
-                                </Text>
-                              </View>
+                              {(() => {
+                                const netCardAmount =
+                                  (totalCartAmount - (Number(saleDiscount) || 0) + (Number(saleDelivery) || 0)) +
+                                  (paymentMode === 'PARTY' ? previousPartyBalance : 0);
+                                const isNetPayable = paymentMode === 'PARTY' && netCardAmount < 0;
+                                return (
+                                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: isDark ? colors.cardBorder : '#f1f5f9', paddingTop: 4, marginTop: 2 }}>
+                                    <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: isNetPayable ? '#dc2626' : '#16a34a' }}>
+                                      {paymentMode === 'CASH'
+                                        ? 'Cash Received:'
+                                        : isNetPayable
+                                          ? 'Net Payable Balance:'
+                                          : 'Net Receivable Amount:'}
+                                    </Text>
+                                    <Text style={{ fontSize: 12.5, fontFamily: FONT.extraBold, color: isNetPayable ? '#dc2626' : '#16a34a' }}>
+                                      {formatInr(Math.abs(netCardAmount))}
+                                    </Text>
+                                  </View>
+                                );
+                              })()}
                             </View>
 
                             {/* Received Amount Input */}
@@ -4550,7 +4573,7 @@ export default function RecordsScreen() {
                     onPress={() => { tap(); setKhataSubView('WORKERS'); }}
                     style={{
                       flex: 1,
-                      minWidth: 96,
+                      minWidth: 84,
                       minHeight: 40,
                       paddingVertical: 8,
                       paddingHorizontal: 10,
@@ -4572,9 +4595,136 @@ export default function RecordsScreen() {
                     </Text>
                   </TouchableOpacity>
                 )}
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => { tap(); setKhataSubView('LINKED'); refetchLinkedAccounts(); }}
+                  style={{
+                    flex: 1,
+                    minWidth: 84,
+                    minHeight: 40,
+                    paddingVertical: 8,
+                    paddingHorizontal: 10,
+                    borderRadius: RADIUS.md,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: khataSubView === 'LINKED' ? theme.primary : (isDark ? colors.cardBg : '#f1f5f9'),
+                    borderWidth: 1,
+                    borderColor: khataSubView === 'LINKED' ? theme.primary : (isDark ? colors.cardBorder : '#e2e8f0'),
+                  }}
+                >
+                  <Text
+                    style={{ fontSize: 12, fontFamily: FONT.bold, color: khataSubView === 'LINKED' ? '#ffffff' : (isDark ? colors.textMuted : '#475569') }}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.82}
+                  >
+                    Linked{linkedAccountsData?.accounts?.length ? ` (${linkedAccountsData.accounts.length})` : ''}
+                  </Text>
+                </TouchableOpacity>
               </View>
 
-              {khataSubView === 'ALL_PARTIES' && canViewParties ? (
+              {khataSubView === 'LINKED' ? (
+                <ScrollView
+                  contentContainerStyle={{ padding: SPACING.md, paddingBottom: 160, width: '100%', maxWidth: 1200, alignSelf: 'center' }}
+                  showsVerticalScrollIndicator={false}
+                  refreshControl={
+                    <RefreshControl
+                      refreshing={isLoadingLinkedAccounts}
+                      onRefresh={() => { refetchLinkedAccounts(); }}
+                      tintColor="#16a34a"
+                      colors={['#16a34a', '#10b981']}
+                    />
+                  }
+                >
+                  <View style={{ backgroundColor: isDark ? colors.cardBg : '#ffffff', borderRadius: RADIUS.lg, borderWidth: 1, borderColor: isDark ? colors.cardBorder : '#e2e8f0', padding: 14, marginBottom: 12 }}>
+                    <Text style={{ fontSize: 15, fontFamily: FONT.extraBold, color: colors.text }}>
+                      Linked Counterparty Accounts
+                    </Text>
+                    <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b', marginTop: 3 }}>
+                      Accounts maintained by other farmers/traders linked to your mobile number. Their Receivable is shown here as your Payable, and their Payable as your Receivable.
+                    </Text>
+                    <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                      <View style={{ flex: 1, backgroundColor: isDark ? 'rgba(22, 163, 74, 0.14)' : '#f0fdf4', borderRadius: RADIUS.md, padding: 10, borderWidth: 1, borderColor: isDark ? 'rgba(22, 163, 74, 0.35)' : '#bbf7d0' }}>
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#16a34a' }}>Your Receivable</Text>
+                        <Text style={{ fontSize: 15, fontFamily: FONT.extraBold, color: '#16a34a', marginTop: 2 }}>
+                          {formatInr(linkedAccountsData?.totalReceivable ?? 0)}
+                        </Text>
+                      </View>
+                      <View style={{ flex: 1, backgroundColor: isDark ? 'rgba(220, 38, 38, 0.14)' : '#fef2f2', borderRadius: RADIUS.md, padding: 10, borderWidth: 1, borderColor: isDark ? 'rgba(220, 38, 38, 0.35)' : '#fecaca' }}>
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#dc2626' }}>Your Payable</Text>
+                        <Text style={{ fontSize: 15, fontFamily: FONT.extraBold, color: '#dc2626', marginTop: 2 }}>
+                          {formatInr(linkedAccountsData?.totalPayable ?? 0)}
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  {isLoadingLinkedAccounts ? (
+                    <ActivityIndicator color={theme.primary} size="large" style={{ marginVertical: 30 }} />
+                  ) : !linkedAccountsData?.accounts?.length ? (
+                    <View style={{ backgroundColor: isDark ? colors.cardBg : '#ffffff', borderRadius: RADIUS.lg, borderWidth: 1, borderColor: isDark ? colors.cardBorder : '#e2e8f0', padding: 28, alignItems: 'center' }}>
+                      <Ionicons name="link-outline" size={34} color={isDark ? colors.textMuted : '#94a3b8'} />
+                      <Text style={{ fontSize: 14, fontFamily: FONT.bold, color: colors.text, marginTop: 8 }}>No Linked Accounts Found</Text>
+                      <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b', textAlign: 'center', marginTop: 4 }}>
+                        When another farmer or trader adds your mobile number to their Khata, their ledger will mirror here automatically.
+                      </Text>
+                    </View>
+                  ) : (
+                    <View style={{ gap: 10 }}>
+                      {linkedAccountsData.accounts.map((acc) => {
+                        const isRec = acc.balance > 0;
+                        const isPay = acc.balance < 0;
+                        const badgeColor = isRec ? '#16a34a' : isPay ? '#dc2626' : (isDark ? colors.textMuted : '#64748b');
+                        const badgeBg = isRec ? (isDark ? 'rgba(22, 163, 74, 0.16)' : '#dcfce7') : isPay ? (isDark ? 'rgba(220, 38, 38, 0.16)' : '#fee2e2') : (isDark ? '#1e293b' : '#f1f5f9');
+                        return (
+                          <TouchableOpacity
+                            key={`${acc.sourceType}_${acc.id}`}
+                            activeOpacity={0.85}
+                            onPress={() => { tap(); setSelectedLinkedAccount(acc); }}
+                            style={{
+                              backgroundColor: isDark ? colors.cardBg : '#ffffff',
+                              borderRadius: RADIUS.lg,
+                              borderWidth: 1,
+                              borderColor: isDark ? colors.cardBorder : '#e2e8f0',
+                              padding: 14,
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: 10,
+                            }}
+                          >
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                <Text style={{ fontSize: 14.5, fontFamily: FONT.extraBold, color: colors.text }} numberOfLines={1}>
+                                  {acc.counterpartyName}
+                                </Text>
+                                <View style={{ backgroundColor: isDark ? '#1e293b' : '#f1f5f9', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 }}>
+                                  <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? colors.textMuted : '#475569' }}>
+                                    {acc.sourceType}
+                                  </Text>
+                                </View>
+                              </View>
+                              <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b', marginTop: 2 }} numberOfLines={1}>
+                                {[acc.counterpartyMobile, acc.location, `Saved as: ${acc.partyNameInOwnerBook}`].filter(Boolean).join(' · ')}
+                              </Text>
+                            </View>
+                            <View style={{ alignItems: 'flex-end' }}>
+                              <View style={{ backgroundColor: badgeBg, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 }}>
+                                <Text style={{ fontSize: 12.5, fontFamily: FONT.extraBold, color: badgeColor }}>
+                                  {isRec ? `↑ ${formatInr(acc.balance)}` : isPay ? `↓ ${formatInr(Math.abs(acc.balance))}` : '₹0'}
+                                </Text>
+                              </View>
+                              <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: badgeColor, marginTop: 3 }}>
+                                {isRec ? 'Receivable' : isPay ? 'Payable' : 'Settled'}
+                              </Text>
+                            </View>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  )}
+                </ScrollView>
+              ) : khataSubView === 'ALL_PARTIES' && canViewParties ? (
                 <ScrollView
                   contentContainerStyle={{ padding: SPACING.md, paddingBottom: 160 }}
                   showsVerticalScrollIndicator={false}
@@ -4740,18 +4890,11 @@ export default function RecordsScreen() {
                     activeOpacity={0.85}
                     onPress={() => {
                       tap();
-                      if ((item as any).isWorker || (item as any).__type === 'LABOUR') {
-                        setVoucherInitialType(itemVoucherType);
-                        setVoucherInitialParty(item);
-                        setLockVoucherParty(true);
-                        setShowPaymentVoucherModal(true);
-                      } else {
-                        setIsPaymentFormOpen(false);
-                        setPaymentAmount('');
-                        setPaymentNote('');
-                        setPaymentError(null);
-                        setStatementPartyId(item.id);
-                      }
+                      setIsPaymentFormOpen(false);
+                      setPaymentAmount('');
+                      setPaymentNote('');
+                      setPaymentError(null);
+                      setStatementPartyId(item.id);
                     }}
                   >
                     <View style={[styles.cardIconWrap, { backgroundColor: itemBg }]}>
@@ -5357,6 +5500,112 @@ export default function RecordsScreen() {
           paymentReceiptId: e.paymentReceiptId || e.paymentReceipt?.id,
         }))}
       />
+
+      {/* Linked Counterparty Statement Modal (Read-only Inverted Ledger) */}
+      <Modal
+        visible={!!selectedLinkedAccount}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setSelectedLinkedAccount(null)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.55)', justifyContent: 'flex-end' }}>
+          <View style={{
+            backgroundColor: isDark ? colors.cardBg : '#ffffff',
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
+            maxHeight: '85%',
+            padding: 18,
+            paddingBottom: 28,
+            width: '100%',
+            maxWidth: 720,
+            alignSelf: 'center',
+          }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ fontSize: 16, fontFamily: FONT.extraBold, color: colors.text }} numberOfLines={1}>
+                  {selectedLinkedAccount?.counterpartyName || 'Linked Account'}
+                </Text>
+                <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b' }}>
+                  Counterparty Mirror Statement · {selectedLinkedAccount?.sourceType}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => setSelectedLinkedAccount(null)}
+                style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: isDark ? '#1e293b' : '#f1f5f9', alignItems: 'center', justifyContent: 'center' }}
+              >
+                <Ionicons name="close" size={20} color={colors.text} />
+              </TouchableOpacity>
+            </View>
+
+            {(() => {
+              const bal = linkedStatementData?.balance ?? selectedLinkedAccount?.balance ?? 0;
+              const isRec = bal > 0;
+              const isPay = bal < 0;
+              const color = isRec ? '#16a34a' : isPay ? '#dc2626' : (isDark ? colors.textMuted : '#64748b');
+              const bg = isRec ? (isDark ? 'rgba(22, 163, 74, 0.14)' : '#f0fdf4') : isPay ? (isDark ? 'rgba(220, 38, 38, 0.14)' : '#fef2f2') : (isDark ? '#1e293b' : '#f8fafc');
+              return (
+                <View style={{ backgroundColor: bg, borderRadius: RADIUS.md, padding: 12, marginBottom: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color }}>
+                    {isRec ? 'Your Receivable (Lendari)' : isPay ? 'Your Payable (Dendari)' : 'Settled Balance'}
+                  </Text>
+                  <Text style={{ fontSize: 16, fontFamily: FONT.extraBold, color }}>
+                    {formatInr(Math.abs(bal))}
+                  </Text>
+                </View>
+              );
+            })()}
+
+            {isLoadingLinkedStatement ? (
+              <ActivityIndicator color={theme.primary} size="large" style={{ marginVertical: 28 }} />
+            ) : !linkedStatementData?.entries?.length ? (
+              <Text style={{ textAlign: 'center', color: isDark ? colors.textMuted : '#64748b', fontSize: 13, marginVertical: 24 }}>
+                No transactions found in this linked ledger.
+              </Text>
+            ) : (
+              <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 420 }}>
+                <View style={{ gap: 8 }}>
+                  {linkedStatementData.entries.map((entry) => {
+                    const isPlus = entry.delta >= 0;
+                    const runColor = entry.runningBalance > 0 ? '#16a34a' : entry.runningBalance < 0 ? '#dc2626' : (isDark ? colors.textMuted : '#64748b');
+                    return (
+                      <View
+                        key={entry.id}
+                        style={{
+                          borderWidth: 1,
+                          borderColor: isDark ? colors.cardBorder : '#e2e8f0',
+                          borderRadius: RADIUS.md,
+                          padding: 10,
+                          flexDirection: 'row',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: 8,
+                        }}
+                      >
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: colors.text }} numberOfLines={1}>
+                            {entry.label}
+                          </Text>
+                          <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b' }} numberOfLines={2}>
+                            {formatDateDDMMYYYY(entry.date)} · {entry.reason}
+                          </Text>
+                        </View>
+                        <View style={{ alignItems: 'flex-end' }}>
+                          <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: isPlus ? '#16a34a' : '#dc2626' }}>
+                            {isPlus ? `+${formatInr(entry.delta)}` : `-${formatInr(Math.abs(entry.delta))}`}
+                          </Text>
+                          <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: runColor }}>
+                            Bal: {entry.runningBalance > 0 ? `${formatInr(entry.runningBalance)} Cr` : entry.runningBalance < 0 ? `${formatInr(Math.abs(entry.runningBalance))} Dr` : '₹0'}
+                          </Text>
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+              </ScrollView>
+            )}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }

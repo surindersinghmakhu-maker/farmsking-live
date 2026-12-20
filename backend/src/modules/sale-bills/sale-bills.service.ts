@@ -289,9 +289,17 @@ export class SaleBillsService {
   async remove(user: AuthUser, id: string) {
     await assertSupervisorPermission(this.prisma, user, 'sales', 'entry');
     const bill = await this.findOneOrThrow(user, id);
-    // Delete all linked party ledger entries first to avoid orphaned records
+    // Delete all linked party ledger entries and any linked worker crop-sale deductions
     await this.prisma.partyLedgerEntry.deleteMany({
       where: { saleBillId: bill.id },
+    });
+    await this.prisma.labourPayment.updateMany({
+      where: {
+        farmerId: bill.farmerId,
+        deletedAt: null,
+        notes: { contains: `[SALE_BILL:${bill.id}]` },
+      },
+      data: { deletedAt: new Date() },
     });
     // Delete the sale bill
     return this.prisma.saleBill.delete({

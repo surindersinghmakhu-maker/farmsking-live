@@ -113,11 +113,32 @@ export function LabourManagementSection({
   const [workerDefaultRate, setWorkerDefaultRate] = useState('');
   const [workerDefaultUnit, setWorkerDefaultUnit] = useState('Days');
   const [workerNotes, setWorkerNotes] = useState('');
+  const [workerOpeningBalance, setWorkerOpeningBalance] = useState('');
+  const [workerOpeningBalanceType, setWorkerOpeningBalanceType] = useState<'PAYABLE' | 'RECEIVABLE'>('PAYABLE');
   const [workerError, setWorkerError] = useState<string | null>(null);
   const [isAddUnitDropdownOpen, setIsAddUnitDropdownOpen] = useState(false);
 
   // Auto-search worker profiles by 10-digit mobile number
   const { data: searchMobileResult, isLoading: isSearchingMobile } = useSearchWorkersByMobile(workerMobile);
+
+  const hasWorkerOnMobile = React.useMemo(() => {
+    const clean10 = (workerMobile || '').replace(/\D/g, '').slice(-10);
+    if (clean10.length !== 10) return false;
+    const localMatch = (workers || []).some(
+      (w) => (w.mobile || '').replace(/\D/g, '').slice(-10) === clean10,
+    );
+    const remoteMatch = (searchMobileResult?.profiles?.length ?? 0) > 0;
+    return localMatch || remoteMatch;
+  }, [workerMobile, workers, searchMobileResult]);
+
+  React.useEffect(() => {
+    if (editingWorker) return;
+    if (hasWorkerOnMobile && workerRelation === 'Head / Self') {
+      setWorkerRelation('Other');
+    } else if (!hasWorkerOnMobile && workerRelation !== 'Head / Self') {
+      setWorkerRelation('Head / Self');
+    }
+  }, [hasWorkerOnMobile, editingWorker, workerRelation]);
 
   // Form States - Work Entry
   const { data: myCrops = [] } = useMyCrops();
@@ -255,8 +276,13 @@ export function LabourManagementSection({
           defaultRate: workerDefaultRate ? Number(workerDefaultRate) : undefined,
           defaultUnit: workerDefaultUnit.trim() || 'Days',
           notes: workerNotes.trim() || undefined,
+          ...(Number(workerOpeningBalance) > 0
+            ? { openingBalance: Number(workerOpeningBalance), openingBalanceType: workerOpeningBalanceType }
+            : {}),
         });
       }
+      setWorkerOpeningBalance('');
+      setWorkerOpeningBalanceType('PAYABLE');
       setShowAddWorkerModal(false);
       resetWorkerForm();
     } catch (err: any) {
@@ -1078,7 +1104,14 @@ export function LabourManagementSection({
               />
 
               {/* FIELD 3: RELATION / RISHTA */}
-              <Text style={styles.label}>Family Relation / Rishta</Text>
+              <Text style={styles.label}>
+                Family Relation / Rishta{' '}
+                {!editingWorker ? (
+                  <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: hasWorkerOnMobile ? '#d97706' : '#16a34a' }}>
+                    {hasWorkerOnMobile ? '(Mobile already has Head · Pick Member)' : '(1st Worker on Mobile · Head / Self)'}
+                  </Text>
+                ) : null}
+              </Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginBottom: 8 }}>
                 {[
                   { key: 'Head / Self', label: '👨‍🌾 Head / Self' },
@@ -1089,14 +1122,23 @@ export function LabourManagementSection({
                   { key: 'Other', label: '👷 Member' },
                 ].map((r) => {
                   const isSelected = workerRelation === r.key;
+                  const isOptionDisabled = !editingWorker && (
+                    hasWorkerOnMobile
+                      ? r.key === 'Head / Self'
+                      : r.key !== 'Head / Self'
+                  );
                   return (
                     <TouchableOpacity
                       key={r.key}
+                      disabled={isOptionDisabled}
                       style={[
                         { paddingHorizontal: 10, paddingVertical: 5, borderRadius: RADIUS.pill, borderWidth: 1, borderColor: isDark ? colors.cardBorder : '#cbd5e1', backgroundColor: isDark ? colors.cardBg : '#f8fafc' },
                         isSelected && { backgroundColor: '#16a34a', borderColor: '#16a34a' },
+                        isOptionDisabled && { opacity: 0.4 },
                       ]}
-                      onPress={() => setWorkerRelation(r.key)}
+                      onPress={() => {
+                        if (!isOptionDisabled) setWorkerRelation(r.key);
+                      }}
                     >
                       <Text style={[{ fontSize: 11.5, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#475569' }, isSelected && { color: '#ffffff', fontFamily: FONT.bold }]}>
                         {r.label}
@@ -1163,6 +1205,56 @@ export function LabourManagementSection({
                 value={workerNotes}
                 onChangeText={setWorkerNotes}
               />
+
+              {!editingWorker && (
+                <>
+                  <Text style={styles.label}>Opening Balance (Old Pending, Optional)</Text>
+                  <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginBottom: 8 }}>
+                    <TextInput
+                      style={[styles.input, { flex: 1, marginBottom: 0 }]}
+                      placeholder="₹ Amount (e.g. 500)"
+                      placeholderTextColor="#94a3b8"
+                      keyboardType="numeric"
+                      value={workerOpeningBalance}
+                      onChangeText={setWorkerOpeningBalance}
+                    />
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => setWorkerOpeningBalanceType('PAYABLE')}
+                      style={{
+                        paddingHorizontal: 10,
+                        height: 40,
+                        borderRadius: RADIUS.md,
+                        justifyContent: 'center',
+                        backgroundColor: workerOpeningBalanceType === 'PAYABLE' ? '#dc2626' : (isDark ? colors.cardBg : '#f1f5f9'),
+                        borderWidth: 1,
+                        borderColor: workerOpeningBalanceType === 'PAYABLE' ? '#dc2626' : (isDark ? colors.cardBorder : '#cbd5e1'),
+                      }}
+                    >
+                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: workerOpeningBalanceType === 'PAYABLE' ? '#ffffff' : (isDark ? colors.text : '#475569') }}>
+                        Payable
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => setWorkerOpeningBalanceType('RECEIVABLE')}
+                      style={{
+                        paddingHorizontal: 10,
+                        height: 40,
+                        borderRadius: RADIUS.md,
+                        justifyContent: 'center',
+                        backgroundColor: workerOpeningBalanceType === 'RECEIVABLE' ? '#16a34a' : (isDark ? colors.cardBg : '#f1f5f9'),
+                        borderWidth: 1,
+                        borderColor: workerOpeningBalanceType === 'RECEIVABLE' ? '#16a34a' : (isDark ? colors.cardBorder : '#cbd5e1'),
+                      }}
+                    >
+                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: workerOpeningBalanceType === 'RECEIVABLE' ? '#ffffff' : (isDark ? colors.text : '#475569') }}>
+                        Receivable
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </>
+              )}
             </ScrollView>
 
             {workerError ? <Text style={styles.errorText}>{workerError}</Text> : null}
@@ -1495,7 +1587,7 @@ export function LabourManagementSection({
               {/* ROW 2: PAYMENT AMOUNT & CASH / UPI RADIO SIDE-BY-SIDE */}
               <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', marginBottom: 12 }}>
                 <View style={{ flex: 1.1 }}>
-                  <Text style={styles.label}>Payment Amount (₹) *</Text>
+                  <Text style={styles.label}>Cash/UPI Paid to Worker (₹) *</Text>
                   <TextInput
                     style={[styles.input, { height: 40 }]}
                     placeholder="e.g. 1000"

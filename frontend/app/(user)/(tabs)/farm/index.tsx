@@ -1425,7 +1425,6 @@ export default function FarmListScreen() {
                       setShowLocationModal(true);
                     }}
                   >
-                    <Ionicons name="planet" size={13} color={isDark ? '#94a3b8' : '#64748b'} />
                     <Text
                       style={{ fontSize: 11.5, fontFamily: FONT.bold, color: isDark ? '#94a3b8' : '#64748b' }}
                       numberOfLines={1}

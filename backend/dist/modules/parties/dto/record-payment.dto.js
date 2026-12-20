@@ -24,4 +24,9 @@ __decorate([
     (0, class_validator_1.IsString)(),
     __metadata("design:type", String)
 ], RecordPaymentDto.prototype, "reason", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], RecordPaymentDto.prototype, "date", void 0);
 //# sourceMappingURL=record-payment.dto.js.map

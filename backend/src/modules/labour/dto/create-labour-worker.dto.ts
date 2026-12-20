@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsNumber, IsOptional, IsString, Min } from 'class-validator';
+import { IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from 'class-validator';
 
 export class CreateLabourWorkerDto {
   @IsString()
@@ -37,6 +37,15 @@ export class CreateLabourWorkerDto {
   @IsString()
   @IsOptional()
   farmId?: string;
+
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @IsOptional()
+  openingBalance?: number;
+
+  @IsIn(['PAYABLE', 'RECEIVABLE'])
+  @IsOptional()
+  openingBalanceType?: 'PAYABLE' | 'RECEIVABLE';
 }
 
 export class UpdateLabourWorkerDto {

@@ -21,4 +21,8 @@ export class CreateSprayItemTemplateDto {
   @IsOptional()
   @IsString()
   alternative2?: string;
+
+  @IsOptional()
+  @IsString()
+  photoUrl?: string;
 }

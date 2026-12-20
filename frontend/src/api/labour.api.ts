@@ -18,6 +18,8 @@ export interface CreateLabourWorkerPayload {
   defaultUnit?: string;
   notes?: string;
   farmId?: string;
+  openingBalance?: number;
+  openingBalanceType?: 'PAYABLE' | 'RECEIVABLE';
 }
 
 export interface UpdateLabourWorkerPayload {

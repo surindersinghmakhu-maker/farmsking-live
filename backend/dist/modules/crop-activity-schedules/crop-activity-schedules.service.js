@@ -58,7 +58,9 @@ let CropActivitySchedulesService = class CropActivitySchedulesService {
         if (!cropCycle) {
             throw new common_1.NotFoundException('Crop cycle not found.');
         }
-        await this.advisorAssignmentService.assertAdvisorAssignedToFarmer(advisorId, cropCycle.plot.farm.ownerId);
+        if (cropCycle.assignedAdvisorId !== advisorId) {
+            await this.advisorAssignmentService.assertAdvisorAssignedToFarmer(advisorId, cropCycle.plot.farm.ownerId);
+        }
         return cropCycle;
     }
     async create(user, dto) {
@@ -227,7 +229,9 @@ let CropActivitySchedulesService = class CropActivitySchedulesService {
     }
     async remind(user, id) {
         const activity = await this.findOneOrThrow(id);
-        await this.advisorAssignmentService.assertAdvisorAssignedToFarmer(user.id, activity.cropCycle.plot.farm.ownerId);
+        if (activity.cropCycle.assignedAdvisorId !== user.id) {
+            await this.advisorAssignmentService.assertAdvisorAssignedToFarmer(user.id, activity.cropCycle.plot.farm.ownerId);
+        }
         const farmerId = activity.cropCycle.plot.farm.ownerId;
         const dueDate = new Date(activity.scheduledDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
         const reminderText = `Reminder: "${activity.title}" for ${activity.cropCycle.cropName} was scheduled for ${dueDate}. Please complete it soon.`;
@@ -238,7 +242,9 @@ let CropActivitySchedulesService = class CropActivitySchedulesService {
     }
     async update(user, id, dto) {
         const activity = await this.findOneOrThrow(id);
-        await this.advisorAssignmentService.assertAdvisorAssignedToFarmer(user.id, activity.cropCycle.plot.farm.ownerId);
+        if (activity.cropCycle.assignedAdvisorId !== user.id) {
+            await this.advisorAssignmentService.assertAdvisorAssignedToFarmer(user.id, activity.cropCycle.plot.farm.ownerId);
+        }
         this.assertCropCycleNotLocked(activity.cropCycle);
         const { scheduledDate, ...rest } = dto;
         const updated = await this.prisma.cropActivitySchedule.update({
@@ -269,7 +275,9 @@ let CropActivitySchedulesService = class CropActivitySchedulesService {
     async remove(user, id) {
         const activity = await this.findOneOrThrow(id);
         if ((0, auth_user_util_1.hasActiveRole)(user, client_1.Role.ADVISOR)) {
-            await this.advisorAssignmentService.assertAdvisorAssignedToFarmer(user.id, activity.cropCycle.plot.farm.ownerId);
+            if (activity.cropCycle.assignedAdvisorId !== user.id) {
+                await this.advisorAssignmentService.assertAdvisorAssignedToFarmer(user.id, activity.cropCycle.plot.farm.ownerId);
+            }
         }
         else if ((0, auth_user_util_1.hasActiveRole)(user, client_1.Role.FARMER) || (0, auth_user_util_1.hasActiveRole)(user, client_1.Role.SUPERVISOR)) {
             await (0, supervisor_permission_util_1.assertSupervisorPermission)(this.prisma, user, 'spray', 'entry');

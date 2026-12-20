@@ -110,6 +110,8 @@ export function AllPartiesSection({
   const [newMobile, setNewMobile] = useState('');
   const [newAddress, setNewAddress] = useState('');
   const [newPartyType, setNewPartyType] = useState<'BUYER' | 'SUPPLIER' | 'SERVICE' | 'WORKER' | 'OTHER'>('BUYER');
+  const [newOpeningBalance, setNewOpeningBalance] = useState('');
+  const [newOpeningBalanceType, setNewOpeningBalanceType] = useState<'PAYABLE' | 'RECEIVABLE'>('RECEIVABLE');
   const [showOtpInput, setShowOtpInput] = useState(false);
   const [otpCode, setOtpCode] = useState('');
   const [isVerified, setIsVerified] = useState(false);
@@ -215,7 +217,7 @@ export function AllPartiesSection({
         mobile: w.mobile,
         address: w.address,
         category: 'LABOUR',
-        balance: Number(w.pendingBalance || 0),
+        balance: -Number(w.pendingBalance || 0),
         isLabourWorker: true,
         rawWorker: w,
       });
@@ -308,17 +310,20 @@ export function AllPartiesSection({
     }
 
     try {
+      const openingNum = Number(newOpeningBalance) || 0;
       if (newPartyType === 'WORKER') {
         await createWorker.mutateAsync({
           name: newName.trim(),
           mobile: newMobile.trim() || undefined,
           address: newAddress.trim() || undefined,
+          ...(openingNum > 0 ? { openingBalance: openingNum, openingBalanceType: newOpeningBalanceType } : {}),
         });
       } else {
         await createParty.mutateAsync({
           name: newName.trim(),
           mobile: newMobile.trim() || undefined,
           address: newAddress.trim() || '',
+          ...(openingNum > 0 ? { openingBalance: openingNum, openingBalanceType: newOpeningBalanceType } : {}),
         });
       }
       setShowCreateModal(false);
@@ -326,6 +331,8 @@ export function AllPartiesSection({
       setNewMobile('');
       setNewAddress('');
       setNewPartyType('BUYER');
+      setNewOpeningBalance('');
+      setNewOpeningBalanceType('RECEIVABLE');
       setIsVerified(false);
       setShowOtpInput(false);
       setOtpNotice(null);
@@ -416,21 +423,12 @@ export function AllPartiesSection({
             let isDr = false;
             let isCr = false;
 
-            if (item.isLabourWorker) {
-              if (item.balance > 0) {
-                balanceText = `₹${item.balance.toLocaleString('en-IN')} Dr`;
-                isDr = true;
-              } else {
-                balanceText = '₹0 Nil';
-              }
-            } else {
-              if (item.balance > 0) {
-                balanceText = `₹${item.balance.toLocaleString('en-IN')} Cr`;
-                isCr = true;
-              } else if (item.balance < 0) {
-                balanceText = `₹${Math.abs(item.balance).toLocaleString('en-IN')} Dr`;
-                isDr = true;
-              }
+            if (item.balance > 0) {
+              balanceText = `₹${item.balance.toLocaleString('en-IN')} Cr`;
+              isCr = true;
+            } else if (item.balance < 0) {
+              balanceText = `₹${Math.abs(item.balance).toLocaleString('en-IN')} Dr`;
+              isDr = true;
             }
 
             const badgeBg = isDr ? '#fef2f2' : isCr ? '#f0fdf4' : '#f8fafc';
@@ -740,6 +738,54 @@ export function AllPartiesSection({
                 value={newAddress}
                 onChangeText={setNewAddress}
               />
+
+              <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isDark ? colors.text : '#0f172a', marginTop: 10, marginBottom: 4 }}>
+                Opening Balance (Old Pending, Optional)
+              </Text>
+              <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                <TextInput
+                  style={[styles.pillInput, { flex: 1 }]}
+                  placeholder="₹ Amount (e.g. 500)"
+                  placeholderTextColor={isDark ? '#64748b' : '#94a3b8'}
+                  keyboardType="numeric"
+                  value={newOpeningBalance}
+                  onChangeText={setNewOpeningBalance}
+                />
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => setNewOpeningBalanceType('RECEIVABLE')}
+                  style={{
+                    paddingHorizontal: 10,
+                    height: 40,
+                    borderRadius: RADIUS.md,
+                    justifyContent: 'center',
+                    backgroundColor: newOpeningBalanceType === 'RECEIVABLE' ? '#16a34a' : (isDark ? '#0b1329' : '#f1f5f9'),
+                    borderWidth: 1,
+                    borderColor: newOpeningBalanceType === 'RECEIVABLE' ? '#16a34a' : (isDark ? colors.cardBorder : '#cbd5e1'),
+                  }}
+                >
+                  <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: newOpeningBalanceType === 'RECEIVABLE' ? '#ffffff' : (isDark ? colors.text : '#475569') }}>
+                    Receivable
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => setNewOpeningBalanceType('PAYABLE')}
+                  style={{
+                    paddingHorizontal: 10,
+                    height: 40,
+                    borderRadius: RADIUS.md,
+                    justifyContent: 'center',
+                    backgroundColor: newOpeningBalanceType === 'PAYABLE' ? '#dc2626' : (isDark ? '#0b1329' : '#f1f5f9'),
+                    borderWidth: 1,
+                    borderColor: newOpeningBalanceType === 'PAYABLE' ? '#dc2626' : (isDark ? colors.cardBorder : '#cbd5e1'),
+                  }}
+                >
+                  <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: newOpeningBalanceType === 'PAYABLE' ? '#ffffff' : (isDark ? colors.text : '#475569') }}>
+                    Payable
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </ScrollView>
 
             {createError ? <Text style={styles.errorText}>{createError}</Text> : null}
@@ -784,12 +830,6 @@ export function AllPartiesSection({
 
 /** Statement Modal Helper Component */
 function StatementViewModal({ item, onClose }: { item: UnifiedPartyItem; onClose: () => void }) {
-  const isLabour = item.isLabourWorker;
-
-  if (isLabour) {
-    return <WorkerStatementModal workerId={item.originalId} onClose={onClose} />;
-  }
-
   return <PartyStatementModalInner partyId={item.originalId} partyName={item.name} onClose={onClose} />;
 }
 

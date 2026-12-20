@@ -48,6 +48,7 @@ export declare class PublicPartiesController {
                 ownerId: string;
                 address: string | null;
                 kingId?: undefined;
+                isWorker?: undefined;
             } | {
                 id: string;
                 ownerId: string | null;
@@ -57,6 +58,17 @@ export declare class PublicPartiesController {
                 createdAt: Date;
                 kingId: string;
                 isUnified: boolean;
+                isWorker: boolean;
+            } | {
+                id: string;
+                ownerId: string;
+                name: string;
+                address: string;
+                mobile: string | null;
+                createdAt: Date;
+                isUnified: boolean;
+                isWorker: boolean;
+                kingId?: undefined;
             };
             balance: number;
             entries: any[];

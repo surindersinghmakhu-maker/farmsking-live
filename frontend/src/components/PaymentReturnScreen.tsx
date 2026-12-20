@@ -106,6 +106,17 @@ export function PaymentReturnScreen({ title = 'Payment Status' }: { title?: stri
           queryClient.invalidateQueries({ queryKey: ['wallet'] }),
           refreshUser?.(),
         ]);
+
+        if (active && finalState === 'SUCCESS' && planPaymentId && user) {
+          setTimeout(() => {
+            if (!active) return;
+            const roles = [user.role, ...(user.roles || [])];
+            const isPartner = roles.some((r) => ['AGENT', 'ADVISOR', 'FARM_ADVISOR', 'GARDEN_ADVISOR'].includes(r));
+            if (!isPartner) {
+              router.replace('/(user)/(tabs)/farm?subtab=CROP_CARE' as any);
+            }
+          }, 1200);
+        }
       } catch {
         if (!active) return;
         setStatusLabel('PENDING');
@@ -133,6 +144,11 @@ export function PaymentReturnScreen({ title = 'Payment Status' }: { title?: stri
         return;
       }
       const isPartner = roles.some((r) => ['AGENT', 'ADVISOR', 'FARM_ADVISOR', 'GARDEN_ADVISOR'].includes(r));
+      const isPlanBooking = Boolean(params.plan_payment_id || (params.order_id && String(params.order_id).startsWith('PLAN-')));
+      if (!isPartner && isPlanBooking) {
+        router.replace('/(user)/(tabs)/farm?subtab=CROP_CARE' as any);
+        return;
+      }
       router.replace((isPartner ? '/(partner)/(tabs)' : '/(user)/(tabs)') as any);
     } else {
       router.replace('/(auth)/login' as any);
@@ -194,7 +210,13 @@ export function PaymentReturnScreen({ title = 'Payment Status' }: { title?: stri
               onPress={handleGoHome}
               activeOpacity={0.85}
             >
-              <Text style={styles.primaryBtnText}>{checking ? 'Confirming Payment...' : 'Go to My Dashboard'}</Text>
+              <Text style={styles.primaryBtnText}>
+                {checking
+                  ? 'Confirming Payment...'
+                  : (params.plan_payment_id || (params.order_id && String(params.order_id).startsWith('PLAN-')))
+                    ? 'Back to Crop Doctor'
+                    : 'Go to My Dashboard'}
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.secondaryBtn} onPress={handleGoOrders} activeOpacity={0.85}>

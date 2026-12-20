@@ -250,6 +250,14 @@ let SaleBillsService = class SaleBillsService {
         await this.prisma.partyLedgerEntry.deleteMany({
             where: { saleBillId: bill.id },
         });
+        await this.prisma.labourPayment.updateMany({
+            where: {
+                farmerId: bill.farmerId,
+                deletedAt: null,
+                notes: { contains: `[SALE_BILL:${bill.id}]` },
+            },
+            data: { deletedAt: new Date() },
+        });
         return this.prisma.saleBill.delete({
             where: { id: bill.id },
         });

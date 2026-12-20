@@ -11,6 +11,7 @@ export interface CreateCropProblemPayload {
   isOneTimeAppointment?: boolean;
   payWithWallet?: boolean;
   awaitingMedia?: boolean;
+  audioUrl?: string;
 }
 
 export interface RespondCropProblemPayload {
@@ -87,7 +88,7 @@ export async function cancelRefundCropProblem(id: string): Promise<CropProblem> 
 
 export async function submitCropProblemMedia(
   id: string,
-  payload: { photoUrls?: string[]; videoUrl?: string },
+  payload: { photoUrls?: string[]; videoUrl?: string; audioUrl?: string },
 ): Promise<CropProblem> {
   const { data } = await apiClient.post<CropProblem>(`/crop-problems/${id}/submit-media`, payload);
   return data;

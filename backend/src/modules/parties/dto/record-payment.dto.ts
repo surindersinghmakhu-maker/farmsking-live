@@ -8,4 +8,8 @@ export class RecordPaymentDto {
   @IsOptional()
   @IsString()
   reason?: string;
+
+  @IsOptional()
+  @IsString()
+  date?: string;
 }

@@ -33,7 +33,7 @@ export class CropActivitySchedulesService {
     }
   }
 
-  /** Loads the crop cycle's owning farmer and confirms this advisor is actively assigned to them. */
+  /** Loads the crop cycle's owning farmer and confirms this advisor is actively assigned to them or to this crop. */
   private async assertAdvisorAssignedToCropCycle(advisorId: string, cropCycleId: string) {
     const cropCycle = await this.prisma.cropCycle.findFirst({
       where: { id: cropCycleId, deletedAt: null },
@@ -42,7 +42,9 @@ export class CropActivitySchedulesService {
     if (!cropCycle) {
       throw new NotFoundException('Crop cycle not found.');
     }
-    await this.advisorAssignmentService.assertAdvisorAssignedToFarmer(advisorId, cropCycle.plot.farm.ownerId);
+    if (cropCycle.assignedAdvisorId !== advisorId) {
+      await this.advisorAssignmentService.assertAdvisorAssignedToFarmer(advisorId, cropCycle.plot.farm.ownerId);
+    }
     return cropCycle;
   }
 
@@ -268,7 +270,9 @@ export class CropActivitySchedulesService {
    */
   async remind(user: AuthUser, id: string) {
     const activity = await this.findOneOrThrow(id);
-    await this.advisorAssignmentService.assertAdvisorAssignedToFarmer(user.id, activity.cropCycle.plot.farm.ownerId);
+    if (activity.cropCycle.assignedAdvisorId !== user.id) {
+      await this.advisorAssignmentService.assertAdvisorAssignedToFarmer(user.id, activity.cropCycle.plot.farm.ownerId);
+    }
     const farmerId = activity.cropCycle.plot.farm.ownerId;
 
     const dueDate = new Date(activity.scheduledDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
@@ -290,7 +294,9 @@ export class CropActivitySchedulesService {
 
   async update(user: AuthUser, id: string, dto: UpdateActivityScheduleDto) {
     const activity = await this.findOneOrThrow(id);
-    await this.advisorAssignmentService.assertAdvisorAssignedToFarmer(user.id, activity.cropCycle.plot.farm.ownerId);
+    if (activity.cropCycle.assignedAdvisorId !== user.id) {
+      await this.advisorAssignmentService.assertAdvisorAssignedToFarmer(user.id, activity.cropCycle.plot.farm.ownerId);
+    }
     this.assertCropCycleNotLocked(activity.cropCycle);
 
     const { scheduledDate, ...rest } = dto;
@@ -333,7 +339,9 @@ export class CropActivitySchedulesService {
   async remove(user: AuthUser, id: string) {
     const activity = await this.findOneOrThrow(id);
     if (hasActiveRole(user, Role.ADVISOR)) {
+      if (activity.cropCycle.assignedAdvisorId !== user.id) {
       await this.advisorAssignmentService.assertAdvisorAssignedToFarmer(user.id, activity.cropCycle.plot.farm.ownerId);
+    }
     } else if (hasActiveRole(user, Role.FARMER) || hasActiveRole(user, Role.SUPERVISOR)) {
       await assertSupervisorPermission(this.prisma, user, 'spray', 'entry');
       const ownerId = getEffectiveFarmerId(user);

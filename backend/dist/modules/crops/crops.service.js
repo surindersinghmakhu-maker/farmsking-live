@@ -1155,8 +1155,12 @@ let CropsService = CropsService_1 = class CropsService {
         }
         const farmerOwnerId = cropCycle.plot.farm.ownerId;
         const isAdmin = user.role === client_1.Role.ADMIN || user.role === client_1.Role.SUPER_ADMIN;
+        const isAdvisorRole = user.role === client_1.Role.ADVISOR ||
+            (Array.isArray(user.roles) && user.roles.includes(client_1.Role.ADVISOR));
         if (!isAdmin) {
-            if (user.role === client_1.Role.ADVISOR) {
+            if (cropCycle.assignedAdvisorId === user.id) {
+            }
+            else if (isAdvisorRole) {
                 await this.advisorAssignmentService.assertAdvisorAssignedToFarmer(user.id, farmerOwnerId);
             }
             else {

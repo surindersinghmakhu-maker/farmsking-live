@@ -8,6 +8,8 @@ export declare class CreateLabourWorkerDto {
     defaultUnit?: string;
     notes?: string;
     farmId?: string;
+    openingBalance?: number;
+    openingBalanceType?: 'PAYABLE' | 'RECEIVABLE';
 }
 export declare class UpdateLabourWorkerDto {
     name?: string;

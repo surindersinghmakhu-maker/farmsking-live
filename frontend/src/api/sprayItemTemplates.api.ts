@@ -7,6 +7,7 @@ export interface SprayItemTemplatePayload {
   dose?: string;
   alternative1?: string;
   alternative2?: string;
+  photoUrl?: string;
 }
 
 /** Advisor: create a reusable item/dose/alternatives row for quick-filling spray schedule entries. */

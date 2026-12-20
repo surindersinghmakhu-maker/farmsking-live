@@ -802,6 +802,27 @@ let FarmerPlanPaymentsService = FarmerPlanPaymentsService_1 = class FarmerPlanPa
             }
             const subEndDate = new Date(now.getTime() + request.daysGranted * DAY_MS);
             const cleanTierNote = tierTagMatch ? `[MONTHLY_TIER:${tierTagMatch[1]}|CROPS:${tierTagMatch[2]}${tierTagMatch[3] ? `|FEE:${tierTagMatch[3]}` : ''}]` : '';
+            let advisorPlanRecord = (await this.prisma.advisorPlan.findFirst({
+                where: { advisorId: targetAdvisorOrDoctorId, isActive: true },
+                orderBy: { createdAt: 'desc' },
+            })) ||
+                (await this.prisma.advisorPlan.findFirst({
+                    where: { isActive: true },
+                    orderBy: { createdAt: 'desc' },
+                }));
+            if (!advisorPlanRecord) {
+                advisorPlanRecord = await this.prisma.advisorPlan.create({
+                    data: {
+                        advisorId: targetAdvisorOrDoctorId,
+                        name: 'Monthly Crop Care Plan',
+                        price: Number(request.amount || 0),
+                        billingCycle: 'MONTHLY',
+                        hiringModel: client_1.HiringModelType.MONTHLY_SUBSCRIPTION,
+                        isActive: true,
+                        approvalStatus: 'APPROVED',
+                    },
+                });
+            }
             const existingSub = await this.prisma.advisorSubscription.findFirst({
                 where: { farmerId: request.farmerId, advisorAssignment: { id: assignment.id } },
                 orderBy: { endDate: 'desc' },
@@ -814,7 +835,7 @@ let FarmerPlanPaymentsService = FarmerPlanPaymentsService_1 = class FarmerPlanPa
                         status: 'ACTIVE',
                         startDate: now,
                         endDate: subEndDate,
-                        planId: result.plan.id,
+                        planId: advisorPlanRecord.id,
                         notes: [cleanedExistingNotes, cleanTierNote].filter(Boolean).join(' ').trim() || null,
                     },
                 });
@@ -824,7 +845,7 @@ let FarmerPlanPaymentsService = FarmerPlanPaymentsService_1 = class FarmerPlanPa
                     data: {
                         farmerId: request.farmerId,
                         advisorAssignment: { connect: { id: assignment.id } },
-                        planId: result.plan.id,
+                        planId: advisorPlanRecord.id,
                         status: 'ACTIVE',
                         startDate: now,
                         endDate: subEndDate,
@@ -889,7 +910,7 @@ let FarmerPlanPaymentsService = FarmerPlanPaymentsService_1 = class FarmerPlanPa
         if (request.status === client_1.PlanPaymentStatus.CONFIRMED) {
             const targetDoc = request.selectedDoctorId || request.selectedAdvisorId;
             let needsRepair = false;
-            if (targetDoc) {
+            if (targetDoc && request.daysGranted >= 28) {
                 const activeAssign = await this.prisma.advisorAssignment.findFirst({
                     where: { farmerId: request.farmerId, advisorId: targetDoc, status: 'ACTIVE', deletedAt: null },
                     select: { id: true },
@@ -932,6 +953,15 @@ let FarmerPlanPaymentsService = FarmerPlanPaymentsService_1 = class FarmerPlanPa
             const cfStatus = await this.cashfreeService.verifyPayment(`PLAN-${id}`, user);
             if (cfStatus?.order_status === 'PAID' || cfStatus?.status === 'PAID') {
                 const fulfilled = await this.fulfillPaymentRequest(id, 'CASHFREE-AUTO');
+                return { verified: true, status: 'CONFIRMED', request: fulfilled?.request ?? request };
+            }
+        }
+        catch {
+        }
+        try {
+            const rzpStatus = await this.razorpayService.checkPaymentLinkByReferenceId(`PLAN-${id}`);
+            if (rzpStatus.paid) {
+                const fulfilled = await this.fulfillPaymentRequest(id, `RAZORPAY-${rzpStatus.paymentId || 'AUTO'}`);
                 return { verified: true, status: 'CONFIRMED', request: fulfilled?.request ?? request };
             }
         }

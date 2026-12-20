@@ -5,4 +5,5 @@ export declare class CreateSprayItemTemplateDto {
     dose?: string;
     alternative1?: string;
     alternative2?: string;
+    photoUrl?: string;
 }

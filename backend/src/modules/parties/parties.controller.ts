@@ -24,7 +24,14 @@ export class PartiesController {
 
   @Post()
   create(@CurrentUser() user: AuthUser, @Body() dto: CreatePartyDto) {
-    return this.partiesService.create(user, dto.name, dto.address, dto.mobile);
+    return this.partiesService.create(
+      user,
+      dto.name,
+      dto.address,
+      dto.mobile,
+      dto.openingBalance,
+      dto.openingBalanceType,
+    );
   }
 
   @Delete('entries/clear-all')
@@ -45,6 +52,44 @@ export class PartiesController {
   @Get()
   listMine(@CurrentUser() user: AuthUser) {
     return this.partiesService.listMine(user);
+  }
+
+  @Get('linked-accounts')
+  @Roles(
+    Role.FARMER,
+    Role.TRADER,
+    Role.GARDENER,
+    Role.CUSTOMER,
+    Role.SELLER,
+    Role.ADVISOR,
+    Role.AGENT,
+    Role.SUPERVISOR,
+    Role.ADMIN,
+    Role.SUPER_ADMIN,
+  )
+  getLinkedOppositeAccounts(@CurrentUser() user: AuthUser) {
+    return this.partiesService.getLinkedOppositeAccounts(user);
+  }
+
+  @Get('linked-accounts/:sourceType/:id/statement')
+  @Roles(
+    Role.FARMER,
+    Role.TRADER,
+    Role.GARDENER,
+    Role.CUSTOMER,
+    Role.SELLER,
+    Role.ADVISOR,
+    Role.AGENT,
+    Role.SUPERVISOR,
+    Role.ADMIN,
+    Role.SUPER_ADMIN,
+  )
+  getLinkedOppositeStatement(
+    @CurrentUser() user: AuthUser,
+    @Param('sourceType') sourceType: string,
+    @Param('id') id: string,
+  ) {
+    return this.partiesService.getLinkedOppositeStatement(user, sourceType, id);
   }
 
   @Get(':id/statement')

@@ -190,6 +190,39 @@ let LabourService = class LabourService {
                 user: { select: { id: true, mobile: true } },
             },
         });
+        const openingAmt = Number(dto.openingBalance || 0);
+        if (openingAmt > 0) {
+            if (dto.openingBalanceType === 'RECEIVABLE') {
+                await this.prisma.labourPayment.create({
+                    data: {
+                        farmerId,
+                        workerId: worker.id,
+                        paymentDate: new Date(),
+                        amount: openingAmt,
+                        paymentMode: client_1.PaymentMode.CASH,
+                        notes: 'Opening Advance Balance (Receivable)',
+                        recordedById: user.id,
+                    },
+                });
+            }
+            else {
+                await this.prisma.labourWorkEntry.create({
+                    data: {
+                        farmerId,
+                        workerId: worker.id,
+                        farmId: dto.farmId || null,
+                        workDate: new Date(),
+                        workType: 'Opening Balance (Payable)',
+                        unit: 'FIXED',
+                        quantity: 1,
+                        rate: openingAmt,
+                        totalAmount: openingAmt,
+                        notes: 'Opening Pending Balance',
+                        recordedById: user.id,
+                    },
+                });
+            }
+        }
         return worker;
     }
     async getWorkersForFarmer(user) {

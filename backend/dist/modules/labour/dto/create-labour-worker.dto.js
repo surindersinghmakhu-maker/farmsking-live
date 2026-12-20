@@ -60,6 +60,17 @@ __decorate([
     (0, class_validator_1.IsOptional)(),
     __metadata("design:type", String)
 ], CreateLabourWorkerDto.prototype, "farmId", void 0);
+__decorate([
+    (0, class_validator_1.IsNumber)({ maxDecimalPlaces: 2 }),
+    (0, class_validator_1.Min)(0),
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Number)
+], CreateLabourWorkerDto.prototype, "openingBalance", void 0);
+__decorate([
+    (0, class_validator_1.IsIn)(['PAYABLE', 'RECEIVABLE']),
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", String)
+], CreateLabourWorkerDto.prototype, "openingBalanceType", void 0);
 class UpdateLabourWorkerDto {
 }
 exports.UpdateLabourWorkerDto = UpdateLabourWorkerDto;

@@ -61,4 +61,9 @@ __decorate([
     (0, class_validator_1.IsBoolean)(),
     __metadata("design:type", Boolean)
 ], CreateCropProblemDto.prototype, "awaitingMedia", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], CreateCropProblemDto.prototype, "audioUrl", void 0);
 //# sourceMappingURL=create-crop-problem.dto.js.map

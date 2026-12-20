@@ -123,16 +123,24 @@ export class ExpensesService {
     const validCategoryId = await this.resolveCategoryId(dto.categoryId);
 
     let validPartyId: string | undefined = undefined;
+    let validWorkerId: string | undefined = undefined;
+    const ownerId = getEffectiveFarmerId(user);
     if (dto.partyId) {
       const cleanPartyId = dto.partyId.replace(/^labour_/, '');
-      const ownerId = getEffectiveFarmerId(user);
       const partyExists = await this.prisma.party.findFirst({
         where: { id: cleanPartyId, ownerId, deletedAt: null },
       });
-      if (!partyExists) {
-        throw new BadRequestException('Selected buyer/vendor party does not belong to your farm.');
+      if (partyExists) {
+        validPartyId = partyExists.id;
+      } else {
+        const workerExists = await this.prisma.labourWorker.findFirst({
+          where: { id: cleanPartyId, farmerId: ownerId, deletedAt: null },
+        });
+        if (!workerExists) {
+          throw new BadRequestException('Selected buyer/vendor party does not belong to your farm.');
+        }
+        validWorkerId = workerExists.id;
       }
-      validPartyId = partyExists.id;
     }
 
     let validCropCycleId: string | undefined = undefined;
@@ -163,6 +171,24 @@ export class ExpensesService {
         Number(expense.amount),
         dto.notes?.trim() || dto.vendorName?.trim() || expense.category.labelEn,
       );
+    } else if (dto.paymentMode === PaymentMode.CREDIT && validWorkerId) {
+      await this.prisma.labourWorkEntry.create({
+        data: {
+          farmerId: ownerId,
+          workerId: validWorkerId,
+          farmId: dto.farmId,
+          plotId: dto.plotId ?? undefined,
+          cropCycleId: validCropCycleId,
+          workDate: new Date(expenseDate),
+          workType: expense.category.labelEn || 'Expense Credit',
+          unit: 'FIXED',
+          quantity: 1,
+          rate: Number(expense.amount),
+          totalAmount: Number(expense.amount),
+          notes: `[EXPENSE:${expense.id}] ${dto.notes?.trim() || dto.vendorName?.trim() || expense.category.labelEn}`,
+          recordedById: user.id,
+        },
+      });
     }
 
     return expense;
@@ -250,10 +276,17 @@ export class ExpensesService {
         const partyExists = await this.prisma.party.findFirst({
           where: { id: cleanPartyId, ownerId, deletedAt: null },
         });
-        if (!partyExists) {
-          throw new BadRequestException('Selected buyer/vendor party does not belong to your farm.');
+        if (partyExists) {
+          validPartyId = partyExists.id;
+        } else {
+          const workerExists = await this.prisma.labourWorker.findFirst({
+            where: { id: cleanPartyId, farmerId: ownerId, deletedAt: null },
+          });
+          if (!workerExists) {
+            throw new BadRequestException('Selected buyer/vendor party does not belong to your farm.');
+          }
+          validPartyId = undefined;
         }
-        validPartyId = partyExists.id;
       } else {
         validPartyId = undefined;
       }
@@ -293,9 +326,16 @@ export class ExpensesService {
   async remove(user: AuthUser, id: string) {
     await assertSupervisorPermission(this.prisma, user, 'labour', 'entry');
     const expense = await this.findOneOrThrow(user, id);
-    // Delete any linked party ledger entries for this expense to avoid orphaned entries
+    // Delete any linked party ledger entries or worker work entries for this expense to avoid orphaned entries
     await this.prisma.partyLedgerEntry.deleteMany({
       where: { expenseId: expense.id },
+    });
+    await this.prisma.labourWorkEntry.updateMany({
+      where: {
+        notes: { contains: `[EXPENSE:${expense.id}]` },
+        deletedAt: null,
+      },
+      data: { deletedAt: new Date() },
     });
     return this.prisma.expense.update({ where: { id: expense.id }, data: { deletedAt: new Date() } });
   }

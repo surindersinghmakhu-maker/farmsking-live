@@ -5,4 +5,6 @@ export declare class CreatePartyDto {
     partyType?: string;
     kingId?: string;
     isVerified?: boolean;
+    openingBalance?: number;
+    openingBalanceType?: 'PAYABLE' | 'RECEIVABLE';
 }

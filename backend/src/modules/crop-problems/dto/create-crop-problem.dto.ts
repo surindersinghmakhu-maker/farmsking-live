@@ -38,4 +38,8 @@ export class CreateCropProblemDto {
   @IsOptional()
   @IsBoolean()
   awaitingMedia?: boolean;
+
+  @IsOptional()
+  @IsString()
+  audioUrl?: string;
 }

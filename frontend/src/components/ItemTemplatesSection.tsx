@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Modal, TextInput, ScrollView, ActivityIndicator, Platform, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Modal, TextInput, ScrollView, ActivityIndicator, Platform, Alert, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from '@/src/utils/haptics';
+import * as ImagePicker from 'expo-image-picker';
+import { uploadPhoto } from '@/src/api/uploads.api';
+import { resolveMediaUrl } from '@/src/api/client';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { SprayItemTemplate, SprayType } from '@/src/types/api';
 import { useExecutiveTheme } from '@/src/store/theme-context';
@@ -16,36 +19,42 @@ const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 };
 
-const SPRAY_TYPE_OPTIONS: { key: SprayType; label: string }[] = [
-  { key: 'PESTICIDE', label: '🐛 Pesticide' },
-  { key: 'FUNGICIDE', label: '🍄 Fungicide' },
-  { key: 'HERBICIDE', label: '🌿 Herbicide' },
-  { key: 'INSECTICIDE', label: '🦟 Insecticide' },
-  { key: 'GROWTH_REGULATOR', label: '📈 Growth Regulator' },
-  { key: 'OTHER', label: '⚗️ Other / Fertilizer' },
+const SPRAY_TYPE_OPTIONS: { id: string; key: SprayType; label: string }[] = [
+  { id: 'PESTICIDE', key: 'PESTICIDE', label: '🐛 Pesticide' },
+  { id: 'FUNGICIDE', key: 'FUNGICIDE', label: '🍄 Fungicide' },
+  { id: 'HERBICIDE', key: 'HERBICIDE', label: '🌿 Herbicide' },
+  { id: 'INSECTICIDE', key: 'INSECTICIDE', label: '🦟 Insecticide' },
+  { id: 'GROWTH_REGULATOR', key: 'GROWTH_REGULATOR', label: '📈 Growth Regulator' },
+  { id: 'FERTILIZER', key: 'OTHER', label: '🌱 Fertilizer' },
+  { id: 'OTHER', key: 'OTHER', label: '⚗️ Other' },
 ];
 
-const DOSE_UNITS = ['ml', 'gms', 'kg', 'L', '%'] as const;
+const SPRAY_DOSE_UNITS = ['ml/L', 'gm/L'] as const;
+const SOIL_DOSE_UNITS = ['kg/Acre', 'gm/Acre', 'L/Acre'] as const;
+const DOSE_UNITS = ['ml/L', 'gm/L', 'kg/Acre', 'gm/Acre', 'L/Acre', 'ml', 'gms', 'kg', 'L', '%'] as const;
 type DoseUnit = (typeof DOSE_UNITS)[number];
+type ApplicationMode = 'SPRAY' | 'SOIL';
 
-/** Splits a saved dose string like "2 ml" back into its value and unit, for prefilling the edit form. */
-function splitDose(dose: string | undefined | null): { value: string; unit: DoseUnit } {
-  if (!dose) return { value: '', unit: 'ml' };
+/** Splits a saved dose string like "2 ml/L" or "45 kg/Acre" back into its value and unit. */
+function splitDose(dose: string | undefined | null): { value: string; unit: DoseUnit; mode: ApplicationMode } {
+  if (!dose) return { value: '', unit: 'ml/L', mode: 'SPRAY' };
   const normalized = dose.trim();
   const match = DOSE_UNITS?.find((u) => normalized.toLowerCase().endsWith(u.toLowerCase()));
   if (!match) {
     if (normalized.toLowerCase().endsWith('gram')) {
-      return { value: normalized.slice(0, normalized.length - 4).trim(), unit: 'gms' };
+      return { value: normalized.slice(0, normalized.length - 4).trim(), unit: 'gm/L', mode: 'SPRAY' };
     }
-    return { value: normalized, unit: 'ml' };
+    return { value: normalized, unit: 'ml/L', mode: 'SPRAY' };
   }
-  return { value: normalized.slice(0, normalized.length - match.length).trim(), unit: match };
+  const val = normalized.slice(0, normalized.length - match.length).trim();
+  const isSoil = match === 'kg/Acre' || match === 'gm/Acre' || match === 'L/Acre' || match === 'kg';
+  return { value: val, unit: match, mode: isSoil ? 'SOIL' : 'SPRAY' };
 }
 
 function splitAlt(alt: string | undefined | null): { name: string; dose: string; unit: DoseUnit } {
-  if (!alt) return { name: '', dose: '', unit: 'ml' };
+  if (!alt) return { name: '', dose: '', unit: 'ml/L' };
   const match = alt.match(/^(.*)\(([^)]+)\)\s*$/);
-  if (!match) return { name: alt, dose: '', unit: 'ml' };
+  if (!match) return { name: alt, dose: '', unit: 'ml/L' };
   const parsed = splitDose(match[2]);
   return { name: match[1].trim(), dose: parsed.value, unit: parsed.unit };
 }
@@ -61,17 +70,30 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [sprayType, setSprayType] = useState<SprayType | undefined>(undefined);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | undefined>(undefined);
+  const [applicationMode, setApplicationMode] = useState<ApplicationMode>('SPRAY');
   const [isCategoryOpen, setIsCategoryOpen] = useState(false);
   const [item, setItem] = useState('');
   const [dose, setDose] = useState('');
-  const [doseUnit, setDoseUnit] = useState<DoseUnit>('ml');
+  const [doseUnit, setDoseUnit] = useState<DoseUnit>('ml/L');
   const [alt1, setAlt1] = useState('');
   const [alt1Dose, setAlt1Dose] = useState('');
-  const [alt1Unit, setAlt1Unit] = useState<DoseUnit>('ml');
+  const [alt1Unit, setAlt1Unit] = useState<DoseUnit>('ml/L');
   const [alt2, setAlt2] = useState('');
   const [alt2Dose, setAlt2Dose] = useState('');
-  const [alt2Unit, setAlt2Unit] = useState<DoseUnit>('ml');
+  const [alt2Unit, setAlt2Unit] = useState<DoseUnit>('ml/L');
+
+  const switchApplicationMode = (mode: ApplicationMode) => {
+    setApplicationMode(mode);
+    const defaultUnit: DoseUnit = mode === 'SOIL' ? 'kg/Acre' : 'ml/L';
+    const allowed = mode === 'SOIL' ? SOIL_DOSE_UNITS : SPRAY_DOSE_UNITS;
+    if (!(allowed as readonly string[]).includes(doseUnit)) setDoseUnit(defaultUnit);
+    if (!(allowed as readonly string[]).includes(alt1Unit)) setAlt1Unit(defaultUnit);
+    if (!(allowed as readonly string[]).includes(alt2Unit)) setAlt2Unit(defaultUnit);
+  };
   const [openUnitRow, setOpenUnitRow] = useState<'MAIN' | 'ALT1' | 'ALT2' | null>(null);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -81,14 +103,17 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
     if (!editingId) {
       setItem('');
       setSprayType(undefined);
+      setSelectedCategoryId(undefined);
+      setApplicationMode('SPRAY');
       setDose('');
-      setDoseUnit('ml');
+      setDoseUnit('ml/L');
       setAlt1('');
       setAlt1Dose('');
-      setAlt1Unit('ml');
+      setAlt1Unit('ml/L');
       setAlt2('');
       setAlt2Dose('');
-      setAlt2Unit('ml');
+      setAlt2Unit('ml/L');
+      setPhotoUrl(null);
     }
     setError(null);
   }, [isModalOpen, editingId]);
@@ -104,7 +129,9 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
     setEditingId(tpl.id);
     setItem(tpl.item);
     setSprayType(tpl.sprayType ?? undefined);
+    setSelectedCategoryId(tpl.sprayType ?? undefined);
     const parsedDose = splitDose(tpl.dose);
+    setApplicationMode(parsedDose.mode);
     setDose(parsedDose.value);
     setDoseUnit(parsedDose.unit);
     const parsedAlt1 = splitAlt(tpl.alternative1);
@@ -115,7 +142,34 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
     setAlt2(parsedAlt2.name);
     setAlt2Dose(parsedAlt2.dose);
     setAlt2Unit(parsedAlt2.unit);
+    setPhotoUrl(tpl.photoUrl ?? null);
     setIsModalOpen(true);
+  };
+
+  const handlePickItemPhoto = async () => {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (perm.status !== 'granted') {
+        setError('Media library permission is required to add item photo.');
+        return;
+      }
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        quality: 0.75,
+        allowsEditing: true,
+      });
+      if (res.canceled || !res.assets?.[0]?.uri) return;
+      setIsUploadingPhoto(true);
+      const uploaded = await uploadPhoto(res.assets[0].uri);
+      const url = uploaded?.fileUrl || (uploaded as any)?.url;
+      if (url) {
+        setPhotoUrl(url);
+      }
+    } catch {
+      setError('Could not upload photo. Please try again.');
+    } finally {
+      setIsUploadingPhoto(false);
+    }
   };
 
   const formatAlt = (name: string, val: string, unit: DoseUnit): string | undefined => {
@@ -136,6 +190,7 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
       dose: dose.trim() ? `${dose.trim()} ${doseUnit}` : undefined,
       alternative1: formatAlt(alt1, alt1Dose, alt1Unit),
       alternative2: formatAlt(alt2, alt2Dose, alt2Unit),
+      photoUrl: photoUrl ?? undefined,
     };
     try {
       if (editingId) {
@@ -187,6 +242,13 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
               key={tpl.id}
               style={[itemTplStyles.compactRow, { borderBottomColor: isLight ? '#f1f5f9' : cardBorder }, idx === (templates ?? []).length - 1 && { borderBottomWidth: 0 }]}
             >
+              {tpl.photoUrl ? (
+                <Image
+                  source={{ uri: resolveMediaUrl(tpl.photoUrl) || tpl.photoUrl }}
+                  style={{ width: 38, height: 38, borderRadius: 8, backgroundColor: isLight ? '#f1f5f9' : innerBg }}
+                  resizeMode="cover"
+                />
+              ) : null}
               <View style={{ flex: 1 }}>
                 <Text style={[itemTplStyles.compactItemText, { color: textColor }]}>
                   {tpl.item}
@@ -222,8 +284,8 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-              {/* 1. Category (Spray Type) Dropdown at the Top */}
-              <Text style={[itemTplStyles.modalLabel, { color: textColor, marginTop: 2 }]}>Category (Spray Type)</Text>
+              {/* 1. Category Dropdown at the Top */}
+              <Text style={[itemTplStyles.modalLabel, { color: textColor, marginTop: 2 }]}>Category</Text>
               <TouchableOpacity
                 style={[
                   itemTplStyles.modalInput,
@@ -232,14 +294,16 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     backgroundColor: isLight ? '#f8fafc' : innerBg,
-                    borderColor: sprayType ? themeColor : (isLight ? '#e2e8f0' : cardBorder),
+                    borderColor: selectedCategoryId ? themeColor : (isLight ? '#e2e8f0' : cardBorder),
                   },
                 ]}
                 activeOpacity={0.8}
                 onPress={() => setIsCategoryOpen((prev) => !prev)}
               >
-                <Text style={{ fontSize: 13.5, fontFamily: FONT.medium, color: sprayType ? textColor : subTextColor }}>
-                  {SPRAY_TYPE_OPTIONS.find((opt) => opt.key === sprayType)?.label ?? 'Select Category (Spray Type)'}
+                <Text style={{ fontSize: 13.5, fontFamily: FONT.medium, color: selectedCategoryId ? textColor : subTextColor }}>
+                  {SPRAY_TYPE_OPTIONS.find((opt) => opt.id === selectedCategoryId)?.label ??
+                    SPRAY_TYPE_OPTIONS.find((opt) => opt.key === sprayType)?.label ??
+                    'Select Category'}
                 </Text>
                 <Ionicons name={isCategoryOpen ? 'chevron-up' : 'chevron-down'} size={18} color={subTextColor} />
               </TouchableOpacity>
@@ -247,14 +311,18 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
               {isCategoryOpen ? (
                 <View style={[itemTplStyles.dropdownMenu, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder }]}>
                   {SPRAY_TYPE_OPTIONS.map((opt) => {
-                    const isSelected = opt.key === sprayType;
+                    const isSelected = opt.id === selectedCategoryId;
                     return (
                       <TouchableOpacity
-                        key={opt.key}
+                        key={opt.id}
                         style={[itemTplStyles.dropdownItem, { borderBottomColor: isLight ? '#f1f5f9' : 'rgba(255,255,255,0.06)' }, isSelected && { backgroundColor: themeColor + '18' }]}
                         onPress={() => {
                           tap();
+                          setSelectedCategoryId(isSelected ? undefined : opt.id);
                           setSprayType(isSelected ? undefined : opt.key);
+                          if (!isSelected) {
+                            switchApplicationMode(opt.id === 'FERTILIZER' ? 'SOIL' : 'SPRAY');
+                          }
                           setIsCategoryOpen(false);
                         }}
                       >
@@ -268,11 +336,64 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
                 </View>
               ) : null}
 
+              {/* Application Mode Toggle: Spray (Per Litre) vs Ground / Soil (Per Acre) */}
+              <Text style={[itemTplStyles.modalLabel, { color: textColor, marginTop: 10 }]}>Application Method</Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={() => { tap(); switchApplicationMode('SPRAY'); }}
+                  style={{
+                    flex: 1,
+                    paddingVertical: 9,
+                    paddingHorizontal: 8,
+                    borderRadius: RADIUS.md,
+                    borderWidth: 1.5,
+                    alignItems: 'center',
+                    backgroundColor: applicationMode === 'SPRAY' ? themeColor : (isLight ? '#f8fafc' : innerBg),
+                    borderColor: applicationMode === 'SPRAY' ? themeColor : (isLight ? '#e2e8f0' : cardBorder),
+                  }}
+                >
+                  <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: applicationMode === 'SPRAY' ? '#ffffff' : textColor }} numberOfLines={1}>
+                    💦 Spray (Per Litre)
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={() => { tap(); switchApplicationMode('SOIL'); }}
+                  style={{
+                    flex: 1,
+                    paddingVertical: 9,
+                    paddingHorizontal: 8,
+                    borderRadius: RADIUS.md,
+                    borderWidth: 1.5,
+                    alignItems: 'center',
+                    backgroundColor: applicationMode === 'SOIL' ? '#15803d' : (isLight ? '#f8fafc' : innerBg),
+                    borderColor: applicationMode === 'SOIL' ? '#15803d' : (isLight ? '#e2e8f0' : cardBorder),
+                  }}
+                >
+                  <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: applicationMode === 'SOIL' ? '#ffffff' : textColor }} numberOfLines={1}>
+                    🌱 Ground / Soil (Per Acre)
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {Number(dose) > 0 && (
+                <View style={{ marginTop: 8, padding: 8, borderRadius: RADIUS.sm, backgroundColor: isLight ? '#f0fdf4' : 'rgba(22,163,74,0.14)', borderWidth: 1, borderColor: isLight ? '#bbf7d0' : 'rgba(22,163,74,0.35)' }}>
+                  <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#15803d' }}>
+                    {applicationMode === 'SPRAY'
+                      ? `Auto Tank Calc: For a 20L Spray Tank = ${Math.round(Number(dose) * 20 * 100) / 100} ${doseUnit.replace('/L', '')} (scaled by farmer's tank)`
+                      : `Auto Area Calc: For 2 Acres = ${Math.round(Number(dose) * 2 * 100) / 100} ${doseUnit.replace('/Acre', '')} (scaled by plot area)`}
+                  </Text>
+                </View>
+              )}
+
               {/* 2. Table Header: Product Name | Dose | Unit */}
               <View style={[itemTplStyles.tableHeaderRow, { borderBottomColor: isLight ? '#e2e8f0' : cardBorder }]}>
                 <Text style={[itemTplStyles.tableColHeader, { flex: 1, color: subTextColor }]}>Product Name</Text>
-                <Text style={[itemTplStyles.tableColHeader, { width: 64, textAlign: 'center', color: subTextColor }]}>Dose</Text>
-                <Text style={[itemTplStyles.tableColHeader, { width: 72, textAlign: 'center', color: subTextColor }]}>Unit</Text>
+                <Text style={[itemTplStyles.tableColHeader, { width: 64, textAlign: 'center', color: subTextColor }]}>
+                  {applicationMode === 'SPRAY' ? 'Dose / L' : 'Qty / Acre'}
+                </Text>
+                <Text style={[itemTplStyles.tableColHeader, { width: 82, textAlign: 'center', color: subTextColor }]}>Unit</Text>
               </View>
 
               {(
@@ -302,7 +423,7 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
                         placeholderTextColor={subTextColor}
                         keyboardType="numeric"
                       />
-                      <View style={{ width: 72, position: 'relative' }}>
+                      <View style={{ width: 82, position: 'relative' }}>
                         <TouchableOpacity
                           style={[
                             itemTplStyles.modalInput,
@@ -310,19 +431,19 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
                               flexDirection: 'row',
                               alignItems: 'center',
                               justifyContent: 'space-between',
-                              paddingHorizontal: 8,
+                              paddingHorizontal: 6,
                               backgroundColor: isLight ? '#f8fafc' : innerBg,
                               borderColor: isLight ? '#e2e8f0' : cardBorder,
                             },
                           ]}
                           onPress={() => setOpenUnitRow(isUnitOpen ? null : row.key)}
                         >
-                          <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: textColor }}>{row.unit}</Text>
+                          <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: textColor }} numberOfLines={1}>{row.unit}</Text>
                           <Ionicons name={isUnitOpen ? 'chevron-up' : 'chevron-down'} size={13} color={subTextColor} />
                         </TouchableOpacity>
                         {isUnitOpen && (
                           <View style={[itemTplStyles.unitMenu, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder }]}>
-                            {DOSE_UNITS.map((u) => (
+                            {(applicationMode === 'SOIL' ? SOIL_DOSE_UNITS : SPRAY_DOSE_UNITS).map((u) => (
                               <TouchableOpacity
                                 key={u}
                                 style={[itemTplStyles.unitMenuItem, u === row.unit && { backgroundColor: themeColor + '18' }]}
@@ -360,6 +481,45 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
                   </>
                 )}
               </TouchableOpacity>
+              {/* 3. Product Photo (Add / Replace on Edit) */}
+              <Text style={[itemTplStyles.modalLabel, { color: textColor, marginTop: 12 }]}>Product Photo (Optional)</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4, marginBottom: 4 }}>
+                {photoUrl ? (
+                  <Image
+                    source={{ uri: resolveMediaUrl(photoUrl) || photoUrl }}
+                    style={{ width: 52, height: 52, borderRadius: 10, borderWidth: 1, borderColor: isLight ? '#cbd5e1' : cardBorder }}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <View style={{ width: 52, height: 52, borderRadius: 10, borderWidth: 1, borderColor: isLight ? '#cbd5e1' : cardBorder, backgroundColor: isLight ? '#f8fafc' : innerBg, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name="image-outline" size={22} color={subTextColor} />
+                  </View>
+                )}
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  disabled={isUploadingPhoto}
+                  onPress={handlePickItemPhoto}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: themeColor + '18', borderWidth: 1, borderColor: themeColor, paddingHorizontal: 12, paddingVertical: 8, borderRadius: RADIUS.md }}
+                >
+                  {isUploadingPhoto ? (
+                    <ActivityIndicator size="small" color={themeColor} />
+                  ) : (
+                    <Ionicons name="camera-outline" size={15} color={themeColor} />
+                  )}
+                  <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: themeColor }}>
+                    {isUploadingPhoto ? 'Uploading...' : photoUrl ? 'Replace Photo' : 'Add Photo'}
+                  </Text>
+                </TouchableOpacity>
+                {photoUrl ? (
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => setPhotoUrl(null)}
+                    style={{ paddingHorizontal: 8, paddingVertical: 8 }}
+                  >
+                    <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#ef4444' }}>Remove</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
             </ScrollView>
           </View>
         </View>

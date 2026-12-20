@@ -22,6 +22,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from '@/src/utils/haptics';
 import * as ImagePicker from 'expo-image-picker';
 import { RoleThemes } from '@/constants/Colors';
+import { CropRemarksSection } from '@/components/CropRemarksSection';
+import { uploadSingleCropMedia } from '@/src/utils/crop-media';
 import { showAlert } from '@/src/utils/crossPlatformAlert';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useCrops, RegisteredCropField } from '@/src/store/crops-context';
@@ -306,6 +308,7 @@ export function CropDoctorCareView({
   const [problemDescription, setProblemDescription] = useState('');
   const [problemPhotoUris, setProblemPhotoUris] = useState<string[]>([]);
   const [problemPhotoUrls, setProblemPhotoUrls] = useState<string[]>([]);
+  const [problemAudioUri, setProblemAudioUri] = useState<string | null>(null);
   const [isUploadingProblemPhoto, setIsUploadingProblemPhoto] = useState(false);
   const [selectedRealCropId, setSelectedRealCropId] = useState<string>('');
 
@@ -760,24 +763,37 @@ export function CropDoctorCareView({
       return;
     }
 
-    if (problemDescription.trim().length < 30) {
-      const message = 'Please write a description of your problem with at least 30 characters.';
-      Platform.OS === 'web' ? showAppToast(message, 'info') : showAlert('Description Too Short', message);
+    const hasVoice = Boolean(problemAudioUri);
+    if (!hasVoice && problemDescription.trim().length < 30) {
+      const message = 'Please write at least 30 characters OR record a Voice Message explaining your crop problem.';
+      Platform.OS === 'web' ? showAppToast(message, 'info') : showAlert('Description or Voice Needed', message);
       return;
     }
 
     tap();
     try {
+      let uploadedAudioUrl: string | undefined;
+      if (problemAudioUri) {
+        uploadedAudioUrl = await uploadSingleCropMedia(problemAudioUri, {
+          cropId: selectedRealCropId,
+          mediaType: 'AUDIO',
+          filenamePrefix: 'sos_voice',
+        });
+      }
+      const descText = problemDescription.trim() || 'Voice message recorded by farmer (listen to audio note).';
       await createCropProblem.mutateAsync({
         cropCycleId: selectedRealCropId,
-        title: problemHeading.trim().slice(0, 20) || problemDescription.trim().slice(0, 20) || 'Crop Disease Problem',
-        description: problemDescription.trim(),
+        title: problemHeading.trim().slice(0, 20) || (problemDescription.trim() ? problemDescription.trim().slice(0, 20) : 'Voice SOS Alert'),
+        description: descText,
         severity: 'MEDIUM',
         photoUrls: problemPhotoUrls,
+        ...(uploadedAudioUrl ? { audioUrl: uploadedAudioUrl } : {}),
       });
       setProblemHeading('');
+      setProblemDescription('');
       setProblemPhotoUris([]);
       setProblemPhotoUrls([]);
+      setProblemAudioUri(null);
     } catch (err: any) {
       const message = err?.response?.data?.message ?? 'Could not send the problem request. Please try again.';
       Platform.OS === 'web' ? showAppToast(message, 'info') : showAlert('Error', message);
@@ -2882,10 +2898,10 @@ export function CropDoctorCareView({
                             {advStatus === 'NONE' && !crop.notes?.includes('[ADMIN_DECLINE_REVIEW:') && (() => {
                               const hasAnyFreeQuota = activeAdvisors.some((a) => (a.freeSlotsRemaining ?? 0) > 0);
                               return (
-                              <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                              <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}>
                                 {activeAdvisors.length > 0 && hasAnyFreeQuota ? (
                                   <TouchableOpacity
-                                    style={[styles.shareBtn, { backgroundColor: '#16a34a' }]}
+                                    style={[styles.shareBtn, { flex: 1, minWidth: 0, paddingHorizontal: 6, paddingVertical: 8, gap: 4, backgroundColor: '#16a34a' }]}
                                     activeOpacity={0.85}
                                     disabled={submittingCropId === crop.id}
                                     onPress={() => {
@@ -2897,24 +2913,34 @@ export function CropDoctorCareView({
                                       <ActivityIndicator color="#ffffff" size="small" />
                                     ) : (
                                       <>
-                                        <Ionicons name="sparkles" size={13} color="#ffffff" />
-                                        <Text style={styles.shareBtnText}>
-                                          Add Free (Quota)
+                                        <Ionicons name="sparkles" size={12} color="#ffffff" style={{ flexShrink: 0 }} />
+                                        <Text
+                                          style={[styles.shareBtnText, { fontSize: 11, flexShrink: 1 }]}
+                                          numberOfLines={1}
+                                          adjustsFontSizeToFit
+                                          minimumFontScale={0.75}
+                                        >
+                                          Add (Quota)
                                         </Text>
                                       </>
                                     )}
                                   </TouchableOpacity>
                                 ) : activeAdvisors.length > 0 && !hasAnyFreeQuota ? (
                                   <TouchableOpacity
-                                    style={[styles.shareBtn, { backgroundColor: '#7c3aed' }]}
+                                    style={[styles.shareBtn, { flex: 1, minWidth: 0, paddingHorizontal: 6, paddingVertical: 8, gap: 4, backgroundColor: '#7c3aed' }]}
                                     activeOpacity={0.85}
                                     onPress={() => {
                                       tap();
                                       setIsCropCareModalOpen(true);
                                     }}
                                   >
-                                    <Ionicons name="trending-up" size={13} color="#ffffff" />
-                                    <Text style={styles.shareBtnText}>
+                                    <Ionicons name="trending-up" size={12} color="#ffffff" style={{ flexShrink: 0 }} />
+                                    <Text
+                                      style={[styles.shareBtnText, { fontSize: 11, flexShrink: 1 }]}
+                                      numberOfLines={1}
+                                      adjustsFontSizeToFit
+                                      minimumFontScale={0.75}
+                                    >
                                       Upgrade Plan
                                     </Text>
                                   </TouchableOpacity>
@@ -2924,6 +2950,11 @@ export function CropDoctorCareView({
                                   style={[
                                     styles.shareBtn,
                                     {
+                                      flex: 1,
+                                      minWidth: 0,
+                                      paddingHorizontal: 6,
+                                      paddingVertical: 8,
+                                      gap: 4,
                                       backgroundColor:
                                         activeAdvisors.length > 0 && hasAnyFreeQuota
                                           ? (isDark ? 'rgba(56, 189, 248, 0.15)' : '#e0f2fe')
@@ -2942,7 +2973,8 @@ export function CropDoctorCareView({
                                 >
                                   <Ionicons
                                     name="person-add-outline"
-                                    size={14}
+                                    size={12}
+                                    style={{ flexShrink: 0 }}
                                     color={
                                       activeAdvisors.length > 0 && hasAnyFreeQuota
                                         ? (isDark ? '#38bdf8' : '#0284c7')
@@ -2952,13 +2984,17 @@ export function CropDoctorCareView({
                                   <Text
                                     style={[
                                       styles.shareBtnText,
+                                      { fontSize: 11, flexShrink: 1 },
                                       activeAdvisors.length > 0 && hasAnyFreeQuota && {
                                         color: isDark ? '#38bdf8' : '#0284c7',
                                       },
                                     ]}
+                                    numberOfLines={1}
+                                    adjustsFontSizeToFit
+                                    minimumFontScale={0.75}
                                   >
                                     {activeAdvisors.length > 0 && hasAnyFreeQuota
-                                      ? 'Other Doctor'
+                                      ? 'Other Dr'
                                       : 'Add to Care'}
                                   </Text>
                                 </TouchableOpacity>
@@ -2967,6 +3003,11 @@ export function CropDoctorCareView({
                                   style={[
                                     styles.shareBtn,
                                     {
+                                      flex: 1,
+                                      minWidth: 0,
+                                      paddingHorizontal: 6,
+                                      paddingVertical: 8,
+                                      gap: 4,
                                       backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : '#e0f2fe',
                                       borderWidth: 1,
                                       borderColor: isDark ? 'rgba(56, 189, 248, 0.4)' : '#38bdf8',
@@ -2978,8 +3019,15 @@ export function CropDoctorCareView({
                                     setOneTimeTargetCrop(crop);
                                   }}
                                 >
-                                  <Ionicons name="medkit-outline" size={14} color={isDark ? '#38bdf8' : '#0284c7'} />
-                                  <Text style={[styles.shareBtnText, { color: isDark ? '#38bdf8' : '#0284c7' }]}>Quick Consult</Text>
+                                  <Ionicons name="medkit-outline" size={12} style={{ flexShrink: 0 }} color={isDark ? '#38bdf8' : '#0284c7'} />
+                                  <Text
+                                    style={[styles.shareBtnText, { fontSize: 11, flexShrink: 1, color: isDark ? '#38bdf8' : '#0284c7' }]}
+                                    numberOfLines={1}
+                                    adjustsFontSizeToFit
+                                    minimumFontScale={0.75}
+                                  >
+                                    Quick Consult
+                                  </Text>
                                 </TouchableOpacity>
                               </View>
                               );
@@ -3408,9 +3456,24 @@ export function CropDoctorCareView({
                   onChangeText={setProblemDescription}
                   multiline
                 />
-                <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: problemDescription.trim().length >= 30 ? '#16a34a' : '#dc2626' }}>
-                  {problemDescription.trim().length}/30 min characters
+                <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: (problemDescription.trim().length >= 30 || Boolean(problemAudioUri)) ? '#16a34a' : '#dc2626' }}>
+                  {problemAudioUri ? 'Voice message attached (typing optional)' : `${problemDescription.trim().length}/30 min characters (or record voice below)`}
                 </Text>
+              </View>
+
+              {/* Voice Message Recorder for Farmers */}
+              <View style={{ gap: 6 }}>
+                <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: colors.text }}>
+                  🎙️ Voice Message (Speak Instead of Typing)
+                </Text>
+                <CropRemarksSection
+                  remarksText={problemDescription}
+                  onChangeRemarksText={setProblemDescription}
+                  audioUri={problemAudioUri}
+                  onChangeAudioUri={setProblemAudioUri}
+                  cropName={targetPlotForProblem?.cropName || 'Crop'}
+                  fieldName={targetPlotForProblem?.plot?.name || 'Plot'}
+                />
               </View>
 
               <View style={{ gap: 6 }}>
@@ -3472,7 +3535,7 @@ export function CropDoctorCareView({
                 styles.modalSubmitBtn,
                 {
                   backgroundColor:
-                    problemPhotoUrls.length > 0 && problemDescription.trim().length >= 30 && !createCropProblem.isPending
+                    problemPhotoUrls.length > 0 && (problemDescription.trim().length >= 30 || Boolean(problemAudioUri)) && !createCropProblem.isPending
                       ? '#dc2626'
                       : '#94a3b8',
                   marginTop: 10,

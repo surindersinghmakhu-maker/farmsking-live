@@ -236,6 +236,7 @@ model SprayItemTemplate {
   dose         String?
   alternative1 String?
   alternative2 String?
+  photoUrl     String?
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
   deletedAt    DateTime?

@@ -28,7 +28,15 @@ import {
   useRemindSchedule,
   useUpdateSchedule,
 } from '@/src/hooks/useCropActivitySchedules';
-import { useAcceptCropByAdvisor, useRejectCropByAdvisor, usePendingCropsForAdvisor, useAcceptedCropsForAdvisor, useCompleteCropRequirement, useUpdateCrop } from '@/src/hooks/useCrops';
+import { useAcceptCropByAdvisor, useRejectCropByAdvisor, usePendingCropsForAdvisor, useAcceptedCropsForAdvisor, useCompleteCropRequirement, useUpdateCrop, useCropFullActivities } from '@/src/hooks/useCrops';
+import {
+  fetchCropMediaFromStore,
+  fetchCropRemarkFromStore,
+  buildCropActivityMediaBatches,
+  HydratedCropMedia,
+  CropRemarkResponse,
+} from '@/src/utils/crop-media';
+import { CropRemarksSection } from '@/components/CropRemarksSection';
 import { CROP_CATEGORIES } from '@/src/constants/cropCategories';
 import { useMyCallRequests, useResolveCallRequest } from '@/src/hooks/useCallRequests';
 import { useAdvisorWeatherAlerts, useUserWeather } from '@/src/hooks/useWeather';
@@ -256,7 +264,8 @@ export const AdvisorDashboardView: React.FC = () => {
     [todayScheduleRaw],
   );
   const { data: delayedSchedule, isLoading: isLoadingDelayed } = useAdvisorDelayedSchedule();
-  const { data: pendingCrops, isLoading: isLoadingPendingCrops } = usePendingCropsForAdvisor();
+  const pendingCropsQuery = usePendingCropsForAdvisor();
+  const { data: pendingCrops, isLoading: isLoadingPendingCrops } = pendingCropsQuery;
   const { data: acceptedCrops, isLoading: isLoadingAcceptedCrops } = useAcceptedCropsForAdvisor();
   const acceptCrop = useAcceptCropByAdvisor();
   const rejectCrop = useRejectCropByAdvisor();
@@ -286,6 +295,36 @@ export const AdvisorDashboardView: React.FC = () => {
   const voiceCallHook = useGroupVoiceCall();
   const [showVoiceCallModal, setShowVoiceCallModal] = useState(false);
   const [selectedReviewCrop, setSelectedReviewCrop] = useState<AdvisorReviewCropCycle | null>(null);
+  const [reviewCropMedia, setReviewCropMedia] = useState<HydratedCropMedia | null>(null);
+  const [reviewCropRemark, setReviewCropRemark] = useState<CropRemarkResponse | null>(null);
+  const [isLoadingReviewMedia, setIsLoadingReviewMedia] = useState(false);
+  const [previewGalleryPhotoUrl, setPreviewGalleryPhotoUrl] = useState<string | null>(null);
+  const { data: reviewCropActivities, isLoading: isLoadingReviewActivities } = useCropFullActivities(
+    selectedReviewCrop?.id,
+    Boolean(selectedReviewCrop?.id),
+  );
+
+  useEffect(() => {
+    if (!selectedReviewCrop?.id) {
+      setReviewCropMedia(null);
+      setReviewCropRemark(null);
+      return;
+    }
+    let cancelled = false;
+    setIsLoadingReviewMedia(true);
+    Promise.all([
+      fetchCropMediaFromStore(selectedReviewCrop.id).catch(() => null),
+      fetchCropRemarkFromStore(selectedReviewCrop.id).catch(() => null),
+    ]).then(([media, remark]) => {
+      if (cancelled) return;
+      setReviewCropMedia(media);
+      setReviewCropRemark(remark);
+      setIsLoadingReviewMedia(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedReviewCrop?.id]);
   const updateCropMutation = useUpdateCrop();
   const [isEditingReviewCrop, setIsEditingReviewCrop] = useState(false);
   const [editCategory, setEditCategory] = useState<string>('GRAINS');
@@ -2664,6 +2703,96 @@ export const AdvisorDashboardView: React.FC = () => {
                   )}
                 </View>
 
+                {/* Section 3B: Farmer Crop Gallery (Photos, Video, Voice Note & Farmer Remarks) */}
+                {(() => {
+                  const activePhotos = reviewCropMedia?.photos || [];
+                  const archivedBatches = reviewCropMedia?.rawRows?.length
+                    ? buildCropActivityMediaBatches(reviewCropMedia.rawRows, reviewCropRemark?.history || [])
+                    : [];
+                  const allGalleryPhotos: string[] = activePhotos.length > 0
+                    ? activePhotos
+                    : archivedBatches.flatMap((b) => (b.photos || []).map((p: any) => (typeof p === 'string' ? p : p.url))).filter(Boolean);
+                  const galleryVideo = reviewCropMedia?.video || archivedBatches.find((b) => b.video)?.video || null;
+                  const galleryAudio = reviewCropMedia?.audio || archivedBatches.find((b) => b.audio)?.audio || null;
+                  const galleryRemark = reviewCropRemark?.remarksText || archivedBatches.find((b) => b.remarksText)?.remarksText || '';
+
+                  return (
+                    <View style={[styles.proCardSection, { backgroundColor: isLight ? '#f8fafc' : '#072414', borderColor: isLight ? '#e2e8f0' : 'rgba(0, 255, 135, 0.15)', padding: 12 }]}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                          <Ionicons name="images" size={16} color="#16a34a" />
+                          <Text style={[styles.proGridLabel, { color: textColor, fontSize: 13, marginBottom: 0 }]}>
+                            Farmer Crop Gallery ({allGalleryPhotos.length} Photo{allGalleryPhotos.length === 1 ? '' : 's'})
+                          </Text>
+                        </View>
+                        {reviewCropMedia?.daysRemaining ? (
+                          <View style={{ backgroundColor: isLight ? '#dcfce7' : 'rgba(22, 163, 74, 0.2)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
+                            <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#16a34a' }}>
+                              {reviewCropMedia.daysRemaining}d Active
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
+
+                      {isLoadingReviewMedia ? (
+                        <ActivityIndicator color="#16a34a" size="small" style={{ marginVertical: 12 }} />
+                      ) : allGalleryPhotos.length === 0 && !galleryVideo && !galleryAudio && !galleryRemark ? (
+                        <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: subTextColor }}>
+                          Farmer has not uploaded Crop Gallery photos or remarks for this crop yet.
+                        </Text>
+                      ) : (
+                        <View style={{ gap: 8 }}>
+                          {allGalleryPhotos.length > 0 && (
+                            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                              {allGalleryPhotos.map((uri, idx) => (
+                                <TouchableOpacity
+                                  key={`${uri}_${idx}`}
+                                  activeOpacity={0.85}
+                                  onPress={() => setPreviewGalleryPhotoUrl(uri)}
+                                  style={{ borderRadius: 10, overflow: 'hidden', borderWidth: 1, borderColor: isLight ? '#cbd5e1' : 'rgba(255,255,255,0.16)' }}
+                                >
+                                  <Image source={{ uri }} style={{ width: 92, height: 92 }} resizeMode="cover" />
+                                </TouchableOpacity>
+                              ))}
+                            </ScrollView>
+                          )}
+
+                          {(galleryVideo || galleryAudio) && (
+                            <View style={{ gap: 8 }}>
+                              {galleryVideo && (
+                                <TouchableOpacity
+                                  activeOpacity={0.85}
+                                  onPress={() => Linking.openURL(galleryVideo).catch(() => {})}
+                                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: isLight ? '#eff6ff' : 'rgba(59, 130, 246, 0.16)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: '#3b82f6' }}
+                                >
+                                  <Ionicons name="videocam" size={14} color="#2563eb" />
+                                  <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#2563eb' }}>Watch Field Video</Text>
+                                </TouchableOpacity>
+                              )}
+                              {galleryAudio && (
+                                <CropRemarksSection
+                                  readOnly={true}
+                                  remarksText=""
+                                  audioUri={galleryAudio}
+                                  cropName={selectedReviewCrop.cropName}
+                                  farmerName={selectedReviewCrop.plot?.farm?.owner?.name || 'Farmer'}
+                                />
+                              )}
+                            </View>
+                          )}
+
+                          {galleryRemark ? (
+                            <View style={{ backgroundColor: isLight ? '#ffffff' : '#0b291a', padding: 8, borderRadius: 8, borderWidth: 1, borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)' }}>
+                              <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: subTextColor }}>Farmer Gallery Remark:</Text>
+                              <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: textColor, marginTop: 2 }}>{galleryRemark}</Text>
+                            </View>
+                          ) : null}
+                        </View>
+                      )}
+                    </View>
+                  );
+                })()}
+
                 {/* Section 4: Crop Activities Detail (Sprays, Fertilizers, Irrigation & Field Tasks - Strictly Agronomy Only) */}
                 <View style={[styles.proCardSection, { backgroundColor: isLight ? '#f8fafc' : '#072414', borderColor: isLight ? '#e2e8f0' : 'rgba(0, 255, 135, 0.15)', padding: 12 }]}>
                   <AdvisorScheduleTimeline
@@ -2671,7 +2800,56 @@ export const AdvisorDashboardView: React.FC = () => {
                     cropName={selectedReviewCrop.cropName}
                     farmerName={selectedReviewCrop.plot?.farm?.owner?.name}
                     sowingDate={selectedReviewCrop.sowingDate}
+                    sprayTankSizeL={(selectedReviewCrop.plot?.farm?.owner as any)?.sprayTankSizeL ?? null}
+                    cropArea={(selectedReviewCrop as any).area ?? selectedReviewCrop.plot?.area ?? null}
+                    cropAreaUnit={(selectedReviewCrop as any).areaUnit ?? (selectedReviewCrop.plot as any)?.unit ?? null}
                   />
+
+                  {/* Farmer Logged Activities (Sprays, Fertilizers, Irrigation, Harvest, Problems, Tasks) */}
+                  <View style={{ marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.12)' }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                      <Ionicons name="list-circle" size={16} color="#0284c7" />
+                      <Text style={[styles.proGridLabel, { color: textColor, fontSize: 12.5, marginBottom: 0 }]}>
+                        All Farmer Crop Activities ({(reviewCropActivities || []).length})
+                      </Text>
+                    </View>
+                    {isLoadingReviewActivities ? (
+                      <ActivityIndicator color="#0284c7" size="small" style={{ marginVertical: 10 }} />
+                    ) : !(reviewCropActivities?.length) ? (
+                      <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: subTextColor }}>
+                        No farmer field activities recorded yet for this crop.
+                      </Text>
+                    ) : (
+                      <View style={{ gap: 6 }}>
+                        {reviewCropActivities.slice(0, 25).map((act: any) => (
+                          <View
+                            key={act.id}
+                            style={{
+                              backgroundColor: isLight ? '#ffffff' : '#0b291a',
+                              borderRadius: 8,
+                              padding: 9,
+                              borderWidth: 1,
+                              borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)',
+                            }}
+                          >
+                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                              <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: textColor, flex: 1 }} numberOfLines={1}>
+                                {act.title}
+                              </Text>
+                              <Text style={{ fontSize: 10, fontFamily: FONT.semiBold, color: subTextColor }}>
+                                {act.date ? new Date(act.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : ''}
+                              </Text>
+                            </View>
+                            {act.subtitle ? (
+                              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor, marginTop: 2 }}>
+                                {act.subtitle}
+                              </Text>
+                            ) : null}
+                          </View>
+                        ))}
+                      </View>
+                    )}
+                  </View>
                 </View>
 
                 {/* Professional Footer Buttons */}
@@ -2818,6 +2996,30 @@ export const AdvisorDashboardView: React.FC = () => {
               </ScrollView>
             ) : null}
           </View>
+        </View>
+      </Modal>
+
+      {/* FULLSCREEN GALLERY PHOTO PREVIEW MODAL */}
+      <Modal
+        visible={!!previewGalleryPhotoUrl}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPreviewGalleryPhotoUrl(null)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.9)', justifyContent: 'center', alignItems: 'center', padding: 16 }}>
+          <TouchableOpacity
+            onPress={() => setPreviewGalleryPhotoUrl(null)}
+            style={{ position: 'absolute', top: 44, right: 20, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center', zIndex: 10 }}
+          >
+            <Ionicons name="close" size={24} color="#ffffff" />
+          </TouchableOpacity>
+          {previewGalleryPhotoUrl ? (
+            <Image
+              source={{ uri: previewGalleryPhotoUrl }}
+              style={{ width: '100%', height: '80%', maxWidth: 800 }}
+              resizeMode="contain"
+            />
+          ) : null}
         </View>
       </Modal>
 
@@ -3180,52 +3382,82 @@ export const AdvisorDashboardView: React.FC = () => {
                   </View>
                 ) : null}
 
-                {/* Farmer Crop Photos / Video */}
-                {selectedProblemToRespond.photos && selectedProblemToRespond.photos.length > 0 ? (
-                  <View style={{ gap: 6 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <Text style={[styles.proGridLabel, { color: subTextColor }]}>
-                        📷 Farmer Uploaded Photos ({selectedProblemToRespond.photos.length}):
-                      </Text>
-                      <TouchableOpacity
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#0284c7', paddingHorizontal: 9, paddingVertical: 4, borderRadius: RADIUS.sm }}
-                        onPress={() => {
-                          const firstUrl = resolveMediaUrl(selectedProblemToRespond.photos?.[0]?.photoUrl);
-                          if (firstUrl) setViewingProblemPhoto(firstUrl);
-                        }}
-                      >
-                        <Ionicons name="expand" size={12} color="#ffffff" />
-                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#ffffff' }}>Show Photo</Text>
-                      </TouchableOpacity>
-                    </View>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-                      {selectedProblemToRespond.photos.map((p: { id?: string; photoUrl: string; caption?: string | null }, idx: number) => {
-                        const fullUrl = resolveMediaUrl(p.photoUrl);
-                        if (!fullUrl) return null;
+                {/* Farmer Crop Photos / Video / Voice Message */}
+                {(() => {
+                  const allAttachments = selectedProblemToRespond.photos || [];
+                  const isAudioItem = (p: { photoUrl: string; caption?: string | null }) =>
+                    p.caption === 'Farmer Voice Note' ||
+                    /\.(mp3|m4a|wav|ogg|aac|opus|webm)(\?|$)/i.test(p.photoUrl || '');
+                  const voiceItems = allAttachments.filter(isAudioItem);
+                  const photoVideoItems = allAttachments.filter((p) => !isAudioItem(p));
+
+                  return (
+                    <View style={{ gap: 8 }}>
+                      {photoVideoItems.length > 0 ? (
+                        <View style={{ gap: 6 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <Text style={[styles.proGridLabel, { color: subTextColor }]}>
+                              📷 Farmer Uploaded Photos ({photoVideoItems.length}):
+                            </Text>
+                            <TouchableOpacity
+                              style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#0284c7', paddingHorizontal: 9, paddingVertical: 4, borderRadius: RADIUS.sm }}
+                              onPress={() => {
+                                const firstUrl = resolveMediaUrl(photoVideoItems[0]?.photoUrl);
+                                if (firstUrl) setViewingProblemPhoto(firstUrl);
+                              }}
+                            >
+                              <Ionicons name="expand" size={12} color="#ffffff" />
+                              <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#ffffff' }}>Show Photo</Text>
+                            </TouchableOpacity>
+                          </View>
+                          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                            {photoVideoItems.map((p: { id?: string; photoUrl: string; caption?: string | null }, idx: number) => {
+                              const fullUrl = resolveMediaUrl(p.photoUrl);
+                              if (!fullUrl) return null;
+                              return (
+                                <TouchableOpacity
+                                  key={p.id || idx}
+                                  activeOpacity={0.85}
+                                  onPress={() => setViewingProblemPhoto(fullUrl)}
+                                  style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', borderWidth: 1, borderColor: isLight ? '#cbd5e1' : '#334155' }}
+                                >
+                                  <Image source={{ uri: fullUrl }} style={{ width: 88, height: 88 }} />
+                                  <View style={{ position: 'absolute', bottom: 3, right: 3, backgroundColor: 'rgba(0,0,0,0.65)', borderRadius: 6, padding: 2 }}>
+                                    <Ionicons name="expand" size={11} color="#ffffff" />
+                                  </View>
+                                  {p.caption ? (
+                                    <View style={{ position: 'absolute', top: 3, left: 3, backgroundColor: 'rgba(0,0,0,0.65)', borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 }}>
+                                      <Text style={{ fontSize: 9, fontFamily: FONT.bold, color: '#ffffff' }}>{p.caption}</Text>
+                                    </View>
+                                  ) : null}
+                                </TouchableOpacity>
+                              );
+                            })}
+                          </ScrollView>
+                        </View>
+                      ) : voiceItems.length === 0 ? (
+                        <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>No photos attached by farmer.</Text>
+                      ) : null}
+
+                      {voiceItems.map((v: { id?: string; photoUrl: string }, idx: number) => {
+                        const voiceUrl = resolveMediaUrl(v.photoUrl);
+                        if (!voiceUrl) return null;
                         return (
-                          <TouchableOpacity
-                            key={p.id || idx}
-                            activeOpacity={0.85}
-                            onPress={() => setViewingProblemPhoto(fullUrl)}
-                            style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', borderWidth: 1, borderColor: isLight ? '#cbd5e1' : '#334155' }}
-                          >
-                            <Image source={{ uri: fullUrl }} style={{ width: 88, height: 88 }} />
-                            <View style={{ position: 'absolute', bottom: 3, right: 3, backgroundColor: 'rgba(0,0,0,0.65)', borderRadius: 6, padding: 2 }}>
-                              <Ionicons name="expand" size={11} color="#ffffff" />
-                            </View>
-                            {p.caption ? (
-                              <View style={{ position: 'absolute', top: 3, left: 3, backgroundColor: 'rgba(0,0,0,0.65)', borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 }}>
-                                <Text style={{ fontSize: 9, fontFamily: FONT.bold, color: '#ffffff' }}>{p.caption}</Text>
-                              </View>
-                            ) : null}
-                          </TouchableOpacity>
+                          <View key={v.id || `voice_${idx}`} style={{ gap: 4 }}>
+                            <Text style={[styles.proGridLabel, { color: subTextColor }]}>🎙️ Farmer Voice Message (Play In-App):</Text>
+                            <CropRemarksSection
+                              readOnly={true}
+                              remarksText=""
+                              audioUri={voiceUrl}
+                              cropName={selectedProblemToRespond.cropCycle?.cropName || 'Crop'}
+                              farmerName={selectedProblemToRespond.reportedBy?.name || 'Farmer'}
+                            />
+                          </View>
                         );
                       })}
-                    </ScrollView>
-                  </View>
-                ) : (
-                  <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>No photos attached by farmer.</Text>
-                )}
+                    </View>
+                  );
+                })()}
 
                 {/* Recent Crop History (Sprays, Fertilizers, Irrigation) in Review Mode */}
                 {(problemModalMode === 'REVIEW' || (selectedProblemToRespond.status !== 'REPORTED' && selectedProblemToRespond.status !== 'UNDER_REVIEW')) &&

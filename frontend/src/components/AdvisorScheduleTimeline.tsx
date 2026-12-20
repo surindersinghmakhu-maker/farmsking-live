@@ -9,6 +9,7 @@ import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { useBulkCreateSchedules, useDeleteSchedule, useSchedulesForCropCycle, useUpdateSchedule } from '@/src/hooks/useCropActivitySchedules';
 import { useMySprayItemTemplates } from '@/src/hooks/useSprayItemTemplates';
 import { QuickAddDoseItemModal } from '@/src/components/QuickAddDoseItemModal';
+import { formatPrescribedDoseSummary } from '@/src/utils/doseCalculator';
 import { ActivityType, CropActivitySchedule } from '@/src/types/api';
 
 const theme = RoleThemes.FARM_ADVISOR;
@@ -71,10 +72,20 @@ interface AdvisorScheduleTimelineProps {
   cropName?: string;
   farmerName?: string;
   sowingDate?: string | null;
+  sprayTankSizeL?: number | null;
+  cropArea?: number | string | null;
+  cropAreaUnit?: string | null;
 }
 
 /** "Full Plot Timeline & Activity Audit" — real CropActivitySchedule rows, color-coded, plus quick add & edit task options. */
-export function AdvisorScheduleTimeline({ cropCycleId, cropName, farmerName }: AdvisorScheduleTimelineProps) {
+export function AdvisorScheduleTimeline({
+  cropCycleId,
+  cropName,
+  farmerName,
+  sprayTankSizeL,
+  cropArea,
+  cropAreaUnit,
+}: AdvisorScheduleTimelineProps) {
   const { data: tasks, isLoading } = useSchedulesForCropCycle(cropCycleId);
   const bulkCreate = useBulkCreateSchedules();
   const updateSchedule = useUpdateSchedule();
@@ -296,23 +307,6 @@ export function AdvisorScheduleTimeline({ cropCycleId, cropName, farmerName }: A
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 6 }}>
-              <Text style={styles.label}>Activity Type</Text>
-              <View style={styles.chipRow}>
-                {ACTIVITY_TYPES.map((t) => {
-                  const isSelected = t.value === activityType;
-                  return (
-                    <TouchableOpacity
-                      key={t.value}
-                      style={[styles.chip, isSelected && { backgroundColor: theme.primary, borderColor: theme.primary }]}
-                      onPress={() => setActivityType(t.value)}
-                    >
-                      <Ionicons name={t.icon} size={13} color={isSelected ? '#ffffff' : theme.primary} />
-                      <Text style={[styles.chipText, isSelected && { color: '#ffffff' }]}>{t.label}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-
               <View style={styles.labelHeaderRow}>
                 <Text style={styles.label}>Task / Activity</Text>
                 <TouchableOpacity
@@ -343,6 +337,16 @@ export function AdvisorScheduleTimeline({ cropCycleId, cropName, farmerName }: A
                         tap();
                         const composed = s.dose ? `${s.item} (${s.dose})` : s.item;
                         setTitle(composed);
+                        if (s.dose) {
+                          const calc = formatPrescribedDoseSummary(s.dose, {
+                            tankSizeL: sprayTankSizeL,
+                            areaValue: cropArea,
+                            areaUnit: cropAreaUnit,
+                          });
+                          if (calc && !description.trim()) {
+                            setDescription(`Recommended: ${calc}`);
+                          }
+                        }
                       }}
                     >
                       <Ionicons name="flask-outline" size={14} color={theme.primary} />
@@ -409,23 +413,6 @@ export function AdvisorScheduleTimeline({ cropCycleId, cropName, farmerName }: A
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 6 }}>
-              <Text style={styles.label}>Activity Type</Text>
-              <View style={styles.chipRow}>
-                {ACTIVITY_TYPES.map((t) => {
-                  const isSelected = t.value === activityType;
-                  return (
-                    <TouchableOpacity
-                      key={t.value}
-                      style={[styles.chip, isSelected && { backgroundColor: theme.primary, borderColor: theme.primary }]}
-                      onPress={() => setActivityType(t.value)}
-                    >
-                      <Ionicons name={t.icon} size={13} color={isSelected ? '#ffffff' : theme.primary} />
-                      <Text style={[styles.chipText, isSelected && { color: '#ffffff' }]}>{t.label}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-
               <View style={styles.labelHeaderRow}>
                 <Text style={styles.label}>Task / Activity</Text>
                 <TouchableOpacity
@@ -456,6 +443,16 @@ export function AdvisorScheduleTimeline({ cropCycleId, cropName, farmerName }: A
                         tap();
                         const composed = s.dose ? `${s.item} (${s.dose})` : s.item;
                         setTitle(composed);
+                        if (s.dose) {
+                          const calc = formatPrescribedDoseSummary(s.dose, {
+                            tankSizeL: sprayTankSizeL,
+                            areaValue: cropArea,
+                            areaUnit: cropAreaUnit,
+                          });
+                          if (calc && !description.trim()) {
+                            setDescription(`Recommended: ${calc}`);
+                          }
+                        }
                       }}
                     >
                       <Ionicons name="flask-outline" size={14} color={theme.primary} />

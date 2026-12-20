@@ -10,7 +10,7 @@ import { RecordArhtiyaCropSaleDto } from './dto/record-arhtiya-crop-sale.dto';
 export declare class PartiesController {
     private readonly partiesService;
     constructor(partiesService: PartiesService);
-    create(user: AuthUser, dto: CreatePartyDto): import(".prisma/client").Prisma.Prisma__PartyClient<{
+    create(user: AuthUser, dto: CreatePartyDto): Promise<{
         id: string;
         mobile: string | null;
         name: string;
@@ -18,7 +18,7 @@ export declare class PartiesController {
         deletedAt: Date | null;
         ownerId: string;
         address: string | null;
-    }, never, import("@prisma/client/runtime/library").DefaultArgs, import(".prisma/client").Prisma.PrismaClientOptions>;
+    }>;
     clearAllEntries(user: AuthUser): Promise<void>;
     clearPartyEntries(user: AuthUser, id: string): Promise<void>;
     update(user: AuthUser, id: string, dto: {
@@ -62,6 +62,24 @@ export declare class PartiesController {
         ownerId: string;
         address: string | null;
     }[]>;
+    getLinkedOppositeAccounts(user: AuthUser): Promise<{
+        totalReceivable: number;
+        totalPayable: number;
+        netBalance: number;
+        accounts: any[];
+    }>;
+    getLinkedOppositeStatement(user: AuthUser, sourceType: string, id: string): Promise<{
+        account: any;
+        balance: number;
+        entries: {
+            runningBalance: number;
+            id: string;
+            date: Date;
+            label: string;
+            reason: string;
+            delta: number;
+        }[];
+    }>;
     getStatement(user: AuthUser, id: string): Promise<{
         party: {
             isUnified: boolean;
@@ -73,6 +91,7 @@ export declare class PartiesController {
             ownerId: string;
             address: string | null;
             kingId?: undefined;
+            isWorker?: undefined;
         } | {
             id: string;
             ownerId: string | null;
@@ -82,6 +101,17 @@ export declare class PartiesController {
             createdAt: Date;
             kingId: string;
             isUnified: boolean;
+            isWorker: boolean;
+        } | {
+            id: string;
+            ownerId: string;
+            name: string;
+            address: string;
+            mobile: string | null;
+            createdAt: Date;
+            isUnified: boolean;
+            isWorker: boolean;
+            kingId?: undefined;
         };
         balance: number;
         entries: any[];
@@ -97,6 +127,7 @@ export declare class PartiesController {
             ownerId: string;
             address: string | null;
             kingId?: undefined;
+            isWorker?: undefined;
         } | {
             id: string;
             ownerId: string | null;
@@ -106,6 +137,17 @@ export declare class PartiesController {
             createdAt: Date;
             kingId: string;
             isUnified: boolean;
+            isWorker: boolean;
+        } | {
+            id: string;
+            ownerId: string;
+            name: string;
+            address: string;
+            mobile: string | null;
+            createdAt: Date;
+            isUnified: boolean;
+            isWorker: boolean;
+            kingId?: undefined;
         };
         balance: number;
         entries: any[];
@@ -122,6 +164,7 @@ export declare class PartiesController {
             ownerId: string;
             address: string | null;
             kingId?: undefined;
+            isWorker?: undefined;
         } | {
             id: string;
             ownerId: string | null;
@@ -131,6 +174,17 @@ export declare class PartiesController {
             createdAt: Date;
             kingId: string;
             isUnified: boolean;
+            isWorker: boolean;
+        } | {
+            id: string;
+            ownerId: string;
+            name: string;
+            address: string;
+            mobile: string | null;
+            createdAt: Date;
+            isUnified: boolean;
+            isWorker: boolean;
+            kingId?: undefined;
         };
         balance: number;
         entries: any[];
@@ -147,6 +201,7 @@ export declare class PartiesController {
             ownerId: string;
             address: string | null;
             kingId?: undefined;
+            isWorker?: undefined;
         } | {
             id: string;
             ownerId: string | null;
@@ -156,6 +211,17 @@ export declare class PartiesController {
             createdAt: Date;
             kingId: string;
             isUnified: boolean;
+            isWorker: boolean;
+        } | {
+            id: string;
+            ownerId: string;
+            name: string;
+            address: string;
+            mobile: string | null;
+            createdAt: Date;
+            isUnified: boolean;
+            isWorker: boolean;
+            kingId?: undefined;
         };
         balance: number;
         entries: any[];
@@ -175,6 +241,7 @@ export declare class PartiesController {
             ownerId: string;
             address: string | null;
             kingId?: undefined;
+            isWorker?: undefined;
         } | {
             id: string;
             ownerId: string | null;
@@ -184,6 +251,17 @@ export declare class PartiesController {
             createdAt: Date;
             kingId: string;
             isUnified: boolean;
+            isWorker: boolean;
+        } | {
+            id: string;
+            ownerId: string;
+            name: string;
+            address: string;
+            mobile: string | null;
+            createdAt: Date;
+            isUnified: boolean;
+            isWorker: boolean;
+            kingId?: undefined;
         };
         balance: number;
         entries: any[];

@@ -202,7 +202,7 @@ export function PartyPicker({
     if (item.type === 'PARTY') {
       onSelect(item.originalItem as Party);
     } else {
-      // Synthesize a Party object for Labour Worker compatibility
+      // Synthesize a Party object for Labour Worker compatibility (pendingBalance > 0 means Payable => negative balance)
       const w = item.originalItem as LabourWorker;
       const synthParty: Party & { __type?: string; isWorker?: boolean } = {
         id: w.id,
@@ -210,7 +210,7 @@ export function PartyPicker({
         name: w.name,
         mobile: w.mobile ?? undefined,
         address: w.address ?? 'Labour Worker',
-        balance: w.pendingBalance || 0,
+        balance: -(Number(w.pendingBalance) || 0),
         createdAt: w.createdAt || new Date().toISOString(),
         __type: 'LABOUR',
         isWorker: true,

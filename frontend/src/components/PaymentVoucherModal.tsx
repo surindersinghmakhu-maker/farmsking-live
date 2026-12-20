@@ -13,6 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from '@/src/utils/haptics';
 import { PartyPicker } from '@/src/components/PartyPicker';
+import { DatePickerField } from '@/src/components/DatePickerField';
 import { UniversalVoucherSlipModal, UniversalVoucherData } from '@/src/components/UniversalVoucherSlip';
 import { useAuth } from '@/src/store/auth-context';
 import { useQueryClient } from '@tanstack/react-query';
@@ -44,7 +45,7 @@ interface PaymentVoucherModalProps {
 export function PaymentVoucherModal({
   visible,
   initialType = 'RECEIPT_IN',
-  lockType = true,
+  lockType = false,
   initialParty = null,
   lockParty = false,
   parties = [],
@@ -183,7 +184,7 @@ export function PaymentVoucherModal({
         try {
           await recordPaymentReceived.mutateAsync({
             id: sourceParty.id,
-            payload: { amount: numAmount, reason: finalReason },
+            payload: { amount: numAmount, reason: finalReason, date: voucherDate },
           });
         } catch (err: any) {
           const is404 = err?.response?.status === 404 || err?.response?.data?.message?.includes('Party not found') || err?.message?.includes('Party not found');
@@ -203,7 +204,7 @@ export function PaymentVoucherModal({
         try {
           await recordPaymentMade.mutateAsync({
             id: sourceParty.id,
-            payload: { amount: numAmount, reason: finalReason },
+            payload: { amount: numAmount, reason: finalReason, date: voucherDate },
           });
         } catch (err: any) {
           const is404 = err?.response?.status === 404 || err?.response?.data?.message?.includes('Party not found') || err?.message?.includes('Party not found');
@@ -523,10 +524,27 @@ export function PaymentVoucherModal({
               </View>
             )}
 
+            {/* Date Field */}
+            <View style={{ marginTop: 12 }}>
+              <Text style={[styles.label, { color: isDark ? colors.text : '#334155' }]}>
+                {voucherType === 'PAYMENT_OUT' ? 'Payment Date *' : 'Receipt Date *'}
+              </Text>
+              <DatePickerField
+                value={voucherDate}
+                onChange={setVoucherDate}
+                title={voucherType === 'PAYMENT_OUT' ? 'Select Payment Date' : 'Select Receipt Date'}
+                style={{ height: 40 }}
+              />
+            </View>
+
             {/* Amount Field & Inline Radio Buttons */}
             <View style={{ marginTop: 12 }}>
               <Text style={[styles.label, { color: isDark ? colors.text : '#334155' }]}>
-                {voucherType === 'PAYMENT_OUT' ? 'Paid Amount (₹) *' : 'Received Amount (₹) *'}
+                {voucherType === 'PAYMENT_OUT'
+                  ? 'Cash/UPI Paid to Party/Worker (Reduces Payable or adds Advance) *'
+                  : voucherType === 'RECEIPT_IN'
+                    ? 'Cash/UPI Received from Party (Reduces Receivable) *'
+                    : 'Amount (₹) *'}
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 {/* Compact Text Input Box */}

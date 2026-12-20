@@ -78,6 +78,7 @@ let MediaStoreService = MediaStoreService_1 = class MediaStoreService {
             },
             select: {
                 id: true,
+                assignedAdvisorId: true,
                 plot: {
                     select: {
                         farm: { select: { ownerId: true } },
@@ -92,13 +93,16 @@ let MediaStoreService = MediaStoreService_1 = class MediaStoreService {
         if (ownerId && (ownerId === user.id || ownerId === effectiveFarmerId)) {
             return;
         }
+        if (crop.assignedAdvisorId && crop.assignedAdvisorId === user.id) {
+            return;
+        }
         const activeRoles = (0, role_policy_util_1.getActiveRolesList)(user);
         if (ownerId && activeRoles.some((r) => r === client_1.Role.ADVISOR || r === 'GARDEN_ADVISOR')) {
             const assignment = await this.prisma.advisorAssignment.findFirst({
                 where: {
                     farmerId: ownerId,
                     advisorId: user.id,
-                    status: client_1.AdvisorAssignmentStatus.ACTIVE,
+                    status: { in: [client_1.AdvisorAssignmentStatus.ACTIVE, client_1.AdvisorAssignmentStatus.PENDING] },
                     deletedAt: null,
                 },
                 select: { id: true },

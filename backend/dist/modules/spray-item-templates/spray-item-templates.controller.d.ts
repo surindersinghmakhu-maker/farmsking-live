@@ -8,6 +8,7 @@ export declare class SprayItemTemplatesController {
     create(user: AuthUser, dto: CreateSprayItemTemplateDto): import(".prisma/client").Prisma.Prisma__SprayItemTemplateClient<{
         dose: string | null;
         id: string;
+        photoUrl: string | null;
         createdAt: Date;
         updatedAt: Date;
         deletedAt: Date | null;
@@ -20,6 +21,7 @@ export declare class SprayItemTemplatesController {
     listMine(user: AuthUser): import(".prisma/client").Prisma.PrismaPromise<{
         dose: string | null;
         id: string;
+        photoUrl: string | null;
         createdAt: Date;
         updatedAt: Date;
         deletedAt: Date | null;
@@ -38,6 +40,7 @@ export declare class SprayItemTemplatesController {
     } & {
         dose: string | null;
         id: string;
+        photoUrl: string | null;
         createdAt: Date;
         updatedAt: Date;
         deletedAt: Date | null;
@@ -50,6 +53,7 @@ export declare class SprayItemTemplatesController {
     listForMyAdvisor(user: AuthUser): Promise<{
         dose: string | null;
         id: string;
+        photoUrl: string | null;
         createdAt: Date;
         updatedAt: Date;
         deletedAt: Date | null;
@@ -62,6 +66,7 @@ export declare class SprayItemTemplatesController {
     update(user: AuthUser, id: string, dto: UpdateSprayItemTemplateDto): Promise<{
         dose: string | null;
         id: string;
+        photoUrl: string | null;
         createdAt: Date;
         updatedAt: Date;
         deletedAt: Date | null;
@@ -74,6 +79,7 @@ export declare class SprayItemTemplatesController {
     remove(user: AuthUser, id: string): Promise<{
         dose: string | null;
         id: string;
+        photoUrl: string | null;
         createdAt: Date;
         updatedAt: Date;
         deletedAt: Date | null;

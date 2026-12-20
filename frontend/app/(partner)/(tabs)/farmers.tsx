@@ -21,6 +21,14 @@ import { DoctorBotanicalInspectionModal } from '@/src/components/DoctorBotanical
 import { useMySprayItemTemplates } from '@/src/hooks/useSprayItemTemplates';
 import { WeatherForecastModal } from '@/src/components/WeatherForecastModal';
 import { CropActivitiesModal } from '@/components/CropActivitiesModal';
+import { CropRemarksSection } from '@/components/CropRemarksSection';
+import {
+  fetchCropMediaFromStore,
+  fetchCropRemarkFromStore,
+  buildCropActivityMediaBatches,
+  HydratedCropMedia,
+  CropRemarkResponse,
+} from '@/src/utils/crop-media';
 import { RegisteredCropField } from '@/src/store/crops-context';
 import { useUserWeather } from '@/src/hooks/useWeather';
 import { useChatUnreadCount, useConversations, useConversationsPresenceSync } from '@/src/hooks/useChat';
@@ -257,6 +265,7 @@ function CropCardItem({
   router,
   showFarmerInfo = true,
   onOpenActivities,
+  onOpenGallery,
 }: {
   row: PlotRow;
   expandedCropCycleId: string | null;
@@ -265,6 +274,7 @@ function CropCardItem({
   router: any;
   showFarmerInfo?: boolean;
   onOpenActivities?: (row: PlotRow) => void;
+  onOpenGallery?: (row: PlotRow) => void;
 }) {
   const { isLight, cardBg, cardBorder, textColor, subTextColor, innerBg } = useExecutiveTheme();
   const isExpanded = expandedCropCycleId === row.cropCycleId;
@@ -310,16 +320,19 @@ function CropCardItem({
           ) : null}
         </View>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', width: '100%' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, width: '100%' }}>
           <TouchableOpacity
             style={{
+              flex: 1.25,
+              minWidth: 0,
               flexDirection: 'row',
               alignItems: 'center',
-              gap: 5,
+              justifyContent: 'center',
+              gap: 4,
               backgroundColor: '#f0fdf4',
               borderWidth: 1.5,
               borderColor: '#86efac',
-              paddingHorizontal: 11,
+              paddingHorizontal: 6,
               paddingVertical: 7,
               minHeight: 36,
               borderRadius: RADIUS.pill,
@@ -332,19 +345,29 @@ function CropCardItem({
               }
             }}
           >
-            <Ionicons name="leaf" size={13} color="#16a34a" />
-            <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#15803d' }}>🌱 Crop Activities</Text>
+            <Ionicons name="pulse" size={12} color="#16a34a" style={{ flexShrink: 0 }} />
+            <Text
+              style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#15803d', flexShrink: 1 }}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
+              Crop Activities
+            </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={{
+              flex: 1,
+              minWidth: 0,
               flexDirection: 'row',
               alignItems: 'center',
-              gap: 5,
-              backgroundColor: '#eff6ff',
+              justifyContent: 'center',
+              gap: 4,
+              backgroundColor: '#f0f9ff',
               borderWidth: 1.5,
-              borderColor: '#bfdbfe',
-              paddingHorizontal: 11,
+              borderColor: '#7dd3fc',
+              paddingHorizontal: 6,
               paddingVertical: 7,
               minHeight: 36,
               borderRadius: RADIUS.pill,
@@ -352,21 +375,50 @@ function CropCardItem({
             activeOpacity={0.85}
             onPress={() => {
               tap();
-              router.push({
-                pathname: '/(partner)/(tabs)/satellite-map',
-                params: {
-                  cropId: row.cropCycleId,
-                  cropName: row.cropName,
-                  farmerName: row.farmerName,
-                  plotName: row.plotName,
-                  area: row.area,
-                  sowingDate: row.sowingDate,
-                },
-              } as any);
+              if (onOpenGallery) {
+                onOpenGallery(row);
+              }
             }}
           >
-            <Ionicons name="planet" size={13} color="#2563eb" />
-            <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#1d4ed8' }}>🛰️ Satellite View</Text>
+            <Ionicons name="images-outline" size={12} color="#0284c7" style={{ flexShrink: 0 }} />
+            <Text
+              style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#0369a1', flexShrink: 1 }}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
+              Gallery
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            disabled={true}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 4,
+              backgroundColor: '#f1f5f9',
+              borderWidth: 1.5,
+              borderColor: '#cbd5e1',
+              paddingHorizontal: 6,
+              paddingVertical: 7,
+              minHeight: 36,
+              borderRadius: RADIUS.pill,
+              opacity: 0.65,
+            }}
+            activeOpacity={1}
+          >
+            <Text
+              style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#64748b', flexShrink: 1 }}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
+              Satellite
+            </Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -467,6 +519,28 @@ export default function AdvisorFarmsScreen() {
   // Crop Activities Modal for Advisor View
   const [selectedCropForActivities, setSelectedCropForActivities] = useState<RegisteredCropField | null>(null);
   const [showActivitiesModal, setShowActivitiesModal] = useState(false);
+
+  // Weekly Crop Gallery Modal for Advisor View
+  const [galleryTargetRow, setGalleryTargetRow] = useState<PlotRow | null>(null);
+  const [galleryMedia, setGalleryMedia] = useState<HydratedCropMedia | null>(null);
+  const [galleryRemark, setGalleryRemark] = useState<CropRemarkResponse | null>(null);
+  const [isLoadingGallery, setIsLoadingGallery] = useState(false);
+  const [previewGalleryPhoto, setPreviewGalleryPhoto] = useState<string | null>(null);
+
+  const handleOpenWeeklyGallery = (row: PlotRow) => {
+    setGalleryTargetRow(row);
+    setGalleryMedia(null);
+    setGalleryRemark(null);
+    setIsLoadingGallery(true);
+    Promise.all([
+      fetchCropMediaFromStore(row.cropCycleId).catch(() => null),
+      fetchCropRemarkFromStore(row.cropCycleId).catch(() => null),
+    ]).then(([media, remark]) => {
+      setGalleryMedia(media);
+      setGalleryRemark(remark);
+      setIsLoadingGallery(false);
+    });
+  };
 
   const handleOpenActivities = (row: PlotRow) => {
     setSelectedCropForActivities({
@@ -876,6 +950,7 @@ export default function AdvisorFarmsScreen() {
                                 router={router}
                                 showFarmerInfo={false}
                                 onOpenActivities={handleOpenActivities}
+                                onOpenGallery={handleOpenWeeklyGallery}
                               />
                             ))
                           )}
@@ -1071,6 +1146,7 @@ export default function AdvisorFarmsScreen() {
                                 router={router}
                                 showFarmerInfo={true}
                                 onOpenActivities={handleOpenActivities}
+                                onOpenGallery={handleOpenWeeklyGallery}
                               />
                             ))}
                           </View>
@@ -1099,6 +1175,147 @@ export default function AdvisorFarmsScreen() {
         }}
         isAdvisorView={true}
       />
+
+      {/* Weekly Crop Gallery Modal for Doctor */}
+      <Modal
+        visible={!!galleryTargetRow}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setGalleryTargetRow(null)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.55)', justifyContent: 'flex-end' }}>
+          <View style={{
+            backgroundColor: isLight ? '#ffffff' : cardBg,
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
+            maxHeight: '86%',
+            padding: 18,
+            paddingBottom: 28,
+            width: '100%',
+            maxWidth: 720,
+            alignSelf: 'center',
+          }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ fontSize: 16, fontFamily: FONT.extraBold, color: textColor }} numberOfLines={1}>
+                  Weekly Crop Gallery · {galleryTargetRow?.cropName}
+                </Text>
+                <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: subTextColor }} numberOfLines={1}>
+                  {galleryTargetRow?.farmerName} · {galleryTargetRow?.plotName}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => setGalleryTargetRow(null)}
+                style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: isLight ? '#f1f5f9' : '#1e293b', alignItems: 'center', justifyContent: 'center' }}
+              >
+                <Ionicons name="close" size={20} color={textColor} />
+              </TouchableOpacity>
+            </View>
+
+            {isLoadingGallery ? (
+              <ActivityIndicator color="#16a34a" size="large" style={{ marginVertical: 32 }} />
+            ) : (() => {
+              const weeklyPhotos = galleryMedia?.photos || [];
+              const weeklyBatches = galleryMedia?.rawRows?.length
+                ? buildCropActivityMediaBatches(galleryMedia.rawRows, galleryRemark?.history || [])
+                : [];
+              const displayPhotos: string[] = weeklyPhotos.length > 0
+                ? weeklyPhotos
+                : weeklyBatches
+                    .filter((b) => b.isActiveDisplay)
+                    .flatMap((b) => (b.photos || []).map((p: any) => (typeof p === 'string' ? p : p.url)))
+                    .filter(Boolean);
+              const videoUrl = galleryMedia?.video || null;
+              const audioUrl = galleryMedia?.audio || null;
+              const remarkText = galleryRemark?.remarksText || '';
+
+              return (
+                <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: isLight ? '#f0fdf4' : 'rgba(22, 163, 74, 0.14)', padding: 10, borderRadius: RADIUS.md, borderWidth: 1, borderColor: isLight ? '#bbf7d0' : 'rgba(22, 163, 74, 0.35)' }}>
+                    <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#15803d' }}>
+                      Current 7-Day Weekly Gallery
+                    </Text>
+                    <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#16a34a' }}>
+                      {galleryMedia?.daysRemaining ? `${galleryMedia.daysRemaining}d left` : `${displayPhotos.length} Photo(s)`}
+                    </Text>
+                  </View>
+
+                  {displayPhotos.length === 0 ? (
+                    <View style={{ padding: 24, borderRadius: RADIUS.md, backgroundColor: isLight ? '#f8fafc' : innerBg, borderWidth: 1, borderColor: isLight ? '#e2e8f0' : cardBorder, alignItems: 'center', gap: 6 }}>
+                      <Ionicons name="image-outline" size={32} color={subTextColor} />
+                      <Text style={{ fontSize: 14, fontFamily: FONT.extraBold, color: textColor }}>No Photo</Text>
+                      <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: subTextColor, textAlign: 'center' }}>
+                        Farmer has not uploaded any photos this week for this crop.
+                      </Text>
+                    </View>
+                  ) : (
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+                      {displayPhotos.map((uri, idx) => (
+                        <TouchableOpacity
+                          key={`${uri}_${idx}`}
+                          activeOpacity={0.85}
+                          onPress={() => setPreviewGalleryPhoto(uri)}
+                          style={{ borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: isLight ? '#cbd5e1' : cardBorder }}
+                        >
+                          <Image source={{ uri }} style={{ width: 120, height: 120 }} resizeMode="cover" />
+                        </TouchableOpacity>
+                      ))}
+                    </ScrollView>
+                  )}
+
+                  {videoUrl && (
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => Linking.openURL(videoUrl).catch(() => {})}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', backgroundColor: isLight ? '#eff6ff' : 'rgba(59, 130, 246, 0.16)', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: '#3b82f6' }}
+                    >
+                      <Ionicons name="videocam" size={16} color="#2563eb" />
+                      <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#2563eb' }}>Watch Weekly Field Video</Text>
+                    </TouchableOpacity>
+                  )}
+
+                  {audioUrl && (
+                    <CropRemarksSection
+                      readOnly={true}
+                      remarksText=""
+                      audioUri={audioUrl}
+                      cropName={galleryTargetRow?.cropName || 'Crop'}
+                      farmerName={galleryTargetRow?.farmerName || 'Farmer'}
+                    />
+                  )}
+
+                  {remarkText ? (
+                    <View style={{ backgroundColor: isLight ? '#f8fafc' : innerBg, padding: 10, borderRadius: RADIUS.md, borderWidth: 1, borderColor: isLight ? '#e2e8f0' : cardBorder }}>
+                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: subTextColor }}>Farmer Remarks:</Text>
+                      <Text style={{ fontSize: 12.5, fontFamily: FONT.medium, color: textColor, marginTop: 2 }}>{remarkText}</Text>
+                    </View>
+                  ) : null}
+                </ScrollView>
+              );
+            })()}
+          </View>
+        </View>
+      </Modal>
+
+      {/* Fullscreen Weekly Gallery Photo Zoom */}
+      <Modal
+        visible={!!previewGalleryPhoto}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPreviewGalleryPhoto(null)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.9)', justifyContent: 'center', alignItems: 'center', padding: 16 }}>
+          <TouchableOpacity
+            onPress={() => setPreviewGalleryPhoto(null)}
+            style={{ position: 'absolute', top: 44, right: 20, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center', zIndex: 10 }}
+          >
+            <Ionicons name="close" size={24} color="#ffffff" />
+          </TouchableOpacity>
+          {previewGalleryPhoto ? (
+            <Image source={{ uri: previewGalleryPhoto }} style={{ width: '100%', height: '80%', maxWidth: 800 }} resizeMode="contain" />
+          ) : null}
+        </View>
+      </Modal>
 
       {/* Farmer Profile Modal (for Agricultural Advisors) */}
       <FarmerProfileModal

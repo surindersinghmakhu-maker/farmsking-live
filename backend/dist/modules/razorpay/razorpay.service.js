@@ -178,6 +178,32 @@ let RazorpayService = RazorpayService_1 = class RazorpayService {
             keyId: creds.keyId,
         };
     }
+    async checkPaymentLinkByReferenceId(referenceId) {
+        try {
+            const authHeader = await this.getBasicAuthHeader();
+            const res = await fetch(`https://api.razorpay.com/v1/payment_links?reference_id=${encodeURIComponent(referenceId)}`, {
+                method: 'GET',
+                headers: { Authorization: authHeader },
+            });
+            if (!res.ok)
+                return { paid: false, status: 'UNKNOWN' };
+            const data = await res.json();
+            const links = Array.isArray(data?.payment_links) ? data.payment_links : Array.isArray(data?.items) ? data.items : [];
+            const paidLink = links.find((l) => String(l?.status || '').toLowerCase() === 'paid');
+            if (paidLink) {
+                return {
+                    paid: true,
+                    status: 'PAID',
+                    paymentId: paidLink.payments?.[0]?.payment_id || paidLink.id,
+                };
+            }
+            const latestStatus = String(links[0]?.status || 'PENDING').toUpperCase();
+            return { paid: false, status: latestStatus };
+        }
+        catch {
+            return { paid: false, status: 'UNKNOWN' };
+        }
+    }
     async getCredentials() {
         try {
             const integrations = await this.appSettingsService?.getIntegrations();

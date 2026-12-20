@@ -173,3 +173,22 @@ export function useArhtiyaHisab(partyId: string | undefined) {
   });
 }
 
+export function useLinkedOppositeAccounts(enabled = true) {
+  return useQuery({
+    queryKey: ['parties', 'linked-accounts'],
+    queryFn: partiesApi.getLinkedOppositeAccounts,
+    enabled,
+  });
+}
+
+export function useLinkedOppositeStatement(
+  sourceType?: 'PARTY' | 'UNIFIED' | 'WORKER',
+  id?: string,
+) {
+  return useQuery({
+    queryKey: ['parties', 'linked-statement', sourceType, id],
+    queryFn: () => partiesApi.getLinkedOppositeStatement(sourceType!, id!),
+    enabled: !!sourceType && !!id,
+  });
+}
+

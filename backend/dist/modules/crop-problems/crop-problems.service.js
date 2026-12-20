@@ -85,7 +85,11 @@ let CropProblemsService = class CropProblemsService {
             });
             targetAdvisorId = cropCycle.assignedAdvisorId || activeAssignment?.advisorId || null;
         }
-        const { photoUrls, advisorId: _advId, isOneTimeAppointment: _oneTime, payWithWallet: _payWallet, awaitingMedia, ...rest } = dto;
+        const { photoUrls, audioUrl, advisorId: _advId, isOneTimeAppointment: _oneTime, payWithWallet: _payWallet, awaitingMedia, ...rest } = dto;
+        const mediaRows = [
+            ...(photoUrls ?? []).map((photoUrl) => ({ photoUrl })),
+            ...(audioUrl?.trim() ? [{ photoUrl: audioUrl.trim(), caption: 'Farmer Voice Note' }] : []),
+        ];
         const problem = await this.prisma.cropProblem.create({
             data: {
                 ...rest,
@@ -94,7 +98,7 @@ let CropProblemsService = class CropProblemsService {
                 isOneTimeAppointment: isOneTime,
                 appointmentFee: isOneTime ? appointmentFee : null,
                 paidViaWallet,
-                photos: photoUrls?.length ? { create: photoUrls.map((photoUrl) => ({ photoUrl })) } : undefined,
+                photos: mediaRows.length > 0 ? { create: mediaRows } : undefined,
             },
             include: DETAIL_INCLUDE,
         });
@@ -113,6 +117,7 @@ let CropProblemsService = class CropProblemsService {
         }
         const cleanPhotos = (dto.photoUrls ?? []).map((u) => u.trim()).filter(Boolean);
         const cleanVideo = dto.videoUrl?.trim() || '';
+        const cleanAudio = dto.audioUrl?.trim() || '';
         if (cleanPhotos.length > 0) {
             await this.prisma.cropProblemPhoto.createMany({
                 data: cleanPhotos.map((photoUrl) => ({ cropProblemId: id, photoUrl })),
@@ -121,6 +126,11 @@ let CropProblemsService = class CropProblemsService {
         if (cleanVideo) {
             await this.prisma.cropProblemPhoto.create({
                 data: { cropProblemId: id, photoUrl: cleanVideo, caption: 'Crop Video' },
+            });
+        }
+        if (cleanAudio) {
+            await this.prisma.cropProblemPhoto.create({
+                data: { cropProblemId: id, photoUrl: cleanAudio, caption: 'Farmer Voice Note' },
             });
         }
         const updated = await this.findOneOrThrow(user, id);

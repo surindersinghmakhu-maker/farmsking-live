@@ -1486,8 +1486,13 @@ export class CropsService {
 
     const farmerOwnerId = cropCycle.plot.farm.ownerId;
     const isAdmin = user.role === Role.ADMIN || user.role === Role.SUPER_ADMIN;
+    const isAdvisorRole =
+      user.role === Role.ADVISOR ||
+      (Array.isArray((user as any).roles) && (user as any).roles.includes(Role.ADVISOR));
     if (!isAdmin) {
-      if (user.role === Role.ADVISOR) {
+      if (cropCycle.assignedAdvisorId === user.id) {
+        // Directly assigned Crop Doctor (Quota / Direct Adoption / Quick Consult) has full access
+      } else if (isAdvisorRole) {
         await this.advisorAssignmentService.assertAdvisorAssignedToFarmer(user.id, farmerOwnerId);
       } else {
         await this.findOneOrThrow(user, id);

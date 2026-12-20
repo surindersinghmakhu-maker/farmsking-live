@@ -38,6 +38,10 @@ function isReturnUrl(url: string): boolean {
   return (
     lower.includes('/payment/return') ||
     lower.includes('payment-return') ||
+    lower.includes('payment-status') ||
+    lower.includes('plan_payment_id=') ||
+    lower.includes('razorpay_payment_link_status=') ||
+    (lower.includes('/orders') && (lower.includes('status=') || lower.includes('order_id='))) ||
     lower.startsWith('farmsking://')
   );
 }

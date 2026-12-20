@@ -12,6 +12,8 @@ export interface CreatePartyPayload {
   name: string;
   address: string;
   mobile?: string;
+  openingBalance?: number;
+  openingBalanceType?: 'PAYABLE' | 'RECEIVABLE';
 }
 
 export async function createParty(payload: CreatePartyPayload): Promise<Party> {
@@ -61,6 +63,7 @@ export async function recordSaleLedger(id: string, payload: RecordSaleLedgerPayl
 export interface RecordPaymentPayload {
   amount: number;
   reason?: string;
+  date?: string;
 }
 
 /** Record a payment RECEIVED from a party — reduces what they owe (receivable). */
@@ -193,6 +196,59 @@ export interface ArhtiyaHisabResponse {
 
 export async function getArhtiyaLedgerHisab(partyId: string): Promise<ArhtiyaHisabResponse> {
   const { data } = await apiClient.get<ArhtiyaHisabResponse>(`/parties/arhtiya/${partyId}/hisab`);
+  return data;
+}
+
+export interface LinkedOppositeAccount {
+  id: string;
+  sourceType: 'PARTY' | 'UNIFIED' | 'WORKER';
+  counterpartyId: string;
+  counterpartyName: string;
+  ownerName: string;
+  counterpartyMobile?: string | null;
+  counterpartyKingId?: string | null;
+  location?: string | null;
+  partyNameInOwnerBook: string;
+  balance: number; // + = Receivable (Lendari), - = Payable (Dendari)
+  ownerPerspectiveBalance: number;
+  entryCount: number;
+  lastTransactionDate?: string | null;
+}
+
+export interface LinkedOppositeAccountsResponse {
+  totalReceivable: number;
+  totalPayable: number;
+  netBalance: number;
+  accounts: LinkedOppositeAccount[];
+}
+
+export interface LinkedOppositeStatementEntry {
+  id: string;
+  date: string;
+  label: string;
+  reason: string;
+  delta: number;
+  runningBalance: number;
+}
+
+export interface LinkedOppositeStatementResponse {
+  account: LinkedOppositeAccount;
+  balance: number;
+  entries: LinkedOppositeStatementEntry[];
+}
+
+export async function getLinkedOppositeAccounts(): Promise<LinkedOppositeAccountsResponse> {
+  const { data } = await apiClient.get<LinkedOppositeAccountsResponse>('/parties/linked-accounts');
+  return data;
+}
+
+export async function getLinkedOppositeStatement(
+  sourceType: 'PARTY' | 'UNIFIED' | 'WORKER',
+  id: string,
+): Promise<LinkedOppositeStatementResponse> {
+  const { data } = await apiClient.get<LinkedOppositeStatementResponse>(
+    `/parties/linked-accounts/${sourceType}/${id}/statement`,
+  );
   return data;
 }
 

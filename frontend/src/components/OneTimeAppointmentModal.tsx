@@ -18,6 +18,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { FONT, RADIUS, SPACING } from '@/constants/theme';
 import { resolveMediaUrl } from '@/src/api/client';
 import { uploadPhoto } from '@/src/api/uploads.api';
+import { CropRemarksSection } from '@/components/CropRemarksSection';
+import { uploadSingleCropMedia } from '@/src/utils/crop-media';
 import { useAvailableAdvisors, useAvailableAdvisorsForCrop } from '@/src/hooks/useAdvisorAssignments';
 import { useCreateCropProblem, useSubmitCropProblemMedia } from '@/src/hooks/useCropProblems';
 import { CropCycle } from '@/src/types/api';
@@ -46,6 +48,7 @@ export function OneTimeAppointmentModal({ visible, crop, onClose }: OneTimeAppoi
   const [bookedProblemId, setBookedProblemId] = useState<string | null>(null);
   const [uploadedPhotos, setUploadedPhotos] = useState<string[]>([]);
   const [uploadedVideo, setUploadedVideo] = useState<string | null>(null);
+  const [audioUri, setAudioUri] = useState<string | null>(null);
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
 
   const doctors = useMemo(() => {
@@ -67,6 +70,7 @@ export function OneTimeAppointmentModal({ visible, crop, onClose }: OneTimeAppoi
     setBookedProblemId(null);
     setUploadedPhotos([]);
     setUploadedVideo(null);
+    setAudioUri(null);
     setTitle('');
     setDescription('');
     onClose();
@@ -140,18 +144,27 @@ export function OneTimeAppointmentModal({ visible, crop, onClose }: OneTimeAppoi
 
   const handleSendToDoctor = async () => {
     if (!bookedProblemId) return;
-    if (uploadedPhotos.length === 0 && !uploadedVideo) {
-      const msg = 'Please add at least 1 crop photo or video so the doctor can inspect and advise.';
+    if (uploadedPhotos.length === 0 && !uploadedVideo && !audioUri) {
+      const msg = 'Please add at least 1 crop photo, video, or voice message so the doctor can inspect and advise.';
       Platform.OS === 'web' ? showAppToast(msg, 'info') : Alert.alert('Media Required', msg);
       return;
     }
 
     try {
+      let uploadedAudioUrl: string | undefined;
+      if (audioUri) {
+        uploadedAudioUrl = await uploadSingleCropMedia(audioUri, {
+          cropId: crop?.id,
+          mediaType: 'AUDIO',
+          filenamePrefix: 'quick_consult_voice',
+        });
+      }
       await submitMedia.mutateAsync({
         id: bookedProblemId,
         payload: {
           photoUrls: uploadedPhotos,
           videoUrl: uploadedVideo ?? undefined,
+          ...(uploadedAudioUrl ? { audioUrl: uploadedAudioUrl } : {}),
         },
       });
       resetAndClose();
@@ -353,6 +366,15 @@ export function OneTimeAppointmentModal({ visible, crop, onClose }: OneTimeAppoi
                     ))}
                   </ScrollView>
                 )}
+
+                <View style={{ marginBottom: 12 }}>
+                  <CropRemarksSection
+                    remarksText=""
+                    audioUri={audioUri}
+                    onChangeAudioUri={setAudioUri}
+                    cropName={crop?.cropName || 'Crop'}
+                  />
+                </View>
               </ScrollView>
 
               <View style={styles.footer}>

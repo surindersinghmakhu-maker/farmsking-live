@@ -44,4 +44,15 @@ __decorate([
     (0, class_validator_1.IsBoolean)(),
     __metadata("design:type", Boolean)
 ], CreatePartyDto.prototype, "isVerified", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsNumber)({ maxDecimalPlaces: 2 }),
+    (0, class_validator_1.Min)(0),
+    __metadata("design:type", Number)
+], CreatePartyDto.prototype, "openingBalance", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsIn)(['PAYABLE', 'RECEIVABLE']),
+    __metadata("design:type", String)
+], CreatePartyDto.prototype, "openingBalanceType", void 0);
 //# sourceMappingURL=create-party.dto.js.map

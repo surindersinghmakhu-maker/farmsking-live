@@ -63,7 +63,7 @@ export default function NewFinanceCommandHubScreen() {
 
   const pendingPlanClaims = (planPaymentsData?.length ?? 0) + (farmerPlanPaymentsData?.length ?? 0);
   const totalUsersCount = usersData?.items?.length ?? 0;
-  const treasuryBalance = myWallet?.balance ?? 245000;
+  const treasuryBalance = myWallet?.balance ?? 0;
 
   const navigateTo = (path: string, params?: Record<string, string>) => {
     if (params) {

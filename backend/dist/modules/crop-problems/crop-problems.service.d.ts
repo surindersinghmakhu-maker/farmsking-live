@@ -129,6 +129,7 @@ export declare class CropProblemsService {
     submitMediaAndSendToDoctor(user: AuthUser, id: string, dto: {
         photoUrls?: string[];
         videoUrl?: string;
+        audioUrl?: string;
     }): Promise<{
         cropCycle: {
             plot: {

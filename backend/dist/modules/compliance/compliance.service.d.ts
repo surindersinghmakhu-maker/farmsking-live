@@ -66,6 +66,7 @@ export declare class ComplianceService {
                 updatedAt: Date;
                 grossAmount: import("@prisma/client/runtime/library").Decimal;
                 netAmount: import("@prisma/client/runtime/library").Decimal;
+                sourceType: string;
                 financialYear: string;
                 tdsAmount: import("@prisma/client/runtime/library").Decimal;
                 quarter: string;
@@ -74,7 +75,6 @@ export declare class ComplianceService {
                 deducteeRole: string;
                 panAvailable: boolean;
                 section: string;
-                sourceType: string;
                 sourceId: string;
                 tdsRate: import("@prisma/client/runtime/library").Decimal;
                 challanStatus: string;

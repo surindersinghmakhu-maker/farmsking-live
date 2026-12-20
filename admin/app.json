@@ -2,7 +2,7 @@
   "expo": {
     "name": "FarmsKing Admin",
     "slug": "farmsking-admin",
-    "version": "2.2.0",
+    "version": "2.2.1",
     "platforms": [
       "ios",
       "android",
@@ -24,9 +24,9 @@
     },
     "android": {
       "jsEngine": "hermes",
-      "package": "com.farmsking.admin",
+      "package": "admin.farmsking.in",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 4,
+      "versionCode": 5,
       "targetSdkVersion": 35,
       "compileSdkVersion": 35,
       "adaptiveIcon": {

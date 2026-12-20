@@ -889,6 +889,7 @@ export declare class CropProblemsController {
     submitMedia(user: AuthUser, id: string, dto: {
         photoUrls?: string[];
         videoUrl?: string;
+        audioUrl?: string;
     }): Promise<{
         cropCycle: {
             plot: {

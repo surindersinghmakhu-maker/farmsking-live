@@ -9,4 +9,5 @@ export declare class CreateCropProblemDto {
     isOneTimeAppointment?: boolean;
     payWithWallet?: boolean;
     awaitingMedia?: boolean;
+    audioUrl?: string;
 }

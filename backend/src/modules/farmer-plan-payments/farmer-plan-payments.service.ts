@@ -944,6 +944,29 @@ export class FarmerPlanPaymentsService {
 
       const subEndDate = new Date(now.getTime() + request.daysGranted * DAY_MS);
       const cleanTierNote = tierTagMatch ? `[MONTHLY_TIER:${tierTagMatch[1]}|CROPS:${tierTagMatch[2]}${tierTagMatch[3] ? `|FEE:${tierTagMatch[3]}` : ''}]` : '';
+      // Resolve a valid AdvisorPlan.id (FK -> advisor_plans), never FarmerPlan.id
+      let advisorPlanRecord =
+        (await this.prisma.advisorPlan.findFirst({
+          where: { advisorId: targetAdvisorOrDoctorId, isActive: true },
+          orderBy: { createdAt: 'desc' },
+        })) ||
+        (await this.prisma.advisorPlan.findFirst({
+          where: { isActive: true },
+          orderBy: { createdAt: 'desc' },
+        }));
+      if (!advisorPlanRecord) {
+        advisorPlanRecord = await this.prisma.advisorPlan.create({
+          data: {
+            advisorId: targetAdvisorOrDoctorId,
+            name: 'Monthly Crop Care Plan',
+            price: Number(request.amount || 0),
+            billingCycle: 'MONTHLY',
+            hiringModel: HiringModelType.MONTHLY_SUBSCRIPTION,
+            isActive: true,
+            approvalStatus: 'APPROVED',
+          },
+        });
+      }
       const existingSub = await this.prisma.advisorSubscription.findFirst({
         where: { farmerId: request.farmerId, advisorAssignment: { id: assignment.id } },
         orderBy: { endDate: 'desc' },
@@ -956,7 +979,7 @@ export class FarmerPlanPaymentsService {
             status: 'ACTIVE' as any,
             startDate: now,
             endDate: subEndDate,
-            planId: result.plan.id,
+            planId: advisorPlanRecord.id,
             notes: [cleanedExistingNotes, cleanTierNote].filter(Boolean).join(' ').trim() || null,
           },
         });
@@ -965,7 +988,7 @@ export class FarmerPlanPaymentsService {
           data: {
             farmerId: request.farmerId,
             advisorAssignment: { connect: { id: assignment.id } },
-            planId: result.plan.id,
+            planId: advisorPlanRecord.id,
             status: 'ACTIVE' as any,
             startDate: now,
             endDate: subEndDate,
@@ -1061,7 +1084,7 @@ export class FarmerPlanPaymentsService {
     if (request.status === PlanPaymentStatus.CONFIRMED) {
       const targetDoc = request.selectedDoctorId || request.selectedAdvisorId;
       let needsRepair = false;
-      if (targetDoc) {
+      if (targetDoc && request.daysGranted >= 28) {
         const activeAssign = await this.prisma.advisorAssignment.findFirst({
           where: { farmerId: request.farmerId, advisorId: targetDoc, status: 'ACTIVE', deletedAt: null },
           select: { id: true },
@@ -1108,6 +1131,17 @@ export class FarmerPlanPaymentsService {
       const cfStatus: any = await this.cashfreeService.verifyPayment(`PLAN-${id}`, user);
       if (cfStatus?.order_status === 'PAID' || cfStatus?.status === 'PAID') {
         const fulfilled = await this.fulfillPaymentRequest(id, 'CASHFREE-AUTO');
+        return { verified: true, status: 'CONFIRMED', request: fulfilled?.request ?? request };
+      }
+    } catch {
+      // Order may belong to another gateway
+    }
+
+    // Check Razorpay Payment Link status live
+    try {
+      const rzpStatus = await this.razorpayService.checkPaymentLinkByReferenceId(`PLAN-${id}`);
+      if (rzpStatus.paid) {
+        const fulfilled = await this.fulfillPaymentRequest(id, `RAZORPAY-${rzpStatus.paymentId || 'AUTO'}`);
         return { verified: true, status: 'CONFIRMED', request: fulfilled?.request ?? request };
       }
     } catch {

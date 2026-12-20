@@ -32,7 +32,7 @@ let PartiesController = class PartiesController {
         this.partiesService = partiesService;
     }
     create(user, dto) {
-        return this.partiesService.create(user, dto.name, dto.address, dto.mobile);
+        return this.partiesService.create(user, dto.name, dto.address, dto.mobile, dto.openingBalance, dto.openingBalanceType);
     }
     clearAllEntries(user) {
         return this.partiesService.clearAllEntries(user);
@@ -45,6 +45,12 @@ let PartiesController = class PartiesController {
     }
     listMine(user) {
         return this.partiesService.listMine(user);
+    }
+    getLinkedOppositeAccounts(user) {
+        return this.partiesService.getLinkedOppositeAccounts(user);
+    }
+    getLinkedOppositeStatement(user, sourceType, id) {
+        return this.partiesService.getLinkedOppositeStatement(user, sourceType, id);
     }
     getStatement(user, id) {
         return this.partiesService.getStatement(user, id);
@@ -120,6 +126,24 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", void 0)
 ], PartiesController.prototype, "listMine", null);
+__decorate([
+    (0, common_1.Get)('linked-accounts'),
+    (0, roles_decorator_1.Roles)(client_1.Role.FARMER, client_1.Role.TRADER, client_1.Role.GARDENER, client_1.Role.CUSTOMER, client_1.Role.SELLER, client_1.Role.ADVISOR, client_1.Role.AGENT, client_1.Role.SUPERVISOR, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], PartiesController.prototype, "getLinkedOppositeAccounts", null);
+__decorate([
+    (0, common_1.Get)('linked-accounts/:sourceType/:id/statement'),
+    (0, roles_decorator_1.Roles)(client_1.Role.FARMER, client_1.Role.TRADER, client_1.Role.GARDENER, client_1.Role.CUSTOMER, client_1.Role.SELLER, client_1.Role.ADVISOR, client_1.Role.AGENT, client_1.Role.SUPERVISOR, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('sourceType')),
+    __param(2, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String]),
+    __metadata("design:returntype", void 0)
+], PartiesController.prototype, "getLinkedOppositeStatement", null);
 __decorate([
     (0, common_1.Get)(':id/statement'),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),

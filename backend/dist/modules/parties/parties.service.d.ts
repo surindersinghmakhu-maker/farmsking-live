@@ -14,7 +14,7 @@ export declare class PartiesService {
     private readonly marketRatesService?;
     constructor(prisma: PrismaService, chatGateway: ChatGateway, marketRatesService?: MarketRatesService | undefined);
     private getFarmerId;
-    create(user: AuthUser, name: string, address: string, mobile?: string): import(".prisma/client").Prisma.Prisma__PartyClient<{
+    create(user: AuthUser, name: string, address: string, mobile?: string, openingBalance?: number, openingBalanceType?: 'PAYABLE' | 'RECEIVABLE'): Promise<{
         id: string;
         mobile: string | null;
         name: string;
@@ -22,7 +22,7 @@ export declare class PartiesService {
         deletedAt: Date | null;
         ownerId: string;
         address: string | null;
-    }, never, import("@prisma/client/runtime/library").DefaultArgs, import(".prisma/client").Prisma.PrismaClientOptions>;
+    }>;
     update(user: AuthUser, partyId: string, dto: {
         name?: string;
         address?: string;
@@ -77,6 +77,7 @@ export declare class PartiesService {
             ownerId: string;
             address: string | null;
             kingId?: undefined;
+            isWorker?: undefined;
         } | {
             id: string;
             ownerId: string | null;
@@ -86,6 +87,17 @@ export declare class PartiesService {
             createdAt: Date;
             kingId: string;
             isUnified: boolean;
+            isWorker: boolean;
+        } | {
+            id: string;
+            ownerId: string;
+            name: string;
+            address: string;
+            mobile: string | null;
+            createdAt: Date;
+            isUnified: boolean;
+            isWorker: boolean;
+            kingId?: undefined;
         };
         balance: number;
         entries: any[];
@@ -101,6 +113,7 @@ export declare class PartiesService {
             ownerId: string;
             address: string | null;
             kingId?: undefined;
+            isWorker?: undefined;
         } | {
             id: string;
             ownerId: string | null;
@@ -110,12 +123,24 @@ export declare class PartiesService {
             createdAt: Date;
             kingId: string;
             isUnified: boolean;
+            isWorker: boolean;
+        } | {
+            id: string;
+            ownerId: string;
+            name: string;
+            address: string;
+            mobile: string | null;
+            createdAt: Date;
+            isUnified: boolean;
+            isWorker: boolean;
+            kingId?: undefined;
         };
         balance: number;
         entries: any[];
     }>;
     private recalculatePartyDocumentBalances;
     private nextReceiptNo;
+    private parseVoucherDate;
     recordPaymentReceived(user: AuthUser, partyId: string, dto: RecordPaymentDto): Promise<{
         receiptNo: string;
         party: {
@@ -128,6 +153,7 @@ export declare class PartiesService {
             ownerId: string;
             address: string | null;
             kingId?: undefined;
+            isWorker?: undefined;
         } | {
             id: string;
             ownerId: string | null;
@@ -137,6 +163,17 @@ export declare class PartiesService {
             createdAt: Date;
             kingId: string;
             isUnified: boolean;
+            isWorker: boolean;
+        } | {
+            id: string;
+            ownerId: string;
+            name: string;
+            address: string;
+            mobile: string | null;
+            createdAt: Date;
+            isUnified: boolean;
+            isWorker: boolean;
+            kingId?: undefined;
         };
         balance: number;
         entries: any[];
@@ -153,6 +190,7 @@ export declare class PartiesService {
             ownerId: string;
             address: string | null;
             kingId?: undefined;
+            isWorker?: undefined;
         } | {
             id: string;
             ownerId: string | null;
@@ -162,6 +200,17 @@ export declare class PartiesService {
             createdAt: Date;
             kingId: string;
             isUnified: boolean;
+            isWorker: boolean;
+        } | {
+            id: string;
+            ownerId: string;
+            name: string;
+            address: string;
+            mobile: string | null;
+            createdAt: Date;
+            isUnified: boolean;
+            isWorker: boolean;
+            kingId?: undefined;
         };
         balance: number;
         entries: any[];
@@ -181,6 +230,7 @@ export declare class PartiesService {
             ownerId: string;
             address: string | null;
             kingId?: undefined;
+            isWorker?: undefined;
         } | {
             id: string;
             ownerId: string | null;
@@ -190,6 +240,17 @@ export declare class PartiesService {
             createdAt: Date;
             kingId: string;
             isUnified: boolean;
+            isWorker: boolean;
+        } | {
+            id: string;
+            ownerId: string;
+            name: string;
+            address: string;
+            mobile: string | null;
+            createdAt: Date;
+            isUnified: boolean;
+            isWorker: boolean;
+            kingId?: undefined;
         };
         balance: number;
         entries: any[];
@@ -392,6 +453,7 @@ export declare class PartiesService {
                 ownerId: string;
                 address: string | null;
                 kingId?: undefined;
+                isWorker?: undefined;
             } | {
                 id: string;
                 ownerId: string | null;
@@ -401,6 +463,17 @@ export declare class PartiesService {
                 createdAt: Date;
                 kingId: string;
                 isUnified: boolean;
+                isWorker: boolean;
+            } | {
+                id: string;
+                ownerId: string;
+                name: string;
+                address: string;
+                mobile: string | null;
+                createdAt: Date;
+                isUnified: boolean;
+                isWorker: boolean;
+                kingId?: undefined;
             };
             balance: number;
             entries: any[];
@@ -424,5 +497,25 @@ export declare class PartiesService {
             totalBalanceDue: number;
         };
         farmers: any[];
+    }>;
+    private mobileMatchClauses;
+    private isMatchingUserMobile;
+    getLinkedOppositeAccounts(user: AuthUser): Promise<{
+        totalReceivable: number;
+        totalPayable: number;
+        netBalance: number;
+        accounts: any[];
+    }>;
+    getLinkedOppositeStatement(user: AuthUser, sourceType: string, recordId: string): Promise<{
+        account: any;
+        balance: number;
+        entries: {
+            runningBalance: number;
+            id: string;
+            date: Date;
+            label: string;
+            reason: string;
+            delta: number;
+        }[];
     }>;
 }

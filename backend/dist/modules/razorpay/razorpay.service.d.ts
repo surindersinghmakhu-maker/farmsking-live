@@ -40,6 +40,11 @@ export declare class RazorpayService {
         amount: number;
         keyId: string;
     }>;
+    checkPaymentLinkByReferenceId(referenceId: string): Promise<{
+        paid: boolean;
+        status: string;
+        paymentId?: string;
+    }>;
     private getCredentials;
     private getBasicAuthHeader;
     createStandardOrder(dto: CreateRazorpayOrderDto): Promise<{

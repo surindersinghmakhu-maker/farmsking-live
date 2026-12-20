@@ -2322,6 +2322,19 @@ export class UsersService implements OnModuleInit {
       select: SAFE_USER_SELECT,
     });
 
+    // Keep linked LabourWorker photoUrl in sync only when a single worker uses this account (avoid overwriting co-workers on same mobile)
+    if (dto.photoUrl !== undefined) {
+      const workerCount = await this.prisma.labourWorker.count({
+        where: { userId: user.id, deletedAt: null },
+      });
+      if (workerCount === 1) {
+        await this.prisma.labourWorker.updateMany({
+          where: { userId: user.id, deletedAt: null },
+          data: { photoUrl: dto.photoUrl?.trim() || null },
+        });
+      }
+    }
+
     if (dto.whatsappGroupEnabled === true) {
       this.whatsappGroupSyncService.autoAddNewUser(user.id, updated.mobile ?? '', updated.name ?? 'User').catch(() => {});
     } else if (dto.whatsappGroupEnabled === false) {
@@ -2356,6 +2369,19 @@ export class UsersService implements OnModuleInit {
       },
       select: SAFE_USER_SELECT,
     });
+
+    // Keep linked LabourWorker photoUrl in sync only when a single worker uses this account (avoid overwriting co-workers on same mobile)
+    if (dto.photoUrl !== undefined) {
+      const workerCount = await this.prisma.labourWorker.count({
+        where: { userId: user.id, deletedAt: null },
+      });
+      if (workerCount === 1) {
+        await this.prisma.labourWorker.updateMany({
+          where: { userId: user.id, deletedAt: null },
+          data: { photoUrl: dto.photoUrl?.trim() || null },
+        });
+      }
+    }
 
     if (dto.whatsappGroupEnabled === true) {
       this.whatsappGroupSyncService.autoAddNewUser(user.id, updated.mobile ?? '', updated.name ?? 'User').catch(() => {});

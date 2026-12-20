@@ -933,7 +933,7 @@ export default function LoginScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: '#070c18' }} edges={['top', 'bottom']}>
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'web' ? undefined : 'padding'}
     >
       {/* Ambient Breathing Laser Glow Orbs (Dynamic Cursor Parallax Tracking) */}
       <View
@@ -1438,7 +1438,7 @@ export default function LoginScreen() {
                   /* ── CLIENT SECURE LOGIN VIEW ── */
                   <View style={{ gap: 12, marginBottom: 12 }}>
                     <View>
-                      <Text style={styles.fieldLabel}>Mobile Number, Email, or Partner ID</Text>
+                      <Text style={styles.fieldLabel}>Mobile / King ID</Text>
                       <View
                         style={[
                           styles.mobileInputWrap,
@@ -1450,12 +1450,12 @@ export default function LoginScreen() {
                         </View>
                         <TextInput
                           style={styles.mobileInput}
-                          keyboardType="default"
+                          keyboardType="number-pad"
                           autoCapitalize="none"
-                          placeholder="Mobile, Email, or Partner ID (e.g. FK-...)"
+                          placeholder="Mobile / King ID"
                           placeholderTextColor="#64748b"
                           value={mobile}
-                          onChangeText={setMobile}
+                          onChangeText={(t) => setMobile(t.replace(/[^0-9]/g, ''))}
                           onFocus={() => setFocusedField('mobile')}
                           onBlur={() => setFocusedField(null)}
                           returnKeyType="next"

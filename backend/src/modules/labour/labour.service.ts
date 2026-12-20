@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationType, PaymentMode, Role } from '@prisma/client';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -170,19 +171,39 @@ export class LabourService {
 
       const existingUser = await this.prisma.user.findFirst({
         where: { mobile: cleanMobile, deletedAt: null },
-        select: { id: true, role: true, roles: true },
+        select: { id: true, role: true, roles: true, passwordHash: true, photoUrl: true },
       });
 
       if (existingUser) {
         userId = existingUser.id;
         const nextRoles = Array.from(new Set([...(existingUser.roles || []), existingUser.role, Role.LABOUR].filter(Boolean)));
+        const isPureWorkerOrNoPass =
+          !existingUser.passwordHash ||
+          (existingUser.role === Role.LABOUR && nextRoles.every((r) => r === Role.LABOUR || r === Role.CUSTOMER));
+        const workerPasswordHash = isPureWorkerOrNoPass ? await argon2.hash('12345678') : undefined;
         await this.prisma.user.update({
           where: { id: existingUser.id },
           data: {
             roles: nextRoles,
             ...(existingUser.role === Role.CUSTOMER ? { role: Role.LABOUR } : {}),
+            ...(workerPasswordHash ? { passwordHash: workerPasswordHash } : {}),
+            ...(!existingUser.photoUrl && dto.photoUrl?.trim() ? { photoUrl: dto.photoUrl.trim() } : {}),
           },
         });
+      } else {
+        const defaultWorkerHash = await argon2.hash('12345678');
+        const createdWorkerUser = await this.prisma.user.create({
+          data: {
+            mobile: cleanMobile,
+            name: dto.name.trim(),
+            role: Role.LABOUR,
+            roles: [Role.LABOUR],
+            passwordHash: defaultWorkerHash,
+            ...(dto.photoUrl?.trim() ? { photoUrl: dto.photoUrl.trim() } : {}),
+          },
+          select: { id: true },
+        });
+        userId = createdWorkerUser.id;
       }
 
       // Share address from existing worker under same mobile if available
@@ -343,6 +364,19 @@ export class LabourService {
         user: { select: { id: true, mobile: true, kingId: true, name: true, photoUrl: true } },
       },
     });
+
+    if (dto.photoUrl !== undefined && userId) {
+      // Only sync photoUrl to shared User when this is the sole worker on that account (or Head / Self)
+      const sharedCount = await this.prisma.labourWorker.count({
+        where: { userId, deletedAt: null },
+      });
+      if (sharedCount <= 1 || updatedWorker.relation === 'Head / Self') {
+        await this.prisma.user.update({
+          where: { id: userId },
+          data: { photoUrl: dto.photoUrl?.trim() || null },
+        }).catch(() => {});
+      }
+    }
 
     return updatedWorker;
   }
@@ -771,7 +805,7 @@ export class LabourService {
           name: worker.name,
           mobile: worker.mobile,
           address: worker.address,
-          photoUrl: worker.photoUrl,
+          photoUrl: workers.length === 1 ? (worker.photoUrl || user.photoUrl) : worker.photoUrl,
           relation: worker.relation,
           defaultRate: worker.defaultRate,
           defaultUnit: worker.defaultUnit,

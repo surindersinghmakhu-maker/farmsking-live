@@ -218,9 +218,70 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         gardenerReview: string | null;
         ratedAt: Date | null;
     }>;
-    findMyAdvisor(user: AuthUser): Promise<({
-        advisor: {
+    findMyAdvisor(user: AuthUser): Promise<{
+        allActiveAdvisors: {
+            subscriptions: {
+                id: string;
+                startDate: Date | null;
+                endDate: Date | null;
+                status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+                notes: string | null;
+            }[];
+            advisor: {
+                rating: number | null;
+                ratingCount: number;
+                ratingLabel: string;
+                id: string;
+                kingId: string | null;
+                mobile: string;
+                name: string;
+                village: string | null;
+                district: string | null;
+                state: string | null;
+                photoUrl: string | null;
+                specialization: string | null;
+                bio: string | null;
+                yearsExperience: number | null;
+                monthlyIncludedCrops: number;
+            };
+            subscription: {
+                id: string;
+                startDate: Date | null;
+                endDate: Date | null;
+                status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+                notes: string | null;
+            } | null;
             id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            deletedAt: Date | null;
+            startDate: Date;
+            endDate: Date | null;
+            status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
+            notes: string | null;
+            farmerId: string;
+            advisorId: string;
+            subscriptionId: string | null;
+            assignedById: string | null;
+            planType: string | null;
+            planPrice: import("@prisma/client/runtime/library").Decimal | null;
+            gardenerRating: number | null;
+            gardenerReview: string | null;
+            ratedAt: Date | null;
+        }[];
+        subscriptions: {
+            id: string;
+            startDate: Date | null;
+            endDate: Date | null;
+            status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+            notes: string | null;
+        }[];
+        advisor: {
+            rating: number | null;
+            ratingCount: number;
+            ratingLabel: string;
+            id: string;
+            kingId: string | null;
             mobile: string;
             name: string;
             village: string | null;
@@ -230,8 +291,15 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
             specialization: string | null;
             bio: string | null;
             yearsExperience: number | null;
+            monthlyIncludedCrops: number;
         };
-    } & {
+        subscription: {
+            id: string;
+            startDate: Date | null;
+            endDate: Date | null;
+            status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+            notes: string | null;
+        } | null;
         id: string;
         createdAt: Date;
         updatedAt: Date;
@@ -249,7 +317,7 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         gardenerRating: number | null;
         gardenerReview: string | null;
         ratedAt: Date | null;
-    }) | null>;
+    } | null>;
     private buildAdvisorPlanMeta;
     listAvailableAdvisors(user?: AuthUser | null, requestedType?: 'FARM' | 'GARDEN'): Promise<{
         availablePlans: {

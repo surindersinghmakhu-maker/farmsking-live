@@ -1894,6 +1894,17 @@ let UsersService = UsersService_1 = class UsersService {
             },
             select: SAFE_USER_SELECT,
         });
+        if (dto.photoUrl !== undefined) {
+            const workerCount = await this.prisma.labourWorker.count({
+                where: { userId: user.id, deletedAt: null },
+            });
+            if (workerCount === 1) {
+                await this.prisma.labourWorker.updateMany({
+                    where: { userId: user.id, deletedAt: null },
+                    data: { photoUrl: dto.photoUrl?.trim() || null },
+                });
+            }
+        }
         if (dto.whatsappGroupEnabled === true) {
             this.whatsappGroupSyncService.autoAddNewUser(user.id, updated.mobile ?? '', updated.name ?? 'User').catch(() => { });
         }
@@ -1926,6 +1937,17 @@ let UsersService = UsersService_1 = class UsersService {
             },
             select: SAFE_USER_SELECT,
         });
+        if (dto.photoUrl !== undefined) {
+            const workerCount = await this.prisma.labourWorker.count({
+                where: { userId: user.id, deletedAt: null },
+            });
+            if (workerCount === 1) {
+                await this.prisma.labourWorker.updateMany({
+                    where: { userId: user.id, deletedAt: null },
+                    data: { photoUrl: dto.photoUrl?.trim() || null },
+                });
+            }
+        }
         if (dto.whatsappGroupEnabled === true) {
             this.whatsappGroupSyncService.autoAddNewUser(user.id, updated.mobile ?? '', updated.name ?? 'User').catch(() => { });
         }

@@ -309,15 +309,16 @@ export class AdvisorAssignmentService implements OnApplicationBootstrap {
     });
   }
 
-  /** The logged-in farmer's active advisor, if any. */
+  /** The logged-in farmer's active advisor(s), if any. Returns primary assignment plus `allActiveAdvisors` array for multi-doctor support. */
   async findMyAdvisor(user: AuthUser) {
-    const assignment = await this.prisma.advisorAssignment.findFirst({
+    const assignments = await this.prisma.advisorAssignment.findMany({
       where: { farmerId: user.id, status: AdvisorAssignmentStatus.ACTIVE, deletedAt: null },
       include: {
         advisor: {
           select: {
             id: true,
             name: true,
+            kingId: true,
             mobile: true,
             village: true,
             district: true,
@@ -326,23 +327,45 @@ export class AdvisorAssignmentService implements OnApplicationBootstrap {
             specialization: true,
             bio: true,
             yearsExperience: true,
+            monthlyIncludedCrops: true,
+          },
+        },
+        subscription: {
+          select: {
+            id: true,
+            status: true,
+            startDate: true,
+            endDate: true,
+            notes: true,
           },
         },
       },
       orderBy: { startDate: 'desc' },
     });
 
-    if (!assignment || !assignment.advisor) return assignment;
+    if (!assignments.length) return null;
 
-    const ratingMap = await this.getDoctorRatingStats([assignment.advisor.id]);
-    const rStats = ratingMap.get(assignment.advisor.id) ?? { rating: null, ratingCount: 0, ratingLabel: 'No rating till now' };
+    const advisorIds = Array.from(new Set(assignments.map((a) => a.advisor?.id).filter(Boolean) as string[]));
+    const ratingMap = await this.getDoctorRatingStats(advisorIds);
 
+    const enriched = assignments
+      .filter((a) => Boolean(a.advisor))
+      .map((a) => {
+        const rStats = ratingMap.get(a.advisor!.id) ?? { rating: null, ratingCount: 0, ratingLabel: 'No rating till now' };
+        return {
+          ...a,
+          subscriptions: a.subscription ? [a.subscription] : [],
+          advisor: {
+            ...a.advisor!,
+            ...rStats,
+          },
+        };
+      });
+
+    if (!enriched.length) return null;
     return {
-      ...assignment,
-      advisor: {
-        ...assignment.advisor,
-        ...rStats,
-      },
+      ...enriched[0],
+      allActiveAdvisors: enriched,
     };
   }
 

@@ -205,7 +205,7 @@ export default function FarmDetailScreen() {
       )}
 
       {showForm ? (
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'}>
           <ScrollView style={styles.form} keyboardShouldPersistTaps="handled">
             <View>
               <Text style={styles.formTitle}>Add Crop</Text>

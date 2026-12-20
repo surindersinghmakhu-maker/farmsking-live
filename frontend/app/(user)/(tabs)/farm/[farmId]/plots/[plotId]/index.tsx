@@ -251,7 +251,7 @@ export default function PlotDetailScreen() {
       )}
 
       {showForm ? (
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'}>
           <ScrollView style={styles.form} keyboardShouldPersistTaps="handled">
             <Text style={styles.formTitle}>Add Crop</Text>
 

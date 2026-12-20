@@ -2,7 +2,7 @@
   "expo": {
     "name": "FarmsKing",
     "slug": "farmsking",
-    "version": "3.3.18",
+    "version": "3.3.20",
     "platforms": [
       "ios",
       "android",
@@ -30,6 +30,7 @@
     "android": {
       "jsEngine": "hermes",
       "package": "com.farmsking.app",
+      "softwareKeyboardLayoutMode": "resize",
       "googleServicesFile": "./google-services.json",
       "versionCode": 18,
       "blockedPermissions": [

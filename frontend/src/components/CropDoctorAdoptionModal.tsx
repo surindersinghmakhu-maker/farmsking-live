@@ -119,6 +119,7 @@ export function CropDoctorAdoptionModal({
   );
   const advisors = isMonthlyFlow ? allAdvisors : cropAdvisors;
   const isLoading = isMonthlyFlow ? isAllAdvisorsLoading : isCropAdvisorsLoading;
+  const queryClient = useQueryClient();
   const { data: myAdvisor } = useMyAdvisor();
   const { data: myCrops = [] } = useMyCrops();
   const { data: appSettings } = useAppSettings();
@@ -553,6 +554,14 @@ export function CropDoctorAdoptionModal({
               }
               const linkedCount =
                 lockedCareType === 'MONTHLY_SUBSCRIPTION' ? Math.max(1, selectedMonthlyCropIds.length) : 1;
+              await Promise.allSettled([
+                queryClient.invalidateQueries({ queryKey: ['advisor-assignments'] }),
+                queryClient.invalidateQueries({ queryKey: ['my-advisor'] }),
+                queryClient.invalidateQueries({ queryKey: ['my-crops'] }),
+                queryClient.invalidateQueries({ queryKey: ['crops'] }),
+                queryClient.invalidateQueries({ queryKey: ['farmer-plan-payments'] }),
+                queryClient.invalidateQueries({ queryKey: ['subscription-status'] }),
+              ]);
               const message = `Payment confirmed! Service activated and link request sent to Dr. ${selectedDoctor.name} for ${linkedCount} crop(s).`;
               if (Platform.OS === 'web') showAppToast(message, 'success');
               else Alert.alert('Payment Confirmed & Service Activated', message);

@@ -88,7 +88,7 @@ export default function OnboardingScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#031a16' }} edges={['top', 'bottom']}>
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
       {/* Ambient background glowing orbs */}
       <View style={styles.glowOrbMint} pointerEvents="none" />
       <View style={styles.glowOrbBlue} pointerEvents="none" />

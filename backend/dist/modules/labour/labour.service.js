@@ -1,10 +1,43 @@
 "use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
 var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
     if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
     else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
     return c > 3 && r && Object.defineProperty(target, key, r), r;
 };
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
@@ -14,6 +47,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.LabourService = void 0;
 const common_1 = require("@nestjs/common");
+const argon2 = __importStar(require("argon2"));
 const prisma_service_1 = require("../prisma/prisma.service");
 const client_1 = require("@prisma/client");
 const notifications_service_1 = require("../notifications/notifications.service");
@@ -149,18 +183,38 @@ let LabourService = class LabourService {
             }
             const existingUser = await this.prisma.user.findFirst({
                 where: { mobile: cleanMobile, deletedAt: null },
-                select: { id: true, role: true, roles: true },
+                select: { id: true, role: true, roles: true, passwordHash: true, photoUrl: true },
             });
             if (existingUser) {
                 userId = existingUser.id;
                 const nextRoles = Array.from(new Set([...(existingUser.roles || []), existingUser.role, client_1.Role.LABOUR].filter(Boolean)));
+                const isPureWorkerOrNoPass = !existingUser.passwordHash ||
+                    (existingUser.role === client_1.Role.LABOUR && nextRoles.every((r) => r === client_1.Role.LABOUR || r === client_1.Role.CUSTOMER));
+                const workerPasswordHash = isPureWorkerOrNoPass ? await argon2.hash('12345678') : undefined;
                 await this.prisma.user.update({
                     where: { id: existingUser.id },
                     data: {
                         roles: nextRoles,
                         ...(existingUser.role === client_1.Role.CUSTOMER ? { role: client_1.Role.LABOUR } : {}),
+                        ...(workerPasswordHash ? { passwordHash: workerPasswordHash } : {}),
+                        ...(!existingUser.photoUrl && dto.photoUrl?.trim() ? { photoUrl: dto.photoUrl.trim() } : {}),
                     },
                 });
+            }
+            else {
+                const defaultWorkerHash = await argon2.hash('12345678');
+                const createdWorkerUser = await this.prisma.user.create({
+                    data: {
+                        mobile: cleanMobile,
+                        name: dto.name.trim(),
+                        role: client_1.Role.LABOUR,
+                        roles: [client_1.Role.LABOUR],
+                        passwordHash: defaultWorkerHash,
+                        ...(dto.photoUrl?.trim() ? { photoUrl: dto.photoUrl.trim() } : {}),
+                    },
+                    select: { id: true },
+                });
+                userId = createdWorkerUser.id;
             }
             if (!sharedAddress) {
                 const existingWithAddress = await this.prisma.labourWorker.findFirst({
@@ -307,6 +361,17 @@ let LabourService = class LabourService {
                 user: { select: { id: true, mobile: true, kingId: true, name: true, photoUrl: true } },
             },
         });
+        if (dto.photoUrl !== undefined && userId) {
+            const sharedCount = await this.prisma.labourWorker.count({
+                where: { userId, deletedAt: null },
+            });
+            if (sharedCount <= 1 || updatedWorker.relation === 'Head / Self') {
+                await this.prisma.user.update({
+                    where: { id: userId },
+                    data: { photoUrl: dto.photoUrl?.trim() || null },
+                }).catch(() => { });
+            }
+        }
         return updatedWorker;
     }
     async deleteWorker(user, id) {
@@ -671,7 +736,7 @@ let LabourService = class LabourService {
                     name: worker.name,
                     mobile: worker.mobile,
                     address: worker.address,
-                    photoUrl: worker.photoUrl,
+                    photoUrl: workers.length === 1 ? (worker.photoUrl || user.photoUrl) : worker.photoUrl,
                     relation: worker.relation,
                     defaultRate: worker.defaultRate,
                     defaultUnit: worker.defaultUnit,

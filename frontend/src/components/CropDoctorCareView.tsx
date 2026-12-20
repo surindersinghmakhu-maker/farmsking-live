@@ -332,10 +332,18 @@ export function CropDoctorCareView({
 
     const seenIds = new Set<string>();
 
-    // 1. Primary assigned advisor (keep visible even when plan expired so farmer sees Adopted Doctor · Plan Expired)
-    if (myAdvisor?.advisor && (myAdvisor.status === 'ACTIVE' || myAdvisor.status === 'REVOKED')) {
-      const adv = myAdvisor.advisor;
-      const latestSubNotes = (myAdvisor as any)?.subscriptions?.[0]?.notes as string | undefined;
+    // 1. All active assigned advisors (multi-doctor support; keep visible even when plan expired)
+    const activeAssignmentsList: any[] = Array.isArray((myAdvisor as any)?.allActiveAdvisors)
+      ? (myAdvisor as any).allActiveAdvisors
+      : myAdvisor?.advisor
+        ? [myAdvisor]
+        : [];
+
+    activeAssignmentsList.forEach((assign: any, idx: number) => {
+      const adv = assign?.advisor;
+      if (!adv || seenIds.has(adv.id)) return;
+      if (assign.status !== 'ACTIVE' && assign.status !== 'REVOKED') return;
+      const latestSubNotes = assign?.subscriptions?.[0]?.notes as string | undefined;
       const tierCropsMatch = latestSubNotes?.match(/\[(?:MONTHLY|UPGRADE)_TIER:\d+\|CROPS:(\d+)/);
       const effectiveIncludedCrops = tierCropsMatch
         ? Number(tierCropsMatch[1])
@@ -344,20 +352,20 @@ export function CropDoctorCareView({
       list.push({
         id: adv.id,
         name: adv.name,
-        kingId: adv.kingId || 'FK-DOC-701',
+        kingId: adv.kingId || `FK-DOC-${adv.id.slice(0, 4).toUpperCase()}`,
         specialization: adv.specialization || 'Farm Advisor',
         photoUrl: resolveMediaUrl(adv.photoUrl) || FALLBACK_ADVISOR.avatarUrl,
         rating: adv.rating,
         ratingLabel: adv.ratingLabel || 'No rating till now',
         ratingCount: adv.ratingCount,
-        isPrimary: true,
+        isPrimary: idx === 0,
         isPlanExpired: isExpired,
         supervisedCrops: [],
         monthlySupervisedCount: 0,
         monthlyIncludedCrops: effectiveIncludedCrops,
         freeSlotsRemaining: effectiveIncludedCrops,
       } as any);
-    }
+    });
 
     // 2. Advisors assigned to active (non-completed) accepted or pending crops
     (myCrops || []).forEach((c) => {

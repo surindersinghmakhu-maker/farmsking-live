@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, ImageBackground, Platform, PermissionsAndroid, useWindowDimensions, Alert } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, View, Text, StyleSheet, TouchableOpacity, Image, ImageBackground, Platform, PermissionsAndroid, useWindowDimensions, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -67,6 +67,30 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
   const isDoctorRole = currentRole === 'FARM_ADVISOR' || currentRole === 'GARDEN_ADVISOR' || currentRole === 'ADVISOR';
   const { data: chatUnreadData } = useChatUnreadCount(isDoctorRole);
   const chatUnreadCount = chatUnreadData?.count ?? 0;
+  const unreadBlinkAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (chatUnreadCount <= 0) {
+      unreadBlinkAnim.setValue(1);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(unreadBlinkAnim, {
+          toValue: 0.22,
+          duration: 500,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+        Animated.timing(unreadBlinkAnim, {
+          toValue: 1,
+          duration: 500,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [chatUnreadCount, unreadBlinkAnim]);
   const theme = RoleThemes[currentRole] || RoleThemes.FARM_ADVISOR || RoleThemes.FARMER;
   const { colors, toggleThemeMode, isDark, isFreshNature } = useExecutiveTheme();
   const { t } = useLanguage();
@@ -297,9 +321,9 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
                 <View style={styles.messengerIconBox}>
                   <Ionicons name="chatbubbles" size={16} color="#ffffff" />
                   {chatUnreadCount > 0 && (
-                    <View style={styles.messengerDot}>
+                    <Animated.View style={[styles.messengerDot, { opacity: unreadBlinkAnim }]}>
                       <Text style={styles.messengerDotText}>{chatUnreadCount > 9 ? '9+' : chatUnreadCount}</Text>
-                    </View>
+                    </Animated.View>
                   )}
                 </View>
                 <Text style={styles.headerMessengerBtnText} numberOfLines={1}>Messenger</Text>
@@ -433,9 +457,9 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
                 <View style={styles.messengerIconBox}>
                   <Ionicons name="chatbubbles" size={16} color="#ffffff" />
                   {chatUnreadCount > 0 && (
-                    <View style={styles.messengerDot}>
+                    <Animated.View style={[styles.messengerDot, { opacity: unreadBlinkAnim }]}>
                       <Text style={styles.messengerDotText}>{chatUnreadCount > 9 ? '9+' : chatUnreadCount}</Text>
-                    </View>
+                    </Animated.View>
                   )}
                 </View>
                 <Text style={styles.headerMessengerBtnText} numberOfLines={1}>Messenger</Text>

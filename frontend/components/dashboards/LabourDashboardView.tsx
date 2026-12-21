@@ -105,16 +105,23 @@ export const LabourDashboardView: React.FC = () => {
         debit: 0,
         notes: w.notes,
       })),
-      ...payments.map((p: any) => ({
-        id: p.id,
-        type: 'PAYMENT' as const,
-        date: p.paymentDate,
-        createdAt: p.createdAt,
-        particulars: `Payment Received (${p.paymentMode || 'CASH'})`,
-        credit: 0,
-        debit: Number(p.amount),
-        notes: p.notes,
-      })),
+      ...payments.map((p: any) => {
+        const rawAmt = Number(p.amount);
+        const isGivenToFarmer = rawAmt < 0;
+        const absAmt = Math.abs(rawAmt);
+        return {
+          id: p.id,
+          type: 'PAYMENT' as const,
+          date: p.paymentDate,
+          createdAt: p.createdAt,
+          particulars: isGivenToFarmer
+            ? `Payment Given (${p.paymentMode || 'CASH'})`
+            : `Payment Received (${p.paymentMode || 'CASH'})`,
+          credit: isGivenToFarmer ? absAmt : 0,
+          debit: isGivenToFarmer ? 0 : absAmt,
+          notes: p.notes,
+        };
+      }),
     ].sort((a, b) => {
       const dateDiff = new Date(a.date).getTime() - new Date(b.date).getTime();
       if (dateDiff !== 0) return dateDiff;

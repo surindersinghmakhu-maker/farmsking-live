@@ -201,12 +201,40 @@ let NotificationsService = NotificationsService_1 = class NotificationsService {
         if (user && !user.notificationsEnabled) {
             return null;
         }
-        const created = await this.prisma.notification.create({ data: { userId, type, title, body, data } });
+        const dataObj = data && typeof data === 'object' && !Array.isArray(data) ? { ...data } : {};
+        let resolvedCropName = typeof dataObj.cropName === 'string' ? dataObj.cropName.trim() : '';
+        if (!resolvedCropName && typeof dataObj.cropCycleId === 'string' && dataObj.cropCycleId) {
+            const cycle = await this.prisma.cropCycle.findUnique({
+                where: { id: dataObj.cropCycleId },
+                select: { cropName: true },
+            });
+            if (cycle?.cropName)
+                resolvedCropName = cycle.cropName;
+        }
+        else if (!resolvedCropName && typeof dataObj.cropProblemId === 'string' && dataObj.cropProblemId) {
+            const problem = await this.prisma.cropProblem.findUnique({
+                where: { id: dataObj.cropProblemId },
+                select: { cropCycle: { select: { cropName: true } } },
+            });
+            if (problem?.cropCycle?.cropName)
+                resolvedCropName = problem.cropCycle.cropName;
+        }
+        let finalBody = body;
+        if (resolvedCropName) {
+            dataObj.cropName = resolvedCropName;
+            const lowerTitle = title.toLowerCase();
+            const lowerBody = body.toLowerCase();
+            if (!lowerTitle.includes(resolvedCropName.toLowerCase()) && !lowerBody.includes(resolvedCropName.toLowerCase())) {
+                finalBody = `[Crop: ${resolvedCropName}] ${body}`;
+            }
+        }
+        const finalData = Object.keys(dataObj).length > 0 ? dataObj : data;
+        const created = await this.prisma.notification.create({ data: { userId, type, title, body: finalBody, data: finalData } });
         if (user?.pushToken) {
-            void this.sendPushToTokens([user.pushToken], title, body, {
+            void this.sendPushToTokens([user.pushToken], title, finalBody, {
                 notificationId: created.id,
                 type,
-                ...(data && typeof data === 'object' && !Array.isArray(data) ? data : {}),
+                ...dataObj,
             });
         }
         return created;

@@ -817,7 +817,7 @@ export function LabourManagementSection({
                   {/* Top Row: Worker Avatar, Name & Inline Metrics (Earned, Paid, Balance) */}
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, flexWrap: 'wrap' }}>
-                      <Avatar size={36} />
+                      <Avatar uri={w.photoUrl} size={36} />
                       <View style={{ flex: 1 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                           <Text style={[styles.workerName, isDark && { color: colors.text }]}>{w.name}</Text>
@@ -1001,7 +1001,9 @@ export function LabourManagementSection({
                     Payment Given ({p.paymentMode || 'CASH'})
                   </Text>
                 </View>
-                <Text style={[styles.itemAmount, { color: '#16a34a' }]}>-{formatInr(Number(p.amount))}</Text>
+                <Text style={[styles.itemAmount, { color: Number(p.amount) < 0 ? '#dc2626' : '#16a34a' }]}>
+                  {Number(p.amount) < 0 ? `+${formatInr(Math.abs(Number(p.amount)))}` : `-${formatInr(Number(p.amount))}`}
+                </Text>
               </View>
               {p.notes ? <Text style={styles.itemNotes}>📝 {p.notes}</Text> : null}
             </View>

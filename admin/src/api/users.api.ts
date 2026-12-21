@@ -191,6 +191,7 @@ export const ASSIGNABLE_CHECKBOX_ROLES: Role[] = [
   'SELLER' as Role,
   'ADVISOR',
   'TRADER' as Role,
+  'NURSERY_OWNER' as Role,
 ];
 
 export async function updateActiveRoles(

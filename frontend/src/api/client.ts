@@ -128,7 +128,7 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler | null) {
 
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     if (error.response?.status === 401) {
       const authHeader = error.config?.headers?.Authorization || error.config?.headers?.authorization;
       if (authHeader) {
@@ -136,6 +136,49 @@ apiClient.interceptors.response.use(
         onUnauthorized?.(msg);
       }
     }
+
+    const config = error?.config;
+    const method = String(config?.method || '').toUpperCase();
+    const url = String(config?.url || '');
+    const skipHeader = config?.headers?.['x-skip-offline-queue'];
+    const isFormData = typeof FormData !== 'undefined' && config?.data instanceof FormData;
+
+    if (!skipHeader && !isFormData) {
+      const {
+        isNetworkOrOfflineError,
+        shouldQueueApiRequest,
+        enqueueOfflineApiMutation,
+      } = require('../utils/offlineQueue');
+
+      if (isNetworkOrOfflineError(error) && shouldQueueApiRequest(method, url)) {
+        let parsedBody: any = config?.data;
+        if (typeof parsedBody === 'string') {
+          try {
+            parsedBody = JSON.parse(parsedBody);
+          } catch {
+            // keep raw string
+          }
+        }
+        const item = await enqueueOfflineApiMutation({
+          method: method as 'POST' | 'PATCH' | 'PUT',
+          url,
+          data: parsedBody,
+        });
+        const isPlainObj = parsedBody && typeof parsedBody === 'object' && !Array.isArray(parsedBody);
+        return Promise.resolve({
+          data: {
+            offlineQueued: true,
+            id: item.id,
+            ...(isPlainObj ? parsedBody : {}),
+          },
+          status: 202,
+          statusText: 'Accepted (Offline Queued)',
+          headers: {},
+          config,
+        });
+      }
+    }
+
     return Promise.reject(error);
   },
 );

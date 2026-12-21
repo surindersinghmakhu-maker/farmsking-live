@@ -746,6 +746,21 @@ export default function SettingPlanOffersSetup() {
                       </View>
 
                       <View style={styles.fieldItem}>
+                        <Text style={[styles.label, { color: textColor }]}>3-Year Plan Discount (%)</Text>
+                        <TextInput
+                          style={[styles.input, { backgroundColor: innerBg, borderColor: cardBorder, color: textColor }]}
+                          keyboardType="numeric"
+                          value={String(activeTier.threeYearDiscountPercent ?? 10)}
+                          placeholder="10"
+                          placeholderTextColor="#94a3b8"
+                          onChangeText={(v) => {
+                            const parsed = Math.min(90, Math.max(0, parseFloat(v) || 0));
+                            handleUpdateTierField(selectedTierTab, 'threeYearDiscountPercent', parsed);
+                          }}
+                        />
+                      </View>
+
+                      <View style={styles.fieldItem}>
                         <Text style={[styles.label, { color: textColor }]}>Subtitle / Description</Text>
                         <TextInput
                           style={[styles.input, { backgroundColor: innerBg, borderColor: cardBorder, color: textColor }]}

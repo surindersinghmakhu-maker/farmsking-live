@@ -13,8 +13,8 @@ export declare class TrainersService {
         state: string;
         createdAt: Date;
         updatedAt: Date;
-        rating: number | null;
         status: import(".prisma/client").$Enums.TrainingStatus;
+        rating: number | null;
         farmerId: string;
         payoutAmount: number;
         trainerId: string;
@@ -49,8 +49,8 @@ export declare class TrainersService {
         state: string;
         createdAt: Date;
         updatedAt: Date;
-        rating: number | null;
         status: import(".prisma/client").$Enums.TrainingStatus;
+        rating: number | null;
         farmerId: string;
         payoutAmount: number;
         trainerId: string;
@@ -80,8 +80,8 @@ export declare class TrainersService {
             state: string;
             createdAt: Date;
             updatedAt: Date;
-            rating: number | null;
             status: import(".prisma/client").$Enums.TrainingStatus;
+            rating: number | null;
             farmerId: string;
             payoutAmount: number;
             trainerId: string;
@@ -113,8 +113,8 @@ export declare class TrainersService {
             state: string;
             createdAt: Date;
             updatedAt: Date;
-            rating: number | null;
             status: import(".prisma/client").$Enums.TrainingStatus;
+            rating: number | null;
             farmerId: string;
             payoutAmount: number;
             trainerId: string;
@@ -195,8 +195,8 @@ export declare class TrainersService {
             state: string;
             createdAt: Date;
             updatedAt: Date;
-            rating: number | null;
             status: import(".prisma/client").$Enums.TrainingStatus;
+            rating: number | null;
             farmerId: string;
             payoutAmount: number;
             trainerId: string;
@@ -222,8 +222,8 @@ export declare class TrainersService {
             state: string;
             createdAt: Date;
             updatedAt: Date;
-            rating: number | null;
             status: import(".prisma/client").$Enums.TrainingStatus;
+            rating: number | null;
             farmerId: string;
             payoutAmount: number;
             trainerId: string;
@@ -288,8 +288,8 @@ export declare class TrainersService {
             state: string;
             createdAt: Date;
             updatedAt: Date;
-            rating: number | null;
             status: import(".prisma/client").$Enums.TrainingStatus;
+            rating: number | null;
             farmerId: string;
             payoutAmount: number;
             trainerId: string;

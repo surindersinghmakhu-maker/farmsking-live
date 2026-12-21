@@ -60,6 +60,7 @@ export function useRecordPaymentReceived() {
       queryClient.invalidateQueries({ queryKey: ['parties'] });
       queryClient.invalidateQueries({ queryKey: ['parties', variables.id, 'statement'] });
       queryClient.invalidateQueries({ queryKey: ['payment-receipts', 'count', 'mine'] });
+      queryClient.invalidateQueries({ queryKey: ['labour'] });
     },
   });
 }
@@ -73,6 +74,7 @@ export function useRecordPaymentMade() {
       queryClient.invalidateQueries({ queryKey: ['parties'] });
       queryClient.invalidateQueries({ queryKey: ['parties', variables.id, 'statement'] });
       queryClient.invalidateQueries({ queryKey: ['payment-receipts', 'count', 'mine'] });
+      queryClient.invalidateQueries({ queryKey: ['labour'] });
     },
   });
 }

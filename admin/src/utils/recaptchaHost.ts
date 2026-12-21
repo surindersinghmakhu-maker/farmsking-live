@@ -65,7 +65,7 @@ export function getFreshDetachedRecaptchaHost(hostId: string, verifierGlobalKey?
 }
 
 export function clearDetachedRecaptchaHost(hostId: string, verifierGlobalKey?: string): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
   if (verifierGlobalKey && (window as any)[verifierGlobalKey]) {
     try {
       (window as any)[verifierGlobalKey].clear();

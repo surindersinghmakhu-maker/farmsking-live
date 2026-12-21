@@ -66,6 +66,7 @@ export interface UnifiedPartyItem {
   address?: string | null;
   category: 'BUYER' | 'SUPPLIER' | 'LABOUR' | 'PARTY';
   balance: number; // >0 means Payable (Dr), <0 means Receivable (Cr) for parties; for labour pendingBalance >0 means Dr
+  photoUrl?: string | null;
   isLabourWorker: boolean;
   rawParty?: Party;
   rawWorker?: LabourWorker;
@@ -203,6 +204,7 @@ export function AllPartiesSection({
         address: cleanPartyAddress(p.address),
         category: cat,
         balance: bal,
+        photoUrl: (p as any).photoUrl || null,
         isLabourWorker: false,
         rawParty: p,
       });
@@ -218,6 +220,7 @@ export function AllPartiesSection({
         address: w.address,
         category: 'LABOUR',
         balance: -Number(w.pendingBalance || 0),
+        photoUrl: w.photoUrl || null,
         isLabourWorker: true,
         rawWorker: w,
       });
@@ -449,7 +452,7 @@ export function AllPartiesSection({
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
                   {/* Left: Avatar + Party Name + Address + Type Badge + Edit Button */}
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 160 }}>
-                    <Avatar size={34} />
+                    <Avatar uri={item.photoUrl} size={34} />
                     <View style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
                       <Text style={styles.partyName} numberOfLines={1}>
                         {item.name}

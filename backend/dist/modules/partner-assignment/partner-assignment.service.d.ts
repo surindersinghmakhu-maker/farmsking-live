@@ -17,8 +17,8 @@ export declare class PartnerAssignmentService {
         startDate: Date;
         endDate: Date | null;
         customerId: string;
-        businessPartnerId: string;
         status: import(".prisma/client").$Enums.PartnerAssignmentStatus;
+        businessPartnerId: string;
     }) | null, null, import("@prisma/client/runtime/library").DefaultArgs, import(".prisma/client").Prisma.PrismaClientOptions>;
     findMyCustomers(user: AuthUser): import(".prisma/client").Prisma.PrismaPromise<({
         customer: {
@@ -34,7 +34,7 @@ export declare class PartnerAssignmentService {
         startDate: Date;
         endDate: Date | null;
         customerId: string;
-        businessPartnerId: string;
         status: import(".prisma/client").$Enums.PartnerAssignmentStatus;
+        businessPartnerId: string;
     })[]>;
 }

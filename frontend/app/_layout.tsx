@@ -38,6 +38,7 @@ import { AppForceUpdateGate } from '@/src/components/AppForceUpdateGate';
 import { FirebaseRecaptchaBridge } from '@/src/components/FirebaseRecaptchaBridge';
 import { capturePlayInstallReferrerOnce, captureReferralCodeFromUrl } from '@/src/utils/referralTracking';
 import { GlobalToastHost } from '@/src/components/GlobalToastHost';
+import { OfflineSyncGlobalizer } from '@/src/components/OfflineSyncGlobalizer';
 import { GlobalPaymentWebViewHost } from '@/src/components/GlobalPaymentWebViewHost';
 import { OfflineBanner } from '@/src/components/OfflineBanner';
 import { AppReactErrorBoundary, GlobalErrorBoundary } from '@/components/GlobalErrorBoundary';
@@ -620,6 +621,7 @@ export default function RootLayout() {
           </ExecutiveThemeProvider>
         </LanguageProvider>
         <GlobalToastHost />
+        <OfflineSyncGlobalizer />
       </QueryClientProvider>
     </SafeAreaProvider>
   );

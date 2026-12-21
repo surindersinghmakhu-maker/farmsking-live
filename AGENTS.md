@@ -102,3 +102,9 @@
 ## 23. Clean Punjabi-First Chat Replies (No Code / System Clutter)
 - In normal chat replies to the user, respond in **clean, simple Punjabi** with **only the essential points** (what was done, status, and any required next step).
 - **Never show raw code snippets, system internals, or web/React code blocks** in chat replies unless the user explicitly asks to see code (or asks for copy-paste prompts under Rule 11). Keep replies concise, human-readable, and free of technical clutter.
+
+## 24. Global Notifications Standard (All Roles & Apps)
+- **Hide Read Notifications:** Notifications already marked read (`isRead === true`) MUST be hidden from the notifications list across all roles and apps (`frontend` and `admin`).
+- **Direct Chat Navigation:** Tapping any chat notification (`ADVISOR_MESSAGE` / `WHATSAPP_CHAT`) MUST immediately mark it read and open the chat thread directly.
+- **Mandatory Crop Name:** Every crop-related notification or chat notification MUST include the related `cropName` in both `data` and visible notification UI/body.
+- **Highlight Unread Chats:** Unread chat messages on Doctor/Advisor/Care cards MUST be prominently highlighted (never just a tiny dot).

@@ -119,6 +119,8 @@ export function FarmerPlanUpgradeModal({
   const [result, setResult] = useState<Awaited<ReturnType<typeof redeem.mutateAsync>> | null>(null);
   const [showCouponInput, setShowCouponInput] = useState(initialMode === 'REDEEM_CODE');
   const [pickedPlan, setPickedPlan] = useState<FarmerPlanType>('PRO');
+  const [selectedDurationYears, setSelectedDurationYears] = useState<1 | 3>(1);
+  const [activeModalTab, setActiveModalTab] = useState<'PLANS' | 'DETAILS'>('PLANS');
   const [selectedDaysMap, setSelectedDaysMap] = useState<Record<string, number>>({});
   const [selectedAdvisorId, setSelectedAdvisorId] = useState<string | null>(null);
   const [isPaying, setIsPaying] = useState(false);
@@ -163,6 +165,8 @@ export function FarmerPlanUpgradeModal({
     if (visible) {
       setError(null);
       setShowCouponInput(initialMode === 'REDEEM_CODE');
+      setActiveModalTab('PLANS');
+      setSelectedDurationYears(1);
       setUpiCheckoutData(null);
       setUtrInput('');
       setUseWalletPoints(false);
@@ -185,25 +189,36 @@ export function FarmerPlanUpgradeModal({
       .sort((a: FarmerPlanPricing, b: FarmerPlanPricing) => Number(a?.billingPeriodDays || 0) - Number(b?.billingPeriodDays || 0));
   }, [pricingList, pickedPlan]);
 
-  const selectedDays = 365;
+  const selectedDays = selectedDurationYears === 3 ? 1095 : 365;
   const { data: upgradeQuote } = useUpgradeQuote(pickedPlan, selectedDays, visible && pickedPlan !== 'FREE');
 
   // Dynamic tier configuration from Admin
   const tierConfigs = configsData?.configs || {};
   const currentTierConfig: FarmerPlanTierConfig | undefined = tierConfigs[pickedPlan];
+  const threeYearDiscountPct = Math.min(90, Math.max(0, Number(currentTierConfig?.threeYearDiscountPercent ?? 10)));
 
-  // Base price resolution (accounting for admin special offer if active)
+  // Base price resolution (accounting for admin special offer + 3-year discount if active)
   const basePrice = useMemo(() => {
     if (pickedPlan === 'FREE') return 0;
+    const variant = (activeVariants || []).find((v: any) => Number(v?.billingPeriodDays) === 365) || (activeVariants || [])[0];
+    let annualBase = variant ? Number(variant.price) : Number(currentTierConfig?.price || 199);
     if (currentTierConfig?.offer?.enabled && Number(currentTierConfig.offer?.offerPrice) > 0) {
-      return Number(currentTierConfig.offer.offerPrice);
+      annualBase = Number(currentTierConfig.offer.offerPrice);
+    }
+    if (selectedDurationYears === 3) {
+      const threeYr = Math.round(annualBase * 3 * (1 - threeYearDiscountPct / 100));
+      const credit = upgradeQuote?.unusedCreditAmount ? Number(upgradeQuote.unusedCreditAmount) : 0;
+      return Math.max(0, threeYr - credit);
+    }
+    if (currentTierConfig?.offer?.enabled && Number(currentTierConfig.offer?.offerPrice) > 0) {
+      const credit = upgradeQuote?.unusedCreditAmount ? Number(upgradeQuote.unusedCreditAmount) : 0;
+      return Math.max(0, annualBase - credit);
     }
     if (upgradeQuote?.netPayableAmount != null) {
       return upgradeQuote.netPayableAmount;
     }
-    const variant = (activeVariants || []).find((v: any) => Number(v?.billingPeriodDays) === Number(selectedDays)) || (activeVariants || [])[0];
-    return variant ? Number(variant.price) : Number(currentTierConfig?.price || 199);
-  }, [pickedPlan, currentTierConfig, upgradeQuote, activeVariants, selectedDays]);
+    return annualBase;
+  }, [pickedPlan, currentTierConfig, upgradeQuote, activeVariants, selectedDurationYears, threeYearDiscountPct]);
 
   // Points deduction calculation
   const pointsRedeemable = useMemo(() => {
@@ -279,7 +294,7 @@ export function FarmerPlanUpgradeModal({
     setError(null);
     setIsPaying(true);
     try {
-      const days = 365;
+      const days = selectedDays;
 
       const res: any = await initiate.mutateAsync({
         targetPlan: pickedPlan,
@@ -658,114 +673,244 @@ export function FarmerPlanUpgradeModal({
             </View>
           ) : (
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-              <Text style={styles.label}>SELECT PLATFORM USAGE PLAN:</Text>
-
-              {/* Plans List */}
-              <View style={{ gap: 8 }}>
-                {planOptions.map((item) => {
-                  const p = item.key;
-                  const isSelected = pickedPlan === p;
-                  const targetRank = PLAN_RANK[p] ?? 0;
-                  const isDowngradeDisabled = isCurrentActive && targetRank < currentPlanRank;
-
-                  // Active Offer banner
-                  const hasOffer = Boolean(item.offer?.enabled && Number(item.offer?.offerPrice) > 0);
-                  const displayPrice = p === 'FREE'
-                    ? '₹0'
-                    : hasOffer
-                    ? `₹${item.offer?.offerPrice}`
-                    : `₹${currentTierConfig?.price || '199'}`;
-
+              {/* Top Tabs: Plans vs Details (Features) */}
+              <View style={{ flexDirection: 'row', gap: 6, backgroundColor: '#f1f5f9', padding: 4, borderRadius: 12 }}>
+                {[
+                  { key: 'PLANS' as const, label: 'Plans', icon: 'pricetag-outline' as const },
+                  { key: 'DETAILS' as const, label: 'Details & Features', icon: 'list-outline' as const },
+                ].map((tabItem) => {
+                  const active = activeModalTab === tabItem.key;
                   return (
                     <TouchableOpacity
-                      key={item.id}
-                      style={[
-                        styles.advisorPickRow,
-                        isSelected && { borderColor: item.color, backgroundColor: '#f0fdf4' },
-                        isDowngradeDisabled && { opacity: 0.5, backgroundColor: '#f8fafc', borderColor: '#e2e8f0' },
-                      ]}
-                      activeOpacity={isDowngradeDisabled ? 1 : 0.85}
-                      onPress={() => !isDowngradeDisabled && handlePickPlan(p)}
+                      key={tabItem.key}
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        setActiveModalTab(tabItem.key);
+                      }}
+                      style={{
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 6,
+                        paddingVertical: 8,
+                        borderRadius: 9,
+                        backgroundColor: active ? '#0f172a' : 'transparent',
+                      }}
                     >
-                      <View style={{ flex: 1 }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                          <Ionicons name={item.iconName as any} size={15} color={item.color} />
-                          <Text style={[styles.advisorPickName, { color: item.color }]}>
-                            {item.label}
-                          </Text>
-
-                          {isDowngradeDisabled ? (
-                            <View style={{ backgroundColor: '#fee2e2', paddingHorizontal: 6, paddingVertical: 1, borderRadius: RADIUS.pill }}>
-                              <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#dc2626' }}>🔒 Lower Tier Disabled</Text>
-                            </View>
-                          ) : currentPlan === p ? (
-                            <View style={{ backgroundColor: '#dcfce7', paddingHorizontal: 6, paddingVertical: 1, borderRadius: RADIUS.pill }}>
-                              <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#166534' }}>Current Active</Text>
-                            </View>
-                          ) : item.badge ? (
-                            <View style={{ backgroundColor: '#fef3c7', paddingHorizontal: 6, paddingVertical: 1, borderRadius: RADIUS.pill }}>
-                              <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#b45309' }}>{item.badge}</Text>
-                            </View>
-                          ) : null}
-                        </View>
-
-                        {/* Price & Offer Display */}
-                        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 3 }}>
-                          <Text style={{ fontSize: 14, fontFamily: FONT.extraBold, color: '#0f172a' }}>
-                            {displayPrice}
-                          </Text>
-                          {p !== 'FREE' && (
-                            <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#64748b' }}>
-                              / 365 days
-                            </Text>
-                          )}
-                          {hasOffer && (
-                            <View style={{ backgroundColor: '#ffedd5', paddingHorizontal: 5, paddingVertical: 1, borderRadius: RADIUS.pill, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-                              <Ionicons name="flame" size={11} color="#ea580c" />
-                              <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#c2410c' }}>
-                                {item.offer?.name || 'Festival Offer'}
-                              </Text>
-                            </View>
-                          )}
-                        </View>
-
-                        <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#64748b', marginTop: 2 }}>
-                          {item.sub}
-                        </Text>
-
-                        {/* Feature Badges from Admin Checkboxes */}
-                        {item.features && isSelected && (
-                          <View style={{ marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#e2e8f0', gap: 4 }}>
-                            <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#475569', textTransform: 'uppercase' }}>
-                              Included Features:
-                            </Text>
-                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
-                              {Object.entries(item.features)
-                                .filter(([_, enabled]) => Boolean(enabled))
-                                .map(([fKey]) => (
-                                  <View key={fKey} style={{ backgroundColor: '#f0fdf4', borderWidth: 1, borderColor: '#bbf7d0', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                                    <Ionicons name="checkmark-circle" size={10} color="#16a34a" />
-                                    <Text style={{ fontSize: 9.5, fontFamily: FONT.medium, color: '#166534' }}>
-                                      {FEATURE_LABEL_MAP[fKey] || fKey}
-                                    </Text>
-                                  </View>
-                                ))}
-                            </View>
-                          </View>
-                        )}
-                      </View>
-
-                      <View style={{ alignItems: 'flex-end', justifyContent: 'center' }}>
-                        <Ionicons
-                          name={isSelected ? 'checkmark-circle' : 'ellipse-outline'}
-                          size={22}
-                          color={isDowngradeDisabled ? '#cbd5e1' : isSelected ? item.color : '#cbd5e1'}
-                        />
-                      </View>
+                      <Ionicons name={tabItem.icon} size={14} color={active ? '#ffffff' : '#64748b'} />
+                      <Text style={{ fontSize: 12, fontFamily: active ? FONT.extraBold : FONT.bold, color: active ? '#ffffff' : '#475569' }}>
+                        {tabItem.label}
+                      </Text>
                     </TouchableOpacity>
                   );
                 })}
               </View>
+
+              {activeModalTab === 'DETAILS' ? (
+                <View style={{ gap: 10 }}>
+                  {planOptions.filter((item) => item.key !== 'FREE').map((item) => {
+                    const p = item.key;
+                    const cfg = tierConfigs[p];
+                    const featuresMap = item.features || cfg?.features || {};
+                    const enabledFeatures = Object.entries(featuresMap).filter(([_, enabled]) => Boolean(enabled));
+                    return (
+                      <View
+                        key={item.id}
+                        style={{
+                          borderWidth: 1.5,
+                          borderColor: '#e2e8f0',
+                          borderRadius: RADIUS.md,
+                          padding: 12,
+                          backgroundColor: '#ffffff',
+                          gap: 8,
+                        }}
+                      >
+                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                            <Ionicons name={item.iconName as any} size={16} color={item.color} />
+                            <Text style={{ fontSize: 14, fontFamily: FONT.extraBold, color: item.color }}>{item.label}</Text>
+                          </View>
+                          <TouchableOpacity
+                            activeOpacity={0.85}
+                            onPress={() => {
+                              handlePickPlan(p);
+                              setActiveModalTab('PLANS');
+                            }}
+                            style={{ backgroundColor: item.color, paddingHorizontal: 10, paddingVertical: 5, borderRadius: RADIUS.pill }}
+                          >
+                            <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#ffffff' }}>Select Plan →</Text>
+                          </TouchableOpacity>
+                        </View>
+
+                        <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: '#475569' }}>{item.sub}</Text>
+
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
+                          {enabledFeatures.map(([fKey]) => (
+                            <View
+                              key={fKey}
+                              style={{
+                                backgroundColor: '#f0fdf4',
+                                borderWidth: 1,
+                                borderColor: '#bbf7d0',
+                                paddingHorizontal: 7,
+                                paddingVertical: 3,
+                                borderRadius: 6,
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 4,
+                              }}
+                            >
+                              <Ionicons name="checkmark-circle" size={11} color="#16a34a" />
+                              <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: '#166534' }}>
+                                {FEATURE_LABEL_MAP[fKey] || fKey}
+                              </Text>
+                            </View>
+                          ))}
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : (
+                <>
+                  {/* Validity Duration Selector: 1 Year vs 3 Years (with Admin-configurable discount %) */}
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    {([1, 3] as const).map((yrs) => {
+                      const active = selectedDurationYears === yrs;
+                      return (
+                        <TouchableOpacity
+                          key={yrs}
+                          activeOpacity={0.85}
+                          onPress={() => {
+                            setSelectedDurationYears(yrs);
+                          }}
+                          style={{
+                            flex: 1,
+                            paddingVertical: 8,
+                            paddingHorizontal: 10,
+                            borderRadius: RADIUS.md,
+                            borderWidth: 1.5,
+                            borderColor: active ? '#16a34a' : '#e2e8f0',
+                            backgroundColor: active ? '#f0fdf4' : '#ffffff',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Text style={{ fontSize: 12, fontFamily: active ? FONT.extraBold : FONT.bold, color: active ? '#15803d' : '#334155' }}>
+                            {yrs === 1 ? '1 Year (365 Days)' : `3 Years (${threeYearDiscountPct}% OFF)`}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+
+                  <Text style={styles.label}>SELECT PLAN:</Text>
+
+                  {/* Clean Plans List: Only Name, Price & Validity */}
+                  <View style={{ gap: 8 }}>
+                    {planOptions.map((item) => {
+                      const p = item.key;
+                      const isSelected = pickedPlan === p;
+                      const targetRank = PLAN_RANK[p] ?? 0;
+                      const isDowngradeDisabled = isCurrentActive && targetRank < currentPlanRank;
+                      const itemCfg = p !== 'FREE' ? tierConfigs[p as 'PRO' | 'SMART' | 'SUPER'] : undefined;
+                      const hasOffer = Boolean(item.offer?.enabled && Number(item.offer?.offerPrice) > 0);
+                      const annualUnitPrice = p === 'FREE'
+                        ? 0
+                        : hasOffer
+                          ? Number(item.offer?.offerPrice)
+                          : Number(itemCfg?.price || (p === 'PRO' ? 199 : p === 'SMART' ? 499 : 999));
+                      const itemDiscountPct = Math.min(90, Math.max(0, Number(itemCfg?.threeYearDiscountPercent ?? 10)));
+                      const computedPrice = p === 'FREE'
+                        ? 0
+                        : selectedDurationYears === 3
+                          ? Math.round(annualUnitPrice * 3 * (1 - itemDiscountPct / 100))
+                          : annualUnitPrice;
+                      const originalThreeYrPrice = annualUnitPrice * 3;
+                      const displayPrice = `₹${computedPrice}`;
+
+                      return (
+                        <TouchableOpacity
+                          key={item.id}
+                          style={[
+                            styles.advisorPickRow,
+                            isSelected && { borderColor: item.color, backgroundColor: '#f0fdf4' },
+                            isDowngradeDisabled && { opacity: 0.5, backgroundColor: '#f8fafc', borderColor: '#e2e8f0' },
+                          ]}
+                          activeOpacity={isDowngradeDisabled ? 1 : 0.85}
+                          onPress={() => !isDowngradeDisabled && handlePickPlan(p)}
+                        >
+                          <View style={{ flex: 1 }}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                              <Ionicons name={item.iconName as any} size={15} color={item.color} />
+                              <Text style={[styles.advisorPickName, { color: item.color }]}>
+                                {item.label}
+                              </Text>
+
+                              {isDowngradeDisabled ? (
+                                <View style={{ backgroundColor: '#fee2e2', paddingHorizontal: 6, paddingVertical: 1, borderRadius: RADIUS.pill }}>
+                                  <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#dc2626' }}>🔒 Lower Tier Disabled</Text>
+                                </View>
+                              ) : currentPlan === p ? (
+                                <View style={{ backgroundColor: '#dcfce7', paddingHorizontal: 6, paddingVertical: 1, borderRadius: RADIUS.pill }}>
+                                  <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#166534' }}>Current Active</Text>
+                                </View>
+                              ) : item.badge ? (
+                                <View style={{ backgroundColor: '#fef3c7', paddingHorizontal: 6, paddingVertical: 1, borderRadius: RADIUS.pill }}>
+                                  <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#b45309' }}>{item.badge}</Text>
+                                </View>
+                              ) : null}
+                            </View>
+
+                            {/* Price & Validity Only */}
+                            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
+                              <Text style={{ fontSize: 15, fontFamily: FONT.extraBold, color: '#0f172a' }}>
+                                {displayPrice}
+                              </Text>
+                              {p !== 'FREE' && selectedDurationYears === 3 && itemDiscountPct > 0 && (
+                                <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#94a3b8', textDecorationLine: 'line-through' }}>
+                                  ₹{originalThreeYrPrice}
+                                </Text>
+                              )}
+                              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#64748b' }}>
+                                {p === 'FREE'
+                                  ? `/ ${freeTrialDays} days`
+                                  : selectedDurationYears === 3
+                                    ? '/ 3 Years (1095 days)'
+                                    : '/ 1 Year (365 days)'}
+                              </Text>
+                              {p !== 'FREE' && selectedDurationYears === 3 && itemDiscountPct > 0 && (
+                                <View style={{ backgroundColor: '#dcfce7', paddingHorizontal: 6, paddingVertical: 1, borderRadius: RADIUS.pill }}>
+                                  <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#15803d' }}>
+                                    {itemDiscountPct}% OFF
+                                  </Text>
+                                </View>
+                              )}
+                              {hasOffer && (
+                                <View style={{ backgroundColor: '#ffedd5', paddingHorizontal: 5, paddingVertical: 1, borderRadius: RADIUS.pill, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+                                  <Ionicons name="flame" size={11} color="#ea580c" />
+                                  <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#c2410c' }}>
+                                    {item.offer?.name || 'Festival Offer'}
+                                  </Text>
+                                </View>
+                              )}
+                            </View>
+                          </View>
+
+                          <View style={{ alignItems: 'flex-end', justifyContent: 'center' }}>
+                            <Ionicons
+                              name={isSelected ? 'checkmark-circle' : 'ellipse-outline'}
+                              size={22}
+                              color={isDowngradeDisabled ? '#cbd5e1' : isSelected ? item.color : '#cbd5e1'}
+                            />
+                          </View>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </>
+              )}
 
               {/* PRORATED UPGRADE SAVINGS CARD */}
               {upgradeQuote?.isUpgrade && (upgradeQuote.unusedCreditAmount || 0) > 0 ? (

@@ -184,8 +184,9 @@ export declare class WalletController {
             };
         } & {
             id: string;
-            businessPartnerId: string;
             status: import(".prisma/client").$Enums.WithdrawalStatus;
+            notes: string | null;
+            businessPartnerId: string;
             platformExpense: boolean;
             requestedAmount: import("@prisma/client/runtime/library").Decimal;
             approvedAmount: import("@prisma/client/runtime/library").Decimal | null;
@@ -195,7 +196,6 @@ export declare class WalletController {
             requestedAt: Date;
             processedAt: Date | null;
             processedById: string | null;
-            notes: string | null;
         })[];
         manualTransactions: ({
             user: {

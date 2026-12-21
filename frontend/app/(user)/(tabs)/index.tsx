@@ -20,6 +20,7 @@ import { AdminChatModal } from '@/src/components/AdminChatModal';
 import { WelcomeBonusModal } from '@/src/components/WelcomeBonusModal';
 import { TechnicalTrainerDashboardView } from '@/components/dashboards/TechnicalTrainerDashboardView';
 import { SupervisorDashboardView } from '@/components/dashboards/SupervisorDashboardView';
+import { NurseryOwnerDashboardView } from '@/components/dashboards/NurseryOwnerDashboardView';
 import { PendingApprovalView } from '@/src/components/PendingApprovalView';
 
 import { useExecutiveTheme } from '@/src/store/theme-context';
@@ -103,6 +104,8 @@ export default function HomeScreen() {
         return <SupervisorDashboardView />;
       case 'TECHNICAL_TRAINER':
         return <TechnicalTrainerDashboardView />;
+      case 'NURSERY_OWNER':
+        return <NurseryOwnerDashboardView />;
       default:
         return <FarmerDashboardView onOpenAdminChat={() => setShowAdminChatModal(true)} />;
     }

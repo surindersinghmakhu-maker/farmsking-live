@@ -32,6 +32,7 @@ export const DEFAULT_FARMER_PLAN_CONFIGS = {
     price: 199,
     mrp: 499,
     billingPeriodDays: 365,
+    threeYearDiscountPercent: 10,
     features: {
       bahiKhata: true,
       cropLogs: true,
@@ -61,6 +62,7 @@ export const DEFAULT_FARMER_PLAN_CONFIGS = {
     price: 499,
     mrp: 999,
     billingPeriodDays: 365,
+    threeYearDiscountPercent: 10,
     features: {
       bahiKhata: true,
       cropLogs: true,
@@ -90,6 +92,7 @@ export const DEFAULT_FARMER_PLAN_CONFIGS = {
     price: 999,
     mrp: 1999,
     billingPeriodDays: 365,
+    threeYearDiscountPercent: 10,
     features: {
       bahiKhata: true,
       cropLogs: true,

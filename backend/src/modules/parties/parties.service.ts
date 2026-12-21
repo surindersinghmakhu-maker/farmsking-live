@@ -91,9 +91,37 @@ export class PartiesService {
       orderBy: { name: 'asc' },
     });
 
+    // Resolve profile photos for parties whose mobile matches a registered user
+    const mobileTenSet = new Set<string>();
+    const mobileQueries: string[] = [];
+    parties.forEach((p) => {
+      const clean = (p.mobile || '').replace(/\D/g, '').slice(-10);
+      if (clean.length === 10 && !mobileTenSet.has(clean)) {
+        mobileTenSet.add(clean);
+        mobileQueries.push(clean, `+91${clean}`, `91${clean}`, `0${clean}`);
+      }
+    });
+
+    const photoByMobile10 = new Map<string, string>();
+    if (mobileQueries.length > 0) {
+      const matchedUsers = await this.prisma.user.findMany({
+        where: { mobile: { in: mobileQueries }, deletedAt: null, photoUrl: { not: null } },
+        select: { mobile: true, photoUrl: true },
+      });
+      matchedUsers.forEach((u) => {
+        const clean = (u.mobile || '').replace(/\D/g, '').slice(-10);
+        if (clean.length === 10 && u.photoUrl && !photoByMobile10.has(clean)) {
+          photoByMobile10.set(clean, u.photoUrl);
+        }
+      });
+    }
+
     return parties.map(({ ledgerEntries, ...party }) => {
+      const clean = (party.mobile || '').replace(/\D/g, '').slice(-10);
+      const photoUrl = (clean.length === 10 ? photoByMobile10.get(clean) : undefined) ?? null;
       return {
         ...party,
+        photoUrl,
         balance: this.computeBalance(ledgerEntries),
       };
     });
@@ -180,11 +208,17 @@ export class PartiesService {
         ...payments.map((p) => {
           const isSaleDeduction = Boolean(p.notes?.includes('[SALE_BILL:'));
           const billMatch = p.notes?.match(/\[SALE_BILL:([^\]]+)\]/);
+          const rawAmt = Number(p.amount);
+          const isWorkerReceiptIn = !isSaleDeduction && rawAmt < 0;
           return {
             id: p.id,
             partyId: party.id,
-            type: isSaleDeduction ? PartyLedgerEntryType.SALE_CREDIT : PartyLedgerEntryType.EXPENSE_PAYMENT,
-            amount: p.amount,
+            type: isSaleDeduction
+              ? PartyLedgerEntryType.SALE_CREDIT
+              : isWorkerReceiptIn
+                ? PartyLedgerEntryType.SALE_PAYMENT
+                : PartyLedgerEntryType.EXPENSE_PAYMENT,
+            amount: isWorkerReceiptIn ? Math.abs(rawAmt) : p.amount,
             reason: (p.notes || 'Worker Payment').replace(/\[SALE_BILL:[^\]]+\]\s*/g, '').trim() || 'Worker Payment',
             saleBillId: billMatch?.[1] && billMatch[1] !== 'DIRECT' ? billMatch[1] : null,
             paymentReceiptId: null,
@@ -1339,7 +1373,7 @@ export class PartiesService {
         },
         include: {
           owner: {
-            select: { id: true, name: true, farmName: true, mobile: true, kingId: true, village: true, district: true },
+            select: { id: true, name: true, farmName: true, mobile: true, kingId: true, village: true, district: true, photoUrl: true },
           },
           ledgerEntries: {
             select: { id: true, type: true, amount: true, createdAt: true },
@@ -1354,7 +1388,7 @@ export class PartiesService {
         },
         include: {
           ownerFarmer: {
-            select: { id: true, name: true, farmName: true, mobile: true, kingId: true, village: true, district: true },
+            select: { id: true, name: true, farmName: true, mobile: true, kingId: true, village: true, district: true, photoUrl: true },
           },
           arhtiyaTransactions: {
             select: { id: true, type: true, amount: true, netAmount: true, transactionDate: true },
@@ -1369,7 +1403,7 @@ export class PartiesService {
         },
         include: {
           farmer: {
-            select: { id: true, name: true, farmName: true, mobile: true, kingId: true, village: true, district: true },
+            select: { id: true, name: true, farmName: true, mobile: true, kingId: true, village: true, district: true, photoUrl: true },
           },
           workEntries: {
             where: { deletedAt: null },
@@ -1398,6 +1432,7 @@ export class PartiesService {
         sourceType: 'PARTY',
         counterpartyId: p.owner.id,
         counterpartyName: p.owner.farmName || p.owner.name,
+        counterpartyPhotoUrl: p.owner.photoUrl || null,
         ownerName: p.owner.name,
         counterpartyMobile: p.owner.mobile,
         counterpartyKingId: p.owner.kingId || null,
@@ -1442,6 +1477,7 @@ export class PartiesService {
         sourceType: 'UNIFIED',
         counterpartyId: u.ownerFarmer.id,
         counterpartyName: u.ownerFarmer.farmName || u.ownerFarmer.name,
+        counterpartyPhotoUrl: u.ownerFarmer.photoUrl || null,
         ownerName: u.ownerFarmer.name,
         counterpartyMobile: u.ownerFarmer.mobile,
         counterpartyKingId: u.ownerFarmer.kingId || null,
@@ -1476,6 +1512,7 @@ export class PartiesService {
         sourceType: 'WORKER',
         counterpartyId: w.farmer.id,
         counterpartyName: w.farmer.farmName || w.farmer.name,
+        counterpartyPhotoUrl: w.farmer.photoUrl || null,
         ownerName: w.farmer.name,
         counterpartyMobile: w.farmer.mobile,
         counterpartyKingId: w.farmer.kingId || null,

@@ -183,8 +183,9 @@ export declare class OrdersService {
         id: string;
         customerId: string;
         totalAmount: Prisma.Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -194,7 +195,6 @@ export declare class OrdersService {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: Prisma.Decimal | null;
         walletUsedAmount: Prisma.Decimal | null;
@@ -352,8 +352,9 @@ export declare class OrdersService {
         id: string;
         customerId: string;
         totalAmount: Prisma.Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -363,7 +364,6 @@ export declare class OrdersService {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: Prisma.Decimal | null;
         walletUsedAmount: Prisma.Decimal | null;
@@ -520,8 +520,9 @@ export declare class OrdersService {
         id: string;
         customerId: string;
         totalAmount: Prisma.Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -531,7 +532,6 @@ export declare class OrdersService {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: Prisma.Decimal | null;
         walletUsedAmount: Prisma.Decimal | null;
@@ -688,8 +688,9 @@ export declare class OrdersService {
         id: string;
         customerId: string;
         totalAmount: Prisma.Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -699,7 +700,6 @@ export declare class OrdersService {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: Prisma.Decimal | null;
         walletUsedAmount: Prisma.Decimal | null;
@@ -856,8 +856,9 @@ export declare class OrdersService {
         id: string;
         customerId: string;
         totalAmount: Prisma.Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -867,7 +868,6 @@ export declare class OrdersService {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: Prisma.Decimal | null;
         walletUsedAmount: Prisma.Decimal | null;
@@ -882,6 +882,7 @@ export declare class OrdersService {
     trackPublicOrder(query: string): Promise<{
         id: string;
         totalAmount: Prisma.Decimal;
+        status: import(".prisma/client").$Enums.OrderStatus;
         shippingLogs: {
             updatedAt: Date;
             status: import(".prisma/client").$Enums.ShipmentStatus;
@@ -896,7 +897,6 @@ export declare class OrdersService {
             quantity: number;
         }[];
         orderNumber: string;
-        status: import(".prisma/client").$Enums.OrderStatus;
         orderDate: Date;
         deliveryDate: Date | null;
         packedAt: Date | null;
@@ -923,7 +923,7 @@ export declare class OrdersService {
         isTestPayment?: undefined;
     }>;
     getCashfreePaymentStatus(user: AuthUser, id: string): Promise<{
-        paymentStatus: "PENDING" | "PAID" | "FAILED";
+        paymentStatus: "FAILED" | "PENDING" | "PAID";
     }>;
     fulfillPaidOrder(orderIdentifier: string, opts?: {
         gatewayOrderId?: string;
@@ -1075,8 +1075,9 @@ export declare class OrdersService {
         id: string;
         customerId: string;
         totalAmount: Prisma.Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -1086,7 +1087,6 @@ export declare class OrdersService {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: Prisma.Decimal | null;
         walletUsedAmount: Prisma.Decimal | null;
@@ -1243,8 +1243,9 @@ export declare class OrdersService {
         id: string;
         customerId: string;
         totalAmount: Prisma.Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -1254,7 +1255,6 @@ export declare class OrdersService {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: Prisma.Decimal | null;
         walletUsedAmount: Prisma.Decimal | null;
@@ -1411,8 +1411,9 @@ export declare class OrdersService {
         id: string;
         customerId: string;
         totalAmount: Prisma.Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -1422,7 +1423,6 @@ export declare class OrdersService {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: Prisma.Decimal | null;
         walletUsedAmount: Prisma.Decimal | null;
@@ -1580,8 +1580,9 @@ export declare class OrdersService {
         id: string;
         customerId: string;
         totalAmount: Prisma.Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -1591,7 +1592,6 @@ export declare class OrdersService {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: Prisma.Decimal | null;
         walletUsedAmount: Prisma.Decimal | null;
@@ -1749,8 +1749,9 @@ export declare class OrdersService {
         id: string;
         customerId: string;
         totalAmount: Prisma.Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -1760,7 +1761,6 @@ export declare class OrdersService {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: Prisma.Decimal | null;
         walletUsedAmount: Prisma.Decimal | null;
@@ -1917,8 +1917,9 @@ export declare class OrdersService {
         id: string;
         customerId: string;
         totalAmount: Prisma.Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -1928,7 +1929,6 @@ export declare class OrdersService {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: Prisma.Decimal | null;
         walletUsedAmount: Prisma.Decimal | null;
@@ -2085,8 +2085,9 @@ export declare class OrdersService {
         id: string;
         customerId: string;
         totalAmount: Prisma.Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -2096,7 +2097,6 @@ export declare class OrdersService {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: Prisma.Decimal | null;
         walletUsedAmount: Prisma.Decimal | null;
@@ -2253,8 +2253,9 @@ export declare class OrdersService {
         id: string;
         customerId: string;
         totalAmount: Prisma.Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -2264,7 +2265,6 @@ export declare class OrdersService {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: Prisma.Decimal | null;
         walletUsedAmount: Prisma.Decimal | null;
@@ -2421,8 +2421,9 @@ export declare class OrdersService {
         id: string;
         customerId: string;
         totalAmount: Prisma.Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -2432,7 +2433,6 @@ export declare class OrdersService {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: Prisma.Decimal | null;
         walletUsedAmount: Prisma.Decimal | null;

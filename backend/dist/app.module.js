@@ -79,6 +79,7 @@ const prisma_exception_filter_1 = require("./common/filters/prisma-exception.fil
 const audit_log_interceptor_1 = require("./common/interceptors/audit-log.interceptor");
 const redis_module_1 = require("./modules/redis/redis.module");
 const automation_cron_module_1 = require("./modules/automation-cron/automation-cron.module");
+const nursery_module_1 = require("./modules/nursery/nursery.module");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -142,6 +143,7 @@ exports.AppModule = AppModule = __decorate([
             voice_call_module_1.VoiceCallModule,
             trainers_module_1.TrainersModule,
             seller_module_1.SellerModule,
+            nursery_module_1.NurseryModule,
             cashfree_module_1.CashfreeModule,
             razorpay_module_1.RazorpayModule,
             shiprocket_module_1.ShiprocketModule,

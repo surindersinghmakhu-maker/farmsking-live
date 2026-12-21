@@ -2,7 +2,7 @@
   "expo": {
     "name": "FarmsKing Admin",
     "slug": "farmsking-admin",
-    "version": "2.2.1",
+    "version": "2.3.0",
     "platforms": [
       "ios",
       "android",
@@ -26,7 +26,7 @@
       "jsEngine": "hermes",
       "package": "admin.farmsking.in",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 5,
+      "versionCode": 6,
       "targetSdkVersion": 35,
       "compileSdkVersion": 35,
       "adaptiveIcon": {
@@ -69,6 +69,14 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "runtimeVersion": "2.3.0",
+    "updates": {
+      "url": "https://u.expo.dev/ad9bd2ac-409b-4f76-b6cb-37bf1bec59dd",
+      "fallbackToCacheTimeout": 3000,
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      }
     },
     "extra": {
       "router": {

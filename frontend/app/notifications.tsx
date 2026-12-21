@@ -42,35 +42,65 @@ export default function NotificationsScreen() {
   const [showPrefsModal, setShowPrefsModal] = useState(false);
 
   const notifList = Array.isArray(notifications) ? notifications : (notifications as any)?.items || (notifications as any)?.notifications || [];
-  const hasUnread = notifList.some((n: any) => !n.isRead);
+  // Hide notifications that have already been read
+  const visibleNotifList = notifList.filter((n: any) => !n.isRead);
+  const hasUnread = visibleNotifList.length > 0;
 
-  const renderItem = ({ item }: { item: AppNotification }) => (
-    <TouchableOpacity
-      style={[styles.card, !item.isRead && styles.cardUnread]}
-      activeOpacity={0.8}
-      onPress={() => {
-        if (!item.isRead) markRead.mutate(item.id);
-        const data = (item.data || {}) as Record<string, any>;
-        if (typeof data.productId === 'string' && data.productId) {
-          router.push(`/(user)/(tabs)/shop?productId=${encodeURIComponent(data.productId)}` as any);
-        } else if (typeof data.route === 'string' && data.route.startsWith('/')) {
-          router.push(data.route as any);
-        }
-      }}
-    >
-      <View style={[styles.iconBg, !item.isRead && { backgroundColor: theme.primary }]}>
-        <Ionicons name={TYPE_ICON[item.type] ?? 'notifications'} size={17} color={!item.isRead ? '#ffffff' : theme.primary} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <View style={styles.titleRow}>
-          <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
-          {!item.isRead ? <View style={styles.unreadDot} /> : null}
+  const renderItem = ({ item }: { item: AppNotification }) => {
+    const data = (item.data || {}) as Record<string, any>;
+    const cropName = typeof data.cropName === 'string' && data.cropName.trim() ? data.cropName.trim() : null;
+    const isChatNotif =
+      item.type === 'ADVISOR_MESSAGE' ||
+      data.kind === 'WHATSAPP_CHAT' ||
+      Boolean(data.senderId) ||
+      (typeof data.route === 'string' && data.route.startsWith('/chat-thread/'));
+
+    return (
+      <TouchableOpacity
+        style={[styles.card, !item.isRead && styles.cardUnread]}
+        activeOpacity={0.8}
+        onPress={() => {
+          if (!item.isRead) markRead.mutate(item.id);
+          if (isChatNotif) {
+            const targetUserId = typeof data.senderId === 'string' && data.senderId
+              ? data.senderId
+              : (typeof data.route === 'string' ? data.route.replace('/chat-thread/', '').split('?')[0] : '');
+            if (targetUserId) {
+              router.push({
+                pathname: '/chat-thread/[userId]',
+                params: { userId: targetUserId, name: data.senderName || item.title },
+              } as any);
+              return;
+            }
+          }
+          if (typeof data.productId === 'string' && data.productId) {
+            router.push(`/(user)/(tabs)/shop?productId=${encodeURIComponent(data.productId)}` as any);
+          } else if (typeof data.route === 'string' && data.route.startsWith('/')) {
+            router.push(data.route as any);
+          }
+        }}
+      >
+        <View style={[styles.iconBg, !item.isRead && { backgroundColor: theme.primary }]}>
+          <Ionicons name={TYPE_ICON[item.type] ?? 'notifications'} size={17} color={!item.isRead ? '#ffffff' : theme.primary} />
         </View>
-        <Text style={styles.body}>{item.body}</Text>
-        <Text style={styles.time}>{timeAgo(item.createdAt)}</Text>
-      </View>
-    </TouchableOpacity>
-  );
+        <View style={{ flex: 1 }}>
+          <View style={styles.titleRow}>
+            <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
+            {cropName ? (
+              <View style={{ backgroundColor: '#dcfce7', borderColor: '#86efac', borderWidth: 1, paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 6 }}>
+                <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#15803d' }} numberOfLines={1}>
+                  🌾 {cropName}
+                </Text>
+              </View>
+            ) : null}
+            {!item.isRead ? <View style={styles.unreadDot} /> : null}
+          </View>
+          <Text style={styles.body}>{item.body}</Text>
+          <Text style={styles.time}>{timeAgo(item.createdAt)}</Text>
+        </View>
+      </TouchableOpacity>
+    );
+  };
 
   return (
     <View style={styles.container}>
@@ -101,7 +131,7 @@ export default function NotificationsScreen() {
         <ActivityIndicator color={theme.primary} style={{ marginTop: 40 }} />
       ) : (
         <FlatList refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-          data={notifList}
+          data={visibleNotifList}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
           contentContainerStyle={styles.list}

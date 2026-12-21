@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import {
@@ -197,6 +197,11 @@ export function AdminWalletManagementView() {
     (autoReport?.withdrawals || []).forEach((w) => {
       csv += `WITHDRAWAL,${w.id},"${w.businessPartner?.name || ''}",${w.businessPartner?.mobile || ''},USER,${w.requestedAmount},${w.status},"${new Date(w.requestedAt).toLocaleDateString()}"\n`;
     });
+
+    if (typeof document === 'undefined' || Platform.OS !== 'web') {
+      Alert.alert('Web Export', 'CSV file download is available on Admin Web.');
+      return;
+    }
 
     const element = document.createElement('a');
     const file = new Blob([csv], { type: 'text/csv' });

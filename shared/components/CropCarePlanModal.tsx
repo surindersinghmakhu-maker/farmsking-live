@@ -94,9 +94,10 @@ interface CropCarePlanModalProps {
   onClose: () => void;
   initialCropId?: string;
   initialDoctorId?: string;
+  initialPlanAction?: 'EXTEND' | 'UPGRADE' | null;
 }
 
-export function CropCarePlanModal({ visible, onClose, initialCropId, initialDoctorId }: CropCarePlanModalProps) {
+export function CropCarePlanModal({ visible, onClose, initialCropId, initialDoctorId, initialPlanAction = null }: CropCarePlanModalProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { colors, isDark } = useExecutiveTheme();
@@ -129,6 +130,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId, initialDoct
   const [monthlyDuration, setMonthlyDuration] = useState<1 | 3 | 6 | 12>(1);
   const [selectedMonthlyTierNum, setSelectedMonthlyTierNum] = useState<1 | 2 | 3>(1);
   const [selectedMonthlyCropIds, setSelectedMonthlyCropIds] = useState<string[]>([]);
+  const [planActionMode, setPlanActionMode] = useState<'EXTEND' | 'UPGRADE' | null>(initialPlanAction ?? null);
 
   // Common Selected Doctor
   const [selectedAdvisorId, setSelectedAdvisorId] = useState<string | null>(null);
@@ -241,9 +243,12 @@ export function CropCarePlanModal({ visible, onClose, initialCropId, initialDoct
   // Set initial crop / doctor selection on show
   React.useEffect(() => {
     if (visible) {
-      setCurrentStep(initialDoctorId ? 'DOCTOR_PLAN' : 'CROP');
+      const directMonthlyAction = initialDoctorId && (initialPlanAction === 'EXTEND' || initialPlanAction === 'UPGRADE');
+      setPlanActionMode(initialPlanAction ?? null);
+      setCurrentStep(directMonthlyAction ? 'MONTHLY_SUBPLAN' : initialDoctorId ? 'DOCTOR_PLAN' : 'CROP');
       setConsultationType('HIRE_DOCTOR');
-      setConsultationMode('CROP_WISE');
+      setConsultationMode(directMonthlyAction ? 'MONTHLY_VIP' : 'CROP_WISE');
+      setMonthlyDuration(1);
       setSelectedCropPackage('SEASON');
       setSelectedMonthlyTierNum(1);
       setSelectedMonthlyCropIds([]);
@@ -269,7 +274,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId, initialDoct
         setSelectedCropId(unassigned?.id ?? realCropsList[0]?.id ?? null);
       }
     }
-  }, [visible, initialCropId, initialDoctorId, realCropsList]);
+  }, [visible, initialCropId, initialDoctorId, initialPlanAction, realCropsList]);
 
   const allAdvisorsList = useMemo(
     () =>
@@ -422,19 +427,39 @@ export function CropCarePlanModal({ visible, onClose, initialCropId, initialDoct
     ? Number(selectedAdv?.quota?.monthlyIncludedCrops || activeDoctorInfo?.maxIncluded || 0)
     : 0;
 
-  const isTierLockedOrSmaller = (cropsLimit: number) =>
-    hasActiveMonthlyWithSelectedDoc && cropsLimit <= activeMonthlyCropsLimitWithSelectedDoc;
+  const isExtendSamePlanMode = planActionMode === 'EXTEND' && hasActiveMonthlyWithSelectedDoc;
+  const currentExtendTier = useMemo(() => {
+    if (!isExtendSamePlanMode) return null;
+    return (
+      monthlySubPlans.find((t) => t.cropsLimit === activeMonthlyCropsLimitWithSelectedDoc) ??
+      monthlySubPlans[0] ??
+      null
+    );
+  }, [isExtendSamePlanMode, monthlySubPlans, activeMonthlyCropsLimitWithSelectedDoc]);
+
+  const isTierLockedOrSmaller = (cropsLimit: number) => {
+    if (isExtendSamePlanMode) {
+      return currentExtendTier ? cropsLimit !== currentExtendTier.cropsLimit : false;
+    }
+    return hasActiveMonthlyWithSelectedDoc && cropsLimit <= activeMonthlyCropsLimitWithSelectedDoc;
+  };
 
   const upgradeableMonthlySubPlans = useMemo(
-    () => monthlySubPlans.filter((t) => !hasActiveMonthlyWithSelectedDoc || t.cropsLimit > activeMonthlyCropsLimitWithSelectedDoc),
-    [monthlySubPlans, hasActiveMonthlyWithSelectedDoc, activeMonthlyCropsLimitWithSelectedDoc],
+    () =>
+      isExtendSamePlanMode
+        ? currentExtendTier
+          ? [currentExtendTier]
+          : []
+        : monthlySubPlans.filter((t) => !hasActiveMonthlyWithSelectedDoc || t.cropsLimit > activeMonthlyCropsLimitWithSelectedDoc),
+    [isExtendSamePlanMode, currentExtendTier, monthlySubPlans, hasActiveMonthlyWithSelectedDoc, activeMonthlyCropsLimitWithSelectedDoc],
   );
 
   const selectedSubPlan = useMemo(() => {
+    if (isExtendSamePlanMode) return currentExtendTier;
     const exact = monthlySubPlans.find((t) => t.tierNum === selectedMonthlyTierNum);
     if (exact && !isTierLockedOrSmaller(exact.cropsLimit)) return exact;
     return upgradeableMonthlySubPlans[0] ?? null;
-  }, [monthlySubPlans, upgradeableMonthlySubPlans, selectedMonthlyTierNum, hasActiveMonthlyWithSelectedDoc, activeMonthlyCropsLimitWithSelectedDoc]);
+  }, [isExtendSamePlanMode, currentExtendTier, monthlySubPlans, upgradeableMonthlySubPlans, selectedMonthlyTierNum, hasActiveMonthlyWithSelectedDoc, activeMonthlyCropsLimitWithSelectedDoc]);
 
   // Sync selectedMonthlyTierNum & trim/init selectedMonthlyCropIds when sub-plan or eligible crops change
   React.useEffect(() => {
@@ -1986,7 +2011,7 @@ export function CropCarePlanModal({ visible, onClose, initialCropId, initialDoct
               <View style={[styles.selectedPillRow, { backgroundColor: isDark ? '#1e293b' : '#f5f3ff', borderColor: isDark ? '#4c1d95' : '#ddd6fe' }]}>
                 <Ionicons name="medkit" size={14} color="#7c3aed" />
                 <Text style={[styles.selectedPillText, { color: isDark ? '#c4b5fd' : '#6d28d9' }]}>
-                  Dr. {selectedAdv?.name || 'Specialist'} · Monthly Sub-Plans
+                  Dr. {selectedAdv?.name || 'Specialist'} · {isExtendSamePlanMode ? 'Extend Same Plan Validity' : planActionMode === 'UPGRADE' ? 'Upgrade Plan' : 'Monthly Sub-Plans'}
                 </Text>
               </View>
 
@@ -2041,10 +2066,10 @@ export function CropCarePlanModal({ visible, onClose, initialCropId, initialDoct
               {/* 1. Monthly Sub-Plans */}
               <View style={{ gap: 8 }}>
                 <Text style={[styles.sectionHeading, { color: isDark ? '#ffffff' : '#0f172a' }]}>
-                  1. Select Monthly Sub-Plan:
+                  {isExtendSamePlanMode ? '1. Current Plan (Extend Same Plan):' : '1. Select Monthly Sub-Plan:'}
                 </Text>
 
-                {hasActiveMonthlyWithSelectedDoc && upgradeableMonthlySubPlans.length === 0 ? (
+                {!isExtendSamePlanMode && hasActiveMonthlyWithSelectedDoc && upgradeableMonthlySubPlans.length === 0 ? (
                   <View
                     style={{
                       padding: 12,
@@ -2052,15 +2077,39 @@ export function CropCarePlanModal({ visible, onClose, initialCropId, initialDoct
                       backgroundColor: isDark ? 'rgba(245, 158, 11, 0.14)' : '#fffbeb',
                       borderWidth: 1,
                       borderColor: '#fde68a',
+                      gap: 8,
                     }}
                   >
                     <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isDark ? '#fbbf24' : '#b45309' }}>
-                      You already have Dr. {selectedAdv?.name}'s highest Monthly Plan active (up to {activeMonthlyCropsLimitWithSelectedDoc} crops). You can still use Seasonal Crop Care anytime.
+                      You already have Dr. {selectedAdv?.name}'s highest Monthly Plan active (up to {activeMonthlyCropsLimitWithSelectedDoc} crops). You can extend its validity instead.
                     </Text>
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        tap();
+                        setPlanActionMode('EXTEND');
+                      }}
+                      style={{
+                        alignSelf: 'flex-start',
+                        backgroundColor: '#15803d',
+                        paddingHorizontal: 12,
+                        paddingVertical: 7,
+                        borderRadius: RADIUS.sm,
+                      }}
+                    >
+                      <Text style={{ color: '#ffffff', fontSize: 11.5, fontFamily: FONT.bold }}>
+                        Extend Validity Instead →
+                      </Text>
+                    </TouchableOpacity>
                   </View>
                 ) : null}
 
-                {monthlySubPlans.map((tier) => {
+                {(isExtendSamePlanMode && currentExtendTier
+                  ? [currentExtendTier]
+                  : planActionMode === 'UPGRADE'
+                    ? upgradeableMonthlySubPlans
+                    : monthlySubPlans
+                ).map((tier) => {
                   const isDisabledTier = isTierLockedOrSmaller(tier.cropsLimit);
                   const isExactActive = hasActiveMonthlyWithSelectedDoc && tier.cropsLimit === activeMonthlyCropsLimitWithSelectedDoc;
                   const isSelected = !isDisabledTier && selectedSubPlan?.tierNum === tier.tierNum;
@@ -2113,6 +2162,12 @@ export function CropCarePlanModal({ visible, onClose, initialCropId, initialDoct
                               <View style={[styles.badgePill, { backgroundColor: isExactActive ? '#dcfce7' : '#e2e8f0' }]}>
                                 <Text style={[styles.badgePillText, { color: isExactActive ? '#15803d' : '#475569' }]}>
                                   {isExactActive ? 'ACTIVE PLAN' : 'LOWER PLAN'}
+                                </Text>
+                              </View>
+                            ) : isExtendSamePlanMode ? (
+                              <View style={[styles.badgePill, { backgroundColor: '#dcfce7' }]}>
+                                <Text style={[styles.badgePillText, { color: '#15803d' }]}>
+                                  SAME PLAN • EXTEND
                                 </Text>
                               </View>
                             ) : null}

@@ -105,9 +105,9 @@ export declare class FarmerPlanPaymentsService {
             name: string;
         };
         id: string;
+        status: import(".prisma/client").$Enums.PlanPaymentStatus;
         rejectionReason: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
-        status: import(".prisma/client").$Enums.PlanPaymentStatus;
         requestedAt: Date;
         farmerId: string;
         daysGranted: number;
@@ -132,9 +132,9 @@ export declare class FarmerPlanPaymentsService {
         };
     } & {
         id: string;
+        status: import(".prisma/client").$Enums.PlanPaymentStatus;
         rejectionReason: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
-        status: import(".prisma/client").$Enums.PlanPaymentStatus;
         requestedAt: Date;
         farmerId: string;
         daysGranted: number;
@@ -160,9 +160,9 @@ export declare class FarmerPlanPaymentsService {
         };
     } & {
         id: string;
+        status: import(".prisma/client").$Enums.PlanPaymentStatus;
         rejectionReason: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
-        status: import(".prisma/client").$Enums.PlanPaymentStatus;
         requestedAt: Date;
         farmerId: string;
         daysGranted: number;
@@ -190,9 +190,9 @@ export declare class FarmerPlanPaymentsService {
             name: string;
         };
         id: string;
+        status: import(".prisma/client").$Enums.PlanPaymentStatus;
         rejectionReason: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
-        status: import(".prisma/client").$Enums.PlanPaymentStatus;
         requestedAt: Date;
         farmerId: string;
         daysGranted: number;
@@ -217,9 +217,9 @@ export declare class FarmerPlanPaymentsService {
         };
     } & {
         id: string;
+        status: import(".prisma/client").$Enums.PlanPaymentStatus;
         rejectionReason: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
-        status: import(".prisma/client").$Enums.PlanPaymentStatus;
         requestedAt: Date;
         farmerId: string;
         daysGranted: number;
@@ -250,9 +250,9 @@ export declare class FarmerPlanPaymentsService {
             };
         } & {
             id: string;
+            status: import(".prisma/client").$Enums.PlanPaymentStatus;
             rejectionReason: string | null;
             amount: import("@prisma/client/runtime/library").Decimal;
-            status: import(".prisma/client").$Enums.PlanPaymentStatus;
             requestedAt: Date;
             farmerId: string;
             daysGranted: number;
@@ -286,9 +286,9 @@ export declare class FarmerPlanPaymentsService {
             };
         } & {
             id: string;
+            status: import(".prisma/client").$Enums.PlanPaymentStatus;
             rejectionReason: string | null;
             amount: import("@prisma/client/runtime/library").Decimal;
-            status: import(".prisma/client").$Enums.PlanPaymentStatus;
             requestedAt: Date;
             farmerId: string;
             daysGranted: number;
@@ -308,12 +308,12 @@ export declare class FarmerPlanPaymentsService {
             id: string;
             createdAt: Date;
             category: import(".prisma/client").$Enums.PlanCouponCategory;
+            assignedAdvisorId: string | null;
             createdById: string;
             code: string;
             expiresAt: Date | null;
             plan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
             daysGranted: number;
-            assignedAdvisorId: string | null;
             doctorKingId: string | null;
             advisorKingId: string | null;
             assignedFarmerId: string | null;
@@ -346,9 +346,9 @@ export declare class FarmerPlanPaymentsService {
             };
         } & {
             id: string;
+            status: import(".prisma/client").$Enums.PlanPaymentStatus;
             rejectionReason: string | null;
             amount: import("@prisma/client/runtime/library").Decimal;
-            status: import(".prisma/client").$Enums.PlanPaymentStatus;
             requestedAt: Date;
             farmerId: string;
             daysGranted: number;
@@ -375,9 +375,9 @@ export declare class FarmerPlanPaymentsService {
             };
         } & {
             id: string;
+            status: import(".prisma/client").$Enums.PlanPaymentStatus;
             rejectionReason: string | null;
             amount: import("@prisma/client/runtime/library").Decimal;
-            status: import(".prisma/client").$Enums.PlanPaymentStatus;
             requestedAt: Date;
             farmerId: string;
             daysGranted: number;
@@ -407,9 +407,9 @@ export declare class FarmerPlanPaymentsService {
         };
     } & {
         id: string;
+        status: import(".prisma/client").$Enums.PlanPaymentStatus;
         rejectionReason: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
-        status: import(".prisma/client").$Enums.PlanPaymentStatus;
         requestedAt: Date;
         farmerId: string;
         daysGranted: number;

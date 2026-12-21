@@ -12,10 +12,10 @@ export declare class PlanRenewalService {
     create(admin: AuthUser, dto: CreatePlanRenewalCouponDto): Promise<{
         id: string;
         createdAt: Date;
+        assignedAdvisorId: string | null;
         createdById: string;
         code: string;
         daysGranted: number;
-        assignedAdvisorId: string | null;
         assignedFarmerId: string | null;
         isUsed: boolean;
         usedAt: Date | null;
@@ -35,10 +35,10 @@ export declare class PlanRenewalService {
     } & {
         id: string;
         createdAt: Date;
+        assignedAdvisorId: string | null;
         createdById: string;
         code: string;
         daysGranted: number;
-        assignedAdvisorId: string | null;
         assignedFarmerId: string | null;
         isUsed: boolean;
         usedAt: Date | null;
@@ -47,10 +47,10 @@ export declare class PlanRenewalService {
     listMineForAdvisor(user: AuthUser): import(".prisma/client").Prisma.PrismaPromise<{
         id: string;
         createdAt: Date;
+        assignedAdvisorId: string | null;
         createdById: string;
         code: string;
         daysGranted: number;
-        assignedAdvisorId: string | null;
         assignedFarmerId: string | null;
         isUsed: boolean;
         usedAt: Date | null;
@@ -72,9 +72,9 @@ export declare class PlanRenewalService {
             startDate: Date | null;
             endDate: Date | null;
             status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+            notes: string | null;
             cancelledAt: Date | null;
             requestedAt: Date;
-            notes: string | null;
             farmerId: string;
             planId: string;
             approvedAt: Date | null;
@@ -100,9 +100,9 @@ export declare class PlanRenewalService {
             startDate: Date | null;
             endDate: Date | null;
             status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+            notes: string | null;
             cancelledAt: Date | null;
             requestedAt: Date;
-            notes: string | null;
             farmerId: string;
             planId: string;
             approvedAt: Date | null;

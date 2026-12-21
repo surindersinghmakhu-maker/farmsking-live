@@ -116,7 +116,6 @@ export default function NotificationSettingsScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.rowLabel}>Push Notifications</Text>
-              <Text style={styles.rowSubLabel}>Reminders, payments, messages & updates</Text>
             </View>
             <Switch
               value={notificationsEnabled}

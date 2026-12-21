@@ -418,9 +418,9 @@ export function ProfessionalOverviewView({
         'Add active crops to track profitability per crop field.',
       )}
 
-      {/* 3. Completed Crops Overview (Collapsed by default; tap header to expand) */}
+      {/* 3. Completed Crops Performance (Collapsed by default; tap header to expand) */}
       {renderCropPerformanceSection(
-        '✅ Completed Crops Overview',
+        '📊 Completed Crops Performance',
         `${completedCropRows.length} Completed Field${completedCropRows.length === 1 ? '' : 's'}`,
         completedCropRows,
         'No Completed Crops',

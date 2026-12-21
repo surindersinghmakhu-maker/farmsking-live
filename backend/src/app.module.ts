@@ -73,6 +73,7 @@ import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter'
 import { AuditLogInterceptor } from './common/interceptors/audit-log.interceptor';
 import { RedisModule } from './modules/redis/redis.module';
 import { AutomationCronModule } from './modules/automation-cron/automation-cron.module';
+import { NurseryModule } from './modules/nursery/nursery.module';
 
 @Module({
   imports: [
@@ -133,6 +134,7 @@ import { AutomationCronModule } from './modules/automation-cron/automation-cron.
     VoiceCallModule,
     TrainersModule,
     SellerModule,
+    NurseryModule,
     CashfreeModule,
     RazorpayModule,
     ShiprocketModule,

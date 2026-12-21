@@ -23,12 +23,6 @@ export declare class PlanPaymentsService {
         upiLink: string;
         payeeVpa: any;
         payeeName: any;
-        farmer: {
-            id: string;
-            kingId: string | null;
-            mobile: string;
-            name: string;
-        };
         subscription: {
             plan: {
                 id: string;
@@ -36,6 +30,7 @@ export declare class PlanPaymentsService {
                 createdAt: Date;
                 updatedAt: Date;
                 description: string | null;
+                hiringModel: import(".prisma/client").$Enums.HiringModelType;
                 isActive: boolean;
                 price: import("@prisma/client/runtime/library").Decimal;
                 adminNotes: string | null;
@@ -44,7 +39,6 @@ export declare class PlanPaymentsService {
                 advisorId: string | null;
                 planType: import(".prisma/client").$Enums.FarmerPlanType;
                 billingCycle: string;
-                hiringModel: import(".prisma/client").$Enums.HiringModelType;
                 maxFarms: number;
                 callRequestLimit: number;
                 inAppCallLimit: number;
@@ -66,22 +60,28 @@ export declare class PlanPaymentsService {
             startDate: Date | null;
             endDate: Date | null;
             status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+            notes: string | null;
             cancelledAt: Date | null;
             requestedAt: Date;
-            notes: string | null;
             farmerId: string;
             planId: string;
             approvedAt: Date | null;
             approvedById: string | null;
         };
+        farmer: {
+            id: string;
+            kingId: string | null;
+            mobile: string;
+            name: string;
+        };
         id: string;
+        status: import(".prisma/client").$Enums.PlanPaymentStatus;
+        subscriptionId: string;
         rejectionReason: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
-        status: import(".prisma/client").$Enums.PlanPaymentStatus;
         requestedAt: Date;
         farmerId: string;
         daysGranted: number;
-        subscriptionId: string;
         utr: string | null;
         submittedAt: Date | null;
         confirmedAt: Date | null;
@@ -89,12 +89,6 @@ export declare class PlanPaymentsService {
         rejectedAt: Date | null;
     }>;
     listMine(user: AuthUser): import(".prisma/client").Prisma.PrismaPromise<({
-        farmer: {
-            id: string;
-            kingId: string | null;
-            mobile: string;
-            name: string;
-        };
         subscription: {
             plan: {
                 id: string;
@@ -102,6 +96,7 @@ export declare class PlanPaymentsService {
                 createdAt: Date;
                 updatedAt: Date;
                 description: string | null;
+                hiringModel: import(".prisma/client").$Enums.HiringModelType;
                 isActive: boolean;
                 price: import("@prisma/client/runtime/library").Decimal;
                 adminNotes: string | null;
@@ -110,7 +105,6 @@ export declare class PlanPaymentsService {
                 advisorId: string | null;
                 planType: import(".prisma/client").$Enums.FarmerPlanType;
                 billingCycle: string;
-                hiringModel: import(".prisma/client").$Enums.HiringModelType;
                 maxFarms: number;
                 callRequestLimit: number;
                 inAppCallLimit: number;
@@ -132,23 +126,29 @@ export declare class PlanPaymentsService {
             startDate: Date | null;
             endDate: Date | null;
             status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+            notes: string | null;
             cancelledAt: Date | null;
             requestedAt: Date;
-            notes: string | null;
             farmerId: string;
             planId: string;
             approvedAt: Date | null;
             approvedById: string | null;
         };
+        farmer: {
+            id: string;
+            kingId: string | null;
+            mobile: string;
+            name: string;
+        };
     } & {
         id: string;
+        status: import(".prisma/client").$Enums.PlanPaymentStatus;
+        subscriptionId: string;
         rejectionReason: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
-        status: import(".prisma/client").$Enums.PlanPaymentStatus;
         requestedAt: Date;
         farmerId: string;
         daysGranted: number;
-        subscriptionId: string;
         utr: string | null;
         submittedAt: Date | null;
         confirmedAt: Date | null;
@@ -157,12 +157,6 @@ export declare class PlanPaymentsService {
     })[]>;
     private findOwnedOrThrow;
     submit(user: AuthUser, id: string, dto: SubmitPlanPaymentDto): Promise<({
-        farmer: {
-            id: string;
-            kingId: string | null;
-            mobile: string;
-            name: string;
-        };
         subscription: {
             plan: {
                 id: string;
@@ -170,6 +164,7 @@ export declare class PlanPaymentsService {
                 createdAt: Date;
                 updatedAt: Date;
                 description: string | null;
+                hiringModel: import(".prisma/client").$Enums.HiringModelType;
                 isActive: boolean;
                 price: import("@prisma/client/runtime/library").Decimal;
                 adminNotes: string | null;
@@ -178,7 +173,6 @@ export declare class PlanPaymentsService {
                 advisorId: string | null;
                 planType: import(".prisma/client").$Enums.FarmerPlanType;
                 billingCycle: string;
-                hiringModel: import(".prisma/client").$Enums.HiringModelType;
                 maxFarms: number;
                 callRequestLimit: number;
                 inAppCallLimit: number;
@@ -200,23 +194,29 @@ export declare class PlanPaymentsService {
             startDate: Date | null;
             endDate: Date | null;
             status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+            notes: string | null;
             cancelledAt: Date | null;
             requestedAt: Date;
-            notes: string | null;
             farmerId: string;
             planId: string;
             approvedAt: Date | null;
             approvedById: string | null;
         };
+        farmer: {
+            id: string;
+            kingId: string | null;
+            mobile: string;
+            name: string;
+        };
     } & {
         id: string;
+        status: import(".prisma/client").$Enums.PlanPaymentStatus;
+        subscriptionId: string;
         rejectionReason: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
-        status: import(".prisma/client").$Enums.PlanPaymentStatus;
         requestedAt: Date;
         farmerId: string;
         daysGranted: number;
-        subscriptionId: string;
         utr: string | null;
         submittedAt: Date | null;
         confirmedAt: Date | null;
@@ -225,12 +225,6 @@ export declare class PlanPaymentsService {
     }) | {
         isAutoActivated: boolean;
         newEndDate: Date;
-        farmer: {
-            id: string;
-            kingId: string | null;
-            mobile: string;
-            name: string;
-        };
         subscription: {
             plan: {
                 id: string;
@@ -238,6 +232,7 @@ export declare class PlanPaymentsService {
                 createdAt: Date;
                 updatedAt: Date;
                 description: string | null;
+                hiringModel: import(".prisma/client").$Enums.HiringModelType;
                 isActive: boolean;
                 price: import("@prisma/client/runtime/library").Decimal;
                 adminNotes: string | null;
@@ -246,7 +241,6 @@ export declare class PlanPaymentsService {
                 advisorId: string | null;
                 planType: import(".prisma/client").$Enums.FarmerPlanType;
                 billingCycle: string;
-                hiringModel: import(".prisma/client").$Enums.HiringModelType;
                 maxFarms: number;
                 callRequestLimit: number;
                 inAppCallLimit: number;
@@ -268,22 +262,28 @@ export declare class PlanPaymentsService {
             startDate: Date | null;
             endDate: Date | null;
             status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+            notes: string | null;
             cancelledAt: Date | null;
             requestedAt: Date;
-            notes: string | null;
             farmerId: string;
             planId: string;
             approvedAt: Date | null;
             approvedById: string | null;
         };
+        farmer: {
+            id: string;
+            kingId: string | null;
+            mobile: string;
+            name: string;
+        };
         id: string;
+        status: import(".prisma/client").$Enums.PlanPaymentStatus;
+        subscriptionId: string;
         rejectionReason: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
-        status: import(".prisma/client").$Enums.PlanPaymentStatus;
         requestedAt: Date;
         farmerId: string;
         daysGranted: number;
-        subscriptionId: string;
         utr: string | null;
         submittedAt: Date | null;
         confirmedAt: Date | null;
@@ -291,12 +291,6 @@ export declare class PlanPaymentsService {
         rejectedAt: Date | null;
     }>;
     listPending(): import(".prisma/client").Prisma.PrismaPromise<({
-        farmer: {
-            id: string;
-            kingId: string | null;
-            mobile: string;
-            name: string;
-        };
         subscription: {
             plan: {
                 id: string;
@@ -304,6 +298,7 @@ export declare class PlanPaymentsService {
                 createdAt: Date;
                 updatedAt: Date;
                 description: string | null;
+                hiringModel: import(".prisma/client").$Enums.HiringModelType;
                 isActive: boolean;
                 price: import("@prisma/client/runtime/library").Decimal;
                 adminNotes: string | null;
@@ -312,7 +307,6 @@ export declare class PlanPaymentsService {
                 advisorId: string | null;
                 planType: import(".prisma/client").$Enums.FarmerPlanType;
                 billingCycle: string;
-                hiringModel: import(".prisma/client").$Enums.HiringModelType;
                 maxFarms: number;
                 callRequestLimit: number;
                 inAppCallLimit: number;
@@ -334,23 +328,29 @@ export declare class PlanPaymentsService {
             startDate: Date | null;
             endDate: Date | null;
             status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+            notes: string | null;
             cancelledAt: Date | null;
             requestedAt: Date;
-            notes: string | null;
             farmerId: string;
             planId: string;
             approvedAt: Date | null;
             approvedById: string | null;
         };
+        farmer: {
+            id: string;
+            kingId: string | null;
+            mobile: string;
+            name: string;
+        };
     } & {
         id: string;
+        status: import(".prisma/client").$Enums.PlanPaymentStatus;
+        subscriptionId: string;
         rejectionReason: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
-        status: import(".prisma/client").$Enums.PlanPaymentStatus;
         requestedAt: Date;
         farmerId: string;
         daysGranted: number;
-        subscriptionId: string;
         utr: string | null;
         submittedAt: Date | null;
         confirmedAt: Date | null;
@@ -359,12 +359,6 @@ export declare class PlanPaymentsService {
     })[]>;
     confirm(admin: AuthUser, id: string): Promise<{
         request: {
-            farmer: {
-                id: string;
-                kingId: string | null;
-                mobile: string;
-                name: string;
-            };
             subscription: {
                 plan: {
                     id: string;
@@ -372,6 +366,7 @@ export declare class PlanPaymentsService {
                     createdAt: Date;
                     updatedAt: Date;
                     description: string | null;
+                    hiringModel: import(".prisma/client").$Enums.HiringModelType;
                     isActive: boolean;
                     price: import("@prisma/client/runtime/library").Decimal;
                     adminNotes: string | null;
@@ -380,7 +375,6 @@ export declare class PlanPaymentsService {
                     advisorId: string | null;
                     planType: import(".prisma/client").$Enums.FarmerPlanType;
                     billingCycle: string;
-                    hiringModel: import(".prisma/client").$Enums.HiringModelType;
                     maxFarms: number;
                     callRequestLimit: number;
                     inAppCallLimit: number;
@@ -402,23 +396,29 @@ export declare class PlanPaymentsService {
                 startDate: Date | null;
                 endDate: Date | null;
                 status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+                notes: string | null;
                 cancelledAt: Date | null;
                 requestedAt: Date;
-                notes: string | null;
                 farmerId: string;
                 planId: string;
                 approvedAt: Date | null;
                 approvedById: string | null;
             };
+            farmer: {
+                id: string;
+                kingId: string | null;
+                mobile: string;
+                name: string;
+            };
         } & {
             id: string;
+            status: import(".prisma/client").$Enums.PlanPaymentStatus;
+            subscriptionId: string;
             rejectionReason: string | null;
             amount: import("@prisma/client/runtime/library").Decimal;
-            status: import(".prisma/client").$Enums.PlanPaymentStatus;
             requestedAt: Date;
             farmerId: string;
             daysGranted: number;
-            subscriptionId: string;
             utr: string | null;
             submittedAt: Date | null;
             confirmedAt: Date | null;
@@ -428,12 +428,6 @@ export declare class PlanPaymentsService {
         newEndDate: Date;
     }>;
     reject(admin: AuthUser, id: string, dto: RejectPlanPaymentDto): Promise<{
-        farmer: {
-            id: string;
-            kingId: string | null;
-            mobile: string;
-            name: string;
-        };
         subscription: {
             plan: {
                 id: string;
@@ -441,6 +435,7 @@ export declare class PlanPaymentsService {
                 createdAt: Date;
                 updatedAt: Date;
                 description: string | null;
+                hiringModel: import(".prisma/client").$Enums.HiringModelType;
                 isActive: boolean;
                 price: import("@prisma/client/runtime/library").Decimal;
                 adminNotes: string | null;
@@ -449,7 +444,6 @@ export declare class PlanPaymentsService {
                 advisorId: string | null;
                 planType: import(".prisma/client").$Enums.FarmerPlanType;
                 billingCycle: string;
-                hiringModel: import(".prisma/client").$Enums.HiringModelType;
                 maxFarms: number;
                 callRequestLimit: number;
                 inAppCallLimit: number;
@@ -471,23 +465,29 @@ export declare class PlanPaymentsService {
             startDate: Date | null;
             endDate: Date | null;
             status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+            notes: string | null;
             cancelledAt: Date | null;
             requestedAt: Date;
-            notes: string | null;
             farmerId: string;
             planId: string;
             approvedAt: Date | null;
             approvedById: string | null;
         };
+        farmer: {
+            id: string;
+            kingId: string | null;
+            mobile: string;
+            name: string;
+        };
     } & {
         id: string;
+        status: import(".prisma/client").$Enums.PlanPaymentStatus;
+        subscriptionId: string;
         rejectionReason: string | null;
         amount: import("@prisma/client/runtime/library").Decimal;
-        status: import(".prisma/client").$Enums.PlanPaymentStatus;
         requestedAt: Date;
         farmerId: string;
         daysGranted: number;
-        subscriptionId: string;
         utr: string | null;
         submittedAt: Date | null;
         confirmedAt: Date | null;

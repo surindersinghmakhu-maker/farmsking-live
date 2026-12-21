@@ -1196,10 +1196,12 @@ export default function ProfileScreen() {
                       <Ionicons name="key-outline" size={11} color="#2563eb" />
                       <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#1d4ed8' }}>King ID: {user?.kingId || '—'}</Text>
                     </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#f0fdf4', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 16, borderWidth: 1, borderColor: '#bbf7d0' }}>
-                      <Ionicons name="ribbon-outline" size={11} color="#16a34a" />
-                      <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#15803d' }}>{user?.role?.replace('_', ' ') || 'FARMER'}</Text>
-                    </View>
+                    {role !== 'FARMER' && user?.role !== 'FARMER' ? (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#f0fdf4', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 16, borderWidth: 1, borderColor: '#bbf7d0' }}>
+                        <Ionicons name="ribbon-outline" size={11} color="#16a34a" />
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#15803d' }}>{user?.role?.replace('_', ' ') || 'USER'}</Text>
+                      </View>
+                    ) : null}
                   </View>
                 </View>
               </View>

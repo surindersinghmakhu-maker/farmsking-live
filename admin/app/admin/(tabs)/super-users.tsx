@@ -44,7 +44,7 @@ const tap = () => {
 };
 
 const ADMIN_STAFF_SET = new Set(['ADMIN', 'MANAGER', 'OPERATOR', 'TECHNICAL_TRAINER', 'ACCOUNTANT']);
-const PARTNER_ROLES_SET = new Set(['AGENT', 'ADVISOR', 'SELLER', 'TRADER']);
+const PARTNER_ROLES_SET = new Set(['AGENT', 'ADVISOR', 'SELLER', 'TRADER', 'NURSERY_OWNER']);
 
 function getActiveRoleStrings(u: AdminUser): string[] {
   const roles: string[] = Array.isArray(u.roles) && u.roles.length > 0 ? (u.roles as string[]) : [String(u.role)];
@@ -71,7 +71,7 @@ const GROUPS: { value: UserGroup; label: string; icon: keyof typeof Ionicons.gly
 type UserFilter =
   | 'ALL'
   | 'SUPER_ADMIN' | 'ADMIN' | 'MANAGER' | 'OPERATOR' | 'TECHNICAL_TRAINER' | 'ACCOUNTANT'
-  | 'AGENT' | 'SELLER' | 'TRADER' | 'FARM_ADVISOR' | 'GARDEN_ADVISOR'
+  | 'AGENT' | 'SELLER' | 'TRADER' | 'NURSERY_OWNER' | 'FARM_ADVISOR' | 'GARDEN_ADVISOR'
   | 'CUSTOMER' | 'FARMER' | 'GARDENER' | 'SUPERVISOR' | 'LABOUR';
 
 const FILTERS_BY_GROUP: Record<UserGroup, { value: UserFilter; label: string; icon: keyof typeof Ionicons.glyphMap }[]> = {
@@ -90,6 +90,7 @@ const FILTERS_BY_GROUP: Record<UserGroup, { value: UserFilter; label: string; ic
     { value: 'FARM_ADVISOR', label: 'Crop Doctors', icon: 'medical-outline' },
     { value: 'GARDEN_ADVISOR', label: 'Consultants', icon: 'sunny-outline' },
     { value: 'TRADER', label: 'Traders & Buyers', icon: 'storefront-outline' },
+    { value: 'NURSERY_OWNER', label: 'Nursery Owners', icon: 'leaf-outline' },
   ],
   ADMINS: [
     { value: 'ALL', label: 'All Staff', icon: 'shield-outline' },
@@ -108,6 +109,7 @@ function filterToBackendRole(filter: UserFilter): Role | undefined {
   if (filter === 'ACCOUNTANT') return 'ACCOUNTANT' as Role;
   if (filter === 'TRADER') return 'TRADER' as Role;
   if (filter === 'SELLER') return 'SELLER' as Role;
+  if (filter === 'NURSERY_OWNER') return 'NURSERY_OWNER' as Role;
   if (filter === 'SUPERVISOR') return 'SUPERVISOR' as Role;
   if (filter === 'LABOUR') return 'LABOUR' as Role;
   return filter === 'FARM_ADVISOR' || filter === 'GARDEN_ADVISOR' ? 'ADVISOR' : (filter as Role);

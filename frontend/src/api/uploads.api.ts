@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { apiClient } from './client';
+import { enqueueOfflineMedia, isNetworkOrOfflineError } from '../utils/offlineQueue';
 
 export interface UploadResponse {
   id: string;
@@ -7,7 +8,10 @@ export interface UploadResponse {
 }
 
 /** Uploads a device photo (from expo-image-picker) to the backend and returns its public URL. */
-export async function uploadPhoto(localUri: string): Promise<UploadResponse> {
+export async function uploadPhoto(
+  localUri: string,
+  opts?: { skipOfflineQueue?: boolean },
+): Promise<UploadResponse> {
   const rawFilename = localUri.split('/').pop()?.split('?')[0] ?? `photo-${Date.now()}.jpg`;
   const match = /\.(\w+)$/.exec(rawFilename);
   const rawExt = match?.[1]?.toLowerCase() ?? '';
@@ -40,10 +44,22 @@ export async function uploadPhoto(localUri: string): Promise<UploadResponse> {
     } as unknown as Blob);
   }
 
-  const { data } = await apiClient.post<UploadResponse>('/uploads', formData, {
-    headers: {
-      'Content-Type': 'multipart/form-data',
-    },
-  });
-  return data;
+  try {
+    const { data } = await apiClient.post<UploadResponse>('/uploads', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+        ...(opts?.skipOfflineQueue ? { 'x-skip-offline-queue': '1' } : {}),
+      },
+    });
+    return data;
+  } catch (err) {
+    if (!opts?.skipOfflineQueue && isNetworkOrOfflineError(err)) {
+      const persistedUri = await enqueueOfflineMedia({
+        type: 'MEDIA_PHOTO',
+        localUri,
+      });
+      return { id: 'offline_pending', fileUrl: persistedUri };
+    }
+    throw err;
+  }
 }

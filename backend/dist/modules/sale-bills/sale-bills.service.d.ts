@@ -13,9 +13,9 @@ export declare class SaleBillsService {
         id: string;
         createdAt: Date;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
+        notes: string | null;
         items: import("@prisma/client/runtime/library").JsonValue;
         discountAmount: import("@prisma/client/runtime/library").Decimal | null;
-        notes: string | null;
         farmerId: string;
         partyId: string | null;
         billNo: string;
@@ -36,9 +36,9 @@ export declare class SaleBillsService {
         id: string;
         createdAt: Date;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
+        notes: string | null;
         items: import("@prisma/client/runtime/library").JsonValue;
         discountAmount: import("@prisma/client/runtime/library").Decimal | null;
-        notes: string | null;
         farmerId: string;
         partyId: string | null;
         billNo: string;
@@ -60,9 +60,9 @@ export declare class SaleBillsService {
         id: string;
         createdAt: Date;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
+        notes: string | null;
         items: import("@prisma/client/runtime/library").JsonValue;
         discountAmount: import("@prisma/client/runtime/library").Decimal | null;
-        notes: string | null;
         farmerId: string;
         partyId: string | null;
         billNo: string;
@@ -86,9 +86,9 @@ export declare class SaleBillsService {
         id: string;
         createdAt: Date;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
+        notes: string | null;
         items: import("@prisma/client/runtime/library").JsonValue;
         discountAmount: import("@prisma/client/runtime/library").Decimal | null;
-        notes: string | null;
         farmerId: string;
         partyId: string | null;
         billNo: string;

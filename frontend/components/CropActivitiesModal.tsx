@@ -850,26 +850,28 @@ export const CropActivitiesModal: React.FC<CropActivitiesModalProps> = ({
             </View>
 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <TouchableOpacity
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 4,
-                  backgroundColor: logStep === 0 ? '#0284c7' : isDark ? '#1e293b' : '#475569',
-                  paddingHorizontal: 12,
-                  paddingVertical: 7,
-                  borderRadius: 20,
-                }}
-                activeOpacity={0.85}
-                onPress={() => {
-                  setLogStep((prev) => (prev === 0 ? 1 : 0));
-                }}
-              >
-                <Ionicons name={logStep === 0 ? 'add' : 'close'} size={14} color="#ffffff" />
-                <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#ffffff' }}>
-                  {logStep === 0 ? 'Log' : 'Cancel'}
-                </Text>
-              </TouchableOpacity>
+              {!isAdvisor && (
+                <TouchableOpacity
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    backgroundColor: logStep === 0 ? '#0284c7' : isDark ? '#1e293b' : '#475569',
+                    paddingHorizontal: 12,
+                    paddingVertical: 7,
+                    borderRadius: 20,
+                  }}
+                  activeOpacity={0.85}
+                  onPress={() => {
+                    setLogStep((prev) => (prev === 0 ? 1 : 0));
+                  }}
+                >
+                  <Ionicons name={logStep === 0 ? 'add' : 'close'} size={14} color="#ffffff" />
+                  <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#ffffff' }}>
+                    {logStep === 0 ? 'Log' : 'Cancel'}
+                  </Text>
+                </TouchableOpacity>
+              )}
 
               <TouchableOpacity
                 style={[

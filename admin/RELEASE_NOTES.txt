@@ -1,0 +1,5 @@
+FarmsKing Admin v2.3.0 (Build 6) — Release Notes
+
+- Fixed Android native crash ("Property 'document' doesn't exist") across wallet export, QR decoder, reCAPTCHA host, and navigation event listeners.
+- Added configurable 3-Year Farmer Plan discount settings and live offer management under Plan & Offers.
+- Improved responsive native layout, theme contrast, and push notification reliability.

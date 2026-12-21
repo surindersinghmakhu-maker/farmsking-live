@@ -152,8 +152,9 @@ export declare class OrdersController {
         id: string;
         customerId: string;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -163,7 +164,6 @@ export declare class OrdersController {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: import("@prisma/client/runtime/library").Decimal | null;
         walletUsedAmount: import("@prisma/client/runtime/library").Decimal | null;
@@ -320,8 +320,9 @@ export declare class OrdersController {
         id: string;
         customerId: string;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -331,7 +332,6 @@ export declare class OrdersController {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: import("@prisma/client/runtime/library").Decimal | null;
         walletUsedAmount: import("@prisma/client/runtime/library").Decimal | null;
@@ -488,8 +488,9 @@ export declare class OrdersController {
         id: string;
         customerId: string;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -499,7 +500,6 @@ export declare class OrdersController {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: import("@prisma/client/runtime/library").Decimal | null;
         walletUsedAmount: import("@prisma/client/runtime/library").Decimal | null;
@@ -656,8 +656,9 @@ export declare class OrdersController {
         id: string;
         customerId: string;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -667,7 +668,6 @@ export declare class OrdersController {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: import("@prisma/client/runtime/library").Decimal | null;
         walletUsedAmount: import("@prisma/client/runtime/library").Decimal | null;
@@ -824,8 +824,9 @@ export declare class OrdersController {
         id: string;
         customerId: string;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -835,7 +836,6 @@ export declare class OrdersController {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: import("@prisma/client/runtime/library").Decimal | null;
         walletUsedAmount: import("@prisma/client/runtime/library").Decimal | null;
@@ -930,7 +930,7 @@ export declare class OrdersController {
         isTestPayment?: undefined;
     }>;
     getCashfreePaymentStatus(user: AuthUser, id: string): Promise<{
-        paymentStatus: "PENDING" | "PAID" | "FAILED";
+        paymentStatus: "FAILED" | "PENDING" | "PAID";
     }>;
     confirm(user: AuthUser, id: string): Promise<{
         customer: {
@@ -1077,8 +1077,9 @@ export declare class OrdersController {
         id: string;
         customerId: string;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -1088,7 +1089,6 @@ export declare class OrdersController {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: import("@prisma/client/runtime/library").Decimal | null;
         walletUsedAmount: import("@prisma/client/runtime/library").Decimal | null;
@@ -1245,8 +1245,9 @@ export declare class OrdersController {
         id: string;
         customerId: string;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -1256,7 +1257,6 @@ export declare class OrdersController {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: import("@prisma/client/runtime/library").Decimal | null;
         walletUsedAmount: import("@prisma/client/runtime/library").Decimal | null;
@@ -1413,8 +1413,9 @@ export declare class OrdersController {
         id: string;
         customerId: string;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -1424,7 +1425,6 @@ export declare class OrdersController {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: import("@prisma/client/runtime/library").Decimal | null;
         walletUsedAmount: import("@prisma/client/runtime/library").Decimal | null;
@@ -1581,8 +1581,9 @@ export declare class OrdersController {
         id: string;
         customerId: string;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -1592,7 +1593,6 @@ export declare class OrdersController {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: import("@prisma/client/runtime/library").Decimal | null;
         walletUsedAmount: import("@prisma/client/runtime/library").Decimal | null;
@@ -1749,8 +1749,9 @@ export declare class OrdersController {
         id: string;
         customerId: string;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -1760,7 +1761,6 @@ export declare class OrdersController {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: import("@prisma/client/runtime/library").Decimal | null;
         walletUsedAmount: import("@prisma/client/runtime/library").Decimal | null;
@@ -1917,8 +1917,9 @@ export declare class OrdersController {
         id: string;
         customerId: string;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -1928,7 +1929,6 @@ export declare class OrdersController {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: import("@prisma/client/runtime/library").Decimal | null;
         walletUsedAmount: import("@prisma/client/runtime/library").Decimal | null;
@@ -2085,8 +2085,9 @@ export declare class OrdersController {
         id: string;
         customerId: string;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -2096,7 +2097,6 @@ export declare class OrdersController {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: import("@prisma/client/runtime/library").Decimal | null;
         walletUsedAmount: import("@prisma/client/runtime/library").Decimal | null;
@@ -2253,8 +2253,9 @@ export declare class OrdersController {
         id: string;
         customerId: string;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
-        orderNumber: string;
         status: import(".prisma/client").$Enums.OrderStatus;
+        cancelledAt: Date | null;
+        orderNumber: string;
         deliveryAddress: string | null;
         orderDate: Date;
         deliveryDate: Date | null;
@@ -2264,7 +2265,6 @@ export declare class OrdersController {
         dispatchedAt: Date | null;
         courierName: string | null;
         trackingId: string | null;
-        cancelledAt: Date | null;
         couponId: string | null;
         discountAmount: import("@prisma/client/runtime/library").Decimal | null;
         walletUsedAmount: import("@prisma/client/runtime/library").Decimal | null;
@@ -2283,6 +2283,7 @@ export declare class OrdersPublicController {
     trackOrder(orderNumber: string): Promise<{
         id: string;
         totalAmount: import("@prisma/client/runtime/library").Decimal;
+        status: import(".prisma/client").$Enums.OrderStatus;
         shippingLogs: {
             updatedAt: Date;
             status: import(".prisma/client").$Enums.ShipmentStatus;
@@ -2297,7 +2298,6 @@ export declare class OrdersPublicController {
             quantity: number;
         }[];
         orderNumber: string;
-        status: import(".prisma/client").$Enums.OrderStatus;
         orderDate: Date;
         deliveryDate: Date | null;
         packedAt: Date | null;

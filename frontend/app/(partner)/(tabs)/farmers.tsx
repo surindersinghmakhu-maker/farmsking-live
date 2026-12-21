@@ -13,6 +13,7 @@ import { useFarmersList, useFarmerDetails, useAcceptAssignment, useRejectAssignm
 import { useAssignedCropProblems, useRespondToCropProblem } from '@/src/hooks/useCropProblems';
 import { useMyCallRequests, useResolveCallRequest } from '@/src/hooks/useCallRequests';
 import { AdvisorScheduleTimeline } from '@/src/components/AdvisorScheduleTimeline';
+import { ZoomablePhotoModal } from '@/src/components/ZoomablePhotoModal';
 import { RenewModal } from '@/src/components/RenewPlanCard';
 import { SprayScheduleCards } from '@/src/components/SprayScheduleCards';
 import { SprayDetailCard } from '@/src/components/SprayDetailCard';
@@ -276,7 +277,8 @@ function CropCardItem({
   onOpenActivities?: (row: PlotRow) => void;
   onOpenGallery?: (row: PlotRow) => void;
 }) {
-  const { isLight, cardBg, cardBorder, textColor, subTextColor, innerBg } = useExecutiveTheme();
+  const { isLight, cardBg, cardBorder, textColor, subTextColor } = useExecutiveTheme();
+  const [isCardExpanded, setIsCardExpanded] = useState(false);
   const isExpanded = expandedCropCycleId === row.cropCycleId;
   const stageRaw = (row.stage || '').toUpperCase();
   const stageDisplay =
@@ -285,162 +287,190 @@ function CropCardItem({
     stageRaw.includes('FLOWER') || stageRaw.includes('BUD') ? '🌸 Flowering' :
     stageRaw.includes('HARVEST') || stageRaw.includes('FRUIT') ? '🌾 Harvest' :
     row.stage || '🌱 Active Stage';
+  const displayId = row.cropCode || (row.cropCycleId.startsWith('CR-') ? row.cropCycleId : `CR-${row.cropCycleId.slice(0, 6).toUpperCase()}`);
 
   return (
     <View style={[styles.cropCard, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder }]}>
-      <View style={styles.cropCardHeaderRow}>
-        <View style={{ width: '100%', minWidth: 0, gap: 4 }}>
+      <TouchableOpacity
+        activeOpacity={0.8}
+        onPress={() => {
+          tap();
+          setIsCardExpanded((prev) => !prev);
+        }}
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 44 }}
+      >
+        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <Text style={[styles.cropCardTitle, { color: textColor, flexShrink: 1 }]}>
+            <Text style={[styles.cropCardTitle, { color: textColor, flexShrink: 1 }]} numberOfLines={isCardExpanded ? undefined : 1}>
               📍 {row.plotName} · 🌾 {row.cropName}{' '}
               <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: isLight ? '#1d4ed8' : '#60a5fa' }}>
-                (ID: {row.cropCode || (row.cropCycleId.startsWith('CR-') ? row.cropCycleId : `CR-${row.cropCycleId.slice(0, 6).toUpperCase()}`)})
+                ({displayId})
               </Text>
             </Text>
-            <View style={{ backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.15)', borderColor: isLight ? '#a7f3d0' : 'rgba(16, 185, 129, 0.35)', borderWidth: 1, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
+            <View style={{ backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.15)', borderColor: isLight ? '#a7f3d0' : 'rgba(16, 185, 129, 0.35)', borderWidth: 1, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 }}>
               <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isLight ? '#047857' : '#34d399' }}>{stageDisplay}</Text>
             </View>
           </View>
-          {showFarmerInfo ? (
-            <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: isLight ? '#1e40af' : '#93c5fd' }}>
-              👨‍🌾 {row.farmerName}{row.farmerMobile ? ` (📞 ${row.farmerMobile})` : ''}{row.farmerState ? ` · 📍 ${row.farmerState}` : ''}
-            </Text>
-          ) : null}
-          <Text style={[styles.plotCardMeta, { color: subTextColor }]}>
-            {row.cropCategory}{row.variety && row.variety !== '—' ? ` · ${row.variety}` : ''}
+
+          <Text style={[styles.plotCardMeta, { color: subTextColor }]} numberOfLines={1}>
+            {showFarmerInfo ? `👨‍🌾 ${row.farmerName} · ` : ''}
+            {row.variety && row.variety !== '—' ? `${row.variety}` : row.cropCategory}
             {row.area ? ` · 📏 ${row.area}` : ''}
-            {row.sowingDate ? ` · 📅 Sown: ${new Date(row.sowingDate).toLocaleDateString('en-IN')}` : ''}
           </Text>
-          {row.farmerNotes ? (
-            <View style={{ backgroundColor: isLight ? '#f8fafc' : 'rgba(255,255,255,0.03)', borderWidth: 1, borderColor: isLight ? '#cbd5e1' : 'rgba(255,255,255,0.08)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 5, marginTop: 2 }}>
-              <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: isLight ? '#334155' : '#cbd5e1' }} numberOfLines={3}>
-                💬 <Text style={{ fontFamily: FONT.bold }}>Farmer Note:</Text> "{row.farmerNotes}"
-              </Text>
-            </View>
-          ) : null}
         </View>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, width: '100%' }}>
-          <TouchableOpacity
-            style={{
-              flex: 1.25,
-              minWidth: 0,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 4,
-              backgroundColor: '#f0fdf4',
-              borderWidth: 1.5,
-              borderColor: '#86efac',
-              paddingHorizontal: 6,
-              paddingVertical: 7,
-              minHeight: 36,
-              borderRadius: RADIUS.pill,
-            }}
-            activeOpacity={0.85}
-            onPress={() => {
-              tap();
-              if (onOpenActivities) {
-                onOpenActivities(row);
-              }
-            }}
-          >
-            <Ionicons name="pulse" size={12} color="#16a34a" style={{ flexShrink: 0 }} />
-            <Text
-              style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#15803d', flexShrink: 1 }}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.75}
-            >
-              Crop Activities
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={{
-              flex: 1,
-              minWidth: 0,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 4,
-              backgroundColor: '#f0f9ff',
-              borderWidth: 1.5,
-              borderColor: '#7dd3fc',
-              paddingHorizontal: 6,
-              paddingVertical: 7,
-              minHeight: 36,
-              borderRadius: RADIUS.pill,
-            }}
-            activeOpacity={0.85}
-            onPress={() => {
-              tap();
-              if (onOpenGallery) {
-                onOpenGallery(row);
-              }
-            }}
-          >
-            <Ionicons name="images-outline" size={12} color="#0284c7" style={{ flexShrink: 0 }} />
-            <Text
-              style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#0369a1', flexShrink: 1 }}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.75}
-            >
-              Gallery
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            disabled={true}
-            style={{
-              flex: 1,
-              minWidth: 0,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 4,
-              backgroundColor: '#f1f5f9',
-              borderWidth: 1.5,
-              borderColor: '#cbd5e1',
-              paddingHorizontal: 6,
-              paddingVertical: 7,
-              minHeight: 36,
-              borderRadius: RADIUS.pill,
-              opacity: 0.65,
-            }}
-            activeOpacity={1}
-          >
-            <Text
-              style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#64748b', flexShrink: 1 }}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.75}
-            >
-              Satellite
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      <SprayScheduleCards
-        cropCycleId={row.cropCycleId}
-        accentColor={theme.primary}
-        onViewDetail={(item) => openSprayDetail(item, `${row.plotName} (${row.cropName})`)}
-      />
-
-      <TouchableOpacity
-        style={styles.viewTimelineBtn}
-        activeOpacity={0.85}
-        onPress={() => toggleExpand(row.cropCycleId)}
-      >
-        <Ionicons name={isExpanded ? 'chevron-up' : 'list-outline'} size={13} color={theme.primary} />
-        <Text style={styles.viewTimelineBtnText}>{isExpanded ? 'Hide Full Timeline' : 'View Full Timeline'}</Text>
+        <Ionicons
+          name={isCardExpanded ? 'chevron-up' : 'chevron-down'}
+          size={18}
+          color={subTextColor}
+          style={{ flexShrink: 0 }}
+        />
       </TouchableOpacity>
 
-      {isExpanded ? (
-        <View style={styles.expandedPanel}>
-          <AdvisorScheduleTimeline cropCycleId={row.cropCycleId} cropName={row.cropName} farmerName={row.farmerName} />
+      {isCardExpanded ? (
+        <View style={{ marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: isLight ? '#e2e8f0' : 'rgba(255, 255, 255, 0.08)', gap: 8 }}>
+          <View style={{ gap: 4 }}>
+            {showFarmerInfo ? (
+              <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: isLight ? '#1e40af' : '#93c5fd' }}>
+                👨‍🌾 {row.farmerName}{row.farmerMobile ? ` (📞 ${row.farmerMobile})` : ''}{row.farmerState ? ` · 📍 ${row.farmerState}` : ''}
+              </Text>
+            ) : null}
+            <Text style={[styles.plotCardMeta, { color: subTextColor }]}>
+              {row.cropCategory}{row.variety && row.variety !== '—' ? ` · ${row.variety}` : ''}
+              {row.area ? ` · 📏 ${row.area}` : ''}
+              {row.sowingDate ? ` · 📅 Sown: ${new Date(row.sowingDate).toLocaleDateString('en-IN')}` : ''}
+            </Text>
+            {row.farmerNotes ? (
+              <View style={{ backgroundColor: isLight ? '#f8fafc' : 'rgba(255,255,255,0.03)', borderWidth: 1, borderColor: isLight ? '#cbd5e1' : 'rgba(255,255,255,0.08)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 5, marginTop: 2 }}>
+                <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: isLight ? '#334155' : '#cbd5e1' }} numberOfLines={3}>
+                  💬 <Text style={{ fontFamily: FONT.bold }}>Farmer Note:</Text> "{row.farmerNotes}"
+                </Text>
+              </View>
+            ) : null}
+          </View>
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, width: '100%' }}>
+            <TouchableOpacity
+              style={{
+                flex: 1.25,
+                minWidth: 0,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 4,
+                backgroundColor: '#f0fdf4',
+                borderWidth: 1.5,
+                borderColor: '#86efac',
+                paddingHorizontal: 6,
+                paddingVertical: 7,
+                minHeight: 36,
+                borderRadius: RADIUS.pill,
+              }}
+              activeOpacity={0.85}
+              onPress={() => {
+                tap();
+                if (onOpenActivities) {
+                  onOpenActivities(row);
+                }
+              }}
+            >
+              <Ionicons name="pulse" size={12} color="#16a34a" style={{ flexShrink: 0 }} />
+              <Text
+                style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#15803d', flexShrink: 1 }}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+              >
+                Crop Activities
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={{
+                flex: 1,
+                minWidth: 0,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 4,
+                backgroundColor: '#f0f9ff',
+                borderWidth: 1.5,
+                borderColor: '#7dd3fc',
+                paddingHorizontal: 6,
+                paddingVertical: 7,
+                minHeight: 36,
+                borderRadius: RADIUS.pill,
+              }}
+              activeOpacity={0.85}
+              onPress={() => {
+                tap();
+                if (onOpenGallery) {
+                  onOpenGallery(row);
+                }
+              }}
+            >
+              <Ionicons name="images-outline" size={12} color="#0284c7" style={{ flexShrink: 0 }} />
+              <Text
+                style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#0369a1', flexShrink: 1 }}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+              >
+                Gallery
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              disabled={true}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 4,
+                backgroundColor: '#f1f5f9',
+                borderWidth: 1.5,
+                borderColor: '#cbd5e1',
+                paddingHorizontal: 6,
+                paddingVertical: 7,
+                minHeight: 36,
+                borderRadius: RADIUS.pill,
+                opacity: 0.65,
+              }}
+              activeOpacity={1}
+            >
+              <Text
+                style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#64748b', flexShrink: 1 }}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+              >
+                Satellite
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          <SprayScheduleCards
+            cropCycleId={row.cropCycleId}
+            accentColor={theme.primary}
+            onViewDetail={(item) => openSprayDetail(item, `${row.plotName} (${row.cropName})`)}
+          />
+
+          <TouchableOpacity
+            style={styles.viewTimelineBtn}
+            activeOpacity={0.85}
+            onPress={() => toggleExpand(row.cropCycleId)}
+          >
+            <Ionicons name={isExpanded ? 'chevron-up' : 'list-outline'} size={13} color={theme.primary} />
+            <Text style={styles.viewTimelineBtnText}>{isExpanded ? 'Hide Full Timeline' : 'View Full Timeline'}</Text>
+          </TouchableOpacity>
+
+          {isExpanded ? (
+            <View style={styles.expandedPanel}>
+              <AdvisorScheduleTimeline cropCycleId={row.cropCycleId} cropName={row.cropName} farmerName={row.farmerName} />
+            </View>
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -1297,25 +1327,13 @@ export default function AdvisorFarmsScreen() {
         </View>
       </Modal>
 
-      {/* Fullscreen Weekly Gallery Photo Zoom */}
-      <Modal
+      {/* Fullscreen Zoomable Weekly Gallery Photo Inspection */}
+      <ZoomablePhotoModal
         visible={!!previewGalleryPhoto}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setPreviewGalleryPhoto(null)}
-      >
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.9)', justifyContent: 'center', alignItems: 'center', padding: 16 }}>
-          <TouchableOpacity
-            onPress={() => setPreviewGalleryPhoto(null)}
-            style={{ position: 'absolute', top: 44, right: 20, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center', zIndex: 10 }}
-          >
-            <Ionicons name="close" size={24} color="#ffffff" />
-          </TouchableOpacity>
-          {previewGalleryPhoto ? (
-            <Image source={{ uri: previewGalleryPhoto }} style={{ width: '100%', height: '80%', maxWidth: 800 }} resizeMode="contain" />
-          ) : null}
-        </View>
-      </Modal>
+        uri={previewGalleryPhoto}
+        title={galleryTargetRow ? `${galleryTargetRow.cropName} · Weekly Gallery` : 'Crop Photo Inspection'}
+        onClose={() => setPreviewGalleryPhoto(null)}
+      />
 
       {/* Farmer Profile Modal (for Agricultural Advisors) */}
       <FarmerProfileModal

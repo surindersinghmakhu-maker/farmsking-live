@@ -1,5 +1,5 @@
 import { ForbiddenException, Inject, Injectable, forwardRef } from '@nestjs/common';
-import { AdvisorAssignmentStatus, Role } from '@prisma/client';
+import { AdvisorAssignmentStatus, NotificationType, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AuthUser } from '../../common/types/auth-user.type';
@@ -57,13 +57,37 @@ export class ChatService {
     if (sender.id !== receiverId) {
       const cleanPreview = stripReplyMarker(content);
       const preview = cleanPreview.length > 90 ? `${cleanPreview.slice(0, 90)}...` : cleanPreview;
-      await this.notificationsService.sendDirectPushToUser(receiverId, sender.name || 'FarmsKing Chat', preview, {
-        kind: 'WHATSAPP_CHAT',
-        senderId: sender.id,
-        senderName: sender.name || 'FarmsKing Chat',
-        messageId: message.id,
-        route: `/chat-thread/${sender.id}`,
+
+      // Resolve related crop name (if message mentions one of their supervised crops, or if only 1 active supervised crop exists)
+      const farmerId = sender.role === Role.FARMER ? sender.id : receiverId;
+      const advisorId = sender.role === Role.FARMER ? receiverId : sender.id;
+      const supervisedCrops = await this.prisma.cropCycle.findMany({
+        where: {
+          assignedAdvisorId: advisorId,
+          status: 'ACTIVE',
+          plot: { farm: { ownerId: farmerId } },
+        },
+        select: { cropName: true },
+        take: 10,
       });
+      const lowerPreview = cleanPreview.toLowerCase();
+      const mentionedCrop = supervisedCrops.find((c) => c.cropName && lowerPreview.includes(c.cropName.toLowerCase()));
+      const matchedCropName = mentionedCrop?.cropName || (supervisedCrops.length === 1 ? supervisedCrops[0].cropName : undefined);
+
+      await this.notificationsService.create(
+        receiverId,
+        NotificationType.ADVISOR_MESSAGE,
+        sender.name || 'New Chat Message',
+        preview,
+        {
+          kind: 'WHATSAPP_CHAT',
+          senderId: sender.id,
+          senderName: sender.name || 'FarmsKing Chat',
+          messageId: message.id,
+          route: `/chat-thread/${sender.id}`,
+          ...(matchedCropName ? { cropName: matchedCropName } : {}),
+        },
+      );
     }
 
     return message;

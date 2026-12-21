@@ -1,7 +1,7 @@
 import jsQR from 'jsqr';
 
 export async function decodeQrFromImageUri(imageUri: string): Promise<string | null> {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === 'undefined' || typeof document === 'undefined' || typeof Image === 'undefined') return null;
 
   return new Promise((resolve) => {
     const img = new Image();

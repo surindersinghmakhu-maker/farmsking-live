@@ -25,24 +25,6 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
     private isAssignmentExpired;
     private notExpiredClause;
     findFarmersByStatus(user: AuthUser, status: 'ACTIVE' | 'INACTIVE' | 'EXPIRED' | 'PENDING' | 'ALL'): import(".prisma/client").Prisma.PrismaPromise<({
-        farmer: {
-            farmerPlan: {
-                endDate: Date | null;
-                plan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
-                expiredAt: Date | null;
-            } | null;
-            id: string;
-            kingId: string | null;
-            mobile: string;
-            name: string;
-            village: string | null;
-            district: string | null;
-            state: string | null;
-            photoUrl: string | null;
-            sprayTankSizeL: number | null;
-            soilType: import(".prisma/client").$Enums.SoilType | null;
-            waterType: import(".prisma/client").$Enums.WaterType | null;
-        };
         subscription: ({
             plan: {
                 id: string;
@@ -50,6 +32,7 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
                 createdAt: Date;
                 updatedAt: Date;
                 description: string | null;
+                hiringModel: import(".prisma/client").$Enums.HiringModelType;
                 isActive: boolean;
                 price: import("@prisma/client/runtime/library").Decimal;
                 adminNotes: string | null;
@@ -58,7 +41,6 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
                 advisorId: string | null;
                 planType: import(".prisma/client").$Enums.FarmerPlanType;
                 billingCycle: string;
-                hiringModel: import(".prisma/client").$Enums.HiringModelType;
                 maxFarms: number;
                 callRequestLimit: number;
                 inAppCallLimit: number;
@@ -80,14 +62,32 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
             startDate: Date | null;
             endDate: Date | null;
             status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+            notes: string | null;
             cancelledAt: Date | null;
             requestedAt: Date;
-            notes: string | null;
             farmerId: string;
             planId: string;
             approvedAt: Date | null;
             approvedById: string | null;
         }) | null;
+        farmer: {
+            farmerPlan: {
+                endDate: Date | null;
+                plan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
+                expiredAt: Date | null;
+            } | null;
+            id: string;
+            kingId: string | null;
+            mobile: string;
+            name: string;
+            village: string | null;
+            district: string | null;
+            state: string | null;
+            photoUrl: string | null;
+            sprayTankSizeL: number | null;
+            soilType: import(".prisma/client").$Enums.SoilType | null;
+            waterType: import(".prisma/client").$Enums.WaterType | null;
+        };
     } & {
         id: string;
         createdAt: Date;
@@ -97,9 +97,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         endDate: Date | null;
         status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
         notes: string | null;
+        subscriptionId: string | null;
         farmerId: string;
         advisorId: string;
-        subscriptionId: string | null;
         assignedById: string | null;
         planType: string | null;
         planPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -139,6 +139,7 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
                     createdAt: Date;
                     updatedAt: Date;
                     description: string | null;
+                    hiringModel: import(".prisma/client").$Enums.HiringModelType;
                     isActive: boolean;
                     price: import("@prisma/client/runtime/library").Decimal;
                     adminNotes: string | null;
@@ -147,7 +148,6 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
                     advisorId: string | null;
                     planType: import(".prisma/client").$Enums.FarmerPlanType;
                     billingCycle: string;
-                    hiringModel: import(".prisma/client").$Enums.HiringModelType;
                     maxFarms: number;
                     callRequestLimit: number;
                     inAppCallLimit: number;
@@ -169,9 +169,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
                 startDate: Date | null;
                 endDate: Date | null;
                 status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+                notes: string | null;
                 cancelledAt: Date | null;
                 requestedAt: Date;
-                notes: string | null;
                 farmerId: string;
                 planId: string;
                 approvedAt: Date | null;
@@ -186,9 +186,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
             endDate: Date | null;
             status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
             notes: string | null;
+            subscriptionId: string | null;
             farmerId: string;
             advisorId: string;
-            subscriptionId: string | null;
             assignedById: string | null;
             planType: string | null;
             planPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -208,9 +208,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         endDate: Date | null;
         status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
         notes: string | null;
+        subscriptionId: string | null;
         farmerId: string;
         advisorId: string;
-        subscriptionId: string | null;
         assignedById: string | null;
         planType: string | null;
         planPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -259,9 +259,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
             endDate: Date | null;
             status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
             notes: string | null;
+            subscriptionId: string | null;
             farmerId: string;
             advisorId: string;
-            subscriptionId: string | null;
             assignedById: string | null;
             planType: string | null;
             planPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -308,9 +308,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         endDate: Date | null;
         status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
         notes: string | null;
+        subscriptionId: string | null;
         farmerId: string;
         advisorId: string;
-        subscriptionId: string | null;
         assignedById: string | null;
         planType: string | null;
         planPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -426,9 +426,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         endDate: Date | null;
         status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
         notes: string | null;
+        subscriptionId: string | null;
         farmerId: string;
         advisorId: string;
-        subscriptionId: string | null;
         assignedById: string | null;
         planType: string | null;
         planPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -445,9 +445,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         endDate: Date | null;
         status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
         notes: string | null;
+        subscriptionId: string | null;
         farmerId: string;
         advisorId: string;
-        subscriptionId: string | null;
         assignedById: string | null;
         planType: string | null;
         planPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -472,9 +472,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         endDate: Date | null;
         status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
         notes: string | null;
+        subscriptionId: string | null;
         farmerId: string;
         advisorId: string;
-        subscriptionId: string | null;
         assignedById: string | null;
         planType: string | null;
         planPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -498,9 +498,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         endDate: Date | null;
         status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
         notes: string | null;
+        subscriptionId: string | null;
         farmerId: string;
         advisorId: string;
-        subscriptionId: string | null;
         assignedById: string | null;
         planType: string | null;
         planPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -530,9 +530,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         endDate: Date | null;
         status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
         notes: string | null;
+        subscriptionId: string | null;
         farmerId: string;
         advisorId: string;
-        subscriptionId: string | null;
         assignedById: string | null;
         planType: string | null;
         planPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -565,9 +565,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         endDate: Date | null;
         status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
         notes: string | null;
+        subscriptionId: string | null;
         farmerId: string;
         advisorId: string;
-        subscriptionId: string | null;
         assignedById: string | null;
         planType: string | null;
         planPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -584,9 +584,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         endDate: Date | null;
         status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
         notes: string | null;
+        subscriptionId: string | null;
         farmerId: string;
         advisorId: string;
-        subscriptionId: string | null;
         assignedById: string | null;
         planType: string | null;
         planPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -603,9 +603,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         endDate: Date | null;
         status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
         notes: string | null;
+        subscriptionId: string | null;
         farmerId: string;
         advisorId: string;
-        subscriptionId: string | null;
         assignedById: string | null;
         planType: string | null;
         planPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -622,9 +622,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         endDate: Date | null;
         status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
         notes: string | null;
+        subscriptionId: string | null;
         farmerId: string;
         advisorId: string;
-        subscriptionId: string | null;
         assignedById: string | null;
         planType: string | null;
         planPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -641,9 +641,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         endDate: Date | null;
         status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
         notes: string | null;
+        subscriptionId: string | null;
         farmerId: string;
         advisorId: string;
-        subscriptionId: string | null;
         assignedById: string | null;
         planType: string | null;
         planPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -661,9 +661,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         endDate: Date | null;
         status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
         notes: string | null;
+        subscriptionId: string | null;
         farmerId: string;
         advisorId: string;
-        subscriptionId: string | null;
         assignedById: string | null;
         planType: string | null;
         planPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -680,9 +680,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         endDate: Date | null;
         status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
         notes: string | null;
+        subscriptionId: string | null;
         farmerId: string;
         advisorId: string;
-        subscriptionId: string | null;
         assignedById: string | null;
         planType: string | null;
         planPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -699,9 +699,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         endDate: Date | null;
         status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
         notes: string | null;
+        subscriptionId: string | null;
         farmerId: string;
         advisorId: string;
-        subscriptionId: string | null;
         assignedById: string | null;
         planType: string | null;
         planPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -718,9 +718,9 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         endDate: Date | null;
         status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
         notes: string | null;
+        subscriptionId: string | null;
         farmerId: string;
         advisorId: string;
-        subscriptionId: string | null;
         assignedById: string | null;
         planType: string | null;
         planPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -738,6 +738,7 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         createdAt: Date;
         updatedAt: Date;
         description: string | null;
+        hiringModel: import(".prisma/client").$Enums.HiringModelType;
         isActive: boolean;
         price: import("@prisma/client/runtime/library").Decimal;
         adminNotes: string | null;
@@ -746,7 +747,6 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         advisorId: string | null;
         planType: import(".prisma/client").$Enums.FarmerPlanType;
         billingCycle: string;
-        hiringModel: import(".prisma/client").$Enums.HiringModelType;
         maxFarms: number;
         callRequestLimit: number;
         inAppCallLimit: number;
@@ -766,6 +766,7 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         createdAt: Date;
         updatedAt: Date;
         description: string | null;
+        hiringModel: import(".prisma/client").$Enums.HiringModelType;
         isActive: boolean;
         price: import("@prisma/client/runtime/library").Decimal;
         adminNotes: string | null;
@@ -774,7 +775,6 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         advisorId: string | null;
         planType: import(".prisma/client").$Enums.FarmerPlanType;
         billingCycle: string;
-        hiringModel: import(".prisma/client").$Enums.HiringModelType;
         maxFarms: number;
         callRequestLimit: number;
         inAppCallLimit: number;
@@ -802,6 +802,7 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         createdAt: Date;
         updatedAt: Date;
         description: string | null;
+        hiringModel: import(".prisma/client").$Enums.HiringModelType;
         isActive: boolean;
         price: import("@prisma/client/runtime/library").Decimal;
         adminNotes: string | null;
@@ -810,7 +811,6 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         advisorId: string | null;
         planType: import(".prisma/client").$Enums.FarmerPlanType;
         billingCycle: string;
-        hiringModel: import(".prisma/client").$Enums.HiringModelType;
         maxFarms: number;
         callRequestLimit: number;
         inAppCallLimit: number;
@@ -830,6 +830,7 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         createdAt: Date;
         updatedAt: Date;
         description: string | null;
+        hiringModel: import(".prisma/client").$Enums.HiringModelType;
         isActive: boolean;
         price: import("@prisma/client/runtime/library").Decimal;
         adminNotes: string | null;
@@ -838,7 +839,6 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         advisorId: string | null;
         planType: import(".prisma/client").$Enums.FarmerPlanType;
         billingCycle: string;
-        hiringModel: import(".prisma/client").$Enums.HiringModelType;
         maxFarms: number;
         callRequestLimit: number;
         inAppCallLimit: number;
@@ -858,6 +858,7 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         createdAt: Date;
         updatedAt: Date;
         description: string | null;
+        hiringModel: import(".prisma/client").$Enums.HiringModelType;
         isActive: boolean;
         price: import("@prisma/client/runtime/library").Decimal;
         adminNotes: string | null;
@@ -866,7 +867,6 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         advisorId: string | null;
         planType: import(".prisma/client").$Enums.FarmerPlanType;
         billingCycle: string;
-        hiringModel: import(".prisma/client").$Enums.HiringModelType;
         maxFarms: number;
         callRequestLimit: number;
         inAppCallLimit: number;

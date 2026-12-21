@@ -31,8 +31,8 @@ export declare class CallRequestsService {
         id: string;
         createdAt: Date;
         status: import(".prisma/client").$Enums.CallRequestStatus;
-        farmerId: string;
         resolvedAt: Date | null;
+        farmerId: string;
         advisorId: string;
         resolvedComment: string | null;
     }>;
@@ -53,8 +53,8 @@ export declare class CallRequestsService {
         id: string;
         createdAt: Date;
         status: import(".prisma/client").$Enums.CallRequestStatus;
-        farmerId: string;
         resolvedAt: Date | null;
+        farmerId: string;
         advisorId: string;
         resolvedComment: string | null;
     }) | null, null, import("@prisma/client/runtime/library").DefaultArgs, import(".prisma/client").Prisma.PrismaClientOptions>;
@@ -75,8 +75,8 @@ export declare class CallRequestsService {
         id: string;
         createdAt: Date;
         status: import(".prisma/client").$Enums.CallRequestStatus;
-        farmerId: string;
         resolvedAt: Date | null;
+        farmerId: string;
         advisorId: string;
         resolvedComment: string | null;
     })[]>;
@@ -97,8 +97,8 @@ export declare class CallRequestsService {
         id: string;
         createdAt: Date;
         status: import(".prisma/client").$Enums.CallRequestStatus;
-        farmerId: string;
         resolvedAt: Date | null;
+        farmerId: string;
         advisorId: string;
         resolvedComment: string | null;
     }>;

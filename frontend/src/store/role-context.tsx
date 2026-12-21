@@ -80,7 +80,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     }
     if (loginPortal === 'PARTNER') {
       const partnerOnly = allAssignedRoles.filter((r) =>
-        ['AGENT', 'ADVISOR', 'FARM_ADVISOR', 'GARDEN_ADVISOR', 'SELLER'].includes(r),
+        ['AGENT', 'ADVISOR', 'FARM_ADVISOR', 'GARDEN_ADVISOR', 'SELLER', 'NURSERY_OWNER'].includes(r),
       );
       if (partnerOnly.length > 0) return partnerOnly;
     }
@@ -126,6 +126,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       if (hasAdvisorRole) return advisorRoleToUse;
       if (hasAgentRole) return 'AGENT';
       if (assignedRoles.includes('SELLER')) return 'SELLER';
+      if (assignedRoles.includes('NURSERY_OWNER')) return 'NURSERY_OWNER';
     }
 
     // Fallback when no explicit loginPortal is stored yet
@@ -174,7 +175,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
         loginPortal === 'CLIENT'
           ? ['FARMER', 'GARDENER', 'TRADER', 'SUPERVISOR', 'LABOUR', 'CUSTOMER']
           : loginPortal === 'PARTNER'
-            ? ['AGENT', 'ADVISOR', 'FARM_ADVISOR', 'GARDEN_ADVISOR', 'SELLER']
+            ? ['AGENT', 'ADVISOR', 'FARM_ADVISOR', 'GARDEN_ADVISOR', 'SELLER', 'NURSERY_OWNER']
             : null;
 
       setRoleState((prev) => {

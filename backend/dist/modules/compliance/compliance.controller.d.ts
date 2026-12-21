@@ -87,8 +87,8 @@ export declare class ComplianceController {
             month: number;
             id: string;
             createdAt: Date;
-            sellerStoreId: string;
             status: string;
+            sellerStoreId: string;
             totalGrossSales: import("@prisma/client/runtime/library").Decimal;
             totalSalesReturn: import("@prisma/client/runtime/library").Decimal;
             netTaxableValue: import("@prisma/client/runtime/library").Decimal;

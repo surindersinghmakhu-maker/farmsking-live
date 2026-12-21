@@ -13,8 +13,8 @@ export declare class MandiAIService {
     get30DayPricePrediction(cropName?: string, mandiName?: string): Promise<{
         id: string;
         createdAt: Date;
-        mandiName: string;
         cropName: string;
+        mandiName: string;
         confidenceScore: number;
         predictedDate: Date;
         predictedPrice: Prisma.Decimal;
@@ -22,9 +22,9 @@ export declare class MandiAIService {
     createPriceLockContract(user: AuthUser, dto: CreatePriceLockDto): Promise<{
         id: string;
         createdAt: Date;
+        cropName: string;
         status: string;
         farmerId: string;
-        cropName: string;
         buyerId: string;
         quantityQuintal: Prisma.Decimal;
         lockedRate: Prisma.Decimal;
@@ -44,9 +44,9 @@ export declare class MandiAIService {
     } & {
         id: string;
         createdAt: Date;
+        cropName: string;
         status: string;
         farmerId: string;
-        cropName: string;
         buyerId: string;
         quantityQuintal: Prisma.Decimal;
         lockedRate: Prisma.Decimal;

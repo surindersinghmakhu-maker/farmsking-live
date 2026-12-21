@@ -59,12 +59,27 @@ let ChatService = class ChatService {
         if (sender.id !== receiverId) {
             const cleanPreview = stripReplyMarker(content);
             const preview = cleanPreview.length > 90 ? `${cleanPreview.slice(0, 90)}...` : cleanPreview;
-            await this.notificationsService.sendDirectPushToUser(receiverId, sender.name || 'FarmsKing Chat', preview, {
+            const farmerId = sender.role === client_1.Role.FARMER ? sender.id : receiverId;
+            const advisorId = sender.role === client_1.Role.FARMER ? receiverId : sender.id;
+            const supervisedCrops = await this.prisma.cropCycle.findMany({
+                where: {
+                    assignedAdvisorId: advisorId,
+                    status: 'ACTIVE',
+                    plot: { farm: { ownerId: farmerId } },
+                },
+                select: { cropName: true },
+                take: 10,
+            });
+            const lowerPreview = cleanPreview.toLowerCase();
+            const mentionedCrop = supervisedCrops.find((c) => c.cropName && lowerPreview.includes(c.cropName.toLowerCase()));
+            const matchedCropName = mentionedCrop?.cropName || (supervisedCrops.length === 1 ? supervisedCrops[0].cropName : undefined);
+            await this.notificationsService.create(receiverId, client_1.NotificationType.ADVISOR_MESSAGE, sender.name || 'New Chat Message', preview, {
                 kind: 'WHATSAPP_CHAT',
                 senderId: sender.id,
                 senderName: sender.name || 'FarmsKing Chat',
                 messageId: message.id,
                 route: `/chat-thread/${sender.id}`,
+                ...(matchedCropName ? { cropName: matchedCropName } : {}),
             });
         }
         return message;

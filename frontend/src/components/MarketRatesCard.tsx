@@ -200,15 +200,35 @@ export function MarketRatesCard() {
     };
 
     const ratesMap = new Map<string, (typeof ratesList)[0]>();
+    const hasRateValues = (entry?: (typeof ratesList)[0]) =>
+      Boolean(entry && ((entry.localAvgRate ?? 0) > 0 || (entry.nationalAvgRate ?? 0) > 0));
+
     ratesList.forEach((r) => {
       const rKey = canonicalCropKey(r.cropName);
+      const setIfBetter = (mapKey: string) => {
+        const existing = ratesMap.get(mapKey);
+        const targetUnit = (userCropUnitMap.get(mapKey) || '').toLowerCase();
+        const rUnit = (r.unit || '').toLowerCase();
+        const existingUnit = (existing?.unit || '').toLowerCase();
+        const rMatchesUnit = Boolean(targetUnit && rUnit === targetUnit);
+        const existingMatchesUnit = Boolean(targetUnit && existingUnit === targetUnit);
+
+        if (!existing) {
+          ratesMap.set(mapKey, r);
+        } else if (rMatchesUnit && hasRateValues(r) && !(existingMatchesUnit && hasRateValues(existing))) {
+          ratesMap.set(mapKey, r);
+        } else if (hasRateValues(r) && !hasRateValues(existing)) {
+          ratesMap.set(mapKey, r);
+        }
+      };
+
       if (allUserCropNames.has(rKey)) {
-        ratesMap.set(rKey, r);
+        setIfBetter(rKey);
       } else {
         allUserCropNames.forEach((uKey) => {
           const uCanon = canonicalCropKey(uKey);
-          if (!ratesMap.has(uKey) && (rKey === uCanon || rKey.includes(uCanon) || uCanon.includes(rKey))) {
-            ratesMap.set(uKey, r);
+          if (rKey === uCanon || rKey.includes(uCanon) || uCanon.includes(rKey)) {
+            setIfBetter(uKey);
           }
         });
       }

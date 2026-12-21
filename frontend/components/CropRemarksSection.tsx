@@ -75,6 +75,18 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
   const nativePlayerStatus = useAudioPlayerStatus(nativePlayer);
 
   useEffect(() => {
+    if (Platform.OS !== 'web' && resolvedAudioUrl) {
+      try {
+        nativePlayer.replace(resolvedAudioUrl);
+        nativePlayer.muted = false;
+        nativePlayer.volume = 1.0;
+      } catch {
+        // ignore replace failure on initial mount
+      }
+    }
+  }, [resolvedAudioUrl]);
+
+  useEffect(() => {
     if (Platform.OS !== 'web') {
       setIsPlayingAudio(Boolean(nativePlayerStatus?.playing));
     }
@@ -125,7 +137,12 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
       } catch {
         // ignore stop failure
       } finally {
-        await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+        await setAudioModeAsync({
+          allowsRecording: false,
+          playsInSilentMode: true,
+          shouldRouteThroughEarpiece: false,
+          interruptionMode: 'doNotMix',
+        }).catch(() => {});
       }
       setIsRecording(false);
       return;
@@ -149,7 +166,11 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
           setAudioError('Microphone permission denied. Allow mic access in Settings to record voice notes.');
           return;
         }
-        await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+        await setAudioModeAsync({
+          allowsRecording: true,
+          playsInSilentMode: true,
+          shouldRouteThroughEarpiece: false,
+        });
         await nativeRecorder.prepareToRecordAsync();
         nativeRecorder.record();
         setSecondsElapsed(0);
@@ -233,11 +254,13 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
     }
   };
 
-  const toggleInlinePlay = () => {
+  const toggleInlinePlay = async () => {
     if (Platform.OS === 'web' && audioElRef.current) {
       if (isPlayingAudio) {
         audioElRef.current.pause();
       } else {
+        audioElRef.current.muted = false;
+        audioElRef.current.volume = 1.0;
         audioElRef.current.play().catch(() => {});
       }
       return;
@@ -247,6 +270,15 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
         if (nativePlayerStatus?.playing) {
           nativePlayer.pause();
         } else {
+          // Ensure playback routes to main speaker at full volume even in silent mode or after recording
+          await setAudioModeAsync({
+            allowsRecording: false,
+            playsInSilentMode: true,
+            shouldRouteThroughEarpiece: false,
+            interruptionMode: 'doNotMix',
+          }).catch(() => {});
+          nativePlayer.muted = false;
+          nativePlayer.volume = 1.0;
           if (nativePlayerStatus?.didJustFinish) {
             nativePlayer.seekTo(0);
           }

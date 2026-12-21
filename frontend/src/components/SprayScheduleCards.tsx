@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { useSprayScheduleForCrop, useUpdateSprayScheduleItem } from '@/src/hooks/useSpraySchedules';
+import { useSchedulesForCropCycle, useUpdateSchedule } from '@/src/hooks/useCropActivitySchedules';
 import { SprayScheduleItem } from '@/src/types/api';
 import { showAppToast } from '@/src/components/GlobalToastHost';
 
@@ -60,12 +61,31 @@ export function SprayScheduleCards({
 }) {
   const { colors, isDark } = useExecutiveTheme();
   const { data: itemsRaw } = useSprayScheduleForCrop(cropCycleId);
+  const { data: activitySchedulesRaw } = useSchedulesForCropCycle(cropCycleId);
   const updateItemMutation = useUpdateSprayScheduleItem();
+  const updateActivityMutation = useUpdateSchedule();
 
-  const items = useMemo(
-    () => [...(itemsRaw ?? [])].sort((a, b) => new Date(a.scheduledDate).getTime() - new Date(b.scheduledDate).getTime()),
-    [itemsRaw],
-  );
+  const items = useMemo(() => {
+    const sprayList = (itemsRaw ?? []).map((item) => ({ ...item, _source: 'SPRAY_SCHEDULE' as const }));
+    const activityList = (activitySchedulesRaw ?? []).map((task) => ({
+      id: task.id,
+      cropCycleId: task.cropCycleId,
+      scheduledDate: task.scheduledDate,
+      sprayType: task.activityType || 'TASK',
+      recommendedProduct: task.title || task.activityType || 'Task',
+      dosageInstructions: task.description || '',
+      alternativeOption: null,
+      alternativeOption2: null,
+      status: (String(task.status) === 'DELAYED' ? 'OVERDUE' : task.status) as SprayScheduleItem['status'],
+      updatedAt: task.updatedAt || task.createdAt || task.scheduledDate,
+      createdAt: task.createdAt || task.scheduledDate,
+      _source: 'ACTIVITY_SCHEDULE' as const,
+    })) as unknown as Array<SprayScheduleItem & { _source: 'SPRAY_SCHEDULE' | 'ACTIVITY_SCHEDULE' }>;
+
+    return [...sprayList, ...activityList].sort(
+      (a, b) => new Date(a.scheduledDate).getTime() - new Date(b.scheduledDate).getTime(),
+    );
+  }, [itemsRaw, activitySchedulesRaw]);
   const [isAltRevealed, setIsAltRevealed] = useState(false);
 
   const today = useMemo(() => {
@@ -90,21 +110,22 @@ export function SprayScheduleCards({
 
   // Persist auto-skipped items (>= 6 days late) to backend DB
   useEffect(() => {
-    if (!itemsRaw) return;
+    if (!items.length) return;
     const todayMs = new Date().setHours(0, 0, 0, 0);
-    itemsRaw.forEach((item) => {
+    items.forEach((item: any) => {
       if (item.status === 'PENDING' || item.status === 'OVERDUE') {
         const schedMs = toLocalCalendarDate(item.scheduledDate).getTime();
         const daysLate = Math.round((todayMs - schedMs) / (1000 * 60 * 60 * 24));
         if (daysLate >= 6) {
-          updateItemMutation.mutate({
-            id: item.id,
-            payload: { status: 'SKIPPED' },
-          });
+          if (item._source === 'ACTIVITY_SCHEDULE') {
+            updateActivityMutation.mutate({ id: item.id, payload: { status: 'SKIPPED' } });
+          } else {
+            updateItemMutation.mutate({ id: item.id, payload: { status: 'SKIPPED' } });
+          }
         }
       }
     });
-  }, [itemsRaw]);
+  }, [itemsRaw, activitySchedulesRaw]);
 
   if (items.length === 0) {
     return (
@@ -147,12 +168,16 @@ export function SprayScheduleCards({
       ? { onMouseEnter: () => setIsAltRevealed(true), onMouseLeave: () => setIsAltRevealed(false) }
       : {};
 
-  const handleMarkDone = async (item: SprayScheduleItem, daysLate: number) => {
+  const handleMarkDone = async (item: any, daysLate: number) => {
     try {
-      await updateItemMutation.mutateAsync({
-        id: item.id,
-        payload: { status: 'COMPLETED' },
-      });
+      if (item._source === 'ACTIVITY_SCHEDULE') {
+        await updateActivityMutation.mutateAsync({ id: item.id, payload: { status: 'COMPLETED' } });
+      } else {
+        await updateItemMutation.mutateAsync({
+          id: item.id,
+          payload: { status: 'COMPLETED' },
+        });
+      }
       if (onPromptRating) {
         onPromptRating(cropCycleId);
       } else {
@@ -166,12 +191,16 @@ export function SprayScheduleCards({
     }
   };
 
-  const handleSkip = async (item: SprayScheduleItem) => {
+  const handleSkip = async (item: any) => {
     try {
-      await updateItemMutation.mutateAsync({
-        id: item.id,
-        payload: { status: 'SKIPPED' },
-      });
+      if (item._source === 'ACTIVITY_SCHEDULE') {
+        await updateActivityMutation.mutateAsync({ id: item.id, payload: { status: 'SKIPPED' } });
+      } else {
+        await updateItemMutation.mutateAsync({
+          id: item.id,
+          payload: { status: 'SKIPPED' },
+        });
+      }
       if (Platform.OS === 'web') showAppToast('✕ Marked as Skipped!', 'success');
       else Alert.alert('Status Updated', '✕ Marked as Skipped!');
     } catch {

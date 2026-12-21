@@ -212,14 +212,14 @@ export default function TabLayout() {
       }
     };
 
-    if (typeof window !== 'undefined') {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       window.addEventListener('open-command-search', handleOpenSearch);
       window.addEventListener('admin-open-health-radar', handleOpenHealthRadar);
       window.addEventListener('admin-open-pillars-menu', handleOpenPillarsMenu);
       window.addEventListener('admin-start-impersonation', handleStartImpersonation);
     }
     return () => {
-      if (typeof window !== 'undefined') {
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
         window.removeEventListener('open-command-search', handleOpenSearch);
         window.removeEventListener('admin-open-health-radar', handleOpenHealthRadar);
         window.removeEventListener('admin-open-pillars-menu', handleOpenPillarsMenu);

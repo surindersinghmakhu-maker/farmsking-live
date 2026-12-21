@@ -139,7 +139,7 @@ export class FarmerPlanPaymentsService {
         daysRemaining = Math.max(0, Math.ceil((activeSub.endDate.getTime() - now.getTime()) / DAY_MS));
         const startMs = activeSub.startDate ? activeSub.startDate.getTime() : now.getTime() - 30 * DAY_MS;
         const totalDays = Math.max(1, Math.round((activeSub.endDate.getTime() - startMs) / DAY_MS));
-        const rawCredit = (daysRemaining / totalDays) * currentTierFee;
+        const rawCredit = currentMeta.fee > 0 ? (daysRemaining / 30) * currentMeta.fee : (daysRemaining / totalDays) * currentTierFee;
         unusedCredit = Math.round(Math.min(rawCredit, targetTierFee) * 100) / 100;
       }
     }
@@ -219,7 +219,7 @@ export class FarmerPlanPaymentsService {
 
     const appSettings = await this.appSettingsService.get();
     const daysGranted = !isAdvisorBooking
-      ? 365
+      ? (Number(dto.billingPeriodDays) >= 1095 ? 1095 : 365)
       : (dto.billingPeriodDays ?? pricing?.billingPeriodDays ?? 365);
 
     // Server-side authoritative pricing calculation (NEVER trust client customAmount)
@@ -391,10 +391,16 @@ export class FarmerPlanPaymentsService {
       if (!pricing) {
         throw new BadRequestException('Pricing for this plan is not configured yet. Please contact support.');
       }
-      baseAmount = Number(pricing.price);
+      let annualBase = Number(pricing.price);
       const planConfig = (appSettings?.featureFlags as any)?.farmerPlanConfigs?.[dto.targetPlan];
       if (planConfig?.offer?.enabled && Number(planConfig.offer?.offerPrice) > 0) {
-        baseAmount = Number(planConfig.offer.offerPrice);
+        annualBase = Number(planConfig.offer.offerPrice);
+      }
+      if (daysGranted >= 1095) {
+        const discountPct = Math.min(90, Math.max(0, Number(planConfig?.threeYearDiscountPercent ?? 10)));
+        baseAmount = Math.round(annualBase * 3 * (1 - discountPct / 100));
+      } else {
+        baseAmount = annualBase;
       }
     }
 
@@ -919,7 +925,9 @@ export class FarmerPlanPaymentsService {
     );
 
     // Activate or upgrade AdvisorSubscription for Monthly Crop Care Plan while keeping existing linked crops intact
+    let advisorSubEndDate: Date | null = null;
     const tierTagMatch = request.utr?.match(/\[(?:MONTHLY|UPGRADE)_TIER:(\d+)\|CROPS:(\d+)(?:\|FEE:([\d.]+))?\]/);
+    const isUpgradeTierTag = Boolean(request.utr?.match(/\[UPGRADE_TIER:/));
     if (targetAdvisorOrDoctorId && (tierTagMatch || request.daysGranted >= 28)) {
       let assignment = await this.prisma.advisorAssignment.findFirst({
         where: { farmerId: request.farmerId, advisorId: targetAdvisorOrDoctorId, deletedAt: null },
@@ -942,7 +950,17 @@ export class FarmerPlanPaymentsService {
         });
       }
 
-      const subEndDate = new Date(now.getTime() + request.daysGranted * DAY_MS);
+      const existingSub = await this.prisma.advisorSubscription.findFirst({
+        where: { farmerId: request.farmerId, advisorAssignment: { id: assignment.id } },
+        orderBy: { endDate: 'desc' },
+      });
+      // When extending the same active plan (not a tier upgrade), extend directly from existing endDate
+      const extendBaseDate =
+        existingSub && !isUpgradeTierTag && existingSub.status === ('ACTIVE' as any) && existingSub.endDate && existingSub.endDate > now
+          ? existingSub.endDate
+          : now;
+      const subEndDate = new Date(extendBaseDate.getTime() + request.daysGranted * DAY_MS);
+      advisorSubEndDate = subEndDate;
       const cleanTierNote = tierTagMatch ? `[MONTHLY_TIER:${tierTagMatch[1]}|CROPS:${tierTagMatch[2]}${tierTagMatch[3] ? `|FEE:${tierTagMatch[3]}` : ''}]` : '';
       // Resolve a valid AdvisorPlan.id (FK -> advisor_plans), never FarmerPlan.id
       let advisorPlanRecord =
@@ -967,17 +985,13 @@ export class FarmerPlanPaymentsService {
           },
         });
       }
-      const existingSub = await this.prisma.advisorSubscription.findFirst({
-        where: { farmerId: request.farmerId, advisorAssignment: { id: assignment.id } },
-        orderBy: { endDate: 'desc' },
-      });
       if (existingSub) {
         const cleanedExistingNotes = (existingSub.notes || '').replace(/\[(?:MONTHLY|UPGRADE)_TIER:[^\]]+\]/g, '').trim();
         await this.prisma.advisorSubscription.update({
           where: { id: existingSub.id },
           data: {
             status: 'ACTIVE' as any,
-            startDate: now,
+            startDate: !isUpgradeTierTag && existingSub.status === ('ACTIVE' as any) && existingSub.startDate ? existingSub.startDate : now,
             endDate: subEndDate,
             planId: advisorPlanRecord.id,
             notes: [cleanedExistingNotes, cleanTierNote].filter(Boolean).join(' ').trim() || null,
@@ -1069,7 +1083,7 @@ export class FarmerPlanPaymentsService {
         opts?.isRecurring ? '🔄 Auto-Debit Successful' : '✅ Payment Confirmed',
         pendingTaggedCrops.length > 0
           ? `Payment of ₹${request.amount} confirmed! Your Crop Doctor is hired and "${pendingTaggedCrops[0].cropName}" has been sent to the doctor's pending list for review & 1st dose.`
-          : `Your payment of ₹${request.amount} was confirmed! ${result.plan.plan} plan is active until ${result.newEndDate.toLocaleDateString('en-IN')}.${targetAdvisorOrDoctorId ? ' Your Crop Doctor is now hired and active.' : ''}`,
+          : `Your payment of ₹${request.amount} was confirmed! ${result.plan.plan} plan is active until ${(advisorSubEndDate ?? result.newEndDate).toLocaleDateString('en-IN')}.${targetAdvisorOrDoctorId ? ' Your Crop Doctor is now hired and active.' : ''}`,
         { farmerPlanPaymentRequestId: requestId, couponCode: coupon.code },
       );
     }

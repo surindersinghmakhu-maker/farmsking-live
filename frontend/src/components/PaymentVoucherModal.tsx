@@ -171,14 +171,19 @@ export function PaymentVoucherModal({
 
       const cleanWorkerId = sourceParty.id.replace(/^labour_/, '');
 
-      if (isLabourWorker && (voucherType === 'PAYMENT_OUT' || voucherType === 'RECEIPT_IN')) {
-        const workerNotes = voucherType === 'RECEIPT_IN' ? `[Refund / Received] ${finalReason}` : finalReason;
+      if (isLabourWorker && voucherType === 'RECEIPT_IN') {
+        // Payment In / Receipt from worker (increases payable to worker via negative labourPayment in backend)
+        await recordPaymentReceived.mutateAsync({
+          id: cleanWorkerId,
+          payload: { amount: numAmount, reason: finalReason, date: voucherDate },
+        });
+      } else if (isLabourWorker && voucherType === 'PAYMENT_OUT') {
         await createLabourPayment.mutateAsync({
           workerId: cleanWorkerId,
           amount: numAmount,
           paymentDate: voucherDate,
           paymentMode,
-          notes: workerNotes,
+          notes: finalReason,
         });
       } else if (voucherType === 'RECEIPT_IN') {
         try {

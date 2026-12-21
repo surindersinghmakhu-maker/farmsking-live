@@ -10,6 +10,7 @@ export declare class SubscriptionsController {
         createdAt: Date;
         updatedAt: Date;
         description: string | null;
+        hiringModel: import(".prisma/client").$Enums.HiringModelType;
         isActive: boolean;
         price: import("@prisma/client/runtime/library").Decimal;
         adminNotes: string | null;
@@ -18,7 +19,6 @@ export declare class SubscriptionsController {
         advisorId: string | null;
         planType: import(".prisma/client").$Enums.FarmerPlanType;
         billingCycle: string;
-        hiringModel: import(".prisma/client").$Enums.HiringModelType;
         maxFarms: number;
         callRequestLimit: number;
         inAppCallLimit: number;
@@ -48,9 +48,9 @@ export declare class SubscriptionsController {
             endDate: Date | null;
             status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
             notes: string | null;
+            subscriptionId: string | null;
             farmerId: string;
             advisorId: string;
-            subscriptionId: string | null;
             assignedById: string | null;
             planType: string | null;
             planPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -64,6 +64,7 @@ export declare class SubscriptionsController {
             createdAt: Date;
             updatedAt: Date;
             description: string | null;
+            hiringModel: import(".prisma/client").$Enums.HiringModelType;
             isActive: boolean;
             price: import("@prisma/client/runtime/library").Decimal;
             adminNotes: string | null;
@@ -72,7 +73,6 @@ export declare class SubscriptionsController {
             advisorId: string | null;
             planType: import(".prisma/client").$Enums.FarmerPlanType;
             billingCycle: string;
-            hiringModel: import(".prisma/client").$Enums.HiringModelType;
             maxFarms: number;
             callRequestLimit: number;
             inAppCallLimit: number;
@@ -93,9 +93,9 @@ export declare class SubscriptionsController {
         startDate: Date | null;
         endDate: Date | null;
         status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+        notes: string | null;
         cancelledAt: Date | null;
         requestedAt: Date;
-        notes: string | null;
         farmerId: string;
         planId: string;
         approvedAt: Date | null;
@@ -120,9 +120,9 @@ export declare class SubscriptionsController {
             endDate: Date | null;
             status: import(".prisma/client").$Enums.AdvisorAssignmentStatus;
             notes: string | null;
+            subscriptionId: string | null;
             farmerId: string;
             advisorId: string;
-            subscriptionId: string | null;
             assignedById: string | null;
             planType: string | null;
             planPrice: import("@prisma/client/runtime/library").Decimal | null;
@@ -136,6 +136,7 @@ export declare class SubscriptionsController {
             createdAt: Date;
             updatedAt: Date;
             description: string | null;
+            hiringModel: import(".prisma/client").$Enums.HiringModelType;
             isActive: boolean;
             price: import("@prisma/client/runtime/library").Decimal;
             adminNotes: string | null;
@@ -144,7 +145,6 @@ export declare class SubscriptionsController {
             advisorId: string | null;
             planType: import(".prisma/client").$Enums.FarmerPlanType;
             billingCycle: string;
-            hiringModel: import(".prisma/client").$Enums.HiringModelType;
             maxFarms: number;
             callRequestLimit: number;
             inAppCallLimit: number;
@@ -166,9 +166,9 @@ export declare class SubscriptionsController {
         startDate: Date | null;
         endDate: Date | null;
         status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+        notes: string | null;
         cancelledAt: Date | null;
         requestedAt: Date;
-        notes: string | null;
         farmerId: string;
         planId: string;
         approvedAt: Date | null;
@@ -182,9 +182,9 @@ export declare class SubscriptionsController {
         startDate: Date | null;
         endDate: Date | null;
         status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+        notes: string | null;
         cancelledAt: Date | null;
         requestedAt: Date;
-        notes: string | null;
         farmerId: string;
         planId: string;
         approvedAt: Date | null;
@@ -198,9 +198,9 @@ export declare class SubscriptionsController {
         startDate: Date | null;
         endDate: Date | null;
         status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+        notes: string | null;
         cancelledAt: Date | null;
         requestedAt: Date;
-        notes: string | null;
         farmerId: string;
         planId: string;
         approvedAt: Date | null;
@@ -214,9 +214,9 @@ export declare class SubscriptionsController {
         startDate: Date | null;
         endDate: Date | null;
         status: import(".prisma/client").$Enums.SubscriptionPlanStatus;
+        notes: string | null;
         cancelledAt: Date | null;
         requestedAt: Date;
-        notes: string | null;
         farmerId: string;
         planId: string;
         approvedAt: Date | null;

@@ -580,6 +580,7 @@ export async function uploadSingleCropMedia(
     mediaType: 'IMAGE' | 'VIDEO' | 'AUDIO';
     filenamePrefix: string;
     sourceType?: MediaCaptureSource;
+    skipOfflineQueue?: boolean;
   },
 ): Promise<string> {
   const trimmed = (uri || '').trim();
@@ -685,16 +686,40 @@ export async function uploadSingleCropMedia(
   }
   formData.append('mediaType', options.mediaType);
 
-  const uploadRes = await apiClient.post('/crop-gallery/upload', formData, {
-    timeout: 180000,
-    headers: Platform.OS === 'web' ? undefined : { 'Content-Type': 'multipart/form-data' },
-  });
+  try {
+    const uploadHeaders: Record<string, string> = {
+      ...(Platform.OS === 'web' ? {} : { 'Content-Type': 'multipart/form-data' }),
+      ...(options.skipOfflineQueue ? { 'x-skip-offline-queue': '1' } : {}),
+    };
 
-  const savedUrl = uploadRes.data?.fileUrl;
-  if (!savedUrl) {
-    throw new Error('Server did not return a file URL after upload.');
+    const uploadRes = await apiClient.post('/crop-gallery/upload', formData, {
+      timeout: 180000,
+      headers: Object.keys(uploadHeaders).length > 0 ? uploadHeaders : undefined,
+    });
+
+    const savedUrl = uploadRes.data?.fileUrl;
+    if (!savedUrl) {
+      throw new Error('Server did not return a file URL after upload.');
+    }
+    return resolveCropMediaDisplayUri(savedUrl) || savedUrl;
+  } catch (err) {
+    if (!options.skipOfflineQueue) {
+      const { isNetworkOrOfflineError, enqueueOfflineMedia } = require('./offlineQueue');
+      if (isNetworkOrOfflineError(err)) {
+        return enqueueOfflineMedia({
+          type: 'MEDIA_CROP',
+          localUri: uri.trim(),
+          cropMediaOptions: {
+            cropId: options.cropId,
+            mediaType: options.mediaType,
+            filenamePrefix: options.filenamePrefix,
+            sourceType: options.sourceType,
+          },
+        });
+      }
+    }
+    throw err;
   }
-  return resolveCropMediaDisplayUri(savedUrl) || savedUrl;
 }
 
 /**

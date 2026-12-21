@@ -48,6 +48,7 @@ import { DatePickerField } from '@/src/components/DatePickerField';
 import { PaymentVoucherModal, type VoucherType } from '@/src/components/PaymentVoucherModal';
 import { LabourManagementSection } from '@/src/components/LabourManagementSection';
 import { AllPartiesSection } from '@/src/components/AllPartiesSection';
+import { Avatar } from '@/src/components/Avatar';
 import { buildPartyLedgerRows, PopulatedLedgerEntry } from '@/src/utils/partyLedger';
 import { ProfessionalOverviewView } from '@/src/components/ProfessionalOverviewView';
 import { PaymentMode } from '@/src/types/api';
@@ -1520,6 +1521,7 @@ export default function RecordsScreen() {
         mobile: w.mobile ?? undefined,
         address: w.address ?? 'Labour Worker',
         balance: -pending, // pending > 0 is Payable (-balance in Party convention)
+        photoUrl: w.photoUrl || null,
         createdAt: w.createdAt || new Date().toISOString(),
         __type: 'LABOUR',
         isWorker: true,
@@ -1888,8 +1890,35 @@ export default function RecordsScreen() {
   }, [farmerCrops, myRealCrops, rawSaleBillsList, allSalesRecords, expenses]);
 
   const maxCropValue = Math.max(1, ...cropAnalysis.map((c) => Math.max(c.income, c.expense)));
-  const overallNet = totalSalesRevenue - totalSpent;
-  const maxOverallValue = Math.max(1, totalSalesRevenue, totalSpent);
+  // Accounts Overview & active totals strictly reflect active crops; completed crops' accounting lives in Crop Performance
+  const activeOnlySalesRevenue = useMemo(
+    () => cropAnalysis.filter((c) => !c.isCompleted).reduce((sum, c) => sum + c.income, 0),
+    [cropAnalysis],
+  );
+  const activeOnlySpent = useMemo(
+    () => cropAnalysis.filter((c) => !c.isCompleted).reduce((sum, c) => sum + c.expense, 0),
+    [cropAnalysis],
+  );
+  const activeOnlyNet = activeOnlySalesRevenue - activeOnlySpent;
+  const completedCropIdSet = useMemo(() => {
+    const set = new Set<string>();
+    (myRealCrops ?? []).forEach((c) => {
+      if (c.status === 'COMPLETED' || c.status === 'FAILED') {
+        set.add(c.id);
+      }
+    });
+    return set;
+  }, [myRealCrops]);
+  const activeOnlySalesCount = useMemo(
+    () => unifiedSalesRecords.filter((s) => !s.cropId || !completedCropIdSet.has(s.cropId)).length,
+    [unifiedSalesRecords, completedCropIdSet],
+  );
+  const activeOnlyExpenseCount = useMemo(
+    () => (expenses ?? []).filter((e: any) => !e.cropCycleId || !completedCropIdSet.has(e.cropCycleId)).length,
+    [expenses, completedCropIdSet],
+  );
+  const overallNet = activeOnlyNet;
+  const maxOverallValue = Math.max(1, activeOnlySalesRevenue, activeOnlySpent);
 
   const selectedFarmerCrop = (harvestingCrops || [])?.find((c) => c.id === selectedCropId);
 
@@ -3094,7 +3123,7 @@ export default function RecordsScreen() {
                           {/* Header Bar with Date at Top */}
                           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: isDark ? colors.cardBorder : '#f1f5f9' }}>
                             <View style={{ flex: 1, minWidth: 0 }}>
-                              <Text style={{ fontSize: 16, fontFamily: FONT.extraBold, color: isDark ? colors.text : theme.text }}>
+                              <Text style={{ fontSize: 16, fontFamily: FONT.extraBold, color: colors.text }}>
                                 {editingBillId ? `✏️ Edit Sale · Ref. No. ${editingBillNo}` : `New Sale · Ref. No. ${nextSuggestedBillNo}`}
                               </Text>
                               {!editingBillId && (
@@ -4465,13 +4494,13 @@ export default function RecordsScreen() {
             ) : (
             /* OVERVIEW TAB */
             <ProfessionalOverviewView
-              totalSalesRevenue={totalSalesRevenue}
-              totalSpent={totalSpent}
-              overallNet={overallNet}
+              totalSalesRevenue={activeOnlySalesRevenue}
+              totalSpent={activeOnlySpent}
+              overallNet={activeOnlyNet}
               totalReceivable={totalReceivable}
               totalPayable={totalPayable}
-              salesCount={unifiedSalesRecords.length}
-              expenseCount={expenses?.length ?? 0}
+              salesCount={activeOnlySalesCount}
+              expenseCount={activeOnlyExpenseCount}
               cropAnalysis={cropAnalysis}
               salesRecords={unifiedSalesRecords}
               expenses={expenses}
@@ -4693,20 +4722,25 @@ export default function RecordsScreen() {
                               gap: 10,
                             }}
                           >
-                            <View style={{ flex: 1, minWidth: 0 }}>
-                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                                <Text style={{ fontSize: 14.5, fontFamily: FONT.extraBold, color: colors.text }} numberOfLines={1}>
-                                  {acc.counterpartyName}
-                                </Text>
-                                <View style={{ backgroundColor: isDark ? '#1e293b' : '#f1f5f9', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 }}>
-                                  <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? colors.textMuted : '#475569' }}>
-                                    {acc.sourceType}
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+                              {(acc as any).counterpartyPhotoUrl ? (
+                                <Avatar uri={(acc as any).counterpartyPhotoUrl} size={38} />
+                              ) : null}
+                              <View style={{ flex: 1, minWidth: 0 }}>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                  <Text style={{ fontSize: 14.5, fontFamily: FONT.extraBold, color: colors.text }} numberOfLines={1}>
+                                    {acc.counterpartyName}
                                   </Text>
+                                  <View style={{ backgroundColor: isDark ? '#1e293b' : '#f1f5f9', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 }}>
+                                    <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? colors.textMuted : '#475569' }}>
+                                      {acc.sourceType}
+                                    </Text>
+                                  </View>
                                 </View>
+                                <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b', marginTop: 2 }} numberOfLines={1}>
+                                  {[acc.counterpartyMobile, acc.location, `Saved as: ${acc.partyNameInOwnerBook}`].filter(Boolean).join(' · ')}
+                                </Text>
                               </View>
-                              <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b', marginTop: 2 }} numberOfLines={1}>
-                                {[acc.counterpartyMobile, acc.location, `Saved as: ${acc.partyNameInOwnerBook}`].filter(Boolean).join(' · ')}
-                              </Text>
                             </View>
                             <View style={{ alignItems: 'flex-end' }}>
                               <View style={{ backgroundColor: badgeBg, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 }}>
@@ -4804,7 +4838,7 @@ export default function RecordsScreen() {
                         minimumFontScale={0.8}
                         style={[
                           styles.analysisSubTabText,
-                          { color: isActive ? '#ffffff' : colors.textMuted },
+                          { color: isActive ? '#ffffff' : (isDark ? colors.text : '#334155') },
                         ]}
                       >
                         {tab === 'RECEIVABLE'
@@ -4886,7 +4920,7 @@ export default function RecordsScreen() {
 
                   return (
                   <TouchableOpacity
-                    style={[styles.card, isDark && { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, borderWidth: 1 }, premiumShadow('#000000', 'sm')]}
+                    style={[styles.card, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, borderWidth: 1 }, premiumShadow('#000000', 'sm')]}
                     activeOpacity={0.85}
                     onPress={() => {
                       tap();
@@ -4897,11 +4931,15 @@ export default function RecordsScreen() {
                       setStatementPartyId(item.id);
                     }}
                   >
-                    <View style={[styles.cardIconWrap, { backgroundColor: itemBg }]}>
-                      <Ionicons name="person" size={18} color={itemColor} />
-                    </View>
+                    {(item as any).photoUrl ? (
+                      <Avatar uri={(item as any).photoUrl} size={40} />
+                    ) : (
+                      <View style={[styles.cardIconWrap, { backgroundColor: itemBg }]}>
+                        <Ionicons name="person" size={18} color={itemColor} />
+                      </View>
+                    )}
                     <View style={styles.cardBody}>
-                      <Text style={[styles.cardTitle, isDark && { color: colors.text }]}>{item.name}</Text>
+                      <Text style={[styles.cardTitle, { color: colors.text }]}>{item.name}</Text>
                       <Text style={[styles.cardSubtitle, { color: itemColor, fontFamily: FONT.semiBold }]}>
                         {isItemReceivable ? '↑ Receivable (CR)' : '↓ Payable (DR)'}
                       </Text>
@@ -5677,7 +5715,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cardBody: { flex: 1 },
-  cardTitle: { color: theme.text, fontSize: 14, fontFamily: FONT.bold },
+  cardTitle: { color: '#0f172a', fontSize: 14, fontFamily: FONT.bold },
   cardSubtitle: { color: theme.textMuted, fontSize: 12, fontFamily: FONT.medium, marginTop: 2 },
   compactSaleRow: {
     flexDirection: 'row',
@@ -5690,7 +5728,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   compactSaleBody: { flex: 1 },
-  compactSaleTitle: { fontSize: 12.5, fontFamily: FONT.semiBold, color: theme.text },
+  compactSaleTitle: { fontSize: 12.5, fontFamily: FONT.semiBold, color: '#0f172a' },
   compactSaleMeta: { fontSize: 10.5, fontFamily: FONT.medium, color: theme.textMuted, marginTop: 1 },
   compactSaleAmount: { fontSize: 12.5, fontFamily: FONT.extraBold, color: '#16a34a' },
   shareBillIconBtn: {
@@ -5748,7 +5786,7 @@ const styles = StyleSheet.create({
   salesGroupCount: { fontSize: 11, fontFamily: FONT.medium, color: '#94a3b8' },
   salesGroupTotal: { fontSize: 12, fontFamily: FONT.bold, color: '#16a34a' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30, gap: 6 },
-  emptyText: { color: theme.text, fontSize: 15, fontFamily: FONT.bold },
+  emptyText: { color: '#0f172a', fontSize: 15, fontFamily: FONT.bold },
   emptySub: { color: theme.textMuted, fontSize: 12.5, fontFamily: FONT.medium, textAlign: 'center' },
   analysisHint: { fontSize: 11.5, fontFamily: FONT.medium, color: '#94a3b8', marginTop: 4, marginBottom: 14 },
   analysisCard: {
@@ -5790,9 +5828,9 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
     ...premiumShadow('#000000', 'lg'),
   },
-  formTitle: { fontSize: 17, fontFamily: FONT.extraBold, color: theme.text },
+  formTitle: { fontSize: 17, fontFamily: FONT.extraBold, color: '#0f172a' },
   formSubTitle: { fontSize: 12, fontFamily: FONT.medium, color: '#64748b', marginBottom: 10 },
-  label: { fontSize: 12, fontFamily: FONT.bold, color: theme.text, marginTop: 10, marginBottom: 4 },
+  label: { fontSize: 12, fontFamily: FONT.bold, color: '#0f172a', marginTop: 10, marginBottom: 4 },
   rowPaymentBtn: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: RADIUS.pill },
   rowPaymentBtnText: { color: '#ffffff', fontSize: 10.5, fontFamily: FONT.bold },
   input: {
@@ -5802,7 +5840,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 9,
     fontSize: 13.5,
-    color: theme.text,
+    color: '#0f172a',
     backgroundColor: '#f8fafc',
     fontFamily: FONT.medium,
   },
@@ -5839,7 +5877,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#f8fafc',
   },
   categoryChipActive: { backgroundColor: theme.primary, borderColor: theme.primary },
-  categoryChipText: { fontSize: 11.5, fontFamily: FONT.medium, color: theme.text },
+  categoryChipText: { fontSize: 11.5, fontFamily: FONT.medium, color: '#0f172a' },
   categoryChipTextActive: { color: '#fff', fontFamily: FONT.bold },
   helperTextExpense: { fontSize: 11.5, fontFamily: FONT.medium, color: '#94a3b8', marginTop: 2 },
   errorText: { color: '#dc2626', fontSize: 12, fontFamily: FONT.bold, marginTop: 8 },
@@ -5851,7 +5889,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: 'center',
   },
-  secondaryButtonText: { color: theme.text, fontFamily: FONT.semiBold, fontSize: 13.5 },
+  secondaryButtonText: { color: '#0f172a', fontFamily: FONT.semiBold, fontSize: 13.5 },
   primaryButtonWrap: { flex: 1.5, borderRadius: RADIUS.md, ...premiumShadow(theme.primary, 'sm') },
   primaryButton: { borderRadius: RADIUS.md, paddingVertical: 12, alignItems: 'center' },
   primaryButtonText: { color: '#fff', fontFamily: FONT.bold, fontSize: 13.5 },

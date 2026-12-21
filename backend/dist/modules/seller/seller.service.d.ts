@@ -93,14 +93,14 @@ export declare class SellerService {
             updatedAt: Date;
             description: string | null;
             title: string | null;
+            category: string | null;
+            unit: string;
             rejectionReason: string | null;
             rating: number;
             isActive: boolean;
             brand: string | null;
-            category: string | null;
             categorySlug: string | null;
             usageTypes: string[];
-            unit: string;
             price: Prisma.Decimal;
             sellingPrice: Prisma.Decimal | null;
             mrp: Prisma.Decimal | null;
@@ -143,8 +143,8 @@ export declare class SellerService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            sellerStoreId: string;
             status: import(".prisma/client").$Enums.SellerPayoutStatus;
+            sellerStoreId: string;
             paidAt: Date | null;
             commissionGstAmount: Prisma.Decimal;
             cashfreeTransferId: string | null;
@@ -546,8 +546,8 @@ export declare class SellerService {
         month: number;
         id: string;
         createdAt: Date;
-        sellerStoreId: string;
         status: string;
+        sellerStoreId: string;
         totalGrossSales: Prisma.Decimal;
         totalSalesReturn: Prisma.Decimal;
         netTaxableValue: Prisma.Decimal;
@@ -566,6 +566,7 @@ export declare class SellerService {
                 pincode: string | null;
             };
             id: string;
+            status: import(".prisma/client").$Enums.OrderStatus;
             items: {
                 id: string;
                 price: Prisma.Decimal;
@@ -576,7 +577,6 @@ export declare class SellerService {
                 tcsAmount: Prisma.Decimal;
             }[];
             orderNumber: string;
-            status: import(".prisma/client").$Enums.OrderStatus;
             deliveryAddress: string | null;
             orderDate: Date;
             courierName: string | null;
@@ -638,8 +638,8 @@ export declare class SellerService {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        sellerStoreId: string;
         status: import(".prisma/client").$Enums.SellerPayoutStatus;
+        sellerStoreId: string;
         paidAt: Date | null;
         commissionGstAmount: Prisma.Decimal;
         cashfreeTransferId: string | null;
@@ -660,8 +660,8 @@ export declare class SellerService {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        sellerStoreId: string;
         status: import(".prisma/client").$Enums.SellerPayoutStatus;
+        sellerStoreId: string;
         paidAt: Date | null;
         commissionGstAmount: Prisma.Decimal;
         cashfreeTransferId: string | null;

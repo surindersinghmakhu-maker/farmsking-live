@@ -137,6 +137,7 @@ export default function FarmListScreen() {
     }
     return 'CROPS';
   });
+  const [expandedActiveCropId, setExpandedActiveCropId] = useState<string | null>(null);
 
   useEffect(() => {
     const raw = (tab || subtab || '').toUpperCase();
@@ -1144,7 +1145,11 @@ export default function FarmListScreen() {
                   premiumShadow(stageAccent, 'sm'),
                 ]}
               >
-                {/* ── Block 1A: Responsive Colorful Gradient Title Bar ((Crop ID) + Field Name + Variety + Edit Icon) ── */}
+                {/* ── Block 1A: Responsive Colorful Gradient Title Bar ((Crop ID) + Field Name + Variety + Expand/Edit) ── */}
+                {(() => {
+                  const isCropExpanded = expandedActiveCropId === item.id;
+                  return (
+                    <>
                 <LinearGradient
                   colors={titleBarGradient}
                   start={{ x: 0, y: 0 }}
@@ -1159,7 +1164,12 @@ export default function FarmListScreen() {
                     paddingVertical: 9,
                   }}
                 >
-                  <View
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={() => {
+                      tap();
+                      setExpandedActiveCropId((prev) => (prev === item.id ? null : item.id));
+                    }}
                     style={{
                       flex: 1,
                       minWidth: 0,
@@ -1204,44 +1214,73 @@ export default function FarmListScreen() {
                         · {item.variety || item.cropName}
                       </Text>
                     ) : null}
-                  </View>
+                  </TouchableOpacity>
 
-                  {canEditOrDelete ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                    {canEditOrDelete ? (
+                      <TouchableOpacity
+                        style={{
+                          width: 30,
+                          height: 30,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          backgroundColor: 'rgba(255, 255, 255, 0.22)',
+                          borderRadius: 8,
+                          borderWidth: 1,
+                          borderColor: 'rgba(255, 255, 255, 0.4)',
+                          flexShrink: 0,
+                        }}
+                        hitSlop={6}
+                        activeOpacity={0.8}
+                        accessibilityRole="button"
+                        accessibilityLabel={isWithin7DayWindow ? `Edit crop (${daysRemaining} days left)` : 'Edit crop'}
+                        onPress={() => {
+                          tap();
+                          setEditingCrop(item);
+                          setIsCropModalOpen(true);
+                        }}
+                      >
+                        <Ionicons name="pencil" size={14} color="#ffffff" />
+                      </TouchableOpacity>
+                    ) : null}
+
                     <TouchableOpacity
                       style={{
-                        width: 30,
-                        height: 30,
+                        width: 28,
+                        height: 28,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        backgroundColor: 'rgba(255, 255, 255, 0.22)',
+                        backgroundColor: 'rgba(255, 255, 255, 0.18)',
                         borderRadius: 8,
-                        borderWidth: 1,
-                        borderColor: 'rgba(255, 255, 255, 0.4)',
-                        flexShrink: 0,
                       }}
                       hitSlop={6}
                       activeOpacity={0.8}
-                      accessibilityRole="button"
-                      accessibilityLabel={isWithin7DayWindow ? `Edit crop (${daysRemaining} days left)` : 'Edit crop'}
                       onPress={() => {
                         tap();
-                        setEditingCrop(item);
-                        setIsCropModalOpen(true);
+                        setExpandedActiveCropId((prev) => (prev === item.id ? null : item.id));
                       }}
                     >
-                      <Ionicons name="pencil" size={14} color="#ffffff" />
+                      <Ionicons name={isCropExpanded ? 'chevron-up' : 'chevron-down'} size={15} color="#ffffff" />
                     </TouchableOpacity>
-                  ) : null}
+                  </View>
                 </LinearGradient>
 
                 {/* ── Card Body ── */}
+                {(item.area || item.plantCount || item.sowingDate || isCropExpanded) ? (
                 <View style={{ padding: 12, gap: 8 }}>
 
-                {/* ── Block 1B: Area, Plants & Sown Date Row ── */}
+                {/* ── Block 1B: Area, Plants & Sown Date Row (single compact row, date right-aligned) ── */}
                 {(item.area || item.plantCount || item.sowingDate) ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={() => {
+                      tap();
+                      setExpandedActiveCropId((prev) => (prev === item.id ? null : item.id));
+                    }}
+                    style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'nowrap', gap: 5 }}
+                  >
                     {item.area ? (
-                      <View style={{ backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#f8fafc', paddingHorizontal: 8, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#e2e8f0' }}>
+                      <View style={{ flexShrink: 1, minWidth: 0, backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#f8fafc', paddingHorizontal: 7, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#e2e8f0' }}>
                         <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: isDark ? '#e2e8f0' : '#334155' }} numberOfLines={1}>
                           📐 {item.area}
                         </Text>
@@ -1249,7 +1288,7 @@ export default function FarmListScreen() {
                     ) : null}
 
                     {item.plantCount ? (
-                      <View style={{ backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#f8fafc', paddingHorizontal: 8, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#e2e8f0' }}>
+                      <View style={{ flexShrink: 1, minWidth: 0, backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#f8fafc', paddingHorizontal: 7, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#e2e8f0' }}>
                         <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: isDark ? '#cbd5e1' : '#334155' }} numberOfLines={1}>
                           🌱 {item.plantCount} Plants
                         </Text>
@@ -1257,14 +1296,18 @@ export default function FarmListScreen() {
                     ) : null}
 
                     {item.sowingDate ? (
-                      <View style={{ backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : '#f0f9ff', paddingHorizontal: 8, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(56, 189, 248, 0.25)' : '#bae6fd' }}>
+                      <View style={{ marginLeft: 'auto', flexShrink: 0, backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : '#f0f9ff', paddingHorizontal: 7, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(56, 189, 248, 0.25)' : '#bae6fd' }}>
                         <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: isDark ? '#7dd3fc' : '#0369a1' }} numberOfLines={1}>
-                          📅 Sown: {formatDateDDMMYYYY(item.sowingDate)}
+                          📅 {formatDateDDMMYYYY(item.sowingDate)}
                         </Text>
                       </View>
                     ) : null}
-                  </View>
+                  </TouchableOpacity>
                 ) : null}
+
+                {/* ── Expanded Details (Stage, Doctor Status, Gallery, Satellite, Crop Log) ── */}
+                {isCropExpanded ? (
+                  <>
 
                 {/* ── Block 1C: Stage & Activities Row ── */}
                 <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
@@ -1469,7 +1512,13 @@ export default function FarmListScreen() {
                     </Text>
                   </TouchableOpacity>
                 </View>
+                  </>
+                ) : null}
                 </View>
+                ) : null}
+                    </>
+                  );
+                })()}
               </View>
             );
           }}

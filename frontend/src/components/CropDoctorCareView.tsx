@@ -45,6 +45,7 @@ import { useChatUnreadCount } from '@/src/hooks/useChat';
 import { SprayScheduleCards } from '@/src/components/SprayScheduleCards';
 import { SprayDetailCard } from '@/src/components/SprayDetailCard';
 import { useSprayScheduleForCrop } from '@/src/hooks/useSpraySchedules';
+import { useSchedulesForCropCycle } from '@/src/hooks/useCropActivitySchedules';
 import { useCreateCallRequest, useMyPendingCallRequest } from '@/src/hooks/useCallRequests';
 import { useAuth } from '@/src/store/auth-context';
 import { useExecutiveTheme } from '@/src/store/theme-context';
@@ -73,9 +74,30 @@ function CompactUpcomingSchedulePreview({
   isDark: boolean;
 }) {
   const { data: itemsRaw } = useSprayScheduleForCrop(cropCycleId);
+  const { data: activitySchedulesRaw } = useSchedulesForCropCycle(cropCycleId);
   const nextUpcoming = useMemo(() => {
     const todayMs = new Date().setHours(0, 0, 0, 0);
-    return [...(itemsRaw ?? [])]
+    const merged = [
+      ...(itemsRaw ?? []).map((item) => ({
+        id: item.id,
+        scheduledDate: item.scheduledDate,
+        status: item.status,
+        label:
+          item.recommendedProduct?.trim() ||
+          (item.sprayType ? item.sprayType.replace(/_/g, ' ') : '') ||
+          'Scheduled Dose',
+        instructions: item.dosageInstructions || '',
+      })),
+      ...(activitySchedulesRaw ?? []).map((task) => ({
+        id: task.id,
+        scheduledDate: task.scheduledDate,
+        status: task.status,
+        label: task.title?.trim() || task.activityType || 'Scheduled Task',
+        instructions: task.description?.trim() || '',
+      })),
+    ];
+
+    return merged
       .filter((item) => {
         if (item.status !== 'PENDING' && item.status !== 'OVERDUE') return false;
         const d = new Date(item.scheduledDate);
@@ -85,7 +107,7 @@ function CompactUpcomingSchedulePreview({
         return daysLate < 6;
       })
       .sort((a, b) => new Date(a.scheduledDate).getTime() - new Date(b.scheduledDate).getTime())[0];
-  }, [itemsRaw]);
+  }, [itemsRaw, activitySchedulesRaw]);
 
   const dateStr = nextUpcoming?.scheduledDate
     ? (() => {
@@ -95,10 +117,7 @@ function CompactUpcomingSchedulePreview({
       })()
     : '';
 
-  const productLabel =
-    nextUpcoming?.recommendedProduct?.trim() ||
-    (nextUpcoming?.sprayType ? nextUpcoming.sprayType.replace(/_/g, ' ') : '') ||
-    'Scheduled Dose';
+  const productLabel = nextUpcoming?.label || 'Scheduled Dose';
 
   return (
     <View
@@ -122,7 +141,7 @@ function CompactUpcomingSchedulePreview({
             Upcoming ({dateStr}):{' '}
             <Text style={{ fontFamily: FONT.semiBold, color: isDark ? '#86efac' : '#15803d' }}>
               {productLabel}
-              {nextUpcoming.dosageInstructions ? ` · ${nextUpcoming.dosageInstructions}` : ''}
+              {nextUpcoming.instructions ? ` · ${nextUpcoming.instructions}` : ''}
             </Text>
           </Text>
         ) : (
@@ -184,6 +203,8 @@ export function CropDoctorCareView({
   const [isCropCareModalOpen, setIsCropCareModalOpen] = useState(false);
   const [preselectedCropId, setPreselectedCropId] = useState<string | null>(null);
   const [preselectedDoctorId, setPreselectedDoctorId] = useState<string | null>(null);
+  const [planActionType, setPlanActionType] = useState<'EXTEND' | 'UPGRADE' | null>(null);
+  const [upgradeChoiceDoctor, setUpgradeChoiceDoctor] = useState<{ id: string; name: string; hasHigherPlan: boolean } | null>(null);
   const [isReviewSectionExpanded, setIsReviewSectionExpanded] = useState(true);
   const [internalCareSubTab, setInternalCareSubTab] = useState<'DOCTOR' | 'CROPS'>('DOCTOR');
   const [doctorListTab, setDoctorListTab] = useState<'ACTIVE' | 'HIRE'>('ACTIVE');
@@ -1727,14 +1748,18 @@ export function CropDoctorCareView({
                     styles.advisorCard,
                     {
                       backgroundColor: isDark ? '#07150e' : '#ffffff',
-                      borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0',
-                      borderLeftColor: '#0284c7',
+                      borderColor: !isExpired && chatUnread && chatUnread.count > 0
+                        ? '#16a34a'
+                        : (isDark ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0'),
+                      borderWidth: !isExpired && chatUnread && chatUnread.count > 0 ? 1.5 : 1,
+                      borderLeftColor: !isExpired && chatUnread && chatUnread.count > 0 ? '#16a34a' : '#0284c7',
                       borderLeftWidth: 4,
-                      borderRadius: 14,
+                      borderRadius: 12,
                       padding: 0,
+                      marginBottom: 8,
                       overflow: 'hidden',
                     },
-                    premiumShadow('#0284c7', 'sm'),
+                    premiumShadow(!isExpired && chatUnread && chatUnread.count > 0 ? '#16a34a' : '#0284c7', 'sm'),
                   ]}
                 >
                   {/* Premium Compact Teal-Blue Doctor Header Strip */}
@@ -1745,18 +1770,18 @@ export function CropDoctorCareView({
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
-                      gap: 10,
-                      paddingHorizontal: 12,
-                      paddingVertical: 10,
+                      gap: 8,
+                      paddingHorizontal: 10,
+                      paddingVertical: 7,
                     }}
                   >
                     <View style={{ position: 'relative', flexShrink: 0 }}>
                       <View
                         style={{
-                          width: 46,
-                          height: 46,
-                          borderRadius: 23,
-                          borderWidth: 2,
+                          width: 38,
+                          height: 38,
+                          borderRadius: 19,
+                          borderWidth: 1.5,
                           borderColor: 'rgba(255, 255, 255, 0.85)',
                           overflow: 'hidden',
                           backgroundColor: '#e2e8f0',
@@ -1835,7 +1860,7 @@ export function CropDoctorCareView({
                   </LinearGradient>
 
                   {/* Compact Body */}
-                  <View style={{ padding: 10, gap: 8 }}>
+                  <View style={{ padding: 8, gap: 5 }}>
                   {/* Plan Quota & Validity Details */}
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
                     <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: colors.textMuted }}>
@@ -1902,14 +1927,26 @@ export function CropDoctorCareView({
                       onPress={() => {
                         tap();
                         if (doctorRenewalTier === 'RESET_HIRE') {
+                          setPreselectedDoctorId(adv.id);
+                          setPlanActionType(null);
                           setIsCropCareModalOpen(true);
                         } else {
-                          setIsRenewModalOpen(true);
+                          const matchedDoc = (Array.isArray(availableAdvisors) ? availableAdvisors : []).find((a: any) => a.id === adv.id);
+                          const currentCap = Number(adv.monthlyIncludedCrops || matchedDoc?.quota?.monthlyIncludedCrops || 0);
+                          const subPlansList = Array.isArray(matchedDoc?.monthlySubPlans) ? matchedDoc.monthlySubPlans : [];
+                          const hasHigherPlan = subPlansList.some((p: any) => Number(p?.cropsLimit ?? 0) > currentCap);
+                          setUpgradeChoiceDoctor({ id: adv.id, name: adv.name, hasHigherPlan });
                         }
                       }}
                     >
                       <Ionicons
-                        name={doctorRenewalTier === 'RESET_HIRE' ? 'person-add-outline' : 'refresh-outline'}
+                        name={
+                          doctorRenewalTier === 'RESET_HIRE'
+                            ? 'person-add-outline'
+                            : doctorRenewalTier === 'RESUME_3M'
+                              ? 'refresh-outline'
+                              : 'trending-up-outline'
+                        }
                         size={11}
                         color="#ffffff"
                       />
@@ -1918,7 +1955,7 @@ export function CropDoctorCareView({
                           ? 'Resume'
                           : doctorRenewalTier === 'RESET_HIRE'
                             ? 'Hire'
-                            : 'Extend'}
+                            : 'Upgrade'}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -2123,43 +2160,56 @@ export function CropDoctorCareView({
                       </Text>
                     </TouchableOpacity>
 
-                    {/* Chat Button (Read-Only history when expired) */}
-                    <TouchableOpacity
-                      style={[
-                        styles.advisorActionBtn,
-                        styles.advisorActionBtnFill,
-                        {
-                          minWidth: 78,
-                          paddingHorizontal: 8,
-                          paddingVertical: 9,
-                          overflow: 'hidden',
-                          backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc',
-                          borderColor: colors.cardBorder,
-                          borderWidth: 1,
-                          borderRadius: RADIUS.md,
-                        },
-                      ]}
-                      activeOpacity={0.85}
-                      onPress={() =>
-                        router.push({
-                          pathname: '/chat-thread/[userId]',
-                          params: { userId: adv.id, name: adv.name, ...(isExpired ? { readOnly: '1' } : {}) },
-                        } as never)
-                      }
-                    >
-                      <View style={{ position: 'relative' }}>
-                        <Ionicons name="chatbubble-ellipses" size={14} color={colors.primary} />
-                        {!isExpired && chatUnread && chatUnread.count > 0 ? <View style={styles.advisorActionDot} /> : null}
-                      </View>
-                      <Text
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        minimumFontScale={0.78}
-                        style={[styles.advisorActionBtnText, { flexShrink: 1, fontSize: 11.5, color: colors.text }]}
-                      >
-                        {isExpired ? 'Chat History' : 'Chat'}
-                      </Text>
-                    </TouchableOpacity>
+                    {/* Chat Button (Very Highlighted when unread messages exist; Read-Only history when expired) */}
+                    {(() => {
+                      const hasUnreadChat = !isExpired && Boolean(chatUnread && chatUnread.count > 0);
+                      return (
+                        <TouchableOpacity
+                          style={[
+                            styles.advisorActionBtn,
+                            styles.advisorActionBtnFill,
+                            {
+                              minWidth: 78,
+                              paddingHorizontal: 8,
+                              paddingVertical: 7,
+                              overflow: 'hidden',
+                              backgroundColor: hasUnreadChat
+                                ? '#16a34a'
+                                : (isDark ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'),
+                              borderColor: hasUnreadChat ? '#4ade80' : colors.cardBorder,
+                              borderWidth: hasUnreadChat ? 1.5 : 1,
+                              borderRadius: RADIUS.md,
+                            },
+                            hasUnreadChat ? premiumShadow('#16a34a', 'sm') : undefined,
+                          ]}
+                          activeOpacity={0.85}
+                          onPress={() =>
+                            router.push({
+                              pathname: '/chat-thread/[userId]',
+                              params: { userId: adv.id, name: adv.name, ...(isExpired ? { readOnly: '1' } : {}) },
+                            } as never)
+                          }
+                        >
+                          <Ionicons name="chatbubble-ellipses" size={14} color={hasUnreadChat ? '#ffffff' : colors.primary} />
+                          <Text
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.78}
+                            style={[
+                              styles.advisorActionBtnText,
+                              { flexShrink: 1, fontSize: 11.5, color: hasUnreadChat ? '#ffffff' : colors.text },
+                            ]}
+                          >
+                            {isExpired ? 'Chat History' : hasUnreadChat ? `Chat (${chatUnread?.count})` : 'Chat'}
+                          </Text>
+                          {hasUnreadChat ? (
+                            <View style={{ backgroundColor: '#fde047', paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6 }}>
+                              <Text style={{ fontSize: 9, fontFamily: FONT.extraBold, color: '#052e16' }}>NEW</Text>
+                            </View>
+                          ) : null}
+                        </TouchableOpacity>
+                      );
+                    })()}
                   </View>
 
                   {isExpired ? (
@@ -2954,58 +3004,71 @@ export function CropDoctorCareView({
                                   </TouchableOpacity>
                                 ) : null}
 
-                                <TouchableOpacity
-                                  style={[
-                                    styles.shareBtn,
-                                    {
-                                      flex: 1,
-                                      minWidth: 0,
-                                      paddingHorizontal: 6,
-                                      paddingVertical: 8,
-                                      gap: 4,
-                                      backgroundColor:
-                                        activeAdvisors.length > 0 && hasAnyFreeQuota
-                                          ? (isDark ? 'rgba(56, 189, 248, 0.15)' : '#e0f2fe')
-                                          : colors.primary,
-                                      borderWidth:
-                                        activeAdvisors.length > 0 && hasAnyFreeQuota ? 1 : 0,
-                                      borderColor: isDark ? 'rgba(56, 189, 248, 0.4)' : '#38bdf8',
-                                    },
-                                  ]}
-                                  activeOpacity={0.8}
-                                  onPress={() => {
-                                    tap();
-                                    setPreselectedCropId(crop.id);
-                                    setIsCropCareModalOpen(true);
-                                  }}
-                                >
-                                  <Ionicons
-                                    name="person-add-outline"
-                                    size={12}
-                                    style={{ flexShrink: 0 }}
-                                    color={
-                                      activeAdvisors.length > 0 && hasAnyFreeQuota
-                                        ? (isDark ? '#38bdf8' : '#0284c7')
-                                        : '#ffffff'
-                                    }
-                                  />
-                                  <Text
-                                    style={[
-                                      styles.shareBtnText,
-                                      { fontSize: 11, flexShrink: 1 },
-                                      activeAdvisors.length > 0 && hasAnyFreeQuota && {
-                                        color: isDark ? '#38bdf8' : '#0284c7',
-                                      },
-                                    ]}
-                                    numberOfLines={1}
-                                    adjustsFontSizeToFit
-                                    minimumFontScale={0.75}
-                                  >
-                                    {activeAdvisors.length > 0 && hasAnyFreeQuota
-                                      ? 'Other Dr'
-                                      : 'Add to Care'}
-                                  </Text>
-                                </TouchableOpacity>
+                                {(() => {
+                                  const isOtherDrBtn = activeAdvisors.length > 0 && hasAnyFreeQuota;
+                                  const isOtherDrDisabled = isOtherDrBtn && recommendedUnhiredAdvisors.length === 0;
+                                  return (
+                                    <TouchableOpacity
+                                      disabled={isOtherDrDisabled}
+                                      style={[
+                                        styles.shareBtn,
+                                        {
+                                          flex: 1,
+                                          minWidth: 0,
+                                          paddingHorizontal: 6,
+                                          paddingVertical: 8,
+                                          gap: 4,
+                                          opacity: isOtherDrDisabled ? 0.48 : 1,
+                                          backgroundColor: isOtherDrDisabled
+                                            ? (isDark ? 'rgba(148, 163, 184, 0.14)' : '#f1f5f9')
+                                            : isOtherDrBtn
+                                              ? (isDark ? 'rgba(56, 189, 248, 0.15)' : '#e0f2fe')
+                                              : colors.primary,
+                                          borderWidth: isOtherDrBtn ? 1 : 0,
+                                          borderColor: isOtherDrDisabled
+                                            ? (isDark ? '#475569' : '#cbd5e1')
+                                            : (isDark ? 'rgba(56, 189, 248, 0.4)' : '#38bdf8'),
+                                        },
+                                      ]}
+                                      activeOpacity={0.8}
+                                      onPress={() => {
+                                        if (isOtherDrDisabled) return;
+                                        tap();
+                                        setPreselectedCropId(crop.id);
+                                        setIsCropCareModalOpen(true);
+                                      }}
+                                    >
+                                      <Ionicons
+                                        name="person-add-outline"
+                                        size={12}
+                                        style={{ flexShrink: 0 }}
+                                        color={
+                                          isOtherDrDisabled
+                                            ? '#94a3b8'
+                                            : isOtherDrBtn
+                                              ? (isDark ? '#38bdf8' : '#0284c7')
+                                              : '#ffffff'
+                                        }
+                                      />
+                                      <Text
+                                        style={[
+                                          styles.shareBtnText,
+                                          { fontSize: 11, flexShrink: 1 },
+                                          isOtherDrDisabled
+                                            ? { color: '#94a3b8' }
+                                            : isOtherDrBtn && {
+                                                color: isDark ? '#38bdf8' : '#0284c7',
+                                              },
+                                        ]}
+                                        numberOfLines={1}
+                                        adjustsFontSizeToFit
+                                        minimumFontScale={0.75}
+                                      >
+                                        {isOtherDrBtn ? 'Other Dr' : 'Add to Care'}
+                                      </Text>
+                                    </TouchableOpacity>
+                                  );
+                                })()}
 
                                 <TouchableOpacity
                                   style={[
@@ -3926,15 +3989,141 @@ export function CropDoctorCareView({
         </View>
       </Modal>
 
+      {/* Extend vs Upgrade Choice Modal for Active Doctor */}
+      <Modal
+        visible={!!upgradeChoiceDoctor}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setUpgradeChoiceDoctor(null)}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(0,0,0,0.55)',
+            justifyContent: 'center',
+            alignItems: 'center',
+            padding: 20,
+          }}
+        >
+          <View
+            style={{
+              width: '100%',
+              maxWidth: 420,
+              backgroundColor: isDark ? '#0f172a' : '#ffffff',
+              borderRadius: 18,
+              borderWidth: 1,
+              borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#e2e8f0',
+              padding: 18,
+              gap: 12,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ fontSize: 16, fontFamily: FONT.extraBold, color: isDark ? '#ffffff' : '#0f172a' }} numberOfLines={1}>
+                  Dr. {upgradeChoiceDoctor?.name}
+                </Text>
+                <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: colors.textMuted, marginTop: 2 }}>
+                  Choose how you want to update this doctor plan
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => setUpgradeChoiceDoctor(null)}
+                style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#f1f5f9' }}
+              >
+                <Ionicons name="close" size={18} color={colors.textMuted} />
+              </TouchableOpacity>
+            </View>
+
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => {
+                if (!upgradeChoiceDoctor) return;
+                tap();
+                setPreselectedDoctorId(upgradeChoiceDoctor.id);
+                setPlanActionType('EXTEND');
+                setUpgradeChoiceDoctor(null);
+                setIsCropCareModalOpen(true);
+              }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                padding: 14,
+                borderRadius: 14,
+                borderWidth: 1.5,
+                borderColor: '#16a34a',
+                backgroundColor: isDark ? 'rgba(22, 163, 74, 0.14)' : '#f0fdf4',
+              }}
+            >
+              <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#16a34a', alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="calendar-outline" size={20} color="#ffffff" />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ fontSize: 14, fontFamily: FONT.extraBold, color: isDark ? '#86efac' : '#15803d' }}>
+                  Extend Validity (Same Plan)
+                </Text>
+                <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: colors.textMuted, marginTop: 2 }}>
+                  Keep your current plan and add 1, 3, 6, or 12 months directly from your expiry date.
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#16a34a" />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              activeOpacity={0.85}
+              disabled={!upgradeChoiceDoctor?.hasHigherPlan}
+              onPress={() => {
+                if (!upgradeChoiceDoctor || !upgradeChoiceDoctor.hasHigherPlan) return;
+                tap();
+                setPreselectedDoctorId(upgradeChoiceDoctor.id);
+                setPlanActionType('UPGRADE');
+                setUpgradeChoiceDoctor(null);
+                setIsCropCareModalOpen(true);
+              }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                padding: 14,
+                borderRadius: 14,
+                borderWidth: 1.5,
+                borderColor: upgradeChoiceDoctor?.hasHigherPlan ? '#7c3aed' : isDark ? '#334155' : '#cbd5e1',
+                backgroundColor: upgradeChoiceDoctor?.hasHigherPlan
+                  ? (isDark ? 'rgba(124, 58, 237, 0.14)' : '#f5f3ff')
+                  : (isDark ? 'rgba(15, 23, 42, 0.5)' : '#f1f5f9'),
+                opacity: upgradeChoiceDoctor?.hasHigherPlan ? 1 : 0.55,
+              }}
+            >
+              <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: upgradeChoiceDoctor?.hasHigherPlan ? '#7c3aed' : '#94a3b8', alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name={upgradeChoiceDoctor?.hasHigherPlan ? 'trending-up' : 'lock-closed'} size={20} color="#ffffff" />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ fontSize: 14, fontFamily: FONT.extraBold, color: upgradeChoiceDoctor?.hasHigherPlan ? (isDark ? '#c4b5fd' : '#6d28d9') : colors.textMuted }}>
+                  Upgrade Plan (More Crops)
+                </Text>
+                <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: colors.textMuted, marginTop: 2 }}>
+                  {upgradeChoiceDoctor?.hasHigherPlan
+                    ? 'Switch to a higher plan with more crop slots (unused days credit adjusted).'
+                    : 'Already on the highest plan for this doctor. Use Extend Validity instead.'}
+                </Text>
+              </View>
+              <Ionicons name={upgradeChoiceDoctor?.hasHigherPlan ? 'chevron-forward' : 'lock-closed-outline'} size={18} color={upgradeChoiceDoctor?.hasHigherPlan ? '#7c3aed' : '#94a3b8'} />
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
       <FarmerPlanUpgradeModal visible={isUpgradeModalOpen} onClose={() => setIsUpgradeModalOpen(false)} tiers={['PRO']} />
       <CropCarePlanModal
         visible={isCropCareModalOpen}
         initialCropId={preselectedCropId ?? undefined}
         initialDoctorId={preselectedDoctorId ?? undefined}
+        initialPlanAction={planActionType}
         onClose={() => {
           setIsCropCareModalOpen(false);
           setPreselectedCropId(null);
           setPreselectedDoctorId(null);
+          setPlanActionType(null);
         }}
       />
       <CropDoctorAdoptionModal

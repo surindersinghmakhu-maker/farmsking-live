@@ -470,6 +470,7 @@ export interface FarmerPlanTierConfig {
   price: number;
   mrp: number;
   billingPeriodDays: number;
+  threeYearDiscountPercent?: number;
   features: {
     bahiKhata: boolean;
     cropLogs: boolean;

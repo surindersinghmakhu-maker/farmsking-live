@@ -89,14 +89,14 @@ export declare class SellerController {
             updatedAt: Date;
             description: string | null;
             title: string | null;
+            category: string | null;
+            unit: string;
             rejectionReason: string | null;
             rating: number;
             isActive: boolean;
             brand: string | null;
-            category: string | null;
             categorySlug: string | null;
             usageTypes: string[];
-            unit: string;
             price: import("@prisma/client/runtime/library").Decimal;
             sellingPrice: import("@prisma/client/runtime/library").Decimal | null;
             mrp: import("@prisma/client/runtime/library").Decimal | null;
@@ -139,8 +139,8 @@ export declare class SellerController {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            sellerStoreId: string;
             status: import(".prisma/client").$Enums.SellerPayoutStatus;
+            sellerStoreId: string;
             paidAt: Date | null;
             commissionGstAmount: import("@prisma/client/runtime/library").Decimal;
             cashfreeTransferId: string | null;
@@ -314,6 +314,7 @@ export declare class SellerController {
                 pincode: string | null;
             };
             id: string;
+            status: import(".prisma/client").$Enums.OrderStatus;
             items: {
                 id: string;
                 price: import("@prisma/client/runtime/library").Decimal;
@@ -324,7 +325,6 @@ export declare class SellerController {
                 tcsAmount: import("@prisma/client/runtime/library").Decimal;
             }[];
             orderNumber: string;
-            status: import(".prisma/client").$Enums.OrderStatus;
             deliveryAddress: string | null;
             orderDate: Date;
             courierName: string | null;
@@ -386,8 +386,8 @@ export declare class SellerController {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        sellerStoreId: string;
         status: import(".prisma/client").$Enums.SellerPayoutStatus;
+        sellerStoreId: string;
         paidAt: Date | null;
         commissionGstAmount: import("@prisma/client/runtime/library").Decimal;
         cashfreeTransferId: string | null;
@@ -408,8 +408,8 @@ export declare class SellerController {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        sellerStoreId: string;
         status: import(".prisma/client").$Enums.SellerPayoutStatus;
+        sellerStoreId: string;
         paidAt: Date | null;
         commissionGstAmount: import("@prisma/client/runtime/library").Decimal;
         cashfreeTransferId: string | null;
@@ -659,8 +659,8 @@ export declare class SellerController {
         month: number;
         id: string;
         createdAt: Date;
-        sellerStoreId: string;
         status: string;
+        sellerStoreId: string;
         totalGrossSales: import("@prisma/client/runtime/library").Decimal;
         totalSalesReturn: import("@prisma/client/runtime/library").Decimal;
         netTaxableValue: import("@prisma/client/runtime/library").Decimal;

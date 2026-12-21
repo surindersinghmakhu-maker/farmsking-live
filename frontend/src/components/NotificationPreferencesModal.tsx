@@ -257,7 +257,6 @@ export function NotificationPreferencesModal({
           >
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={styles.headerTitle}>Notification Settings</Text>
-              <Text style={styles.headerSub}>Control all FarmsKing alerts from one place</Text>
             </View>
             <TouchableOpacity
               onPress={onClose}
@@ -296,18 +295,6 @@ export function NotificationPreferencesModal({
               </View>
               <View style={styles.textWrap}>
                 <Text style={[styles.masterTitle, { color: textMain }]}>Push Notifications</Text>
-                <Text
-                  style={[
-                    styles.rowSub,
-                    { color: masterActive ? (isDark ? '#86efac' : '#166534') : '#b91c1c' },
-                  ]}
-                >
-                  {masterActive
-                    ? 'Allowed by device. Manage alerts below.'
-                    : osPermStatus === 'denied'
-                      ? 'Blocked in device settings. Turn ON to open settings.'
-                      : 'Paused. Turn ON to receive live alerts.'}
-                </Text>
               </View>
               <Switch
                 value={masterActive}
@@ -337,7 +324,6 @@ export function NotificationPreferencesModal({
                 </View>
                 <View style={styles.textWrap}>
                   <Text style={[styles.rowTitle, { color: textMain }]}>{item.title}</Text>
-                  <Text style={[styles.rowSub, { color: textSub }]}>{item.subtitle}</Text>
                 </View>
                 <Switch
                   value={masterActive && prefs[item.key]}

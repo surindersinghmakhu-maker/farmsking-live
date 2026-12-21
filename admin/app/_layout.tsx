@@ -11,8 +11,9 @@ import { useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import * as Updates from 'expo-updates';
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -28,6 +29,7 @@ import { SplashView } from '@/components/SplashView';
 import { AppFaviconGlobalizer } from '@/src/hooks/useAppSettings';
 import { WebKeyboardScrollGlobalizer } from '@/src/utils/webKeyboardScroll';
 import { AdminStepUpProvider } from '@/components/AdminStepUpProvider';
+import { AppForceUpdateGate } from '@/src/components/AppForceUpdateGate';
 
 // Prevent the splash screen from auto-hiding on native mobile until assets load; hide immediately on web.
 if (Platform.OS !== 'web') {
@@ -57,12 +59,40 @@ function RootNavigation() {
   const router = useRouter();
   const segmentsPath = segments.join('/');
 
+  // Automatically check, download, and apply production OTA updates on launch and resume (native release builds only)
+  useEffect(() => {
+    if (Platform.OS === 'web' || __DEV__ || !Updates.isEnabled) return;
+    let isChecking = false;
+    const syncOtaUpdate = async () => {
+      if (isChecking) return;
+      isChecking = true;
+      try {
+        const result = await Updates.checkForUpdateAsync();
+        if (result.isAvailable) {
+          const fetched = await Updates.fetchUpdateAsync();
+          if (fetched.isNew) {
+            await Updates.reloadAsync();
+          }
+        }
+      } catch {
+        // Ignore offline/transient OTA check errors so app boots cleanly
+      } finally {
+        isChecking = false;
+      }
+    };
+    syncOtaUpdate();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') syncOtaUpdate();
+    });
+    return () => sub.remove();
+  }, []);
+
   useEffect(() => {
     if (isLoading) return;
     const currentGroup = segments[0] as string;
     const inAuthGroup = currentGroup === '(auth)';
     const isRootRoute = (segments as string[]).length === 0 || ((segments as string[]).length === 1 && ((segments[0] as any) === 'index' || (segments[0] as any) === ''));
-    const isPublicRoute = isRootRoute || currentGroup === 'topic' || currentGroup === 'seo' || currentGroup === 'dose' || currentGroup === 'doses' || currentGroup === 'my' || currentGroup === 'you' || currentGroup === 'public-store' || currentGroup === 'support' || currentGroup === 'contact-us';
+    const isPublicRoute = currentGroup === 'topic' || currentGroup === 'seo' || currentGroup === 'dose' || currentGroup === 'doses' || currentGroup === 'my' || currentGroup === 'you' || currentGroup === 'public-store' || currentGroup === 'support' || currentGroup === 'contact-us';
     const isStaffSetupRoute = segments.join('/') === 'staff-profile-setup';
 
     const ADMIN_SETUP_ROLES = ['TECHNICAL_TRAINER'];
@@ -200,6 +230,7 @@ export default function RootLayout() {
                     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
                       <AdminStepUpProvider>
                         <MobileAppShell>
+                          <AppForceUpdateGate />
                           <RootNavigation />
                           <StatusBar style="auto" />
                         </MobileAppShell>

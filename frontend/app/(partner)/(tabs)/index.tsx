@@ -16,6 +16,7 @@ import { PartnerDashboardView } from '@/components/dashboards/PartnerDashboardVi
 
 import { OperatorDashboardView } from '@/components/dashboards/OperatorDashboardView';
 import { LabourDashboardView } from '@/components/dashboards/LabourDashboardView';
+import { NurseryOwnerDashboardView } from '@/components/dashboards/NurseryOwnerDashboardView';
 import { AdminChatModal } from '@/src/components/AdminChatModal';
 import { WelcomeBonusModal } from '@/src/components/WelcomeBonusModal';
 
@@ -85,6 +86,8 @@ export default function HomeScreen() {
         return <OperatorDashboardView />;
       case 'LABOUR':
         return <LabourDashboardView />;
+      case 'NURSERY_OWNER':
+        return <NurseryOwnerDashboardView />;
       default:
         return <FarmerDashboardView onOpenAdminChat={() => setShowAdminChatModal(true)} />;
     }

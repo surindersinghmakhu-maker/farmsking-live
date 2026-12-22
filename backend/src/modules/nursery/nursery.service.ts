@@ -1,7 +1,8 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { PartyLedgerEntryType, Prisma } from '@prisma/client';
+import { CropCycleStage, CropStatus, PartyLedgerEntryType, PaymentMode, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../../common/types/auth-user.type';
+import { getEffectiveFarmerId } from '../../common/utils/effective-farmer.util';
 
 @Injectable()
 export class NurseryService {
@@ -12,8 +13,70 @@ export class NurseryService {
     return Number.isFinite(n) ? n : fallback;
   }
 
+  private async createLinkedSaleBill(
+    tx: Prisma.TransactionClient,
+    ownerId: string,
+    opts: {
+      partyId?: string | null;
+      partyName?: string | null;
+      partyMobile?: string | null;
+      partyAddress?: string | null;
+      itemName: string;
+      qty: number;
+      rate: number;
+      totalAmount: number;
+      paidAmount: number;
+      paymentMode?: string;
+      notes?: string | null;
+    },
+  ): Promise<string | null> {
+    try {
+      const farmer = await tx.user.findUnique({
+        where: { id: ownerId },
+        select: { name: true, farmName: true },
+      });
+      const billNo = `NR-SB-${new Date().getFullYear().toString().slice(-2)}-${Math.floor(10000 + Math.random() * 90000)}`;
+      const paid = Math.min(opts.totalAmount, Math.max(0, opts.paidAmount));
+      const bal = Math.max(0, Math.round((opts.totalAmount - paid) * 100) / 100);
+      const bill = await tx.saleBill.create({
+        data: {
+          farmerId: ownerId,
+          billNo,
+          farmerName: farmer?.farmName || farmer?.name || 'Nursery Farm',
+          partyId: opts.partyId || null,
+          partyName: opts.partyName?.trim() || 'Cash Buyer',
+          partyMobile: opts.partyMobile || null,
+          partyAddress: opts.partyAddress || null,
+          isCash: !opts.partyId,
+          amountReceivedMode: (opts.paymentMode || 'CASH').toUpperCase(),
+          items: [
+            {
+              cropName: opts.itemName,
+              qty: opts.qty,
+              unit: 'Plants',
+              rate: opts.rate,
+              total: opts.totalAmount,
+            },
+          ] as unknown as object,
+          totalItems: 1,
+          totalAmount: new Prisma.Decimal(opts.totalAmount),
+          amountReceived: new Prisma.Decimal(paid),
+          thisSaleBalance: new Prisma.Decimal(bal),
+          previousBalance: new Prisma.Decimal(0),
+          netReceivable: new Prisma.Decimal(bal),
+          discountAmount: new Prisma.Decimal(0),
+          deliveryCharge: new Prisma.Decimal(0),
+          notes: opts.notes || 'Nursery Sale',
+        },
+      });
+      return bill.id;
+    } catch {
+      return null;
+    }
+  }
+
   async getDashboard(user: AuthUser) {
-    const ownerId = user.id;
+    const ownerId = getEffectiveFarmerId(user);
 
     const [
       plots,
@@ -25,6 +88,7 @@ export class NurseryService {
       seedLots,
       bookings,
       transactions,
+      farmPlots,
     ] = await Promise.all([
       this.prisma.nurseryPlot.findMany({
         where: { ownerId },
@@ -65,6 +129,21 @@ export class NurseryService {
       this.prisma.nurseryTransaction.findMany({
         where: { ownerId },
         orderBy: { txDate: 'desc' },
+      }),
+      this.prisma.plot.findMany({
+        where: { deletedAt: null, farm: { ownerId, deletedAt: null } },
+        select: {
+          id: true,
+          name: true,
+          area: true,
+          cropCycles: {
+            where: { deletedAt: null },
+            select: { id: true, cropName: true, variety: true, status: true },
+            orderBy: { createdAt: 'desc' },
+            take: 5,
+          },
+        },
+        orderBy: { name: 'asc' },
       }),
     ]);
 
@@ -131,6 +210,7 @@ export class NurseryService {
       seedLots,
       bookings,
       transactions,
+      farmPlots,
     };
   }
 
@@ -374,20 +454,25 @@ export class NurseryService {
       moveToStockQty?: number;
       sellingPricePerPlant?: number;
       plantType?: string;
+      locationTag?: string;
+      shiftingCost?: number;
       notes?: string;
     },
   ) {
-    const batch = await this.prisma.nurseryBatch.findFirst({ where: { id: batchId, ownerId: user.id } });
+    const ownerId = getEffectiveFarmerId(user);
+    const batch = await this.prisma.nurseryBatch.findFirst({ where: { id: batchId, ownerId } });
     if (!batch) throw new NotFoundException('Nursery batch not found');
 
     const sellQty = Math.max(0, Math.round(Number(dto.sellNowQty || 0)));
     const stockQty = Math.max(0, Math.round(Number(dto.moveToStockQty || 0)));
     const totalOut = sellQty + stockQty;
+    const shiftingCost = Math.max(0, this.num(dto.shiftingCost));
     const totalCost =
       this.num(batch.seedCost) +
       this.num(batch.graftingCost) +
       this.num(batch.bedOtherCost) +
-      this.num(batch.labourCost);
+      this.num(batch.labourCost) +
+      shiftingCost;
     const survivingBase = Math.max(
       1,
       totalOut ||
@@ -470,13 +555,14 @@ export class NurseryService {
               totalAddedQty: { increment: stockQty },
               availableQty: { increment: stockQty },
               avgCostPerPlant: new Prisma.Decimal(blendedCost),
+              ...(dto.locationTag?.trim() ? { locationTag: dto.locationTag.trim() } : {}),
               ...(dto.sellingPricePerPlant ? { sellingPricePerPlant: new Prisma.Decimal(this.num(dto.sellingPricePerPlant)) } : {}),
             },
           });
         } else {
           await tx.nurseryInventoryItem.create({
             data: {
-              ownerId: user.id,
+              ownerId,
               batchId: batch.id,
               plantName: displayName,
               variety: varietyName,
@@ -486,6 +572,7 @@ export class NurseryService {
               availableQty: stockQty,
               avgCostPerPlant: new Prisma.Decimal(unitCost),
               sellingPricePerPlant: new Prisma.Decimal(this.num(dto.sellingPricePerPlant, unitCost * 1.4)),
+              locationTag: dto.locationTag?.trim() || null,
             },
           });
         }
@@ -700,11 +787,14 @@ export class NurseryService {
       supplierName?: string;
       buyerPartyId?: string;
       buyerName?: string;
+      agentPartyId?: string;
+      agentName?: string;
       inventoryItemId?: string;
       seedLotId?: string;
       itemName: string;
       variety?: string;
       plantType?: string;
+      locationTag?: string;
       qty: number;
       buyRate?: number;
       sellRate?: number;
@@ -717,6 +807,7 @@ export class NurseryService {
       notes?: string;
     },
   ) {
+    const ownerId = getEffectiveFarmerId(user);
     const qty = Math.max(0.01, this.num(dto.qty));
     const buyRate = this.num(dto.buyRate);
     const sellRate = this.num(dto.sellRate);
@@ -764,13 +855,14 @@ export class NurseryService {
               totalAddedQty: { increment: Math.round(qty) },
               availableQty: { increment: Math.round(qty) },
               avgCostPerPlant: new Prisma.Decimal(blended),
+              ...(dto.locationTag?.trim() ? { locationTag: dto.locationTag.trim() } : {}),
               ...(sellRate > 0 ? { sellingPricePerPlant: new Prisma.Decimal(sellRate) } : {}),
             },
           });
         } else {
           await tx.nurseryInventoryItem.create({
             data: {
-              ownerId: user.id,
+              ownerId,
               plantName: dto.itemName.trim(),
               variety: dto.variety?.trim() || null,
               plantType: dto.plantType || 'SAPLING',
@@ -778,6 +870,7 @@ export class NurseryService {
               availableQty: Math.round(qty),
               avgCostPerPlant: new Prisma.Decimal(buyRate),
               sellingPricePerPlant: new Prisma.Decimal(sellRate > 0 ? sellRate : buyRate * 1.3),
+              locationTag: dto.locationTag?.trim() || null,
             },
           });
         }
@@ -858,40 +951,78 @@ export class NurseryService {
             },
           });
         }
-      } else if (
+      }
+      let saleBillId: string | null = null;
+      if (
         (dto.flowType === 'OWN_SALE' || dto.flowType === 'DIRECT_TRADE' || dto.flowType === 'SEED_SALE') &&
-        dto.buyerPartyId &&
         totalAmount > 0
       ) {
-        await tx.partyLedgerEntry.create({
-          data: {
-            partyId: dto.buyerPartyId,
-            type: PartyLedgerEntryType.SALE_CREDIT,
-            amount: new Prisma.Decimal(totalAmount),
-            reason: `${dto.flowType.replace('_', ' ')}: ${dto.itemName} (${qty})`,
-          },
+        // Outgoing Agent Commission (10-20% etc.) if an agent brought the customer
+        const cRate = this.num(dto.commissionRate);
+        if (dto.agentPartyId && cRate > 0) {
+          commissionAmount =
+            dto.commissionType === 'PER_PLANT'
+              ? Math.round(qty * cRate * 100) / 100
+              : Math.round(((totalAmount * cRate) / 100) * 100) / 100;
+          netProfit = Math.round((netProfit - commissionAmount) * 100) / 100;
+          await tx.partyLedgerEntry.create({
+            data: {
+              partyId: dto.agentPartyId,
+              type: PartyLedgerEntryType.EXPENSE_CREDIT,
+              amount: new Prisma.Decimal(commissionAmount),
+              reason: `Agent Commission (${cRate}%): ${dto.itemName} (${qty})`,
+            },
+          });
+        }
+
+        const paid = this.num(dto.paidAmount, totalAmount);
+        saleBillId = await this.createLinkedSaleBill(tx, ownerId, {
+          partyId: dto.buyerPartyId || null,
+          partyName: dto.buyerName || 'Cash Buyer',
+          itemName: dto.itemName,
+          qty,
+          rate: sellRate,
+          totalAmount,
+          paidAmount: paid,
+          paymentMode: dto.paymentMode,
+          notes: dto.notes,
         });
-        const paid = this.num(dto.paidAmount);
-        if (paid > 0) {
+
+        if (dto.buyerPartyId) {
           await tx.partyLedgerEntry.create({
             data: {
               partyId: dto.buyerPartyId,
-              type: PartyLedgerEntryType.SALE_PAYMENT,
-              amount: new Prisma.Decimal(paid),
-              reason: `Received for ${dto.itemName}`,
+              type: PartyLedgerEntryType.SALE_CREDIT,
+              amount: new Prisma.Decimal(totalAmount),
+              saleBillId,
+              reason: `${dto.flowType.replace('_', ' ')}: ${dto.itemName} (${qty})`,
             },
           });
+          if (paid > 0) {
+            await tx.partyLedgerEntry.create({
+              data: {
+                partyId: dto.buyerPartyId,
+                type: PartyLedgerEntryType.SALE_PAYMENT,
+                amount: new Prisma.Decimal(paid),
+                saleBillId,
+                reason: `Received for ${dto.itemName}`,
+              },
+            });
+          }
         }
       }
 
       return tx.nurseryTransaction.create({
         data: {
-          ownerId: user.id,
+          ownerId,
           flowType: dto.flowType,
           supplierPartyId: dto.supplierPartyId || null,
           supplierName: dto.supplierName?.trim() || null,
           buyerPartyId: dto.buyerPartyId || null,
           buyerName: dto.buyerName?.trim() || null,
+          agentPartyId: dto.agentPartyId || null,
+          agentName: dto.agentName?.trim() || null,
+          saleBillId,
           inventoryItemId: dto.inventoryItemId || null,
           seedLotId: dto.seedLotId || null,
           itemName: dto.itemName.trim(),
@@ -935,6 +1066,8 @@ export class NurseryService {
     user: AuthUser,
     dto: {
       nurseryOwnerId?: string;
+      nurseryKingIdOrMobile?: string;
+      status?: 'ENQUIRY' | 'CONFIRMED';
       isOnBehalf?: boolean;
       buyerName: string;
       buyerMobile?: string;
@@ -942,6 +1075,10 @@ export class NurseryService {
       buyerVillage?: string;
       buyerPartyId?: string;
       commissionPartyId?: string;
+      isThirdPartyOrder?: boolean;
+      supplierPartyId?: string;
+      supplierName?: string;
+      supplierRate?: number;
       inventoryItemId?: string;
       batchId?: string;
       plantName: string;
@@ -957,26 +1094,53 @@ export class NurseryService {
       notes?: string;
     },
   ) {
+    let resolvedNurseryOwnerId = dto.nurseryOwnerId;
+    if (!resolvedNurseryOwnerId && dto.nurseryKingIdOrMobile?.trim()) {
+      const q = dto.nurseryKingIdOrMobile.trim();
+      const digits = q.replace(/\D/g, '').slice(-10);
+      const targetNursery = await this.prisma.user.findFirst({
+        where: {
+          deletedAt: null,
+          OR: [
+            { kingId: { equals: q, mode: 'insensitive' } },
+            ...(digits.length === 10
+              ? [{ mobile: digits }, { mobile: `+91${digits}` }, { mobile: { endsWith: digits } }]
+              : []),
+          ],
+        },
+        select: { id: true },
+      });
+      if (!targetNursery) {
+        throw new NotFoundException('Nursery Owner not found for the given King ID or mobile.');
+      }
+      resolvedNurseryOwnerId = targetNursery.id;
+    }
+
+    const orderStatus = dto.status === 'ENQUIRY' ? 'ENQUIRY' : 'CONFIRMED';
     const qty = Math.max(1, Math.round(Number(dto.qty || 0)));
     const rate = this.num(dto.ratePerPlant);
     const discount = this.num(dto.discountAmount);
     const totalAmount = Math.max(0, Math.round((qty * rate - discount) * 100) / 100);
-    const advancePaid = Math.min(totalAmount, Math.max(0, this.num(dto.advancePaid)));
+    const advancePaid = orderStatus === 'ENQUIRY' ? 0 : Math.min(totalAmount, Math.max(0, this.num(dto.advancePaid)));
     const balanceDue = Math.round((totalAmount - advancePaid) * 100) / 100;
 
     const commType = dto.commissionType || 'NONE';
     const commRate = this.num(dto.commissionRate);
+    const isThirdParty = Boolean(dto.isThirdPartyOrder);
+    const supplierRate = this.num(dto.supplierRate);
     let commissionAmount = 0;
-    if (commType === 'PERCENT') {
+    if (isThirdParty) {
+      commissionAmount = Math.max(0, Math.round((totalAmount - qty * supplierRate) * 100) / 100);
+    } else if (commType === 'PERCENT') {
       commissionAmount = Math.round(((totalAmount * commRate) / 100) * 100) / 100;
     } else if (commType === 'PER_PLANT') {
       commissionAmount = Math.round(qty * commRate * 100) / 100;
     }
 
-    const bookingCode = `NR-${new Date().getFullYear().toString().slice(-2)}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const bookingCode = `${orderStatus === 'ENQUIRY' ? 'NQ' : 'NR'}-${new Date().getFullYear().toString().slice(-2)}-${Math.floor(1000 + Math.random() * 9000)}`;
 
     return this.prisma.$transaction(async (tx) => {
-      if (dto.inventoryItemId) {
+      if (orderStatus !== 'ENQUIRY' && !isThirdParty && dto.inventoryItemId) {
         const item = await tx.nurseryInventoryItem.findUnique({ where: { id: dto.inventoryItemId } });
         if (item && item.availableQty >= qty) {
           await tx.nurseryInventoryItem.update({
@@ -984,7 +1148,7 @@ export class NurseryService {
             data: { reservedQty: { increment: qty } },
           });
         }
-      } else if (dto.batchId) {
+      } else if (orderStatus !== 'ENQUIRY' && !isThirdParty && dto.batchId) {
         await tx.nurseryBatch.update({
           where: { id: dto.batchId },
           data: { reservedQty: { increment: qty } },
@@ -994,7 +1158,7 @@ export class NurseryService {
       return tx.nurseryBookingOrder.create({
         data: {
           bookingCode,
-          nurseryOwnerId: dto.nurseryOwnerId || user.id,
+          nurseryOwnerId: resolvedNurseryOwnerId || getEffectiveFarmerId(user),
           bookedByUserId: user.id,
           bookedByKingId: user.kingId || null,
           bookedByName: user.name,
@@ -1005,6 +1169,10 @@ export class NurseryService {
           buyerVillage: dto.buyerVillage?.trim() || null,
           buyerPartyId: dto.buyerPartyId || null,
           commissionPartyId: dto.commissionPartyId || null,
+          isThirdPartyOrder: isThirdParty,
+          supplierPartyId: dto.supplierPartyId || null,
+          supplierName: dto.supplierName?.trim() || null,
+          supplierRate: new Prisma.Decimal(supplierRate),
           inventoryItemId: dto.inventoryItemId || null,
           batchId: dto.batchId || null,
           plantName: dto.plantName.trim(),
@@ -1020,7 +1188,7 @@ export class NurseryService {
           commissionRate: new Prisma.Decimal(commRate),
           commissionAmount: new Prisma.Decimal(commissionAmount),
           expectedDeliveryDate: dto.expectedDeliveryDate ? new Date(dto.expectedDeliveryDate) : null,
-          status: 'CONFIRMED',
+          status: orderStatus,
           notes: dto.notes?.trim() || null,
         },
       });
@@ -1030,76 +1198,118 @@ export class NurseryService {
   async completeBookingOrder(
     user: AuthUser,
     bookingId: string,
-    dto: { finalPaymentReceived?: number; paymentMode?: string },
+    dto: {
+      deliveredQty?: number;
+      ratePerPlant?: number;
+      discountAmount?: number;
+      finalPaymentReceived?: number;
+      paymentMode?: string;
+      notes?: string;
+    },
   ) {
+    const ownerId = getEffectiveFarmerId(user);
     const order = await this.prisma.nurseryBookingOrder.findFirst({
-      where: { id: bookingId, nurseryOwnerId: user.id },
+      where: { id: bookingId, nurseryOwnerId: ownerId },
     });
     if (!order) throw new NotFoundException('Booking order not found');
     if (order.status === 'COMPLETED') return order;
 
+    const finalQty = dto.deliveredQty !== undefined ? Math.max(1, Math.round(Number(dto.deliveredQty))) : order.qty;
+    const finalRate = dto.ratePerPlant !== undefined ? this.num(dto.ratePerPlant) : this.num(order.ratePerPlant);
+    const finalDiscount = dto.discountAmount !== undefined ? this.num(dto.discountAmount) : this.num(order.discountAmount);
+    const finalTotal = Math.max(0, Math.round((finalQty * finalRate - finalDiscount) * 100) / 100);
+
+    let finalCommAmt = this.num(order.commissionAmount);
+    if (order.isThirdPartyOrder) {
+      finalCommAmt = Math.max(0, Math.round((finalTotal - finalQty * this.num(order.supplierRate)) * 100) / 100);
+    } else if (order.commissionType === 'PERCENT') {
+      finalCommAmt = Math.round(((finalTotal * this.num(order.commissionRate)) / 100) * 100) / 100;
+    } else if (order.commissionType === 'PER_PLANT') {
+      finalCommAmt = Math.round(finalQty * this.num(order.commissionRate) * 100) / 100;
+    }
+
     return this.prisma.$transaction(async (tx) => {
-      let costPerPlant = 0;
-      if (order.inventoryItemId) {
+      let costPerPlant = order.isThirdPartyOrder ? this.num(order.supplierRate) : 0;
+      if (!order.isThirdPartyOrder && order.inventoryItemId) {
         const item = await tx.nurseryInventoryItem.findUnique({ where: { id: order.inventoryItemId } });
         if (item) {
           costPerPlant = this.num(item.avgCostPerPlant);
           await tx.nurseryInventoryItem.update({
             where: { id: item.id },
             data: {
-              availableQty: { decrement: Math.min(item.availableQty, order.qty) },
+              availableQty: { decrement: Math.min(item.availableQty, finalQty) },
               reservedQty: { decrement: Math.min(item.reservedQty, order.qty) },
-              soldQty: { increment: order.qty },
-              totalRevenue: { increment: order.totalAmount },
+              soldQty: { increment: finalQty },
+              totalRevenue: { increment: new Prisma.Decimal(finalTotal) },
             },
           });
         }
-      } else if (order.batchId) {
+      } else if (!order.isThirdPartyOrder && order.batchId) {
         await tx.nurseryBatch.update({
           where: { id: order.batchId },
           data: {
             reservedQty: { decrement: order.qty },
-            soldQty: { increment: order.qty },
-            revenueEarned: { increment: order.totalAmount },
+            soldQty: { increment: finalQty },
+            revenueEarned: { increment: new Prisma.Decimal(finalTotal) },
           },
         });
       }
 
       const finalPay = this.num(dto.finalPaymentReceived);
-      const totalPaid = Math.min(this.num(order.totalAmount), this.num(order.advancePaid) + finalPay);
-      const remainingDue = Math.round((this.num(order.totalAmount) - totalPaid) * 100) / 100;
-      const netProfit = Math.round((this.num(order.totalAmount) - order.qty * costPerPlant - this.num(order.commissionAmount)) * 100) / 100;
+      const totalPaid = Math.min(finalTotal, this.num(order.advancePaid) + finalPay);
+      const remainingDue = Math.round((finalTotal - totalPaid) * 100) / 100;
+      const netProfit = order.isThirdPartyOrder
+        ? finalCommAmt
+        : Math.round((finalTotal - finalQty * costPerPlant - finalCommAmt) * 100) / 100;
+
+      const saleBillId = await this.createLinkedSaleBill(tx, ownerId, {
+        partyId: order.buyerPartyId || null,
+        partyName: order.buyerName,
+        partyMobile: order.buyerMobile,
+        partyAddress: order.buyerVillage,
+        itemName: `${order.plantName}${order.variety ? ` (${order.variety})` : ''} [${order.bookingCode}]`,
+        qty: finalQty,
+        rate: finalRate,
+        totalAmount: finalTotal,
+        paidAmount: totalPaid,
+        paymentMode: dto.paymentMode || order.paymentMode,
+        notes: dto.notes || `Order ${order.bookingCode} cleared`,
+      });
 
       await tx.nurseryTransaction.create({
         data: {
-          ownerId: user.id,
-          flowType: 'OWN_SALE',
+          ownerId,
+          flowType: order.isThirdPartyOrder ? 'COMMISSION_HISSA' : 'OWN_SALE',
+          supplierPartyId: order.supplierPartyId || null,
+          supplierName: order.supplierName || null,
           buyerPartyId: order.buyerPartyId || null,
           buyerName: order.buyerName,
+          saleBillId,
           inventoryItemId: order.inventoryItemId || null,
           batchId: order.batchId || null,
           itemName: `${order.plantName}${order.variety ? ` (${order.variety})` : ''} [${order.bookingCode}]`,
-          qty: order.qty,
+          qty: finalQty,
           buyRate: new Prisma.Decimal(costPerPlant),
-          sellRate: order.ratePerPlant,
+          sellRate: new Prisma.Decimal(finalRate),
           commissionType: order.commissionType,
           commissionRate: order.commissionRate,
-          commissionAmount: order.commissionAmount,
-          totalAmount: order.totalAmount,
+          commissionAmount: new Prisma.Decimal(finalCommAmt),
+          totalAmount: new Prisma.Decimal(finalTotal),
           netProfit: new Prisma.Decimal(netProfit),
           paymentMode: dto.paymentMode || order.paymentMode,
           paidAmount: new Prisma.Decimal(totalPaid),
-          notes: `Completed Booking ${order.bookingCode}`,
+          notes: dto.notes || `Completed Booking ${order.bookingCode}`,
         },
       });
 
-      if (order.buyerPartyId && this.num(order.totalAmount) > 0) {
+      if (order.buyerPartyId && finalTotal > 0) {
         await tx.partyLedgerEntry.create({
           data: {
             partyId: order.buyerPartyId,
             type: PartyLedgerEntryType.SALE_CREDIT,
-            amount: order.totalAmount,
-            reason: `Nursery Order ${order.bookingCode}: ${order.plantName} (${order.qty})`,
+            amount: new Prisma.Decimal(finalTotal),
+            saleBillId,
+            reason: `Nursery Order ${order.bookingCode}: ${order.plantName} (${finalQty})`,
           },
         });
         if (totalPaid > 0) {
@@ -1108,27 +1318,42 @@ export class NurseryService {
               partyId: order.buyerPartyId,
               type: PartyLedgerEntryType.SALE_PAYMENT,
               amount: new Prisma.Decimal(totalPaid),
+              saleBillId,
               reason: `Payment for Order ${order.bookingCode}`,
             },
           });
         }
       }
 
-      // Auto-add commission to the Booking King ID's Outstanding Payable in Party Khata
+      // If Third-Party Broker Order, credit Source Nursery's Party Khata
+      if (order.isThirdPartyOrder && order.supplierPartyId) {
+        const supplierPayable = Math.round(finalQty * this.num(order.supplierRate) * 100) / 100;
+        if (supplierPayable > 0) {
+          await tx.partyLedgerEntry.create({
+            data: {
+              partyId: order.supplierPartyId,
+              type: PartyLedgerEntryType.EXPENSE_CREDIT,
+              amount: new Prisma.Decimal(supplierPayable),
+              reason: `Third-Party Order ${order.bookingCode}: ${order.plantName} (${finalQty})`,
+            },
+          });
+        }
+      }
+
+      // Auto-add outgoing agent commission to Agent's Party Khata
       let commAdded = false;
-      const commAmt = this.num(order.commissionAmount);
-      if (commAmt > 0) {
+      if (!order.isThirdPartyOrder && finalCommAmt > 0) {
         let targetPartyId = order.commissionPartyId;
         if (!targetPartyId && order.bookedByUserId !== user.id) {
           const existingParty = await tx.party.findFirst({
-            where: { ownerId: user.id, name: order.bookedByName, deletedAt: null },
+            where: { ownerId, name: order.bookedByName, deletedAt: null },
           });
           if (existingParty) {
             targetPartyId = existingParty.id;
           } else {
             const createdParty = await tx.party.create({
               data: {
-                ownerId: user.id,
+                ownerId,
                 name: order.bookedByName,
                 address: order.bookedByKingId ? `King ID: ${order.bookedByKingId}` : 'Booking Partner',
               },
@@ -1141,7 +1366,7 @@ export class NurseryService {
             data: {
               partyId: targetPartyId,
               type: PartyLedgerEntryType.EXPENSE_CREDIT,
-              amount: new Prisma.Decimal(commAmt),
+              amount: new Prisma.Decimal(finalCommAmt),
               reason: `Booking Commission (${order.bookingCode}) - ${order.plantName}`,
             },
           });
@@ -1152,13 +1377,186 @@ export class NurseryService {
       return tx.nurseryBookingOrder.update({
         where: { id: order.id },
         data: {
+          qty: finalQty,
+          ratePerPlant: new Prisma.Decimal(finalRate),
+          discountAmount: new Prisma.Decimal(finalDiscount),
+          totalAmount: new Prisma.Decimal(finalTotal),
+          commissionAmount: new Prisma.Decimal(finalCommAmt),
           advancePaid: new Prisma.Decimal(totalPaid),
           balanceDue: new Prisma.Decimal(remainingDue),
+          saleBillId,
           commissionAddedToOutstanding: commAdded,
           status: 'COMPLETED',
           completedAt: new Date(),
         },
       });
     });
+  }
+
+  /** Transfer ready plants/saplings from Nursery Stock directly into Farmer's own Plot as a Crop */
+  async transferToOwnFarm(
+    user: AuthUser,
+    dto: {
+      inventoryItemId: string;
+      farmPlotId: string;
+      qty: number;
+      cropName?: string;
+      variety?: string;
+      notes?: string;
+    },
+  ) {
+    const ownerId = getEffectiveFarmerId(user);
+    const qty = Math.max(1, Math.round(Number(dto.qty || 0)));
+
+    const [item, plot] = await Promise.all([
+      this.prisma.nurseryInventoryItem.findFirst({ where: { id: dto.inventoryItemId, ownerId } }),
+      this.prisma.plot.findFirst({ where: { id: dto.farmPlotId, deletedAt: null, farm: { ownerId, deletedAt: null } } }),
+    ]);
+
+    if (!item) throw new NotFoundException('Nursery stock item not found.');
+    if (!plot) throw new NotFoundException('Farm plot not found.');
+    if (qty > item.availableQty) throw new BadRequestException(`Only ${item.availableQty} available in stock.`);
+
+    const internalCost = Math.round(qty * this.num(item.avgCostPerPlant) * 100) / 100;
+
+    return this.prisma.$transaction(async (tx) => {
+      await tx.nurseryInventoryItem.update({
+        where: { id: item.id },
+        data: { availableQty: { decrement: qty } },
+      });
+
+      const crop = await tx.cropCycle.create({
+        data: {
+          plotId: plot.id,
+          cropName: dto.cropName?.trim() || item.plantName,
+          variety: dto.variety?.trim() || item.variety || null,
+          plantCount: qty,
+          sowingDate: new Date(),
+          transplantDate: new Date(),
+          status: CropStatus.ACTIVE,
+          stage: CropCycleStage.PLANTATION,
+          notes: dto.notes?.trim() || `Transferred from Own Nursery (${qty} plants)`,
+        },
+      });
+
+      if (internalCost > 0) {
+        const cat = await tx.expenseCategory.findFirst({ where: { isActive: true } });
+        if (cat) {
+          await tx.expense.create({
+            data: {
+              farmId: plot.farmId,
+              plotId: plot.id,
+              cropCycleId: crop.id,
+              categoryId: cat.id,
+              amount: new Prisma.Decimal(internalCost),
+              expenseDate: new Date(),
+              notes: `🌱 Own Nursery Transfer: ${item.plantName} (${qty} pcs)`,
+              paymentMode: PaymentMode.CASH,
+              recordedById: user.id,
+            },
+          });
+        }
+      }
+
+      return { crop, transferredQty: qty, internalCost };
+    });
+  }
+
+  /** Reference-wise Commission & Linked Hisab for any user (Farmer, Agent, Nursery Owner) */
+  async getMyCommissions(user: AuthUser) {
+    const clean10 = (user.mobile || '').replace(/\D/g, '').slice(-10);
+    const mobileQueries = clean10.length === 10 ? [clean10, `+91${clean10}`, `91${clean10}`, `0${clean10}`] : [];
+
+    const matchedParties = mobileQueries.length > 0
+      ? await this.prisma.party.findMany({
+          where: { mobile: { in: mobileQueries }, deletedAt: null },
+          select: { id: true, ownerId: true, name: true },
+        })
+      : [];
+    const matchedPartyIds = matchedParties.map((p) => p.id);
+
+    const [bookingComms, txComms] = await Promise.all([
+      this.prisma.nurseryBookingOrder.findMany({
+        where: {
+          OR: [
+            { bookedByUserId: user.id },
+            ...(matchedPartyIds.length > 0 ? [{ commissionPartyId: { in: matchedPartyIds }, commissionAmount: { gt: 0 } }] : []),
+            { isThirdPartyOrder: true, nurseryOwnerId: user.id, commissionAmount: { gt: 0 } },
+          ],
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 100,
+      }),
+      this.prisma.nurseryTransaction.findMany({
+        where: {
+          commissionAmount: { gt: 0 },
+          OR: [
+            ...(matchedPartyIds.length > 0 ? [{ agentPartyId: { in: matchedPartyIds } }] : []),
+            { flowType: 'COMMISSION_HISSA', ownerId: user.id },
+          ],
+        },
+        orderBy: { txDate: 'desc' },
+        take: 100,
+      }),
+    ]);
+
+    const ownerIds = Array.from(
+      new Set([
+        ...bookingComms.map((b) => b.nurseryOwnerId),
+        ...txComms.map((t) => t.ownerId),
+      ].filter(Boolean)),
+    );
+    const owners = ownerIds.length > 0
+      ? await this.prisma.user.findMany({
+          where: { id: { in: ownerIds } },
+          select: { id: true, name: true, farmName: true, kingId: true },
+        })
+      : [];
+    const ownerMap = new Map(owners.map((o) => [o.id, o]));
+
+    const entries = [
+      ...bookingComms.map((b) => {
+        const owner = ownerMap.get(b.nurseryOwnerId);
+        return {
+          id: `bk_${b.id}`,
+          reference: `#${b.bookingCode}`,
+          sourceType: 'BOOKING' as const,
+          nurseryName: owner?.farmName || owner?.name || 'FarmsKing Nursery',
+          nurseryKingId: owner?.kingId || null,
+          buyerName: b.buyerName,
+          buyerMobile: b.buyerMobile || null,
+          itemName: `${b.plantName}${b.variety ? ` (${b.variety})` : ''} (${b.qty})`,
+          date: (b.completedAt || b.createdAt).toISOString(),
+          commissionRate: this.num(b.commissionRate),
+          commissionAmount: this.num(b.commissionAmount),
+          status: b.status === 'ENQUIRY' ? 'ENQUIRY' : b.status === 'COMPLETED' ? (b.commissionAddedToOutstanding ? 'ADDED_TO_KHATA' : 'EARNED') : 'PENDING',
+        };
+      }),
+      ...txComms.map((t) => {
+        const owner = ownerMap.get(t.ownerId);
+        return {
+          id: `tx_${t.id}`,
+          reference: t.saleBillId ? `BILL-${t.saleBillId.slice(-6).toUpperCase()}` : `TX-${t.id.slice(-6).toUpperCase()}`,
+          sourceType: 'SALE' as const,
+          nurseryName: owner?.farmName || owner?.name || 'FarmsKing Nursery',
+          nurseryKingId: owner?.kingId || null,
+          buyerName: t.buyerName || 'Direct Buyer',
+          itemName: `${t.itemName} (${t.qty})`,
+          date: t.txDate.toISOString(),
+          commissionRate: this.num(t.commissionRate),
+          commissionAmount: this.num(t.commissionAmount),
+          status: 'ADDED_TO_KHATA' as const,
+        };
+      }),
+    ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+    const totalCommission = entries.reduce((s, e) => s + e.commissionAmount, 0);
+    const pendingCommission = entries.filter((e) => e.status === 'PENDING').reduce((s, e) => s + e.commissionAmount, 0);
+
+    return {
+      totalCommission: Math.round(totalCommission * 100) / 100,
+      pendingCommission: Math.round(pendingCommission * 100) / 100,
+      entries,
+    };
   }
 }

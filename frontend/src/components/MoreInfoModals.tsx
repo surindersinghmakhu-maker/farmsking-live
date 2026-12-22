@@ -298,11 +298,7 @@ export function AboutFarmsKingModal({
 
             <View style={[styles.infoBox, { backgroundColor: cardBg, borderColor: borderCol }]}>
               <Text style={[styles.sectionTitle, { color: textMain }]}>Company Information</Text>
-              <Text style={[styles.companyName, { color: textMain }]}>{COMPANY_LEGAL.name}</Text>
-              <Text style={[styles.infoBody, { color: textSub }]}>{COMPANY_LEGAL.address}</Text>
-              <Text style={[styles.legalMeta, { color: textSub }]}>
-                CIN: {COMPANY_LEGAL.cin} · PAN: {COMPANY_LEGAL.pan} · TAN: {COMPANY_LEGAL.tan}
-              </Text>
+              <Text style={[styles.companyName, { color: textMain }]}>{COMPANY_LEGAL.name}, INDIA</Text>
             </View>
 
             <View style={styles.legalLinksRow}>

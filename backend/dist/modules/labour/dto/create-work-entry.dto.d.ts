@@ -9,4 +9,5 @@ export declare class CreateWorkEntryDto {
     farmId?: string;
     plotId?: string;
     cropCycleId?: string;
+    cropCycleIds?: string[];
 }

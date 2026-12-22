@@ -241,7 +241,7 @@ let NotificationsService = NotificationsService_1 = class NotificationsService {
     }
     listMine(user) {
         return this.prisma.notification.findMany({
-            where: { userId: user.id },
+            where: { userId: user.id, isRead: false },
             orderBy: { createdAt: 'desc' },
             take: 100,
         });

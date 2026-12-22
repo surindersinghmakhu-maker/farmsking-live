@@ -48,6 +48,15 @@ export function useMarkNotificationRead() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: notificationsApi.markNotificationRead,
+    onMutate: async (id: string) => {
+      queryClient.setQueriesData({ queryKey: ['notifications'] }, (old: any) => {
+        if (Array.isArray(old)) return old.filter((n: any) => n?.id !== id);
+        if (Array.isArray(old?.items)) return { ...old, items: old.items.filter((n: any) => n?.id !== id) };
+        if (Array.isArray(old?.notifications)) return { ...old, notifications: old.notifications.filter((n: any) => n?.id !== id) };
+        if (typeof old?.count === 'number') return { ...old, count: Math.max(0, old.count - 1) };
+        return old;
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
     },
@@ -58,6 +67,15 @@ export function useMarkAllNotificationsRead() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: notificationsApi.markAllNotificationsRead,
+    onMutate: async () => {
+      queryClient.setQueriesData({ queryKey: ['notifications'] }, (old: any) => {
+        if (Array.isArray(old)) return [];
+        if (Array.isArray(old?.items)) return { ...old, items: [] };
+        if (Array.isArray(old?.notifications)) return { ...old, notifications: [] };
+        if (typeof old?.count === 'number') return { ...old, count: 0 };
+        return old;
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
     },

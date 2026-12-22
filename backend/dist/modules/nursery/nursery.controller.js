@@ -75,6 +75,12 @@ let NurseryController = class NurseryController {
     completeBooking(user, id, body) {
         return this.nurseryService.completeBookingOrder(user, id, body);
     }
+    getMyCommissions(user) {
+        return this.nurseryService.getMyCommissions(user);
+    }
+    transferToOwnFarm(user, body) {
+        return this.nurseryService.transferToOwnFarm(user, body);
+    }
 };
 exports.NurseryController = NurseryController;
 __decorate([
@@ -232,6 +238,22 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, Object]),
     __metadata("design:returntype", void 0)
 ], NurseryController.prototype, "completeBooking", null);
+__decorate([
+    (0, common_1.Get)('my-commissions'),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], NurseryController.prototype, "getMyCommissions", null);
+__decorate([
+    (0, common_1.Post)('transfer-to-farm'),
+    (0, roles_decorator_1.Roles)(client_1.Role.NURSERY_OWNER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", void 0)
+], NurseryController.prototype, "transferToOwnFarm", null);
 exports.NurseryController = NurseryController = __decorate([
     (0, common_1.Controller)('nursery'),
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),

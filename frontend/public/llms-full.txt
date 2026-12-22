@@ -137,10 +137,25 @@ Core Pillars of the Ecosystem:
 - **Technical Specifications**:
   - Dedicated helpline 95776-22000, multi-lingual support (English, Punjabi, Hindi), and grievance redressal tracking.
 
+### Feature 18: Nursery Command Center & Unified Farmer Nursery OS
+- **Web URLs**: https://farmsking.in/nursery | https://farmsking.in/stock | https://farmsking.in/nursery-accounts
+- **Technical Specifications**:
+  - Nursery Plots & Numbered Beds (Polyhouse, Shade-Net, Open Field), Multi-Bed/Plot Batch Sowing, Germination & Grafting logs, Polybag (`Thaili`) shifting & Storage Location tracking, Mortality/Dead Plant expense deduction, Date-to-Date Buy/Sell Profit-Loss ledger, Own-Farm Crop & Seed transfers, A4 Booking Receipts, Delivery-time Order-to-Sale Qty/Rate modification, Agent 10–20% Commission Khata sync, and Third-Party Nursery Broker Self-Commission orders.
+
+### Feature 19: Smart Labour Attendance & Worker Ledger
+- **Web URL**: https://farmsking.in/you
+- **Technical Specifications**:
+  - Single-day multi-plot work entries (split only at Crop Expense level), `Leave / Absent` (₹0 + reason) entries, Working Days & Leaves counts, Month-wise (`MMM-YYYY`) Worker Statement, Multi-Farmer switcher, Global Profile Photo ownership lock after King ID issuance, and Deferred King ID issuance on first OTP login.
+
+### Feature 20: Arhtiya Interest Engine & Linked Counterparty Khata
+- **Web URL**: https://farmsking.in/records
+- **Technical Specifications**:
+  - Latest-transaction-first sorting across Parties, Workers, and Arhtiyas; automatic monthly interest calculation; Sale Bills; A4 Payment Receipts; and Linked Accounts cross-verification.
+
 ---
 
 ## 4. Multi-Category Unified Identity (Single King ID & Mobile Number)
 A user can access all three spaces on one mobile number:
-- **Clients Portal**: Farmers, Gardeners, Customers, Supervisors
-- **Partners Portal**: Sellers, Crop Doctors, Garden Advisors, Sales Managers, Traders
+- **Clients Portal**: Farmers, Gardeners, Customers, Supervisors, Labour Workers
+- **Partners Portal**: Sellers, Crop Doctors, Garden Advisors, Sales Managers, Nursery Owners, Traders
 - **Staff Portal**: Admin, Super Admin, Managers, Operators, Trainers, Accountants

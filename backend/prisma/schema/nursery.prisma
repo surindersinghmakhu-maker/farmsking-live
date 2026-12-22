@@ -145,6 +145,7 @@ model NurseryInventoryItem {
   sellingPricePerPlant Decimal                @default(0) @db.Decimal(12, 2)
   totalMortalityLoss   Decimal                @default(0) @db.Decimal(12, 2)
   totalRevenue         Decimal                @default(0) @db.Decimal(12, 2)
+  locationTag          String?
   notes                String?
   createdAt            DateTime               @default(now())
   updatedAt            DateTime               @updatedAt
@@ -214,6 +215,11 @@ model NurseryBookingOrder {
   buyerVillage                String?
   buyerPartyId                String?
   commissionPartyId           String?
+  isThirdPartyOrder           Boolean   @default(false)
+  supplierPartyId             String?
+  supplierName                String?
+  supplierRate                Decimal   @default(0) @db.Decimal(12, 2)
+  saleBillId                  String?
   inventoryItemId             String?
   batchId                     String?
   plantName                   String
@@ -249,6 +255,9 @@ model NurseryTransaction {
   supplierName     String?
   buyerPartyId     String?
   buyerName        String?
+  agentPartyId     String?
+  agentName        String?
+  saleBillId       String?
   batchId          String?
   inventoryItemId  String?
   seedLotId        String?

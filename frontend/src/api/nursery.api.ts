@@ -81,6 +81,13 @@ export interface NurseryLabourTask {
 
 export interface NurseryInventoryItem {
   id: string;
+  buyerPartyId?: string | null;
+  commissionPartyId?: string | null;
+  isThirdPartyOrder?: boolean;
+  supplierPartyId?: string | null;
+  supplierName?: string | null;
+  supplierRate?: number | string;
+  saleBillId?: string | null;
   plantName: string;
   variety?: string | null;
   plantType: string;
@@ -94,6 +101,7 @@ export interface NurseryInventoryItem {
   sellingPricePerPlant: number | string;
   totalMortalityLoss: number | string;
   totalRevenue: number | string;
+  locationTag?: string | null;
 }
 
 export interface SeedProductionLot {
@@ -124,6 +132,13 @@ export interface NurseryBookingOrder {
   buyerMobile?: string | null;
   buyerKingId?: string | null;
   buyerVillage?: string | null;
+  buyerPartyId?: string | null;
+  commissionPartyId?: string | null;
+  isThirdPartyOrder?: boolean;
+  supplierPartyId?: string | null;
+  supplierName?: string | null;
+  supplierRate?: number | string;
+  saleBillId?: string | null;
   plantName: string;
   variety?: string | null;
   qty: number;
@@ -186,6 +201,7 @@ export interface NurseryDashboardData {
   seedLots: SeedProductionLot[];
   bookings: NurseryBookingOrder[];
   transactions: NurseryTransaction[];
+  farmPlots?: { id: string; name: string; area: number; cropCycles: { id: string; cropName: string; variety?: string | null; status: string }[] }[];
 }
 
 export const getNurseryDashboard = async (): Promise<NurseryDashboardData> => {
@@ -213,3 +229,21 @@ export const createSeedProductionLot = async (payload: any) => (await apiClient.
 export const recordNurseryTransaction = async (payload: any) => (await apiClient.post('/nursery/transactions', payload)).data;
 export const createNurseryBooking = async (payload: any) => (await apiClient.post('/nursery/bookings', payload)).data;
 export const completeNurseryBooking = async (id: string, payload: any) => (await apiClient.post(`/nursery/bookings/${id}/complete`, payload)).data;
+export const transferNurseryToOwnFarm = async (payload: any) => (await apiClient.post('/nursery/transfer-to-farm', payload)).data;
+export const getMyNurseryCommissions = async (): Promise<{
+  totalCommission: number;
+  pendingCommission: number;
+  entries: {
+    id: string;
+    reference: string;
+    sourceType: 'BOOKING' | 'SALE';
+    nurseryName: string;
+    nurseryKingId?: string | null;
+    buyerName: string;
+    itemName: string;
+    date: string;
+    commissionRate: number;
+    commissionAmount: number;
+    status: string;
+  }[];
+}> => (await apiClient.get('/nursery/my-commissions')).data;

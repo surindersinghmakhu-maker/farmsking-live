@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsNumber, IsOptional, IsString, Min } from 'class-validator';
+import { IsArray, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from 'class-validator';
 
 export class CreateWorkEntryDto {
   @IsString()
@@ -40,4 +40,9 @@ export class CreateWorkEntryDto {
   @IsString()
   @IsOptional()
   cropCycleId?: string;
+
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  cropCycleIds?: string[];
 }

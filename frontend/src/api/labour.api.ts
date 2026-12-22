@@ -44,6 +44,7 @@ export interface CreateWorkEntryPayload {
   farmId?: string;
   plotId?: string;
   cropCycleId?: string;
+  cropCycleIds?: string[];
 }
 
 export interface CreateLabourPaymentPayload {

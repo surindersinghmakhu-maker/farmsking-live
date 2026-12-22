@@ -161,6 +161,24 @@
             "@type": "Offer",
             "itemOffered": {
               "@type": "Service",
+              "name": "Nursery Command Center & Unified Farmer Nursery OS",
+              "url": "https://farmsking.in/nursery",
+              "description": "Complete Nursery Plots & Beds, Seed/Kalam Batches, Polybag Shifting & Location Tracking, Mortality Loss Accounting, Date-to-Date Buy/Sell Profit-Loss, Own-Farm Crop Transfers, A4 Booking Receipts, Order-to-Sale Delivery Modification, Agent 10-20% Commission, and Third-Party Broker Self-Commission Orders."
+            }
+          },
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@type": "Service",
+              "name": "Smart Labour Attendance & Worker Ledger",
+              "url": "https://farmsking.in/you",
+              "description": "Single-day multi-plot work logging with plot-wise expense splitting, Leave/Absent remark tracking, Working Days & Leaves summary, MMM-YYYY month-wise statement, and deferred King ID on first OTP login."
+            }
+          },
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@type": "Service",
               "name": "Seller Store & Payouts Console",
               "url": "https://farmsking.in/seller-dashboard",
               "description": "Input seller dashboard for inventory control, dispatching, and automated Section 194-O bank payouts."

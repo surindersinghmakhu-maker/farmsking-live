@@ -106,11 +106,14 @@ const TAB_META: Record<Exclude<TabName, 'index' | 'more'>, { key: TranslationKey
   settings: { key: 'tabFeatures' as any, title: 'C-Panel', icon: 'options-outline', iconFilled: 'options' },
   referrals: { key: 'tabReferrals', title: 'Referrals', icon: 'people-outline', iconFilled: 'people' },
   wallet: { key: 'tabMyBusiness', title: 'Wallet', icon: 'wallet-outline', iconFilled: 'wallet' },
+  nursery: { key: 'tabNursery' as any, title: 'Nursery', icon: 'flower-outline', iconFilled: 'flower' },
+  stock: { key: 'tabStock' as any, title: 'Stock', icon: 'cube-outline', iconFilled: 'cube' },
+  'nursery-accounts': { key: 'tabNurseryAccounts' as any, title: 'Accounts', icon: 'stats-chart-outline', iconFilled: 'stats-chart' },
   'trainer-dashboard': { key: 'tabFarms', title: 'Trainer', icon: 'school-outline', iconFilled: 'school' },
 };
 
 const ALL_TABS: TabName[] = [
-  'index', 'ai-doctor', 'farm', 'garden', 'records', 'market',
+  'index', 'nursery', 'stock', 'nursery-accounts', 'ai-doctor', 'farm', 'garden', 'records', 'market',
   'categories', 'cart', 'orders',
   'farmers', 'schedule', 'chat', 'settings',
   'referrals', 'wallet',

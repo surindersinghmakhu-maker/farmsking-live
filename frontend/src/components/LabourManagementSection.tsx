@@ -409,11 +409,12 @@ export function LabourManagementSection({
       setBulkError('Select at least 1 worker to save.');
       return;
     }
+    const isBulkLeave = String(bulkWorkType || '').toLowerCase().includes('leave');
     for (const w of selectedWorkers) {
       const row = bulkRows[w.id];
       const q = Number(row?.qty);
       const r = Number(row?.rate);
-      if (!q || q <= 0 || Number.isNaN(r) || r < 0) {
+      if (!isBulkLeave && (!q || q <= 0 || Number.isNaN(r) || r < 0)) {
         setBulkError(`Enter valid quantity and rate for ${w.name}.`);
         return;
       }
@@ -421,51 +422,30 @@ export function LabourManagementSection({
 
     setBulkSaving(true);
     try {
-      const plotCount = bulkSelectedCropIds.length;
+      const plotCount = isBulkLeave ? 0 : bulkSelectedCropIds.length;
       const baseNote = bulkNotes.trim();
       for (const w of selectedWorkers) {
         const row = bulkRows[w.id];
-        const qtyNum = Number(row.qty);
-        const rateNum = Number(row.rate);
+        const qtyNum = isBulkLeave ? (Number(row.qty) > 0 ? Number(row.qty) : 1) : Number(row.qty);
+        const rateNum = isBulkLeave ? 0 : Number(row.rate);
         const unitVal = row.unit || 'Days';
 
-        if (plotCount <= 1) {
-          await createWorkEntry.mutateAsync({
-            workerId: w.id,
-            workDate: bulkDate,
-            workType: bulkWorkType,
-            unit: unitVal,
-            quantity: qtyNum,
-            rate: rateNum,
-            cropCycleId: plotCount === 1 ? bulkSelectedCropIds[0] : undefined,
-            notes: baseNote || undefined,
-          });
-        } else {
-          // Split quantity equally across selected plots so worker ledger total remains exact
-          const perPlotQty = Math.round((qtyNum / plotCount) * 10000) / 10000;
-          const splitNote = baseNote
-            ? `${baseNote} (Split across ${plotCount} plots)`
-            : `Split across ${plotCount} plots`;
+        // Keep 1 single work entry with full day/quantity; backend splits expense plot-wise
+        const plotNote = plotCount > 1
+          ? (baseNote ? `${baseNote} (${plotCount} plots)` : `${plotCount} plots`)
+          : baseNote;
 
-          for (let i = 0; i < plotCount; i++) {
-            const cropId = bulkSelectedCropIds[i];
-            const splitQty =
-              i === plotCount - 1
-                ? Number((qtyNum - perPlotQty * (plotCount - 1)).toFixed(4))
-                : perPlotQty;
-            if (splitQty <= 0) continue;
-            await createWorkEntry.mutateAsync({
-              workerId: w.id,
-              workDate: bulkDate,
-              workType: bulkWorkType,
-              unit: unitVal,
-              quantity: splitQty,
-              rate: rateNum,
-              cropCycleId: cropId,
-              notes: splitNote,
-            });
-          }
-        }
+        await createWorkEntry.mutateAsync({
+          workerId: w.id,
+          workDate: bulkDate,
+          workType: bulkWorkType,
+          unit: unitVal,
+          quantity: qtyNum,
+          rate: rateNum,
+          cropCycleId: plotCount >= 1 ? bulkSelectedCropIds[0] : undefined,
+          cropCycleIds: plotCount > 1 ? bulkSelectedCropIds : undefined,
+          notes: plotNote || undefined,
+        });
       }
       setShowBulkSheetModal(false);
     } catch (err: any) {
@@ -514,9 +494,10 @@ export function LabourManagementSection({
       setWorkError('Select a worker.');
       return;
     }
-    const qtyNum = Number(workQty);
-    const rateNum = Number(workRate);
-    if (!qtyNum || qtyNum <= 0 || Number.isNaN(rateNum) || rateNum < 0) {
+    const isLeaveSelected = String(workType || '').toLowerCase().includes('leave');
+    const qtyNum = isLeaveSelected ? (Number(workQty) > 0 ? Number(workQty) : 1) : Number(workQty);
+    const rateNum = isLeaveSelected ? 0 : Number(workRate);
+    if (!isLeaveSelected && (!qtyNum || qtyNum <= 0 || Number.isNaN(rateNum) || rateNum < 0)) {
       setWorkError('Enter valid quantity and rate.');
       return;
     }
@@ -531,49 +512,29 @@ export function LabourManagementSection({
             unit: workUnit,
             quantity: qtyNum,
             rate: rateNum,
-            cropCycleId: workCropId ?? undefined,
+            cropCycleId: isLeaveSelected ? undefined : (workCropId ?? undefined),
             notes: workNotes.trim() || undefined,
           },
         });
       } else if (selectedWorkerForWork) {
-        if (workSelectedCropIds.length > 1) {
-          const plotCount = workSelectedCropIds.length;
-          const perPlotQty = Math.round((qtyNum / plotCount) * 10000) / 10000;
-          const baseNote = workNotes.trim();
-          const splitNote = baseNote
-            ? `${baseNote} (Split across ${plotCount} plots)`
-            : `Split across ${plotCount} plots`;
+        const plotCount = isLeaveSelected ? 0 : workSelectedCropIds.length;
+        const baseNote = workNotes.trim();
+        const plotNote = plotCount > 1
+          ? (baseNote ? `${baseNote} (${plotCount} plots)` : `${plotCount} plots`)
+          : baseNote;
 
-          for (let i = 0; i < plotCount; i++) {
-            const cropId = workSelectedCropIds[i];
-            const splitQty =
-              i === plotCount - 1
-                ? Number((qtyNum - perPlotQty * (plotCount - 1)).toFixed(4))
-                : perPlotQty;
-            if (splitQty <= 0) continue;
-            await createWorkEntry.mutateAsync({
-              workerId: selectedWorkerForWork.id,
-              workDate,
-              workType,
-              unit: workUnit,
-              quantity: splitQty,
-              rate: rateNum,
-              cropCycleId: cropId,
-              notes: splitNote,
-            });
-          }
-        } else {
-          await createWorkEntry.mutateAsync({
-            workerId: selectedWorkerForWork.id,
-            workDate,
-            workType,
-            unit: workUnit,
-            quantity: qtyNum,
-            rate: rateNum,
-            cropCycleId: workSelectedCropIds.length === 1 ? workSelectedCropIds[0] : workCropId,
-            notes: workNotes.trim() || undefined,
-          });
-        }
+        // Keep 1 single work entry with full day/quantity; backend splits expense plot-wise
+        await createWorkEntry.mutateAsync({
+          workerId: selectedWorkerForWork.id,
+          workDate,
+          workType,
+          unit: workUnit,
+          quantity: qtyNum,
+          rate: rateNum,
+          cropCycleId: isLeaveSelected ? undefined : (plotCount >= 1 ? workSelectedCropIds[0] : workCropId),
+          cropCycleIds: !isLeaveSelected && plotCount > 1 ? workSelectedCropIds : undefined,
+          notes: plotNote || undefined,
+        });
       }
       setEditingWorkEntry(null);
       setShowAddWorkModal(false);
@@ -1477,14 +1438,20 @@ export function LabourManagementSection({
 
                 <View style={{ flex: 1.1 }}>
                   <Text style={styles.label}>Rate (₹) *</Text>
-                  <TextInput
-                    style={[styles.input, { height: 40 }]}
-                    placeholder="e.g. 500"
-                    placeholderTextColor={isDark ? '#64748b' : '#94a3b8'}
-                    keyboardType="numeric"
-                    value={workRate}
-                    onChangeText={setWorkRate}
-                  />
+                  {String(workType || '').toLowerCase().includes('leave') ? (
+                    <View style={[styles.input, { height: 40, justifyContent: 'center', backgroundColor: isDark ? colors.cardBg : '#f1f5f9' }]}>
+                      <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#64748b' }}>₹0 (Leave)</Text>
+                    </View>
+                  ) : (
+                    <TextInput
+                      style={[styles.input, { height: 40 }]}
+                      placeholder="e.g. 500"
+                      placeholderTextColor={isDark ? '#64748b' : '#94a3b8'}
+                      keyboardType="numeric"
+                      value={workRate}
+                      onChangeText={setWorkRate}
+                    />
+                  )}
                 </View>
               </View>
 
@@ -1727,8 +1694,12 @@ export function LabourManagementSection({
           'Loading, Unloading & Mandi',
           'General Labour Work',
           'Other Farm Work',
-        ].map((t) => ({ value: t, label: t, icon: 'construct-outline' }))}
-        onSelect={(opt) => setWorkType(opt.value)}
+          'Leave / Absent',
+        ].map((t) => ({ value: t, label: t, icon: t === 'Leave / Absent' ? 'calendar-outline' : 'construct-outline' }))}
+        onSelect={(opt) => {
+          setWorkType(opt.value);
+          if (opt.value === 'Leave / Absent') setWorkRate('0');
+        }}
         onClose={() => setIsWorkTypeDropdownOpen(false)}
       />
 
@@ -2326,8 +2297,20 @@ export function LabourManagementSection({
           'Loading, Unloading & Mandi',
           'General Labour Work',
           'Other Farm Work',
-        ].map((t) => ({ value: t, label: t, icon: 'construct-outline' }))}
-        onSelect={(opt) => setBulkWorkType(opt.value)}
+          'Leave / Absent',
+        ].map((t) => ({ value: t, label: t, icon: t === 'Leave / Absent' ? 'calendar-outline' : 'construct-outline' }))}
+        onSelect={(opt) => {
+          setBulkWorkType(opt.value);
+          if (opt.value === 'Leave / Absent') {
+            setBulkRows((prev) => {
+              const next = { ...prev };
+              Object.keys(next).forEach((k) => {
+                next[k] = { ...next[k], rate: '0', qty: next[k].qty || '1' };
+              });
+              return next;
+            });
+          }
+        }}
         onClose={() => setIsBulkWorkTypeOpen(false)}
       />
 
@@ -2433,6 +2416,8 @@ export function WorkerStatementModal({
   const totalEarned = statement?.totalEarned ?? 0;
   const totalPaid = statement?.totalPaid ?? 0;
   const pendingBalance = statement?.pendingBalance ?? 0;
+  const totalWorkingDays = statement?.totalWorkingDays ?? rawTimeline.filter((e) => e.type === 'WORK' && !String(e.workType || e.title || '').toLowerCase().includes('leave')).length;
+  const totalLeaves = statement?.totalLeaves ?? rawTimeline.filter((e) => e.type === 'WORK' && String(e.workType || e.title || '').toLowerCase().includes('leave')).length;
 
   const farmerName = user?.farmName || user?.name || 'Farm Owner';
   const farmerMobile = user?.farmMobile || user?.mobile || '';
@@ -2759,6 +2744,18 @@ export function WorkerStatementModal({
                     </View>
                   </View>
 
+                  {/* Attendance Summary Strip: Total Working Days & Leaves */}
+                  <View style={{ flexDirection: 'row', gap: 6, marginBottom: 9 }}>
+                    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#e2e8f0', borderRadius: RADIUS.sm, paddingVertical: 4, paddingHorizontal: 8 }}>
+                      <Text style={{ fontSize: 9, fontFamily: FONT.bold, color: '#475569' }}>Working Days:</Text>
+                      <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: '#0f172a' }}>{totalWorkingDays}</Text>
+                    </View>
+                    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: '#fefce8', borderWidth: 1, borderColor: '#fde047', borderRadius: RADIUS.sm, paddingVertical: 4, paddingHorizontal: 8 }}>
+                      <Text style={{ fontSize: 9, fontFamily: FONT.bold, color: '#854d0e' }}>Leaves:</Text>
+                      <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: '#a16207' }}>{totalLeaves}</Text>
+                    </View>
+                  </View>
+
                   {/* 4. PREMIUM CLEAR LEDGER TABLE (LATEST ENTRIES FIRST) */}
                   <View style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: RADIUS.sm, overflow: 'hidden' }}>
                     <View
@@ -2799,6 +2796,7 @@ export function WorkerStatementModal({
                     ) : (
                       miniTimeline.map((row, idx) => {
                         const isWork = row.type === 'WORK';
+                        const isLeave = isWork && (String(row.workType || row.title || '').toLowerCase().includes('leave') || String(row.workType || row.title || '').toLowerCase() === 'absent');
                         const isEven = idx % 2 === 0;
                         const isUpi = /upi|online|gpay|phonepe|paytm|netbanking/i.test(
                           `${row.notes || ''} ${row.description || ''} ${row.title || ''}`
@@ -2813,7 +2811,7 @@ export function WorkerStatementModal({
                               alignItems: 'center',
                               paddingHorizontal: 8,
                               paddingVertical: 5.5,
-                              backgroundColor: isEven ? '#ffffff' : '#f8fafc',
+                              backgroundColor: isLeave ? '#fefce8' : (isEven ? '#ffffff' : '#f8fafc'),
                               borderBottomWidth: idx === miniTimeline.length - 1 ? 0 : 1,
                               borderBottomColor: '#e2e8f0',
                             }}
@@ -2823,26 +2821,42 @@ export function WorkerStatementModal({
                             </Text>
 
                             <View style={{ flex: 1, paddingRight: 4, minWidth: 0 }}>
-                              {isWork ? (
+                              {isLeave ? (
                                 <>
-                                  <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#0f172a' }} numberOfLines={1}>
-                                    {row.title}
+                                  <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#a16207' }} numberOfLines={1}>
+                                    Leave / Absent
                                   </Text>
-                                  {row.description ? (
-                                    <Text style={{ fontSize: 8, fontFamily: FONT.medium, color: '#64748b', marginTop: 1 }} numberOfLines={1}>
-                                      {row.description}
+                                  {row.notes && row.notes.trim() ? (
+                                    <Text style={{ fontSize: 8.5, fontFamily: FONT.medium, color: '#64748b', marginTop: 1 }} numberOfLines={1}>
+                                      ({row.notes.trim()})
                                     </Text>
                                   ) : null}
                                 </>
+                              ) : isWork ? (
+                                <>
+                                  <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#0f172a' }} numberOfLines={1}>
+                                    {row.quantity != null && row.unit ? `${Number(row.quantity)} ${row.unit}` : row.description || row.title}
+                                  </Text>
+                                  <Text style={{ fontSize: 8.5, fontFamily: FONT.medium, color: '#64748b', marginTop: 1 }} numberOfLines={1}>
+                                    ({(row.notes && row.notes.trim()) ? row.notes.trim() : (row.workType || row.title)})
+                                  </Text>
+                                </>
                               ) : (
-                                <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#0f172a' }} numberOfLines={1}>
-                                  {paymentText}
-                                </Text>
+                                <>
+                                  <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#0f172a' }} numberOfLines={1}>
+                                    {paymentText}
+                                  </Text>
+                                  {row.notes && row.notes.trim() ? (
+                                    <Text style={{ fontSize: 8.5, fontFamily: FONT.medium, color: '#64748b', marginTop: 1 }} numberOfLines={1}>
+                                      ({row.notes.trim()})
+                                    </Text>
+                                  ) : null}
+                                </>
                               )}
                             </View>
 
                             <Text style={{ width: 54, fontSize: 9, fontFamily: FONT.bold, color: '#c2410c', textAlign: 'right' }} numberOfLines={1}>
-                              {isWork ? `+${formatInr(row.amount)}` : '—'}
+                              {isWork && !isLeave ? `+${formatInr(row.amount)}` : '—'}
                             </Text>
 
                             <Text style={{ width: 50, fontSize: 9, fontFamily: FONT.bold, color: '#16a34a', textAlign: 'right' }} numberOfLines={1}>
@@ -3225,10 +3239,8 @@ function generateWorkerStatementPdfHtml({
                           <td style="padding: 4px 6px;">
                             ${
                               isWork
-                                ? `<div style="font-weight: 700; color: #0f172a;">${item.title}</div>${
-                                    item.description ? `<div style="font-size: 8.5px; color: #64748b; margin-top: 1px;">${item.description}</div>` : ''
-                                  }`
-                                : `<div style="font-weight: 700; color: #0f172a;">${paymentText}</div>`
+                                ? `<div style="font-weight: 700; color: #0f172a;">${item.quantity != null && item.unit ? `${Number(item.quantity)} ${item.unit}` : item.description || item.title}</div><div style="font-size: 8.5px; color: #64748b; margin-top: 1px;">(${(item.notes && item.notes.trim()) ? item.notes.trim() : (item.workType || item.title)})</div>`
+                                : `<div style="font-weight: 700; color: #0f172a;">${paymentText}</div>${item.notes && item.notes.trim() ? `<div style="font-size: 8.5px; color: #64748b; margin-top: 1px;">(${item.notes.trim()})</div>` : ''}`
                             }
                           </td>
                           <td style="padding: 4px 6px; text-align: right; font-weight: 700; color: #c2410c;">

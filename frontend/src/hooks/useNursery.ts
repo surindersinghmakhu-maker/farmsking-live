@@ -93,3 +93,17 @@ export function useCompleteNurseryBooking() {
     onSuccess: inv,
   });
 }
+export function useTransferNurseryToOwnFarm() {
+  const inv = useNurseryInvalidate();
+  return useMutation({
+    mutationFn: nurseryApi.transferNurseryToOwnFarm,
+    onSuccess: inv,
+  });
+}
+export function useMyNurseryCommissions(enabled = true) {
+  return useQuery({
+    queryKey: ['nursery', 'my-commissions'],
+    queryFn: nurseryApi.getMyNurseryCommissions,
+    enabled,
+  });
+}

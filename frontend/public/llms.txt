@@ -113,10 +113,30 @@ Every feature in FarmsKing is built for instant, transparent access to solve rea
 - **Target Users**: All Users
 - **Capability**: Direct helpline access (95776-22000), support ticket tracking, and official grievance redressal.
 
+### 18. Nursery Command Center & Unified Farmer Nursery OS
+- **Direct Access URL**: https://farmsking.in/nursery (Stock: https://farmsking.in/stock | Accounts: https://farmsking.in/nursery-accounts)
+- **Target Users**: Nursery Owners, Progressive Farmers, Horticulturists
+- **Capability**: Complete nursery lifecycle linked directly to the Farmer's Farm Name, Workers, Parties (Khata), and Sale Bills. Supports Nursery Plots & Numbered Beds, Seed/Kalam/Cutting Batches, Germination & Grafting tracking, Polybag (`Thaili`) shifting & Storage Location tags (`locationTag`), Dead/Mortality loss accounting, Date-to-Date Buy/Sell Profit-Loss, Nursery-to-Own-Farm Crop transfer, Advance Bookings with A4 Receipts, Delivery-time Order-to-Sale Qty/Rate modification, Agent 10–20% Commission, and Third-Party Nursery Broker Self-Commission orders.
+
+### 19. Smart Labour & Worker Attendance System
+- **Direct Access URL**: https://farmsking.in/you (Worker Login & Farmer Labour Tab)
+- **Target Users**: Farmers, Supervisors, Farm & Nursery Workers
+- **Capability**: Unified worker ledger across Farm and Nursery. Records single-day attendance across multiple plots while splitting crop expenses plot-wise, tracks `Leave / Absent` (₹0 with reason), shows Working Days & Leaves counts, filters Worker History by month (`MMM-YYYY`), supports multi-farmer switching, and issues King ID on first OTP login with global profile photo ownership.
+
+### 20. Arhtiya Interest Engine & Linked Party Khata
+- **Direct Access URL**: https://farmsking.in/records
+- **Target Users**: Farmers, Traders, Arhtiyas, Buyers
+- **Capability**: Latest-transaction-first Party & Worker lists, automated monthly interest calculation on Arhtiya advances, linked counterparty statements, Sale Bills, and A4 Payment Receipts.
+
+### 21. Offline-First Field Sync & Multi-Language Support
+- **Direct Access URL**: https://farmsking.in/
+- **Target Users**: All Users
+- **Capability**: Automatic offline queuing in low-network fields with cloud sync upon reconnection, plus full dynamic language switching across English (default), Punjabi, Hindi, and 10 regional Indian languages.
+
 ---
 
 ## Unified 3-Category Multi-Role Onboarding (Single Mobile / King ID)
 FarmsKing provides unified identity management where a single mobile number holds roles across all 3 spaces:
-1. **Clients Portal**: Farmers, Gardeners, Customers, Supervisors
-2. **Partners Portal**: Sellers, Crop Doctors, Garden Advisors, Sales Managers, Traders
+1. **Clients Portal**: Farmers, Gardeners, Customers, Supervisors, Labour Workers
+2. **Partners Portal**: Sellers, Crop Doctors, Garden Advisors, Sales Managers, Nursery Owners, Traders
 3. **Staff Command Center**: Admin, Super Admin, Manager, Operator, Technical Staff, CA

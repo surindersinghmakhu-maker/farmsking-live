@@ -19,6 +19,9 @@ export type TabName =
   | 'settings'
   | 'referrals'
   | 'wallet'
+  | 'nursery'
+  | 'stock'
+  | 'nursery-accounts'
   | 'trainer-dashboard';
 
 export const ROLE_TABS: Record<string, { tabs: TabName[] }> = {
@@ -31,7 +34,7 @@ export const ROLE_TABS: Record<string, { tabs: TabName[] }> = {
   FARM_ADVISOR: { tabs: ['index', 'farmers', 'schedule', 'settings', 'more'] },
   GARDEN_ADVISOR: { tabs: ['index', 'farmers', 'schedule', 'settings', 'more'] },
   AGENT: { tabs: ['index', 'referrals', 'wallet', 'more'] },
-  NURSERY_OWNER: { tabs: ['index', 'wallet', 'more'] },
+  NURSERY_OWNER: { tabs: ['index', 'nursery', 'stock', 'nursery-accounts', 'wallet', 'more'] },
   SUPERVISOR: { tabs: ['index', 'farm', 'records', 'wallet', 'more'] },
   OPERATOR: { tabs: ['index', 'orders', 'wallet', 'more'] },
   LABOUR: { tabs: ['index', 'shop', 'more'] },
@@ -88,6 +91,48 @@ export function getTabsForRole(role?: string | null): RoleTabItem[] {
           laser: ['#00ff87', '#10b981', '#059669'],
           border: 'rgba(16, 185, 129, 0.50)',
           shadow: '#10b981',
+        };
+      case 'nursery':
+        return {
+          key: 'nursery',
+          tabName: 'nursery',
+          label: 'Nursery',
+          icon: 'flower',
+          iconOutline: 'flower-outline',
+          path: `${tabBase}/nursery`,
+          color: '#10b981',
+          glow: ['rgba(16, 185, 129, 0.32)', 'rgba(5, 150, 105, 0.18)', 'rgba(16, 185, 129, 0.05)'],
+          laser: ['#00ff87', '#10b981', '#059669'],
+          border: 'rgba(16, 185, 129, 0.50)',
+          shadow: '#10b981',
+        };
+      case 'stock':
+        return {
+          key: 'stock',
+          tabName: 'stock',
+          label: 'Stock',
+          icon: 'cube',
+          iconOutline: 'cube-outline',
+          path: `${tabBase}/stock`,
+          color: '#0ea5e9',
+          glow: ['rgba(14, 165, 233, 0.32)', 'rgba(2, 132, 199, 0.18)', 'rgba(14, 165, 233, 0.05)'],
+          laser: ['#38bdf8', '#0ea5e9', '#0284c7'],
+          border: 'rgba(14, 165, 233, 0.50)',
+          shadow: '#0ea5e9',
+        };
+      case 'nursery-accounts':
+        return {
+          key: 'nursery-accounts',
+          tabName: 'nursery-accounts',
+          label: 'Accounts',
+          icon: 'stats-chart',
+          iconOutline: 'stats-chart-outline',
+          path: `${tabBase}/nursery-accounts`,
+          color: '#f59e0b',
+          glow: ['rgba(245, 158, 11, 0.32)', 'rgba(217, 119, 6, 0.18)', 'rgba(245, 158, 11, 0.05)'],
+          laser: ['#fbbf24', '#f59e0b', '#d97706'],
+          border: 'rgba(245, 158, 11, 0.50)',
+          shadow: '#f59e0b',
         };
       case 'records':
         return {

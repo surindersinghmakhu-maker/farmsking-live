@@ -111,4 +111,15 @@ export class NurseryController {
   completeBooking(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() body: any) {
     return this.nurseryService.completeBookingOrder(user, id, body);
   }
+
+  @Get('my-commissions')
+  getMyCommissions(@CurrentUser() user: AuthUser) {
+    return this.nurseryService.getMyCommissions(user);
+  }
+
+  @Post('transfer-to-farm')
+  @Roles(Role.NURSERY_OWNER, Role.ADMIN, Role.SUPER_ADMIN)
+  transferToOwnFarm(@CurrentUser() user: AuthUser, @Body() body: any) {
+    return this.nurseryService.transferToOwnFarm(user, body);
+  }
 }

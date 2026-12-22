@@ -14,6 +14,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -22,6 +23,7 @@ import {
   View,
  RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { CommissionHisabSection } from '@/src/components/CommissionHisabSection';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from '@/src/utils/haptics';
 import ViewShot from 'react-native-view-shot';
@@ -1523,19 +1525,24 @@ export default function RecordsScreen() {
         balance: -pending, // pending > 0 is Payable (-balance in Party convention)
         photoUrl: w.photoUrl || null,
         createdAt: w.createdAt || new Date().toISOString(),
+        lastTransactionAt: w.lastTransactionAt || w.createdAt || new Date().toISOString(),
         __type: 'LABOUR',
         isWorker: true,
       } as any);
     });
-    return list;
+    return list.sort((a, b) => {
+      const msA = new Date(a.lastTransactionAt || a.createdAt || 0).getTime();
+      const msB = new Date(b.lastTransactionAt || b.createdAt || 0).getTime();
+      return msB - msA;
+    });
   }, [parties, expenseLabourWorkers]);
 
   const receivableParties = useMemo(
-    () => unifiedAccountParties.filter((p) => p.balance > 0).sort((a, b) => b.balance - a.balance),
+    () => unifiedAccountParties.filter((p) => p.balance > 0),
     [unifiedAccountParties],
   );
   const payableParties = useMemo(
-    () => unifiedAccountParties.filter((p) => p.balance < 0).sort((a, b) => a.balance - b.balance),
+    () => unifiedAccountParties.filter((p) => p.balance < 0),
     [unifiedAccountParties],
   );
   const totalReceivable = useMemo(() => receivableParties.reduce((sum, p) => sum + p.balance, 0), [receivableParties]);
@@ -4757,6 +4764,10 @@ export default function RecordsScreen() {
                       })}
                     </View>
                   )}
+
+                  <View style={{ marginTop: 12 }}>
+                    <CommissionHisabSection />
+                  </View>
                 </ScrollView>
               ) : khataSubView === 'ALL_PARTIES' && canViewParties ? (
                 <ScrollView
@@ -5028,6 +5039,19 @@ export default function RecordsScreen() {
                               </View>
                             </View>
                           </View>
+                          <TouchableOpacity
+                            onPress={() => {
+                              const fRef = encodeURIComponent(user?.kingId || user?.mobile || '');
+                              const bRef = encodeURIComponent((statement.party as any)?.mobile || '');
+                              const link = `https://farmsking.in/buyer-hisab?f=${fRef}&b=${bRef}`;
+                              const msg = `🌾 ${user?.farmName || user?.name || 'FarmsKing'} - Khata Hisab\nParty: ${statement.party.name}\nView your statement & bills: ${link}`;
+                              Share.share({ message: msg }).catch(() => {});
+                            }}
+                            style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? 'rgba(22,163,74,0.18)' : '#dcfce7', marginRight: 6 }}
+                            accessibilityLabel="Share Hisab Link"
+                          >
+                            <Ionicons name="share-social-outline" size={18} color="#16a34a" />
+                          </TouchableOpacity>
                           <TouchableOpacity
                             onPress={closeStatementModal}
                             style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9' }}

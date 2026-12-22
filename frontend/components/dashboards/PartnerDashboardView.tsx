@@ -12,6 +12,7 @@ import { useMyWallet } from '@/src/hooks/useWallet';
 import { useMyWithdrawals } from '@/src/hooks/useWithdrawals';
 import { useMyReferrals } from '@/src/hooks/useReferrals';
 import { useExecutiveTheme } from '@/src/store/theme-context';
+import { CommissionHisabSection } from '@/src/components/CommissionHisabSection';
 
 function startOfDay(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -216,6 +217,8 @@ export const PartnerDashboardView: React.FC = () => {
             ))
           )}
         </View>
+
+        <CommissionHisabSection />
 
       </View>
     </ScrollView>

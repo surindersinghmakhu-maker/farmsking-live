@@ -44,12 +44,12 @@ const ROLE_DISPLAY: Record<string, { label: string; icon: string }> = {
   LABOUR: { label: 'Labour / Worker', icon: '👷' },
 };
 
-function getTimeBasedGreeting(): string {
+function getTimeBasedGreetingKey(): 'goodMorning' | 'goodAfternoon' | 'goodEvening' | 'goodNight' {
   const hour = new Date().getHours();
-  if (hour < 12) return 'Good Morning';
-  if (hour < 17) return 'Good Afternoon';
-  if (hour < 21) return 'Good Evening';
-  return 'Good Night';
+  if (hour < 12) return 'goodMorning';
+  if (hour < 17) return 'goodAfternoon';
+  if (hour < 21) return 'goodEvening';
+  return 'goodNight';
 }
 
 export const RoleHeader: React.FC<RoleHeaderProps> = ({
@@ -237,17 +237,39 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
             onPress={onAvatarPress || (() => router.push('/profile'))}
             style={[
               styles.freshProfilePill,
-              {
-                maxWidth: isDesktop ? 460 : '100%',
-                backgroundColor: isDark ? 'rgba(13, 35, 24, 0.90)' : 'rgba(255, 255, 255, 0.94)',
-                borderWidth: 1,
-                borderColor: isDark ? 'rgba(74, 222, 128, 0.30)' : 'rgba(22, 163, 74, 0.24)',
-                borderRadius: 16,
-                overflow: 'hidden',
-                ...premiumShadow(isDark ? '#000000' : '#15803d', 'sm'),
-              },
+              currentRole === 'LABOUR'
+                ? {
+                    maxWidth: isDesktop ? 460 : '100%',
+                    backgroundColor: 'transparent',
+                    borderWidth: 0,
+                    borderRadius: 16,
+                    overflow: 'hidden',
+                  }
+                : {
+                    maxWidth: isDesktop ? 460 : '100%',
+                    backgroundColor: isDark ? 'rgba(13, 35, 24, 0.90)' : 'rgba(255, 255, 255, 0.94)',
+                    borderWidth: 1,
+                    borderColor: isDark ? 'rgba(74, 222, 128, 0.30)' : 'rgba(22, 163, 74, 0.24)',
+                    borderRadius: 16,
+                    overflow: 'hidden',
+                    ...premiumShadow(isDark ? '#000000' : '#15803d', 'sm'),
+                  },
             ]}
           >
+            {currentRole === 'LABOUR' ? (
+              <LinearGradient
+                colors={
+                  isDark
+                    ? ['rgba(9, 24, 16, 0.90)', 'rgba(9, 24, 16, 0.55)', 'rgba(9, 24, 16, 0)']
+                    : ['rgba(255, 255, 255, 0.94)', 'rgba(255, 255, 255, 0.62)', 'rgba(255, 255, 255, 0)']
+                }
+                locations={[0, 0.62, 1]}
+                start={{ x: 0, y: 0.5 }}
+                end={{ x: 1, y: 0.5 }}
+                style={StyleSheet.absoluteFill}
+                pointerEvents="none"
+              />
+            ) : null}
             <View
               style={[
                 styles.freshAvatarOuterRing,
@@ -267,7 +289,7 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
                 ]}
                 numberOfLines={1}
               >
-                {greeting}
+                {t(getTimeBasedGreetingKey(), 'Good Morning')}
               </Text>
               <Text
                 style={[

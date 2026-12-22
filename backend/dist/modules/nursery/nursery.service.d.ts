@@ -5,6 +5,7 @@ export declare class NurseryService {
     private readonly prisma;
     constructor(prisma: PrismaService);
     private num;
+    private createLinkedSaleBill;
     getDashboard(user: AuthUser): Promise<{
         summary: {
             totalPlots: number;
@@ -139,6 +140,7 @@ export declare class NurseryService {
             sellingPricePerPlant: Prisma.Decimal;
             totalMortalityLoss: Prisma.Decimal;
             totalRevenue: Prisma.Decimal;
+            locationTag: string | null;
         }[];
         stockLossLogs: {
             id: string;
@@ -190,6 +192,7 @@ export declare class NurseryService {
             inventoryItemId: string | null;
             completedAt: Date | null;
             commissionAmount: Prisma.Decimal;
+            saleBillId: string | null;
             qty: number;
             buyerMobile: string | null;
             batchId: string | null;
@@ -205,6 +208,10 @@ export declare class NurseryService {
             buyerVillage: string | null;
             buyerPartyId: string | null;
             commissionPartyId: string | null;
+            isThirdPartyOrder: boolean;
+            supplierPartyId: string | null;
+            supplierName: string | null;
+            supplierRate: Prisma.Decimal;
             ratePerPlant: Prisma.Decimal;
             advancePaid: Prisma.Decimal;
             balanceDue: Prisma.Decimal;
@@ -222,21 +229,35 @@ export declare class NurseryService {
             ownerId: string;
             inventoryItemId: string | null;
             commissionAmount: Prisma.Decimal;
+            saleBillId: string | null;
             qty: number;
             paidAmount: Prisma.Decimal;
             seedLotId: string | null;
             batchId: string | null;
             buyerName: string | null;
             buyerPartyId: string | null;
-            flowType: string;
             supplierPartyId: string | null;
             supplierName: string | null;
+            flowType: string;
+            agentPartyId: string | null;
+            agentName: string | null;
             itemName: string;
             buyRate: Prisma.Decimal;
             sellRate: Prisma.Decimal;
             transportCost: Prisma.Decimal;
             netProfit: Prisma.Decimal;
             txDate: Date;
+        }[];
+        farmPlots: {
+            id: string;
+            name: string;
+            area: number;
+            cropCycles: {
+                id: string;
+                cropName: string;
+                variety: string | null;
+                status: import(".prisma/client").$Enums.CropStatus;
+            }[];
         }[];
     }>;
     createPlot(user: AuthUser, dto: {
@@ -431,6 +452,8 @@ export declare class NurseryService {
         moveToStockQty?: number;
         sellingPricePerPlant?: number;
         plantType?: string;
+        locationTag?: string;
+        shiftingCost?: number;
         notes?: string;
     }): Promise<{
         id: string;
@@ -586,6 +609,7 @@ export declare class NurseryService {
         sellingPricePerPlant: Prisma.Decimal;
         totalMortalityLoss: Prisma.Decimal;
         totalRevenue: Prisma.Decimal;
+        locationTag: string | null;
     }>;
     createSeedLot(user: AuthUser, dto: {
         plotId?: string;
@@ -632,11 +656,14 @@ export declare class NurseryService {
         supplierName?: string;
         buyerPartyId?: string;
         buyerName?: string;
+        agentPartyId?: string;
+        agentName?: string;
         inventoryItemId?: string;
         seedLotId?: string;
         itemName: string;
         variety?: string;
         plantType?: string;
+        locationTag?: string;
         qty: number;
         buyRate?: number;
         sellRate?: number;
@@ -658,15 +685,18 @@ export declare class NurseryService {
         ownerId: string;
         inventoryItemId: string | null;
         commissionAmount: Prisma.Decimal;
+        saleBillId: string | null;
         qty: number;
         paidAmount: Prisma.Decimal;
         seedLotId: string | null;
         batchId: string | null;
         buyerName: string | null;
         buyerPartyId: string | null;
-        flowType: string;
         supplierPartyId: string | null;
         supplierName: string | null;
+        flowType: string;
+        agentPartyId: string | null;
+        agentName: string | null;
         itemName: string;
         buyRate: Prisma.Decimal;
         sellRate: Prisma.Decimal;
@@ -684,6 +714,8 @@ export declare class NurseryService {
     } | null>;
     createBookingOrder(user: AuthUser, dto: {
         nurseryOwnerId?: string;
+        nurseryKingIdOrMobile?: string;
+        status?: 'ENQUIRY' | 'CONFIRMED';
         isOnBehalf?: boolean;
         buyerName: string;
         buyerMobile?: string;
@@ -691,6 +723,10 @@ export declare class NurseryService {
         buyerVillage?: string;
         buyerPartyId?: string;
         commissionPartyId?: string;
+        isThirdPartyOrder?: boolean;
+        supplierPartyId?: string;
+        supplierName?: string;
+        supplierRate?: number;
         inventoryItemId?: string;
         batchId?: string;
         plantName: string;
@@ -719,6 +755,7 @@ export declare class NurseryService {
         inventoryItemId: string | null;
         completedAt: Date | null;
         commissionAmount: Prisma.Decimal;
+        saleBillId: string | null;
         qty: number;
         buyerMobile: string | null;
         batchId: string | null;
@@ -734,6 +771,10 @@ export declare class NurseryService {
         buyerVillage: string | null;
         buyerPartyId: string | null;
         commissionPartyId: string | null;
+        isThirdPartyOrder: boolean;
+        supplierPartyId: string | null;
+        supplierName: string | null;
+        supplierRate: Prisma.Decimal;
         ratePerPlant: Prisma.Decimal;
         advancePaid: Prisma.Decimal;
         balanceDue: Prisma.Decimal;
@@ -741,8 +782,12 @@ export declare class NurseryService {
         expectedDeliveryDate: Date | null;
     }>;
     completeBookingOrder(user: AuthUser, bookingId: string, dto: {
+        deliveredQty?: number;
+        ratePerPlant?: number;
+        discountAmount?: number;
         finalPaymentReceived?: number;
         paymentMode?: string;
+        notes?: string;
     }): Promise<{
         id: string;
         createdAt: Date;
@@ -758,6 +803,7 @@ export declare class NurseryService {
         inventoryItemId: string | null;
         completedAt: Date | null;
         commissionAmount: Prisma.Decimal;
+        saleBillId: string | null;
         qty: number;
         buyerMobile: string | null;
         batchId: string | null;
@@ -773,10 +819,84 @@ export declare class NurseryService {
         buyerVillage: string | null;
         buyerPartyId: string | null;
         commissionPartyId: string | null;
+        isThirdPartyOrder: boolean;
+        supplierPartyId: string | null;
+        supplierName: string | null;
+        supplierRate: Prisma.Decimal;
         ratePerPlant: Prisma.Decimal;
         advancePaid: Prisma.Decimal;
         balanceDue: Prisma.Decimal;
         commissionAddedToOutstanding: boolean;
         expectedDeliveryDate: Date | null;
+    }>;
+    transferToOwnFarm(user: AuthUser, dto: {
+        inventoryItemId: string;
+        farmPlotId: string;
+        qty: number;
+        cropName?: string;
+        variety?: string;
+        notes?: string;
+    }): Promise<{
+        crop: {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            deletedAt: Date | null;
+            area: number | null;
+            cropName: string;
+            cropId: string | null;
+            plotId: string;
+            category: import(".prisma/client").$Enums.CropCategory | null;
+            variety: string | null;
+            plantCount: number | null;
+            sowingDate: Date | null;
+            transplantDate: Date | null;
+            expectedHarvestDate: Date | null;
+            actualHarvestDate: Date | null;
+            status: import(".prisma/client").$Enums.CropStatus;
+            stage: import(".prisma/client").$Enums.CropCycleStage;
+            unit: string | null;
+            harvestType: import(".prisma/client").$Enums.CropHarvestType;
+            notes: string | null;
+            assignedSchedule: string | null;
+            assignedAdvisorId: string | null;
+            hiringModel: import(".prisma/client").$Enums.HiringModelType | null;
+            subscriptionId: string | null;
+            advisorReviewStatus: import(".prisma/client").$Enums.CropAdvisorReviewStatus;
+            submittedToAdvisorAt: Date | null;
+            advisorAcceptedAt: Date | null;
+        };
+        transferredQty: number;
+        internalCost: number;
+    }>;
+    getMyCommissions(user: AuthUser): Promise<{
+        totalCommission: number;
+        pendingCommission: number;
+        entries: ({
+            id: string;
+            reference: string;
+            sourceType: "BOOKING";
+            nurseryName: string;
+            nurseryKingId: string | null;
+            buyerName: string;
+            buyerMobile: string | null;
+            itemName: string;
+            date: string;
+            commissionRate: number;
+            commissionAmount: number;
+            status: string;
+        } | {
+            id: string;
+            reference: string;
+            sourceType: "SALE";
+            nurseryName: string;
+            nurseryKingId: string | null;
+            buyerName: string;
+            itemName: string;
+            date: string;
+            commissionRate: number;
+            commissionAmount: number;
+            status: "ADDED_TO_KHATA";
+        })[];
     }>;
 }

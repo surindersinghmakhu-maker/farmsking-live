@@ -316,10 +316,21 @@ let LabourService = class LabourService {
                 }
             });
         }
-        return workers.map((w) => {
+        const mapped = workers.map((w) => {
             const totalEarned = w.workEntries.reduce((sum, e) => sum + Number(e.totalAmount), 0);
             const totalPaid = w.payments.reduce((sum, p) => sum + Number(p.amount), 0);
             const pendingBalance = totalEarned - totalPaid;
+            let latestMs = w.createdAt ? new Date(w.createdAt).getTime() : 0;
+            for (const e of w.workEntries) {
+                const ms = new Date(e.createdAt || e.workDate).getTime();
+                if (ms > latestMs)
+                    latestMs = ms;
+            }
+            for (const p of w.payments) {
+                const ms = new Date(p.createdAt || p.paymentDate).getTime();
+                if (ms > latestMs)
+                    latestMs = ms;
+            }
             const clean = (w.mobile || '').replace(/\D/g, '').slice(-10);
             const resolvedUser = w.user ?? (clean.length === 10 ? userByMobile10.get(clean) : undefined);
             const globalPhotoUrl = resolvedUser?.photoUrl || w.photoUrl || null;
@@ -332,8 +343,10 @@ let LabourService = class LabourService {
                 totalEarned,
                 totalPaid,
                 pendingBalance,
+                lastTransactionAt: new Date(latestMs).toISOString(),
             };
         });
+        return mapped.sort((a, b) => new Date(b.lastTransactionAt).getTime() - new Date(a.lastTransactionAt).getTime());
     }
     async updateWorker(user, id, dto) {
         await (0, supervisor_permission_util_1.assertSupervisorPermission)(this.prisma, user, 'labour', 'entry');
@@ -437,19 +450,30 @@ let LabourService = class LabourService {
         if (!worker) {
             throw new common_1.BadRequestException('Labour worker not found or does not belong to farmer.');
         }
-        const totalAmount = dto.quantity * dto.rate;
+        const isLeave = String(dto.workType || '').trim().toLowerCase().includes('leave') || String(dto.workType || '').trim().toLowerCase() === 'absent';
+        const effectiveRate = isLeave ? 0 : dto.rate;
+        const effectiveQty = dto.quantity || 1;
+        const totalAmount = isLeave ? 0 : effectiveQty * effectiveRate;
+        const targetCropCycleIds = isLeave
+            ? []
+            : dto.cropCycleIds?.length
+                ? Array.from(new Set(dto.cropCycleIds.filter(Boolean)))
+                : dto.cropCycleId
+                    ? [dto.cropCycleId]
+                    : [];
+        const primaryCropCycleId = isLeave ? null : (targetCropCycleIds[0] || dto.cropCycleId || null);
         const workEntry = await this.prisma.labourWorkEntry.create({
             data: {
                 farmerId,
                 workerId: dto.workerId,
                 farmId: dto.farmId || worker.farmId,
-                plotId: dto.plotId,
-                cropCycleId: dto.cropCycleId,
+                plotId: isLeave ? null : dto.plotId,
+                cropCycleId: primaryCropCycleId,
                 workDate: new Date(dto.workDate),
-                workType: dto.workType,
-                unit: dto.unit,
-                quantity: dto.quantity,
-                rate: dto.rate,
+                workType: isLeave ? 'Leave / Absent' : dto.workType,
+                unit: dto.unit || 'Days',
+                quantity: effectiveQty,
+                rate: effectiveRate,
                 totalAmount,
                 notes: dto.notes?.trim() || null,
                 recordedById,
@@ -458,35 +482,46 @@ let LabourService = class LabourService {
                 worker: { select: { id: true, name: true } },
             },
         });
-        if (dto.cropCycleId) {
+        if (targetCropCycleIds.length > 0) {
             try {
-                const cropCycle = await this.prisma.cropCycle.findUnique({
-                    where: { id: dto.cropCycleId },
-                    include: { plot: { select: { farmId: true } } },
+                let labourCat = await this.prisma.expenseCategory.findFirst({
+                    where: {
+                        OR: [
+                            { key: { contains: 'labour', mode: 'insensitive' } },
+                            { labelEn: { contains: 'Labour', mode: 'insensitive' } },
+                            { labelHi: { contains: 'मजदूरी', mode: 'insensitive' } },
+                        ],
+                    },
                 });
-                if (cropCycle) {
-                    let labourCat = await this.prisma.expenseCategory.findFirst({
-                        where: {
-                            OR: [
-                                { key: { contains: 'labour', mode: 'insensitive' } },
-                                { labelEn: { contains: 'Labour', mode: 'insensitive' } },
-                                { labelHi: { contains: 'मजदूरी', mode: 'insensitive' } },
-                            ],
-                        },
-                    });
-                    if (!labourCat) {
-                        labourCat = await this.prisma.expenseCategory.findFirst({ where: { isActive: true } });
-                    }
-                    if (labourCat) {
+                if (!labourCat) {
+                    labourCat = await this.prisma.expenseCategory.findFirst({ where: { isActive: true } });
+                }
+                if (labourCat) {
+                    const plotCount = targetCropCycleIds.length;
+                    const perPlotAmt = Math.round((totalAmount / plotCount) * 100) / 100;
+                    for (let i = 0; i < plotCount; i++) {
+                        const cycleId = targetCropCycleIds[i];
+                        const splitAmt = i === plotCount - 1
+                            ? Math.round((totalAmount - perPlotAmt * (plotCount - 1)) * 100) / 100
+                            : perPlotAmt;
+                        if (splitAmt <= 0 && totalAmount > 0)
+                            continue;
+                        const cropCycle = await this.prisma.cropCycle.findUnique({
+                            where: { id: cycleId },
+                            include: { plot: { select: { farmId: true } } },
+                        });
+                        if (!cropCycle)
+                            continue;
+                        const splitLabel = plotCount > 1 ? ` (Split ${i + 1}/${plotCount} plots)` : '';
                         await this.prisma.expense.create({
                             data: {
                                 farmId: cropCycle.plot.farmId,
                                 plotId: cropCycle.plotId,
-                                cropCycleId: dto.cropCycleId,
+                                cropCycleId: cycleId,
                                 categoryId: labourCat.id,
-                                amount: totalAmount,
+                                amount: splitAmt,
                                 expenseDate: new Date(dto.workDate),
-                                notes: `👷 Labour Work: ${dto.workType} (${worker.name}) - ${dto.quantity} ${dto.unit} @ ₹${dto.rate}`,
+                                notes: `👷 Labour Work: ${dto.workType} (${worker.name}) - ${dto.quantity} ${dto.unit} @ ₹${dto.rate}${splitLabel}`,
                                 paymentMode: client_1.PaymentMode.CASH,
                                 recordedById,
                             },
@@ -659,9 +694,15 @@ let LabourService = class LabourService {
             where: { workerId, deletedAt: null },
             orderBy: { paymentDate: 'asc' },
         });
+        const isLeaveType = (wt) => {
+            const n = String(wt || '').trim().toLowerCase();
+            return n.includes('leave') || n === 'absent';
+        };
         const totalEarned = workEntries.reduce((sum, e) => sum + Number(e.totalAmount), 0);
         const totalPaid = payments.reduce((sum, p) => sum + Number(p.amount), 0);
         const pendingBalance = totalEarned - totalPaid;
+        const totalWorkingDays = workEntries.filter((e) => !isLeaveType(e.workType)).length;
+        const totalLeaves = workEntries.filter((e) => isLeaveType(e.workType)).length;
         const combined = [
             ...workEntries.map((w) => ({
                 id: w.id,
@@ -712,6 +753,8 @@ let LabourService = class LabourService {
             totalEarned,
             totalPaid,
             pendingBalance,
+            totalWorkingDays,
+            totalLeaves,
             timeline: [...timeline].reverse(),
             workEntries,
             payments,
@@ -753,7 +796,7 @@ let LabourService = class LabourService {
                     defaultUnit: 'Days',
                     farmer: null,
                 },
-                summary: { totalEarned: 0, totalPaid: 0, pendingBalance: 0 },
+                summary: { totalEarned: 0, totalPaid: 0, pendingBalance: 0, totalWorkingDays: 0, totalLeaves: 0 },
                 workEntries: [],
                 payments: [],
             };
@@ -765,10 +808,16 @@ let LabourService = class LabourService {
                 profiles: [fallbackProfile],
             };
         }
+        const isLeaveType = (wt) => {
+            const n = String(wt || '').trim().toLowerCase();
+            return n.includes('leave') || n === 'absent';
+        };
         const profiles = workers.map((worker) => {
             const totalEarned = worker.workEntries.reduce((sum, e) => sum + Number(e.totalAmount), 0);
             const totalPaid = worker.payments.reduce((sum, p) => sum + Number(p.amount), 0);
             const pendingBalance = totalEarned - totalPaid;
+            const totalWorkingDays = worker.workEntries.filter((e) => !isLeaveType(e.workType)).length;
+            const totalLeaves = worker.workEntries.filter((e) => isLeaveType(e.workType)).length;
             return {
                 worker: {
                     id: worker.id,
@@ -785,6 +834,8 @@ let LabourService = class LabourService {
                     totalEarned,
                     totalPaid,
                     pendingBalance,
+                    totalWorkingDays,
+                    totalLeaves,
                 },
                 workEntries: worker.workEntries,
                 payments: worker.payments,

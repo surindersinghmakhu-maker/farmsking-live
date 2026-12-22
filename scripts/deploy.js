@@ -38,4 +38,7 @@ run('git commit -m "deploy: automatic live update release"', '.', true);
 run('git push origin HEAD:main', '.', true, 180000);
 run('git push hostinger HEAD:main', '.', true, 180000);
 
+// 4. Auto-submit updated URLs, llms.txt & sitemap to Search Engines / AI IndexNow after live deploy
+run('node scripts/seo-submit.js', '.', true, 30000);
+
 console.log('✅ All done! Deployed to Hostinger live server safely.');

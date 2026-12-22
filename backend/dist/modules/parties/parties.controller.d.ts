@@ -55,6 +55,7 @@ export declare class PartiesController {
     listMine(user: AuthUser): Promise<{
         photoUrl: string | null;
         balance: number;
+        lastTransactionAt: string;
         id: string;
         mobile: string | null;
         name: string;
@@ -288,6 +289,7 @@ export declare class PartiesController {
     }>;
     listUnifiedParties(user: AuthUser, role?: PartyRole): Promise<{
         photoUrl: string | null;
+        lastTransactionAt: string;
         roles: import(".prisma/client").$Enums.PartyRole[];
         id: string;
         kingId: string;

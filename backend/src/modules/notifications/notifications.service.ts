@@ -252,7 +252,7 @@ export class NotificationsService {
 
   listMine(user: AuthUser) {
     return this.prisma.notification.findMany({
-      where: { userId: user.id },
+      where: { userId: user.id, isRead: false },
       orderBy: { createdAt: 'desc' },
       take: 100,
     });

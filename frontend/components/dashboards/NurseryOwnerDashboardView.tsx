@@ -5,6 +5,7 @@ import {
   Platform,
   RefreshControl,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -39,19 +40,22 @@ import {
   useNurseryDashboard,
   useRecordNurseryTransaction,
   useStartNurseryBatch,
+  useTransferNurseryToOwnFarm,
   useUpdateBatchGermination,
   useUpdateNurseryDoseStatus,
 } from '@/src/hooks/useNursery';
+import * as Print from 'expo-print';
+import { CommissionHisabSection } from '@/src/components/CommissionHisabSection';
 import { lookupKingIdUser, type NurseryBatch, type NurseryBed, type NurseryBookingOrder, type NurseryInventoryItem, type NurseryPlot } from '@/src/api/nursery.api';
 import type { Party } from '@/src/types/api';
 
-type NurseryTab = 'BEDS' | 'STOCK' | 'SEEDS' | 'ORDERS' | 'TASKS' | 'TRADE';
+type NurseryTab = 'BEDS' | 'STOCK' | 'SEEDS' | 'ORDERS' | 'TASKS' | 'TRADE' | 'ACCOUNTS';
 
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 };
 
-export function NurseryOwnerDashboardView() {
+export function NurseryOwnerDashboardView({ initialTab = 'BEDS' }: { initialTab?: NurseryTab } = {}) {
   const { user } = useAuth();
   const { colors, isDark } = useExecutiveTheme();
   const { t } = useLanguage();
@@ -74,8 +78,9 @@ export function NurseryOwnerDashboardView() {
   const recordTx = useRecordNurseryTransaction();
   const createBooking = useCreateNurseryBooking();
   const completeBooking = useCompleteNurseryBooking();
+  const transferToFarm = useTransferNurseryToOwnFarm();
 
-  const [activeTab, setActiveTab] = useState<NurseryTab>('BEDS');
+  const [activeTab, setActiveTab] = useState<NurseryTab>(initialTab);
 
   // Modals
   const [showPlotModal, setShowPlotModal] = useState(false);
@@ -94,6 +99,17 @@ export function NurseryOwnerDashboardView() {
     useOwnSeedQty: '',
   });
   const [sowSupplier, setSowSupplier] = useState<Party | null>(null);
+  const [selectedSowBedIds, setSelectedSowBedIds] = useState<string[]>([]);
+  const [selectedSowPlotIds, setSelectedSowPlotIds] = useState<string[]>([]);
+
+  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const monthStartStr = useMemo(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+  }, []);
+  const [accFromDate, setAccFromDate] = useState<string>(monthStartStr);
+  const [accToDate, setAccToDate] = useState<string>(todayStr);
+  const [accPreset, setAccPreset] = useState<'MONTH' | '30D' | 'ALL'>('MONTH');
 
   const [activeBatchModal, setActiveBatchModal] = useState<NurseryBatch | null>(null);
   const [germForm, setGermForm] = useState({ germinatedQty: '', damagedQty: '', markReady: true });
@@ -130,14 +146,23 @@ export function NurseryOwnerDashboardView() {
     advancePaid: '0',
     commissionType: 'PERCENT' as 'NONE' | 'PERCENT' | 'PER_PLANT',
     commissionRate: '5',
+    isThirdPartyOrder: false,
+    supplierRate: '',
   });
   const [bookingBuyerParty, setBookingBuyerParty] = useState<Party | null>(null);
+  const [bookingSupplierParty, setBookingSupplierParty] = useState<Party | null>(null);
   const [receiptOrder, setReceiptOrder] = useState<NurseryBookingOrder | null>(null);
+  const [completingOrder, setCompletingOrder] = useState<NurseryBookingOrder | null>(null);
+  const [completeOrderForm, setCompleteOrderForm] = useState({ deliveredQty: '', ratePerPlant: '', discountAmount: '0', finalPaymentReceived: '' });
+
+  const [farmTransferTarget, setFarmTransferTarget] = useState<NurseryInventoryItem | null>(null);
+  const [farmTransferForm, setFarmTransferForm] = useState({ farmPlotId: '', qty: '', cropName: '', notes: '' });
 
   const [tradeModalFlow, setTradeModalFlow] = useState<'STOCK_PURCHASE' | 'DIRECT_TRADE' | 'COMMISSION_HISSA' | 'OWN_SALE' | 'SEED_SALE' | null>(null);
-  const [tradeForm, setTradeForm] = useState({ itemName: '', variety: '', qty: '', buyRate: '', sellRate: '', transportCost: '0', commissionType: 'PERCENT' as 'PERCENT' | 'PER_PLANT', commissionRate: '5', inventoryItemId: '', seedLotId: '' });
+  const [tradeForm, setTradeForm] = useState({ itemName: '', variety: '', qty: '', buyRate: '', sellRate: '', locationTag: '', transportCost: '0', commissionType: 'PERCENT' as 'PERCENT' | 'PER_PLANT', commissionRate: '0', inventoryItemId: '', seedLotId: '' });
   const [tradeSupplier, setTradeSupplier] = useState<Party | null>(null);
   const [tradeBuyer, setTradeBuyer] = useState<Party | null>(null);
+  const [tradeAgent, setTradeAgent] = useState<Party | null>(null);
 
   const summary = data?.summary;
   const plots = data?.plots ?? [];
@@ -151,6 +176,89 @@ export function NurseryOwnerDashboardView() {
     });
     return map;
   }, [activeBatches]);
+
+  const accountsLedger = useMemo(() => {
+    const fromMs = accPreset === 'ALL' ? 0 : new Date(`${accFromDate}T00:00:00`).getTime();
+    const toMs = accPreset === 'ALL' ? Number.MAX_SAFE_INTEGER : new Date(`${accToDate}T23:59:59`).getTime();
+    const inRange = (dateStr?: string | null) => {
+      if (!dateStr) return accPreset === 'ALL';
+      const ms = new Date(dateStr).getTime();
+      if (Number.isNaN(ms)) return false;
+      return ms >= fromMs && ms <= toMs;
+    };
+
+    const rows: { id: string; date: string; title: string; subtitle: string; buy: number; sell: number; net: number }[] = [];
+
+    for (const tx of data?.transactions ?? []) {
+      if (!inRange(tx.txDate)) continue;
+      const qty = Number(tx.qty || 0);
+      const buy = Number(tx.buyRate || 0) * qty;
+      const sell = Number(tx.sellRate || 0) * qty + Number(tx.commissionAmount || 0);
+      const net = tx.netProfit !== undefined && tx.netProfit !== null ? Number(tx.netProfit) : (sell - buy);
+      rows.push({
+        id: `tx_${tx.id}`,
+        date: tx.txDate,
+        title: tx.itemName,
+        subtitle: `${tx.flowType.replace(/_/g, ' ')}${tx.buyerName ? ` · ${tx.buyerName}` : tx.supplierName ? ` · ${tx.supplierName}` : ''}`,
+        buy,
+        sell,
+        net,
+      });
+    }
+
+    for (const b of data?.batches ?? []) {
+      const bDate = (b as any).sowDate || (b as any).createdAt;
+      if (!inRange(bDate)) continue;
+      const cost = Number(b.seedCost || 0) + Number(b.labourCost || 0) + Number(b.graftingCost || 0);
+      if (cost <= 0) continue;
+      rows.push({
+        id: `batch_${b.id}`,
+        date: bDate,
+        title: `${b.cropName} (Batch Cost)`,
+        subtitle: `Planted: ${b.plantedQty}`,
+        buy: cost,
+        sell: 0,
+        net: -cost,
+      });
+    }
+
+    for (const ord of data?.bookings ?? []) {
+      if (!inRange(ord.createdAt)) continue;
+      const income = Number(ord.advancePaid || 0);
+      if (income <= 0) continue;
+      rows.push({
+        id: `ord_${ord.id}`,
+        date: ord.createdAt,
+        title: `Order #${ord.bookingCode} · ${ord.plantName}`,
+        subtitle: `${ord.buyerName} (${ord.status})`,
+        buy: 0,
+        sell: income,
+        net: income,
+      });
+    }
+
+    for (const loss of data?.stockLossLogs ?? []) {
+      const lDate = loss.lossDate || loss.createdAt;
+      if (!inRange(lDate)) continue;
+      const lossAmt = Number(loss.lossValue || 0);
+      if (lossAmt <= 0) continue;
+      rows.push({
+        id: `loss_${loss.id}`,
+        date: lDate,
+        title: `Mortality / Dead Loss`,
+        subtitle: `${loss.qty || 0} pcs · ${loss.reason || 'Loss'}`,
+        buy: lossAmt,
+        sell: 0,
+        net: -lossAmt,
+      });
+    }
+
+    rows.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    const totalBuy = rows.reduce((s, r) => s + r.buy, 0);
+    const totalSell = rows.reduce((s, r) => s + r.sell, 0);
+    const netProfit = totalSell - totalBuy;
+    return { rows, totalBuy, totalSell, netProfit };
+  }, [data, accFromDate, accToDate, accPreset]);
 
   const handleLookupKingId = async () => {
     if (!bookingForm.lookupQuery.trim()) return;
@@ -177,8 +285,9 @@ export function NurseryOwnerDashboardView() {
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <RoleHeader
         currentRole="NURSERY_OWNER"
-        profileName={user?.name || 'Nursery Owner'}
-        subtitle={t('nurseryTitle', 'Nursery Command Center')}
+        profileName={user?.farmName || user?.name || 'Nursery Owner'}
+        subtitle={t('nurseryTitle', 'Nursery')}
+        avatarUrl={user?.photoUrl || undefined}
       />
 
       <ScrollView
@@ -194,30 +303,30 @@ export function NurseryOwnerDashboardView() {
         >
           <View style={styles.heroHeaderRow}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.heroTitle}>{t('nurseryTitle', 'Nursery Command Center')}</Text>
+              <Text style={styles.heroTitle}>{t('nurseryTitle', 'Nursery')}</Text>
               <Text style={styles.heroSub}>
-                Fields: {summary?.totalPlots ?? 0} · Beds: {summary?.activeBeds ?? 0} Active / {summary?.freeBeds ?? 0} Free
+                Fields: {summary?.totalPlots ?? 0} · Active: {summary?.activeBeds ?? 0} · Free: {summary?.freeBeds ?? 0}
               </Text>
             </View>
             <TouchableOpacity style={styles.heroAddBtn} onPress={() => { tap(); setShowPlotModal(true); }}>
-              <Ionicons name="add-circle" size={16} color="#065f46" />
-              <Text style={styles.heroAddBtnText}>{t('nurseryAddPlot', 'Add Field')}</Text>
+              <Ionicons name="add-circle" size={15} color="#065f46" />
+              <Text style={styles.heroAddBtnText}>Field</Text>
             </TouchableOpacity>
           </View>
 
           <View style={styles.kpiRow}>
             <View style={styles.kpiBox}>
-              <Text style={styles.kpiLabel}>{t('nurseryReadyStock', 'Ready Plants')}</Text>
+              <Text style={styles.kpiLabel}>Ready</Text>
               <Text style={styles.kpiVal}>{(summary?.totalReadyPlants ?? 0).toLocaleString('en-IN')}</Text>
               <Text style={styles.kpiTiny}>Dead: {summary?.totalDeadPlants ?? 0}</Text>
             </View>
             <View style={styles.kpiBox}>
-              <Text style={styles.kpiLabel}>Pending Orders</Text>
+              <Text style={styles.kpiLabel}>Orders</Text>
               <Text style={styles.kpiVal}>{summary?.pendingBookings ?? 0}</Text>
               <Text style={styles.kpiTiny}>Hissa: {formatInr(summary?.commissionEarned ?? 0)}</Text>
             </View>
             <View style={styles.kpiBox}>
-              <Text style={styles.kpiLabel}>{t('nurseryNetProfit', 'Net Profit')}</Text>
+              <Text style={styles.kpiLabel}>Profit</Text>
               <Text style={[styles.kpiVal, { color: (summary?.netProfit ?? 0) >= 0 ? '#86efac' : '#fca5a5' }]}>
                 {formatInr(summary?.netProfit ?? 0)}
               </Text>
@@ -230,12 +339,13 @@ export function NurseryOwnerDashboardView() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabRow}>
           {(
             [
-              { key: 'BEDS', label: t('nurseryBedsTab', 'Plots & Beds'), icon: 'grid-outline' },
-              { key: 'STOCK', label: t('nurseryStockTab', 'Plant Stock'), icon: 'leaf-outline' },
-              { key: 'SEEDS', label: t('nurserySeedsTab', 'Seed Stock'), icon: 'nutrition-outline' },
-              { key: 'ORDERS', label: t('nurseryBookingsTab', 'Orders'), icon: 'receipt-outline' },
-              { key: 'TASKS', label: t('nurseryTasksTab', 'Dose & Labour'), icon: 'construct-outline' },
-              { key: 'TRADE', label: t('nurseryTradeTab', 'Trade & Hissa'), icon: 'swap-horizontal-outline' },
+              { key: 'BEDS', label: 'Beds' },
+              { key: 'STOCK', label: 'Stock' },
+              { key: 'SEEDS', label: 'Seeds' },
+              { key: 'ORDERS', label: 'Orders' },
+              { key: 'TASKS', label: 'Tasks' },
+              { key: 'TRADE', label: 'Trade' },
+              { key: 'ACCOUNTS', label: 'Accounts' },
             ] as const
           ).map((tab) => {
             const active = activeTab === tab.key;
@@ -251,7 +361,6 @@ export function NurseryOwnerDashboardView() {
                   },
                 ]}
               >
-                <Ionicons name={tab.icon} size={14} color={active ? '#ffffff' : colors.text} />
                 <Text style={[styles.tabText, { color: active ? '#ffffff' : colors.text }]}>{tab.label}</Text>
               </TouchableOpacity>
             );
@@ -259,18 +368,18 @@ export function NurseryOwnerDashboardView() {
         </ScrollView>
 
         {isLoading ? (
-          <ActivityIndicator color="#16a34a" size="large" style={{ marginVertical: 30 }} />
+          <ActivityIndicator color="#16a34a" size="large" style={{ marginVertical: 24 }} />
         ) : activeTab === 'BEDS' ? (
-          <View style={{ gap: 12 }}>
+          <View style={{ gap: 8 }}>
             {plots.length === 0 ? (
-              <View style={[styles.card, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, alignItems: 'center', padding: 24 }]}>
-                <Ionicons name="leaf-outline" size={32} color="#16a34a" />
-                <Text style={[styles.cardTitle, { color: colors.text, marginTop: 8 }]}>No Nursery Fields Yet</Text>
-                <Text style={{ fontSize: 12, color: colors.textMuted, textAlign: 'center', marginTop: 4 }}>
-                  Create your first Nursery Plot (Polyhouse / Shade-Net / Open Field) with numbered Beds to track seeds, germination, grafting, and profit.
+              <View style={[styles.card, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, alignItems: 'center', padding: 18 }]}>
+                <Ionicons name="leaf-outline" size={28} color="#16a34a" />
+                <Text style={[styles.cardTitle, { color: colors.text, marginTop: 6 }]}>No Fields Yet</Text>
+                <Text style={{ fontSize: 11.5, color: colors.textMuted, textAlign: 'center', marginTop: 3 }}>
+                  Add a plot with beds to track batches & profit.
                 </Text>
-                <TouchableOpacity style={[styles.primaryBtn, { marginTop: 12 }]} onPress={() => setShowPlotModal(true)}>
-                  <Text style={styles.primaryBtnText}>+ Create Nursery Field & Beds</Text>
+                <TouchableOpacity style={[styles.primaryBtn, { marginTop: 10 }]} onPress={() => setShowPlotModal(true)}>
+                  <Text style={styles.primaryBtnText}>+ Add Field</Text>
                 </TouchableOpacity>
               </View>
             ) : (
@@ -279,7 +388,7 @@ export function NurseryOwnerDashboardView() {
                   <View style={styles.rowBetween}>
                     <View>
                       <Text style={[styles.cardTitle, { color: colors.text }]}>{plot.name}</Text>
-                      <Text style={{ fontSize: 11, color: colors.textMuted }}>
+                      <Text style={{ fontSize: 10.5, color: colors.textMuted }}>
                         {plot.plotType.replace('_', ' ')} {plot.totalArea ? `· ${plot.totalArea} ${plot.areaUnit}` : ''} · {plot.beds.length} Beds
                       </Text>
                     </View>
@@ -287,10 +396,12 @@ export function NurseryOwnerDashboardView() {
                       style={styles.smallPillBtn}
                       onPress={() => {
                         setSowTarget({ plot });
+                        setSelectedSowPlotIds([plot.id]);
+                        setSelectedSowBedIds([]);
                         setSowForm((f) => ({ ...f, cropName: '', variety: '', plantedQty: '', seedCost: '' }));
                       }}
                     >
-                      <Text style={styles.smallPillBtnText}>+ Start Batch</Text>
+                      <Text style={styles.smallPillBtnText}>+ Batch</Text>
                     </TouchableOpacity>
                   </View>
 
@@ -323,6 +434,8 @@ export function NurseryOwnerDashboardView() {
                               });
                             } else {
                               setSowTarget({ plot, bed });
+                              setSelectedSowBedIds([bed.id]);
+                              setSelectedSowPlotIds([]);
                             }
                           }}
                           style={[styles.bedTile, { backgroundColor: bg, borderColor: border }]}
@@ -343,7 +456,7 @@ export function NurseryOwnerDashboardView() {
                               </Text>
                             </View>
                           ) : (
-                            <Text style={{ fontSize: 10, color: colors.textMuted, marginTop: 6 }}>Tap to Sow / Kalam</Text>
+                            <Text style={{ fontSize: 10, color: colors.textMuted, marginTop: 4 }}>Sow / Kalam</Text>
                           )}
                         </TouchableOpacity>
                       );
@@ -354,11 +467,11 @@ export function NurseryOwnerDashboardView() {
             )}
           </View>
         ) : activeTab === 'STOCK' ? (
-          <View style={{ gap: 10 }}>
+          <View style={{ gap: 8 }}>
             <View style={styles.rowBetween}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>Ready Plant Stock ({data?.inventoryItems.length ?? 0})</Text>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Plant Stock ({data?.inventoryItems.length ?? 0})</Text>
               <TouchableOpacity style={styles.smallPillBtn} onPress={() => setTradeModalFlow('STOCK_PURCHASE')}>
-                <Text style={styles.smallPillBtnText}>+ Buy Stock</Text>
+                <Text style={styles.smallPillBtnText}>+ Buy</Text>
               </TouchableOpacity>
             </View>
             {(data?.inventoryItems ?? []).map((item) => {
@@ -370,20 +483,35 @@ export function NurseryOwnerDashboardView() {
                       <Text style={[styles.cardTitle, { color: colors.text }]}>
                         {item.plantName} {item.variety ? `(${item.variety})` : ''} {item.isGrafted ? '· Grafted' : ''}
                       </Text>
-                      <Text style={{ fontSize: 11, color: colors.textMuted }}>
-                        Avail: {item.availableQty} · Reserved: {item.reservedQty} · Sold: {item.soldQty} · Dead: {item.deadQty}
+                      {item.locationTag ? (
+                        <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#0284c7', marginTop: 1 }}>
+                          📍 {item.locationTag}
+                        </Text>
+                      ) : null}
+                      <Text style={{ fontSize: 10.5, color: colors.textMuted }}>
+                        Avail: {item.availableQty} · Res: {item.reservedQty} · Sold: {item.soldQty} · Dead: {item.deadQty}
                       </Text>
-                      <Text style={{ fontSize: 11, color: colors.textMuted, marginTop: 2 }}>
-                        Avg Cost: {formatInr(Number(item.avgCostPerPlant))} · Sell: {formatInr(Number(item.sellingPricePerPlant))} · Net: <Text style={{ color: itemProfit >= 0 ? '#16a34a' : '#dc2626', fontFamily: FONT.bold }}>{formatInr(itemProfit)}</Text>
+                      <Text style={{ fontSize: 10.5, color: colors.textMuted, marginTop: 1 }}>
+                        Cost: {formatInr(Number(item.avgCostPerPlant))} · Sell: {formatInr(Number(item.sellingPricePerPlant))} · Net: <Text style={{ color: itemProfit >= 0 ? '#16a34a' : '#dc2626', fontFamily: FONT.bold }}>{formatInr(itemProfit)}</Text>
                       </Text>
                     </View>
                   </View>
-                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+                  <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
                     <TouchableOpacity
                       style={[styles.secondaryBtn, { flex: 1, borderColor: '#dc2626' }]}
                       onPress={() => { setLossTarget(item); setLossForm({ qty: '', reason: 'Weather / Heat Stress' }); }}
                     >
-                      <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#dc2626' }}>Log Dead / Loss</Text>
+                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#dc2626' }}>Dead / Loss</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.secondaryBtn, { flex: 1, borderColor: '#0284c7' }]}
+                      onPress={() => {
+                        const firstPlot = data?.farmPlots?.[0]?.id || '';
+                        setFarmTransferTarget(item);
+                        setFarmTransferForm({ farmPlotId: firstPlot, qty: '', cropName: item.plantName, notes: '' });
+                      }}
+                    >
+                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#0284c7' }}>Plant in Farm</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={[styles.primaryBtn, { flex: 1 }]}
@@ -398,7 +526,7 @@ export function NurseryOwnerDashboardView() {
                         setTradeModalFlow('OWN_SALE');
                       }}
                     >
-                      <Text style={styles.primaryBtnText}>Sell Stock</Text>
+                      <Text style={styles.primaryBtnText}>Sell</Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -406,11 +534,11 @@ export function NurseryOwnerDashboardView() {
             })}
           </View>
         ) : activeTab === 'SEEDS' ? (
-          <View style={{ gap: 10 }}>
+          <View style={{ gap: 8 }}>
             <View style={styles.rowBetween}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>Seed Production Lots ({data?.seedLots.length ?? 0})</Text>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Seed Lots ({data?.seedLots.length ?? 0})</Text>
               <TouchableOpacity style={styles.smallPillBtn} onPress={() => setShowSeedModal(true)}>
-                <Text style={styles.smallPillBtnText}>+ Add Seed Lot</Text>
+                <Text style={styles.smallPillBtnText}>+ Seed</Text>
               </TouchableOpacity>
             </View>
             {(data?.seedLots ?? []).map((lot) => (
@@ -418,11 +546,11 @@ export function NurseryOwnerDashboardView() {
                 <View style={styles.rowBetween}>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.cardTitle, { color: colors.text }]}>{lot.cropName} {lot.variety ? `(${lot.variety})` : ''} · {lot.lotNumber}</Text>
-                    <Text style={{ fontSize: 11, color: colors.textMuted }}>
-                      Avail: {lot.availableQty} {lot.unitLabel} · Sold: {lot.soldQty} · Used in Beds: {lot.usedInNurseryQty} · Germ: {lot.germinationPct ?? '-'}%
+                    <Text style={{ fontSize: 10.5, color: colors.textMuted }}>
+                      Avail: {lot.availableQty} {lot.unitLabel} · Sold: {lot.soldQty} · Used: {lot.usedInNurseryQty} · Germ: {lot.germinationPct ?? '-'}%
                     </Text>
-                    <Text style={{ fontSize: 11, color: '#16a34a', fontFamily: FONT.bold, marginTop: 2 }}>
-                      Cost/{lot.unitLabel}: {formatInr(Number(lot.costPerUnit))} · Sell/{lot.unitLabel}: {formatInr(Number(lot.sellingPricePerUnit))}
+                    <Text style={{ fontSize: 10.5, color: '#16a34a', fontFamily: FONT.bold, marginTop: 1 }}>
+                      Cost: {formatInr(Number(lot.costPerUnit))} · Sell: {formatInr(Number(lot.sellingPricePerUnit))}
                     </Text>
                   </View>
                   <TouchableOpacity
@@ -432,18 +560,18 @@ export function NurseryOwnerDashboardView() {
                       setTradeModalFlow('SEED_SALE');
                     }}
                   >
-                    <Text style={styles.smallPillBtnText}>Sell Seed</Text>
+                    <Text style={styles.smallPillBtnText}>Sell</Text>
                   </TouchableOpacity>
                 </View>
               </View>
             ))}
           </View>
         ) : activeTab === 'ORDERS' ? (
-          <View style={{ gap: 10 }}>
+          <View style={{ gap: 8 }}>
             <View style={styles.rowBetween}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>Plant Orders & Bookings ({data?.bookings.length ?? 0})</Text>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Orders ({data?.bookings.length ?? 0})</Text>
               <TouchableOpacity style={styles.smallPillBtn} onPress={() => setShowBookingModal(true)}>
-                <Text style={styles.smallPillBtnText}>+ New Order / Book</Text>
+                <Text style={styles.smallPillBtnText}>+ Order</Text>
               </TouchableOpacity>
             </View>
             {(data?.bookings ?? []).map((ord) => (
@@ -451,12 +579,12 @@ export function NurseryOwnerDashboardView() {
                 <View style={styles.rowBetween}>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.cardTitle, { color: colors.text }]}>
-                      #{ord.bookingCode} · {ord.plantName} ({ord.qty} pcs)
+                      #{ord.bookingCode} · {ord.plantName} ({ord.qty})
                     </Text>
-                    <Text style={{ fontSize: 11, color: colors.textMuted }}>
-                      Buyer: {ord.buyerName} {ord.buyerKingId ? `(${ord.buyerKingId})` : ''} · Booked By: {ord.bookedByName} {ord.bookedByKingId ? `(${ord.bookedByKingId})` : ''}
+                    <Text style={{ fontSize: 10.5, color: colors.textMuted }}>
+                      {ord.buyerName} {ord.buyerKingId ? `(${ord.buyerKingId})` : ''} · By: {ord.bookedByName}
                     </Text>
-                    <Text style={{ fontSize: 11, color: colors.textMuted, marginTop: 2 }}>
+                    <Text style={{ fontSize: 10.5, color: colors.textMuted, marginTop: 1 }}>
                       Total: {formatInr(Number(ord.totalAmount))} · Paid: {formatInr(Number(ord.advancePaid))} · Due: <Text style={{ color: '#dc2626', fontFamily: FONT.bold }}>{formatInr(Number(ord.balanceDue))}</Text>
                       {Number(ord.commissionAmount) > 0 ? ` · Hissa: ${formatInr(Number(ord.commissionAmount))}` : ''}
                     </Text>
@@ -465,16 +593,24 @@ export function NurseryOwnerDashboardView() {
                     <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: ord.status === 'COMPLETED' ? '#16a34a' : '#d97706' }}>{ord.status}</Text>
                   </View>
                 </View>
-                <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+                <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
                   <TouchableOpacity style={[styles.secondaryBtn, { flex: 1, borderColor: colors.cardBorder }]} onPress={() => setReceiptOrder(ord)}>
-                    <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: colors.text }}>View Receipt</Text>
+                    <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: colors.text }}>Receipt</Text>
                   </TouchableOpacity>
                   {ord.status !== 'COMPLETED' ? (
                     <TouchableOpacity
                       style={[styles.primaryBtn, { flex: 1 }]}
-                      onPress={() => completeBooking.mutate({ id: ord.id, payload: { finalPaymentReceived: Number(ord.balanceDue) } })}
+                      onPress={() => {
+                        setCompletingOrder(ord);
+                        setCompleteOrderForm({
+                          deliveredQty: String(ord.qty),
+                          ratePerPlant: String(ord.ratePerPlant),
+                          discountAmount: String(ord.discountAmount || 0),
+                          finalPaymentReceived: String(ord.balanceDue || 0),
+                        });
+                      }}
                     >
-                      <Text style={styles.primaryBtnText}>Complete & Add Commission</Text>
+                      <Text style={styles.primaryBtnText}>Clear & Sale</Text>
                     </TouchableOpacity>
                   ) : null}
                 </View>
@@ -482,24 +618,24 @@ export function NurseryOwnerDashboardView() {
             ))}
           </View>
         ) : activeTab === 'TASKS' ? (
-          <View style={{ gap: 12 }}>
+          <View style={{ gap: 8 }}>
             <View style={styles.rowBetween}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>Nursery Dose Schedules ({data?.doses.length ?? 0})</Text>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Doses ({data?.doses.length ?? 0})</Text>
               <TouchableOpacity style={styles.smallPillBtn} onPress={() => setShowDoseModal(true)}>
-                <Text style={styles.smallPillBtnText}>+ Add Dose</Text>
+                <Text style={styles.smallPillBtnText}>+ Dose</Text>
               </TouchableOpacity>
             </View>
             {(data?.doses ?? []).map((dose) => (
               <View key={dose.id} style={[styles.card, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.cardTitle, { color: colors.text }]}>{dose.title} ({dose.category})</Text>
-                  <Text style={{ fontSize: 11, color: colors.textMuted }}>
+                  <Text style={{ fontSize: 10.5, color: colors.textMuted }}>
                     {dose.productName || 'Care'} {dose.dosePerLitre ? `· ${dose.dosePerLitre}` : ''} · {formatDateDDMMYYYY(dose.scheduledDate)}
                   </Text>
                 </View>
                 {dose.status !== 'DONE' ? (
                   <TouchableOpacity style={styles.smallPillBtn} onPress={() => updateDoseStatus.mutate({ id: dose.id, status: 'DONE' })}>
-                    <Text style={styles.smallPillBtnText}>Mark Done</Text>
+                    <Text style={styles.smallPillBtnText}>Done</Text>
                   </TouchableOpacity>
                 ) : (
                   <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#16a34a' }}>DONE</Text>
@@ -507,10 +643,10 @@ export function NurseryOwnerDashboardView() {
               </View>
             ))}
 
-            <View style={[styles.rowBetween, { marginTop: 6 }]}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>Labour Tasks ({data?.labourTasks.length ?? 0})</Text>
+            <View style={[styles.rowBetween, { marginTop: 4 }]}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Workers ({data?.labourTasks.length ?? 0})</Text>
               <TouchableOpacity style={styles.smallPillBtn} onPress={() => setShowTaskModal(true)}>
-                <Text style={styles.smallPillBtnText}>+ Assign Worker</Text>
+                <Text style={styles.smallPillBtnText}>+ Worker</Text>
               </TouchableOpacity>
             </View>
             {(data?.labourTasks ?? []).map((task) => (
@@ -530,6 +666,113 @@ export function NurseryOwnerDashboardView() {
                 )}
               </View>
             ))}
+          </View>
+        ) : activeTab === 'ACCOUNTS' ? (
+          <View style={{ gap: 8 }}>
+            <View style={[styles.card, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, gap: 8 }]}>
+              <View style={styles.rowBetween}>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>Buy - Sell Profit / Loss</Text>
+                <View style={{ flexDirection: 'row', gap: 4 }}>
+                  {(
+                    [
+                      { key: 'MONTH', label: 'Month' },
+                      { key: '30D', label: '30D' },
+                      { key: 'ALL', label: 'All' },
+                    ] as const
+                  ).map((p) => (
+                    <TouchableOpacity
+                      key={p.key}
+                      onPress={() => {
+                        setAccPreset(p.key);
+                        if (p.key === 'MONTH') {
+                          setAccFromDate(monthStartStr);
+                          setAccToDate(todayStr);
+                        } else if (p.key === '30D') {
+                          const d = new Date();
+                          d.setDate(d.getDate() - 30);
+                          setAccFromDate(d.toISOString().slice(0, 10));
+                          setAccToDate(todayStr);
+                        }
+                      }}
+                      style={[
+                        styles.smallPillBtn,
+                        { backgroundColor: accPreset === p.key ? '#16a34a' : (isDark ? '#1e293b' : '#f1f5f9') },
+                      ]}
+                    >
+                      <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: accPreset === p.key ? '#fff' : colors.text }}>
+                        {p.label}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+
+              {accPreset !== 'ALL' ? (
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: colors.textMuted, marginBottom: 2 }}>From</Text>
+                    <TextInput
+                      style={[styles.input, { color: colors.text, borderColor: colors.cardBorder, marginBottom: 0, paddingVertical: 6 }]}
+                      placeholder="YYYY-MM-DD"
+                      placeholderTextColor={colors.textMuted}
+                      value={accFromDate}
+                      onChangeText={setAccFromDate}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: colors.textMuted, marginBottom: 2 }}>To</Text>
+                    <TextInput
+                      style={[styles.input, { color: colors.text, borderColor: colors.cardBorder, marginBottom: 0, paddingVertical: 6 }]}
+                      placeholder="YYYY-MM-DD"
+                      placeholderTextColor={colors.textMuted}
+                      value={accToDate}
+                      onChangeText={setAccToDate}
+                    />
+                  </View>
+                </View>
+              ) : null}
+
+              <View style={{ flexDirection: 'row', gap: 6 }}>
+                <View style={{ flex: 1, backgroundColor: isDark ? 'rgba(239,68,68,0.12)' : '#fef2f2', borderRadius: RADIUS.sm, padding: 8, borderWidth: 1, borderColor: isDark ? 'rgba(239,68,68,0.35)' : '#fecaca' }}>
+                  <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#dc2626' }}>Buy / Cost</Text>
+                  <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: '#dc2626', marginTop: 2 }}>{formatInr(accountsLedger.totalBuy)}</Text>
+                </View>
+                <View style={{ flex: 1, backgroundColor: isDark ? 'rgba(22,163,74,0.12)' : '#f0fdf4', borderRadius: RADIUS.sm, padding: 8, borderWidth: 1, borderColor: isDark ? 'rgba(22,163,74,0.35)' : '#bbf7d0' }}>
+                  <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#16a34a' }}>Sell / Income</Text>
+                  <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: '#16a34a', marginTop: 2 }}>{formatInr(accountsLedger.totalSell)}</Text>
+                </View>
+                <View style={{ flex: 1, backgroundColor: accountsLedger.netProfit >= 0 ? (isDark ? 'rgba(22,163,74,0.2)' : '#dcfce7') : (isDark ? 'rgba(239,68,68,0.2)' : '#fee2e2'), borderRadius: RADIUS.sm, padding: 8, borderWidth: 1.5, borderColor: accountsLedger.netProfit >= 0 ? '#16a34a' : '#dc2626' }}>
+                  <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: accountsLedger.netProfit >= 0 ? '#15803d' : '#b91c1c' }}>
+                    {accountsLedger.netProfit >= 0 ? 'Net Profit' : 'Net Loss'}
+                  </Text>
+                  <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: accountsLedger.netProfit >= 0 ? '#16a34a' : '#dc2626', marginTop: 2 }}>
+                    {formatInr(accountsLedger.netProfit)}
+                  </Text>
+                </View>
+              </View>
+            </View>
+
+            {accountsLedger.rows.length === 0 ? (
+              <View style={[styles.card, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, alignItems: 'center', padding: 16 }]}>
+                <Text style={{ fontSize: 12, color: colors.textMuted }}>No entries in selected dates.</Text>
+              </View>
+            ) : (
+              accountsLedger.rows.map((r) => (
+                <View key={r.id} style={[styles.card, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }]}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={1}>{r.title}</Text>
+                    <Text style={{ fontSize: 10.5, color: colors.textMuted }} numberOfLines={1}>
+                      {formatDateDDMMYYYY(r.date)} · {r.subtitle}
+                    </Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    {r.sell > 0 ? <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#16a34a' }}>+{formatInr(r.sell)}</Text> : null}
+                    {r.buy > 0 ? <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#dc2626' }}>-{formatInr(r.buy)}</Text> : null}
+                  </View>
+                </View>
+              ))
+            )}
+            <CommissionHisabSection />
           </View>
         ) : (
           <View style={{ gap: 10 }}>
@@ -599,7 +842,59 @@ export function NurseryOwnerDashboardView() {
         <View style={styles.modalOverlay}>
           <ScrollView contentContainerStyle={styles.modalOverlay}>
             <View style={[styles.modalCard, { backgroundColor: colors.cardBg }]}>
-              <Text style={[styles.modalTitle, { color: colors.text }]}>Start Batch {sowTarget?.bed ? `(${sowTarget.bed.bedCode})` : ''}</Text>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>Start Batch</Text>
+
+              <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: colors.textMuted, marginBottom: 4 }}>
+                Select Plots / Free Beds (Multiple allowed)
+              </Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginBottom: 8 }}>
+                {plots.map((pl) => {
+                  const selected = selectedSowPlotIds.includes(pl.id);
+                  return (
+                    <TouchableOpacity
+                      key={`pl_${pl.id}`}
+                      onPress={() =>
+                        setSelectedSowPlotIds((prev) =>
+                          prev.includes(pl.id) ? prev.filter((id) => id !== pl.id) : [...prev, pl.id],
+                        )
+                      }
+                      style={[
+                        styles.smallPillBtn,
+                        { backgroundColor: selected ? '#0284c7' : (isDark ? '#1e293b' : '#e2e8f0') },
+                      ]}
+                    >
+                      <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: selected ? '#fff' : colors.text }}>
+                        Plot: {pl.name}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+                {plots.flatMap((pl) =>
+                  pl.beds
+                    .filter((b) => b.status === 'FREE')
+                    .map((b) => {
+                      const selected = selectedSowBedIds.includes(b.id);
+                      return (
+                        <TouchableOpacity
+                          key={`bed_${b.id}`}
+                          onPress={() =>
+                            setSelectedSowBedIds((prev) =>
+                              prev.includes(b.id) ? prev.filter((id) => id !== b.id) : [...prev, b.id],
+                            )
+                          }
+                          style={[
+                            styles.smallPillBtn,
+                            { backgroundColor: selected ? '#16a34a' : (isDark ? '#1e293b' : '#e2e8f0') },
+                          ]}
+                        >
+                          <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: selected ? '#fff' : colors.text }}>
+                            {pl.name} · {b.bedCode}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    }),
+                )}
+              </ScrollView>
               <View style={{ flexDirection: 'row', gap: 6, marginBottom: 8 }}>
                 {(['SEED_PANEERI', 'CUTTING_KALAM', 'OUTSIDE_SAPLING'] as const).map((st) => (
                   <TouchableOpacity
@@ -624,14 +919,42 @@ export function NurseryOwnerDashboardView() {
                   style={[styles.primaryBtn, { flex: 1 }]}
                   onPress={async () => {
                     if (!sowTarget) return;
-                    await startBatch.mutateAsync({
-                      plotId: sowTarget.plot.id,
-                      bedId: sowTarget.bed?.id,
-                      ...sowForm,
-                      plantedQty: Number(sowForm.plantedQty || 0),
-                      seedCost: Number(sowForm.seedCost || 0),
-                      seedSupplierPartyId: sowSupplier?.id,
-                    });
+                    const bedTargets: { plotId: string; bedId?: string }[] = [];
+                    for (const pl of plots) {
+                      for (const b of pl.beds) {
+                        if (selectedSowBedIds.includes(b.id)) {
+                          bedTargets.push({ plotId: pl.id, bedId: b.id });
+                        }
+                      }
+                    }
+                    for (const plotId of selectedSowPlotIds) {
+                      if (!bedTargets.some((t) => t.plotId === plotId)) {
+                        bedTargets.push({ plotId });
+                      }
+                    }
+                    if (bedTargets.length === 0) {
+                      bedTargets.push({ plotId: sowTarget.plot.id, bedId: sowTarget.bed?.id });
+                    }
+
+                    const totalQty = Number(sowForm.plantedQty || 0);
+                    const totalCost = Number(sowForm.seedCost || 0);
+                    const n = bedTargets.length;
+                    const qtyPer = Math.floor(totalQty / n);
+                    const costPer = Math.round((totalCost / n) * 100) / 100;
+
+                    for (let i = 0; i < n; i++) {
+                      const target = bedTargets[i];
+                      const q = i === n - 1 ? totalQty - qtyPer * (n - 1) : qtyPer;
+                      const c = i === n - 1 ? Math.round((totalCost - costPer * (n - 1)) * 100) / 100 : costPer;
+                      await startBatch.mutateAsync({
+                        plotId: target.plotId,
+                        bedId: target.bedId,
+                        ...sowForm,
+                        plantedQty: q,
+                        seedCost: c,
+                        seedSupplierPartyId: sowSupplier?.id,
+                      });
+                    }
                     setSowTarget(null);
                   }}
                 >
@@ -841,12 +1164,26 @@ export function NurseryOwnerDashboardView() {
         </View>
       </Modal>
 
-      {/* Modal 8: New Booking (Self or On-Behalf King ID) */}
+      {/* Modal 8: New Booking (Own Nursery OR Third-Party Broker Order) */}
       <Modal visible={showBookingModal} transparent animationType="slide" onRequestClose={() => setShowBookingModal(false)}>
         <View style={styles.modalOverlay}>
           <ScrollView contentContainerStyle={styles.modalOverlay}>
             <View style={[styles.modalCard, { backgroundColor: colors.cardBg }]}>
-              <Text style={[styles.modalTitle, { color: colors.text }]}>Book Plants (King ID / On-Behalf)</Text>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>Book Plants</Text>
+              <View style={{ flexDirection: 'row', gap: 6, marginBottom: 8 }}>
+                <TouchableOpacity
+                  onPress={() => setBookingForm((f) => ({ ...f, isThirdPartyOrder: false }))}
+                  style={[styles.smallPillBtn, { flex: 1, alignItems: 'center', backgroundColor: !bookingForm.isThirdPartyOrder ? '#16a34a' : (isDark ? '#1e293b' : '#e2e8f0') }]}
+                >
+                  <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: !bookingForm.isThirdPartyOrder ? '#fff' : colors.text }}>Own Nursery</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => setBookingForm((f) => ({ ...f, isThirdPartyOrder: true }))}
+                  style={[styles.smallPillBtn, { flex: 1, alignItems: 'center', backgroundColor: bookingForm.isThirdPartyOrder ? '#7c3aed' : (isDark ? '#1e293b' : '#e2e8f0') }]}
+                >
+                  <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: bookingForm.isThirdPartyOrder ? '#fff' : colors.text }}>Other Nursery (Self Comm.)</Text>
+                </TouchableOpacity>
+              </View>
               <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
                 <TextInput style={[styles.input, { flex: 1, marginBottom: 0, color: colors.text, borderColor: colors.cardBorder }]} placeholder="Buyer King ID or Mobile" placeholderTextColor={colors.textMuted} value={bookingForm.lookupQuery} onChangeText={(v) => setBookingForm((f) => ({ ...f, lookupQuery: v }))} />
                 <TouchableOpacity style={styles.smallPillBtn} onPress={handleLookupKingId}>
@@ -857,11 +1194,19 @@ export function NurseryOwnerDashboardView() {
               <TextInput style={[styles.input, { color: colors.text, borderColor: colors.cardBorder }]} placeholder="Plant Name" placeholderTextColor={colors.textMuted} value={bookingForm.plantName} onChangeText={(v) => setBookingForm((f) => ({ ...f, plantName: v }))} />
               <View style={{ flexDirection: 'row', gap: 6 }}>
                 <TextInput style={[styles.input, { flex: 1, color: colors.text, borderColor: colors.cardBorder }]} placeholder="Qty" placeholderTextColor={colors.textMuted} keyboardType="numeric" value={bookingForm.qty} onChangeText={(v) => setBookingForm((f) => ({ ...f, qty: v }))} />
-                <TextInput style={[styles.input, { flex: 1, color: colors.text, borderColor: colors.cardBorder }]} placeholder="Rate/Plant (₹)" placeholderTextColor={colors.textMuted} keyboardType="numeric" value={bookingForm.ratePerPlant} onChangeText={(v) => setBookingForm((f) => ({ ...f, ratePerPlant: v }))} />
+                <TextInput style={[styles.input, { flex: 1, color: colors.text, borderColor: colors.cardBorder }]} placeholder="Sell Rate/Plant (₹)" placeholderTextColor={colors.textMuted} keyboardType="numeric" value={bookingForm.ratePerPlant} onChangeText={(v) => setBookingForm((f) => ({ ...f, ratePerPlant: v }))} />
               </View>
+              {bookingForm.isThirdPartyOrder ? (
+                <>
+                  <TextInput style={[styles.input, { color: colors.text, borderColor: colors.cardBorder }]} placeholder="Source Nursery Rate/Plant (₹)" placeholderTextColor={colors.textMuted} keyboardType="numeric" value={bookingForm.supplierRate} onChangeText={(v) => setBookingForm((f) => ({ ...f, supplierRate: v }))} />
+                  <PartyPicker parties={parties} selectedParty={bookingSupplierParty} onSelect={setBookingSupplierParty} onCreate={(p) => createParty.mutateAsync(p)} accentColor="#7c3aed" label="Source Nursery Party" />
+                </>
+              ) : null}
               <View style={{ flexDirection: 'row', gap: 6 }}>
                 <TextInput style={[styles.input, { flex: 1, color: colors.text, borderColor: colors.cardBorder }]} placeholder="Advance Paid (₹)" placeholderTextColor={colors.textMuted} keyboardType="numeric" value={bookingForm.advancePaid} onChangeText={(v) => setBookingForm((f) => ({ ...f, advancePaid: v }))} />
-                <TextInput style={[styles.input, { flex: 1, color: colors.text, borderColor: colors.cardBorder }]} placeholder="Commission %" placeholderTextColor={colors.textMuted} keyboardType="numeric" value={bookingForm.commissionRate} onChangeText={(v) => setBookingForm((f) => ({ ...f, commissionRate: v }))} />
+                {!bookingForm.isThirdPartyOrder ? (
+                  <TextInput style={[styles.input, { flex: 1, color: colors.text, borderColor: colors.cardBorder }]} placeholder="Agent Comm %" placeholderTextColor={colors.textMuted} keyboardType="numeric" value={bookingForm.commissionRate} onChangeText={(v) => setBookingForm((f) => ({ ...f, commissionRate: v }))} />
+                ) : null}
               </View>
               <PartyPicker parties={parties} selectedParty={bookingBuyerParty} onSelect={setBookingBuyerParty} onCreate={(p) => createParty.mutateAsync(p)} accentColor="#16a34a" label="Link Buyer Khata Party (Optional)" />
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
@@ -877,6 +1222,9 @@ export function NurseryOwnerDashboardView() {
                       ratePerPlant: Number(bookingForm.ratePerPlant || 0),
                       advancePaid: Number(bookingForm.advancePaid || 0),
                       commissionRate: Number(bookingForm.commissionRate || 0),
+                      supplierRate: Number(bookingForm.supplierRate || 0),
+                      supplierPartyId: bookingSupplierParty?.id,
+                      supplierName: bookingSupplierParty?.name,
                       buyerPartyId: bookingBuyerParty?.id,
                       isOnBehalf: Boolean(bookingForm.buyerName && bookingForm.buyerName !== user?.name),
                     });
@@ -884,7 +1232,7 @@ export function NurseryOwnerDashboardView() {
                     setReceiptOrder(created);
                   }}
                 >
-                  <Text style={styles.primaryBtnText}>Confirm Booking</Text>
+                  <Text style={styles.primaryBtnText}>Confirm & Receipt</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -892,16 +1240,19 @@ export function NurseryOwnerDashboardView() {
         </View>
       </Modal>
 
-      {/* Modal 9: Booking Confirmation Receipt (Price, Payment, Commission Breakdown) */}
+      {/* Modal 9: Booking Confirmation Receipt (A4 Print + Breakdown) */}
       <Modal visible={Boolean(receiptOrder)} transparent animationType="fade" onRequestClose={() => setReceiptOrder(null)}>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, { backgroundColor: colors.cardBg }]}>
             <Text style={[styles.modalTitle, { color: '#16a34a' }]}>Booking Confirmation Receipt</Text>
             {receiptOrder ? (
               <View style={{ gap: 6, marginVertical: 8 }}>
+                <Text style={{ color: colors.text, fontFamily: FONT.extraBold }}>{user?.farmName || user?.name || 'Nursery Farm'}</Text>
                 <Text style={{ color: colors.text, fontFamily: FONT.bold }}>Booking ID: #{receiptOrder.bookingCode}</Text>
                 <Text style={{ color: colors.textMuted, fontSize: 12 }}>Buyer: {receiptOrder.buyerName} {receiptOrder.buyerKingId ? `(${receiptOrder.buyerKingId})` : ''}</Text>
-                <Text style={{ color: colors.textMuted, fontSize: 12 }}>Booked By: {receiptOrder.bookedByName} {receiptOrder.bookedByKingId ? `(${receiptOrder.bookedByKingId})` : ''}</Text>
+                {receiptOrder.isThirdPartyOrder && receiptOrder.supplierName ? (
+                  <Text style={{ color: '#7c3aed', fontSize: 12, fontFamily: FONT.bold }}>Source Nursery: {receiptOrder.supplierName}</Text>
+                ) : null}
                 <View style={{ height: 1, backgroundColor: colors.cardBorder, marginVertical: 4 }} />
                 <Text style={{ color: colors.text, fontSize: 12.5 }}>Plant: {receiptOrder.plantName} × {receiptOrder.qty} @ {formatInr(Number(receiptOrder.ratePerPlant))}</Text>
                 <Text style={{ color: colors.text, fontFamily: FONT.bold }}>Total Price: {formatInr(Number(receiptOrder.totalAmount))}</Text>
@@ -909,14 +1260,39 @@ export function NurseryOwnerDashboardView() {
                 <Text style={{ color: '#dc2626', fontFamily: FONT.bold }}>Balance Due: {formatInr(Number(receiptOrder.balanceDue))}</Text>
                 {Number(receiptOrder.commissionAmount) > 0 ? (
                   <Text style={{ color: '#7c3aed', fontSize: 12, fontFamily: FONT.bold }}>
-                    Booking Commission: {formatInr(Number(receiptOrder.commissionAmount))} ({receiptOrder.commissionAddedToOutstanding ? 'Added to Outstanding' : 'Pending Completion'})
+                    {receiptOrder.isThirdPartyOrder ? 'Self Commission' : 'Agent Commission'}: {formatInr(Number(receiptOrder.commissionAmount))}
                   </Text>
                 ) : null}
               </View>
             ) : null}
-            <TouchableOpacity style={styles.primaryBtn} onPress={() => setReceiptOrder(null)}>
-              <Text style={styles.primaryBtnText}>Close Receipt</Text>
-            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <TouchableOpacity
+                style={[styles.secondaryBtn, { flex: 1, borderColor: '#16a34a' }]}
+                onPress={async () => {
+                  if (!receiptOrder) return;
+                  const html = `<!DOCTYPE html><html><head><style>@page{size:A4;margin:12mm 15mm;}body{font-family:Arial,sans-serif;color:#0f172a;} .box{border:1px solid #cbd5e1;padding:16px;border-radius:8px;page-break-inside:avoid;}</style></head><body><div class="box"><h2 style="color:#16a34a;margin:0 0 4px;">${user?.farmName || user?.name || 'FarmsKing Nursery'}</h2><p style="margin:0 0 12px;color:#475569;">Booking Receipt #${receiptOrder.bookingCode}</p><hr/><p><strong>Buyer:</strong> ${receiptOrder.buyerName}</p><p><strong>Plant:</strong> ${receiptOrder.plantName} × ${receiptOrder.qty} @ ₹${receiptOrder.ratePerPlant}</p><p><strong>Total Amount:</strong> ₹${receiptOrder.totalAmount}</p><p style="color:#16a34a;"><strong>Advance Paid:</strong> ₹${receiptOrder.advancePaid}</p><p style="color:#dc2626;"><strong>Balance Due:</strong> ₹${receiptOrder.balanceDue}</p></div></body></html>`;
+                  try { await Print.printAsync({ html }); } catch {}
+                }}
+              >
+                <Text style={{ color: '#16a34a', fontFamily: FONT.bold, fontSize: 12 }}>Print A4</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.secondaryBtn, { flex: 1, borderColor: '#0284c7' }]}
+                onPress={() => {
+                  if (!receiptOrder) return;
+                  const fRef = encodeURIComponent(user?.kingId || user?.mobile || '');
+                  const bRef = encodeURIComponent(receiptOrder.buyerMobile || '');
+                  const link = `https://farmsking.in/buyer-hisab?f=${fRef}&b=${bRef}`;
+                  const msg = `🌱 ${user?.farmName || user?.name || 'FarmsKing Nursery'}\nOrder #${receiptOrder.bookingCode}: ${receiptOrder.plantName} (${receiptOrder.qty})\nTotal: ₹${receiptOrder.totalAmount} · Due: ₹${receiptOrder.balanceDue}\nView Hisab: ${link}`;
+                  Share.share({ message: msg }).catch(() => {});
+                }}
+              >
+                <Text style={{ color: '#0284c7', fontFamily: FONT.bold, fontSize: 12 }}>Share Link</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.primaryBtn, { flex: 1 }]} onPress={() => setReceiptOrder(null)}>
+                <Text style={styles.primaryBtnText}>Close</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>
@@ -929,6 +1305,9 @@ export function NurseryOwnerDashboardView() {
               <Text style={[styles.modalTitle, { color: colors.text }]}>{tradeModalFlow?.replace('_', ' ')}</Text>
               <TextInput style={[styles.input, { color: colors.text, borderColor: colors.cardBorder }]} placeholder="Plant / Item Name" placeholderTextColor={colors.textMuted} value={tradeForm.itemName} onChangeText={(v) => setTradeForm((f) => ({ ...f, itemName: v }))} />
               <TextInput style={[styles.input, { color: colors.text, borderColor: colors.cardBorder }]} placeholder="Quantity" placeholderTextColor={colors.textMuted} keyboardType="numeric" value={tradeForm.qty} onChangeText={(v) => setTradeForm((f) => ({ ...f, qty: v }))} />
+              {tradeModalFlow === 'STOCK_PURCHASE' ? (
+                <TextInput style={[styles.input, { color: colors.text, borderColor: colors.cardBorder }]} placeholder="Storage Location (e.g. Polyhouse-1 Row-3)" placeholderTextColor={colors.textMuted} value={tradeForm.locationTag} onChangeText={(v) => setTradeForm((f) => ({ ...f, locationTag: v }))} />
+              ) : null}
               {(tradeModalFlow === 'STOCK_PURCHASE' || tradeModalFlow === 'DIRECT_TRADE') && (
                 <TextInput style={[styles.input, { color: colors.text, borderColor: colors.cardBorder }]} placeholder="Buy Rate per unit (₹)" placeholderTextColor={colors.textMuted} keyboardType="numeric" value={tradeForm.buyRate} onChangeText={(v) => setTradeForm((f) => ({ ...f, buyRate: v }))} />
               )}
@@ -937,6 +1316,25 @@ export function NurseryOwnerDashboardView() {
               )}
               {tradeModalFlow === 'COMMISSION_HISSA' && (
                 <TextInput style={[styles.input, { color: colors.text, borderColor: colors.cardBorder }]} placeholder="Hissa / Commission %" placeholderTextColor={colors.textMuted} keyboardType="numeric" value={tradeForm.commissionRate} onChangeText={(v) => setTradeForm((f) => ({ ...f, commissionRate: v }))} />
+              )}
+              {(tradeModalFlow === 'OWN_SALE' || tradeModalFlow === 'SEED_SALE' || tradeModalFlow === 'DIRECT_TRADE') && (
+                <>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                    <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: colors.textMuted }}>Agent Comm:</Text>
+                    {['0', '10', '15', '20'].map((pct) => (
+                      <TouchableOpacity
+                        key={pct}
+                        onPress={() => setTradeForm((f) => ({ ...f, commissionRate: pct }))}
+                        style={[styles.smallPillBtn, { backgroundColor: tradeForm.commissionRate === pct ? '#7c3aed' : (isDark ? '#1e293b' : '#e2e8f0') }]}
+                      >
+                        <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: tradeForm.commissionRate === pct ? '#fff' : colors.text }}>{pct}%</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                  {Number(tradeForm.commissionRate || 0) > 0 ? (
+                    <PartyPicker parties={parties} selectedParty={tradeAgent} onSelect={setTradeAgent} onCreate={(p) => createParty.mutateAsync(p)} accentColor="#7c3aed" label="Agent Party (for Commission)" />
+                  ) : null}
+                </>
               )}
               {(tradeModalFlow === 'STOCK_PURCHASE' || tradeModalFlow === 'DIRECT_TRADE' || tradeModalFlow === 'COMMISSION_HISSA') && (
                 <PartyPicker parties={parties} selectedParty={tradeSupplier} onSelect={setTradeSupplier} onCreate={(p) => createParty.mutateAsync(p)} accentColor="#16a34a" label="Supplier / Source Party" />
@@ -963,6 +1361,8 @@ export function NurseryOwnerDashboardView() {
                       supplierName: tradeSupplier?.name,
                       buyerPartyId: tradeBuyer?.id,
                       buyerName: tradeBuyer?.name,
+                      agentPartyId: tradeAgent?.id,
+                      agentName: tradeAgent?.name,
                     });
                     setTradeModalFlow(null);
                   }}
@@ -974,39 +1374,141 @@ export function NurseryOwnerDashboardView() {
           </ScrollView>
         </View>
       </Modal>
+
+      {/* Modal 11: Plant in Own Farm */}
+      <Modal visible={Boolean(farmTransferTarget)} transparent animationType="slide" onRequestClose={() => setFarmTransferTarget(null)}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: colors.cardBg }]}>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>Plant in Own Farm</Text>
+            <Text style={{ fontSize: 11.5, color: colors.textMuted, marginBottom: 8 }}>
+              {farmTransferTarget?.plantName} (Avail: {farmTransferTarget?.availableQty})
+            </Text>
+            <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: colors.textMuted, marginBottom: 4 }}>Select Farm Plot</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginBottom: 8 }}>
+              {(data?.farmPlots ?? []).map((fp) => (
+                <TouchableOpacity
+                  key={fp.id}
+                  onPress={() => setFarmTransferForm((f) => ({ ...f, farmPlotId: fp.id }))}
+                  style={[styles.smallPillBtn, { backgroundColor: farmTransferForm.farmPlotId === fp.id ? '#16a34a' : (isDark ? '#1e293b' : '#e2e8f0') }]}
+                >
+                  <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: farmTransferForm.farmPlotId === fp.id ? '#fff' : colors.text }}>{fp.name}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+            <TextInput style={[styles.input, { color: colors.text, borderColor: colors.cardBorder }]} placeholder="Quantity to Plant" placeholderTextColor={colors.textMuted} keyboardType="numeric" value={farmTransferForm.qty} onChangeText={(v) => setFarmTransferForm((f) => ({ ...f, qty: v }))} />
+            <TextInput style={[styles.input, { color: colors.text, borderColor: colors.cardBorder }]} placeholder="Notes (optional)" placeholderTextColor={colors.textMuted} value={farmTransferForm.notes} onChangeText={(v) => setFarmTransferForm((f) => ({ ...f, notes: v }))} />
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+              <TouchableOpacity style={[styles.secondaryBtn, { flex: 1, borderColor: colors.cardBorder }]} onPress={() => setFarmTransferTarget(null)}>
+                <Text style={{ color: colors.text, fontFamily: FONT.bold }}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.primaryBtn, { flex: 1 }]}
+                onPress={async () => {
+                  if (!farmTransferTarget || !farmTransferForm.farmPlotId) return;
+                  await transferToFarm.mutateAsync({
+                    inventoryItemId: farmTransferTarget.id,
+                    farmPlotId: farmTransferForm.farmPlotId,
+                    qty: Number(farmTransferForm.qty || 0),
+                    cropName: farmTransferForm.cropName,
+                    notes: farmTransferForm.notes,
+                  });
+                  setFarmTransferTarget(null);
+                }}
+              >
+                <Text style={styles.primaryBtnText}>Transfer to Farm</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Modal 12: Clear Order -> Modify Qty/Rate -> Convert to Sale */}
+      <Modal visible={Boolean(completingOrder)} transparent animationType="slide" onRequestClose={() => setCompletingOrder(null)}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: colors.cardBg }]}>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>Clear Order #{completingOrder?.bookingCode}</Text>
+            <Text style={{ fontSize: 11, color: colors.textMuted, marginBottom: 8 }}>
+              Modify actual delivered qty/rate at delivery & convert to Sale
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: colors.textMuted, marginBottom: 2 }}>Delivered Qty</Text>
+                <TextInput style={[styles.input, { color: colors.text, borderColor: colors.cardBorder }]} keyboardType="numeric" value={completeOrderForm.deliveredQty} onChangeText={(v) => setCompleteOrderForm((f) => ({ ...f, deliveredQty: v }))} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: colors.textMuted, marginBottom: 2 }}>Rate/Plant (₹)</Text>
+                <TextInput style={[styles.input, { color: colors.text, borderColor: colors.cardBorder }]} keyboardType="numeric" value={completeOrderForm.ratePerPlant} onChangeText={(v) => setCompleteOrderForm((f) => ({ ...f, ratePerPlant: v }))} />
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: colors.textMuted, marginBottom: 2 }}>Discount (₹)</Text>
+                <TextInput style={[styles.input, { color: colors.text, borderColor: colors.cardBorder }]} keyboardType="numeric" value={completeOrderForm.discountAmount} onChangeText={(v) => setCompleteOrderForm((f) => ({ ...f, discountAmount: v }))} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: colors.textMuted, marginBottom: 2 }}>Final Payment (₹)</Text>
+                <TextInput style={[styles.input, { color: colors.text, borderColor: colors.cardBorder }]} keyboardType="numeric" value={completeOrderForm.finalPaymentReceived} onChangeText={(v) => setCompleteOrderForm((f) => ({ ...f, finalPaymentReceived: v }))} />
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+              <TouchableOpacity style={[styles.secondaryBtn, { flex: 1, borderColor: colors.cardBorder }]} onPress={() => setCompletingOrder(null)}>
+                <Text style={{ color: colors.text, fontFamily: FONT.bold }}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.primaryBtn, { flex: 1 }]}
+                onPress={async () => {
+                  if (!completingOrder) return;
+                  await completeBooking.mutateAsync({
+                    id: completingOrder.id,
+                    payload: {
+                      deliveredQty: Number(completeOrderForm.deliveredQty || completingOrder.qty),
+                      ratePerPlant: Number(completeOrderForm.ratePerPlant || completingOrder.ratePerPlant),
+                      discountAmount: Number(completeOrderForm.discountAmount || 0),
+                      finalPaymentReceived: Number(completeOrderForm.finalPaymentReceived || 0),
+                    },
+                  });
+                  setCompletingOrder(null);
+                }}
+              >
+                <Text style={styles.primaryBtnText}>Convert to Sale</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scrollContent: { padding: SPACING.md, paddingBottom: 110, gap: 12, maxWidth: 1100, width: '100%', alignSelf: 'center' },
-  heroCard: { borderRadius: RADIUS.lg, padding: 14, gap: 10 },
+  scrollContent: { padding: 12, paddingBottom: 100, gap: 9, maxWidth: 1100, width: '100%', alignSelf: 'center' },
+  heroCard: { borderRadius: RADIUS.lg, padding: 11, gap: 8 },
   heroHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  heroTitle: { fontSize: 16, fontFamily: FONT.extraBold, color: '#ffffff' },
-  heroSub: { fontSize: 11.5, fontFamily: FONT.medium, color: '#d1fae5', marginTop: 2 },
-  heroAddBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#ffffff', paddingHorizontal: 10, paddingVertical: 7, borderRadius: RADIUS.pill },
-  heroAddBtnText: { fontSize: 11.5, fontFamily: FONT.extraBold, color: '#065f46' },
-  kpiRow: { flexDirection: 'row', gap: 8 },
-  kpiBox: { flex: 1, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: RADIUS.md, padding: 8 },
-  kpiLabel: { fontSize: 10, fontFamily: FONT.bold, color: '#d1fae5' },
-  kpiVal: { fontSize: 15, fontFamily: FONT.extraBold, color: '#ffffff', marginTop: 2 },
-  kpiTiny: { fontSize: 9.5, fontFamily: FONT.medium, color: '#a7f3d0', marginTop: 1 },
-  tabRow: { gap: 8, paddingVertical: 2 },
-  tabChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: RADIUS.pill, borderWidth: 1 },
-  tabText: { fontSize: 12, fontFamily: FONT.bold },
-  card: { borderRadius: RADIUS.md, borderWidth: 1, padding: 12 },
-  cardTitle: { fontSize: 14, fontFamily: FONT.extraBold },
-  sectionTitle: { fontSize: 14.5, fontFamily: FONT.extraBold },
-  subHeading: { fontSize: 12, fontFamily: FONT.extraBold, marginBottom: 4, marginTop: 4 },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  bedGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
-  bedTile: { width: '48%', minWidth: 135, borderRadius: RADIUS.md, borderWidth: 1.5, padding: 10 },
-  smallPillBtn: { backgroundColor: '#16a34a', paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.pill },
-  smallPillBtnText: { fontSize: 11, fontFamily: FONT.bold, color: '#ffffff' },
-  primaryBtn: { backgroundColor: '#16a34a', paddingVertical: 10, paddingHorizontal: 12, borderRadius: RADIUS.md, alignItems: 'center', justifyContent: 'center' },
-  primaryBtnText: { fontSize: 12, fontFamily: FONT.bold, color: '#ffffff' },
-  secondaryBtn: { borderWidth: 1, paddingVertical: 9, paddingHorizontal: 10, borderRadius: RADIUS.md, alignItems: 'center', justifyContent: 'center' },
+  heroTitle: { fontSize: 15, fontFamily: FONT.extraBold, color: '#ffffff' },
+  heroSub: { fontSize: 11, fontFamily: FONT.medium, color: '#d1fae5', marginTop: 1 },
+  heroAddBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#ffffff', paddingHorizontal: 9, paddingVertical: 5, borderRadius: RADIUS.pill },
+  heroAddBtnText: { fontSize: 11, fontFamily: FONT.extraBold, color: '#065f46' },
+  kpiRow: { flexDirection: 'row', gap: 6 },
+  kpiBox: { flex: 1, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: RADIUS.sm, padding: 7 },
+  kpiLabel: { fontSize: 9.5, fontFamily: FONT.bold, color: '#d1fae5' },
+  kpiVal: { fontSize: 14, fontFamily: FONT.extraBold, color: '#ffffff', marginTop: 1 },
+  kpiTiny: { fontSize: 9, fontFamily: FONT.medium, color: '#a7f3d0', marginTop: 1 },
+  tabRow: { gap: 6, paddingVertical: 2 },
+  tabChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 11, paddingVertical: 6, borderRadius: RADIUS.pill, borderWidth: 1 },
+  tabText: { fontSize: 11.5, fontFamily: FONT.bold },
+  card: { borderRadius: RADIUS.md, borderWidth: 1, padding: 10 },
+  cardTitle: { fontSize: 13, fontFamily: FONT.extraBold },
+  sectionTitle: { fontSize: 13.5, fontFamily: FONT.extraBold },
+  subHeading: { fontSize: 11.5, fontFamily: FONT.extraBold, marginBottom: 4, marginTop: 4 },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  bedGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+  bedTile: { width: '48.5%', minWidth: 130, borderRadius: RADIUS.sm, borderWidth: 1.5, padding: 8 },
+  smallPillBtn: { backgroundColor: '#16a34a', paddingHorizontal: 9, paddingVertical: 5, borderRadius: RADIUS.pill },
+  smallPillBtnText: { fontSize: 10.5, fontFamily: FONT.bold, color: '#ffffff' },
+  primaryBtn: { backgroundColor: '#16a34a', paddingVertical: 8, paddingHorizontal: 10, borderRadius: RADIUS.sm, alignItems: 'center', justifyContent: 'center' },
+  primaryBtnText: { fontSize: 11.5, fontFamily: FONT.bold, color: '#ffffff' },
+  secondaryBtn: { borderWidth: 1, paddingVertical: 7, paddingHorizontal: 8, borderRadius: RADIUS.sm, alignItems: 'center', justifyContent: 'center' },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 16 },
   modalCard: { borderRadius: RADIUS.lg, padding: 16, width: '100%', maxWidth: 460, alignSelf: 'center' },
   modalTitle: { fontSize: 16, fontFamily: FONT.extraBold, marginBottom: 10 },

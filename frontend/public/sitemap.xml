@@ -151,6 +151,18 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://farmsking.in/topic/Farming</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://farmsking.in/topic/Gardening</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://farmsking.in/shipping-policy</loc>
     <lastmod>2026-11-12</lastmod>
     <changefreq>monthly</changefreq>

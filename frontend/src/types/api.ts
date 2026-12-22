@@ -518,6 +518,7 @@ export interface Party {
   mobile?: string | null;
   balance: number;
   createdAt: string;
+  lastTransactionAt?: string;
 }
 
 export interface PartyLedgerEntry {
@@ -627,6 +628,10 @@ export interface CropProblem {
   cropCycleId: string;
   reportedById: string;
   title: string;
+  workType?: string;
+  unit?: string;
+  quantity?: number;
+  rate?: number;
   description: string;
   severity?: CropProblemSeverity | null;
   status: CropProblemStatus;
@@ -881,6 +886,7 @@ export interface LabourWorker {
   totalPaid?: number;
   pendingBalance?: number;
   createdAt: string;
+  lastTransactionAt?: string;
 }
 
 export interface LabourWorkEntry {
@@ -918,6 +924,10 @@ export interface LabourStatementTimelineEntry {
   type: 'WORK' | 'PAYMENT';
   date: string;
   title: string;
+  workType?: string;
+  unit?: string;
+  quantity?: number;
+  rate?: number;
   description: string;
   amount: number;
   notes?: string | null;
@@ -929,6 +939,8 @@ export interface LabourStatement {
   totalEarned: number;
   totalPaid: number;
   pendingBalance: number;
+  totalWorkingDays?: number;
+  totalLeaves?: number;
   timeline: LabourStatementTimelineEntry[];
   workEntries: LabourWorkEntry[];
   payments: LabourPayment[];
@@ -950,6 +962,8 @@ export interface LabourDashboardData {
     totalEarned: number;
     totalPaid: number;
     pendingBalance: number;
+    totalWorkingDays?: number;
+    totalLeaves?: number;
   };
   workEntries: LabourWorkEntry[];
   payments: LabourPayment[];

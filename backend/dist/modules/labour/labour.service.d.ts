@@ -48,6 +48,7 @@ export declare class LabourService {
         totalEarned: number;
         totalPaid: number;
         pendingBalance: number;
+        lastTransactionAt: string;
         id: string;
         mobile: string | null;
         name: string;
@@ -265,6 +266,8 @@ export declare class LabourService {
         totalEarned: number;
         totalPaid: number;
         pendingBalance: number;
+        totalWorkingDays: number;
+        totalLeaves: number;
         timeline: {
             runningBalance: number;
             id: string;
@@ -325,6 +328,8 @@ export declare class LabourService {
             totalEarned: number;
             totalPaid: number;
             pendingBalance: number;
+            totalWorkingDays: number;
+            totalLeaves: number;
         };
         workEntries: never[];
         payments: never[];
@@ -344,6 +349,8 @@ export declare class LabourService {
                 totalEarned: number;
                 totalPaid: number;
                 pendingBalance: number;
+                totalWorkingDays: number;
+                totalLeaves: number;
             };
             workEntries: never[];
             payments: never[];
@@ -370,6 +377,8 @@ export declare class LabourService {
             totalEarned: number;
             totalPaid: number;
             pendingBalance: number;
+            totalWorkingDays: number;
+            totalLeaves: number;
         };
         workEntries: {
             id: string;
@@ -425,6 +434,8 @@ export declare class LabourService {
                 totalEarned: number;
                 totalPaid: number;
                 pendingBalance: number;
+                totalWorkingDays: number;
+                totalLeaves: number;
             };
             workEntries: {
                 id: string;

@@ -6,6 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from '@/src/utils/haptics';
 import { useRouter } from 'expo-router';
 import { RoleHeader } from './RoleHeader';
+import { CommissionHisabSection } from '@/src/components/CommissionHisabSection';
 import { useAuth } from '@/src/store/auth-context';
 import { RoleThemes } from '@/constants/Colors';
 import { showAlert } from '@/src/utils/crossPlatformAlert';
@@ -1676,6 +1677,9 @@ export const AdvisorDashboardView: React.FC = () => {
                 </View>
               )}
             </View>
+          </View>
+          <View style={{ marginTop: 12 }}>
+            <CommissionHisabSection />
           </View>
         </View>
       </ScrollView>

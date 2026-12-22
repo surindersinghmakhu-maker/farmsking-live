@@ -79,8 +79,12 @@ let PartiesService = class PartiesService {
     async listMine(user) {
         const parties = await this.prisma.party.findMany({
             where: { ownerId: this.getFarmerId(user), deletedAt: null },
-            include: { ledgerEntries: { select: { id: true, type: true, amount: true, saleBillId: true, reason: true } } },
-            orderBy: { name: 'asc' },
+            include: {
+                ledgerEntries: {
+                    select: { id: true, type: true, amount: true, saleBillId: true, reason: true, createdAt: true },
+                },
+            },
+            orderBy: { createdAt: 'desc' },
         });
         const mobileTenSet = new Set();
         const mobileQueries = [];
@@ -104,15 +108,23 @@ let PartiesService = class PartiesService {
                 }
             });
         }
-        return parties.map(({ ledgerEntries, ...party }) => {
+        const mapped = parties.map(({ ledgerEntries, ...party }) => {
             const clean = (party.mobile || '').replace(/\D/g, '').slice(-10);
             const photoUrl = (clean.length === 10 ? photoByMobile10.get(clean) : undefined) ?? null;
+            let latestMs = party.createdAt ? new Date(party.createdAt).getTime() : 0;
+            for (const e of ledgerEntries) {
+                const ms = e.createdAt ? new Date(e.createdAt).getTime() : 0;
+                if (ms > latestMs)
+                    latestMs = ms;
+            }
             return {
                 ...party,
                 photoUrl,
                 balance: this.computeBalance(ledgerEntries),
+                lastTransactionAt: new Date(latestMs).toISOString(),
             };
         });
+        return mapped.sort((a, b) => new Date(b.lastTransactionAt).getTime() - new Date(a.lastTransactionAt).getTime());
     }
     async findOwnedOrThrow(user, partyId) {
         const ownerId = this.getFarmerId(user);
@@ -784,7 +796,14 @@ let PartiesService = class PartiesService {
         }
         const parties = await this.prisma.unifiedParty.findMany({
             where,
-            orderBy: { name: 'asc' },
+            include: {
+                arhtiyaTransactions: {
+                    select: { createdAt: true },
+                    orderBy: { createdAt: 'desc' },
+                    take: 1,
+                },
+            },
+            orderBy: { createdAt: 'desc' },
         });
         const mobileTenSet = new Set();
         const mobileQueries = [];
@@ -808,11 +827,13 @@ let PartiesService = class PartiesService {
                 }
             });
         }
-        return parties.map((p) => {
+        const mapped = parties.map(({ arhtiyaTransactions, ...p }) => {
             const clean = (p.mobile || '').replace(/\D/g, '').slice(-10);
             const photoUrl = (clean.length === 10 ? photoByMobile10.get(clean) : undefined) ?? null;
-            return { ...p, photoUrl };
+            const latestMs = Math.max(p.createdAt ? new Date(p.createdAt).getTime() : 0, arhtiyaTransactions?.[0]?.createdAt ? new Date(arhtiyaTransactions[0].createdAt).getTime() : 0);
+            return { ...p, photoUrl, lastTransactionAt: new Date(latestMs).toISOString() };
         });
+        return mapped.sort((a, b) => new Date(b.lastTransactionAt).getTime() - new Date(a.lastTransactionAt).getTime());
     }
     async recordArhtiyaAdvance(user, dto) {
         const farmerId = this.getFarmerId(user);

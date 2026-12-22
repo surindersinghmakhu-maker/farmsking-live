@@ -171,7 +171,7 @@ export class LabourService {
 
       const existingUser = await this.prisma.user.findFirst({
         where: { mobile: cleanMobile, deletedAt: null },
-        select: { id: true, role: true, roles: true, passwordHash: true, photoUrl: true },
+        select: { id: true, kingId: true, role: true, roles: true, passwordHash: true, photoUrl: true },
       });
 
       if (existingUser) {
@@ -187,24 +187,15 @@ export class LabourService {
             roles: nextRoles,
             ...(existingUser.role === Role.CUSTOMER ? { role: Role.LABOUR } : {}),
             ...(workerPasswordHash ? { passwordHash: workerPasswordHash } : {}),
-            ...(!existingUser.photoUrl && dto.photoUrl?.trim() ? { photoUrl: dto.photoUrl.trim() } : {}),
+            // Only allow farmer/owner to set initial photo if user has no King ID yet
+            ...(!existingUser.kingId && !existingUser.photoUrl && dto.photoUrl?.trim()
+              ? { photoUrl: dto.photoUrl.trim() }
+              : {}),
           },
         });
-      } else {
-        const defaultWorkerHash = await argon2.hash('12345678');
-        const createdWorkerUser = await this.prisma.user.create({
-          data: {
-            mobile: cleanMobile,
-            name: dto.name.trim(),
-            role: Role.LABOUR,
-            roles: [Role.LABOUR],
-            passwordHash: defaultWorkerHash,
-            ...(dto.photoUrl?.trim() ? { photoUrl: dto.photoUrl.trim() } : {}),
-          },
-          select: { id: true },
-        });
-        userId = createdWorkerUser.id;
       }
+      // Do NOT create a User or issue a King ID when farmer adds a worker;
+      // User + King ID are provisioned only on the worker's first OTP login.
 
       // Share address from existing worker under same mobile if available
       if (!sharedAddress) {
@@ -296,19 +287,53 @@ export class LabourService {
     const workers = await this.prisma.labourWorker.findMany({
       where: { farmerId, deletedAt: null },
       include: {
+        user: { select: { id: true, kingId: true, photoUrl: true } },
         workEntries: { where: { deletedAt: null } },
         payments: { where: { deletedAt: null } },
       },
       orderBy: { createdAt: 'desc' },
     });
 
+    // Resolve global User profile photo & King ID status by mobile for workers not yet linked via userId
+    const mobileTenSet = new Set<string>();
+    const mobileQueries: string[] = [];
+    workers.forEach((w) => {
+      if (!w.user && w.mobile) {
+        const clean = w.mobile.replace(/\D/g, '').slice(-10);
+        if (clean.length === 10 && !mobileTenSet.has(clean)) {
+          mobileTenSet.add(clean);
+          mobileQueries.push(clean, `+91${clean}`, `91${clean}`, `0${clean}`);
+        }
+      }
+    });
+
+    const userByMobile10 = new Map<string, { id: string; kingId: string | null; photoUrl: string | null }>();
+    if (mobileQueries.length > 0) {
+      const matchedUsers = await this.prisma.user.findMany({
+        where: { mobile: { in: mobileQueries }, deletedAt: null },
+        select: { id: true, mobile: true, kingId: true, photoUrl: true },
+      });
+      matchedUsers.forEach((u) => {
+        const clean = (u.mobile || '').replace(/\D/g, '').slice(-10);
+        if (clean.length === 10 && !userByMobile10.has(clean)) {
+          userByMobile10.set(clean, { id: u.id, kingId: u.kingId, photoUrl: u.photoUrl });
+        }
+      });
+    }
+
     return workers.map((w) => {
       const totalEarned = w.workEntries.reduce((sum, e) => sum + Number(e.totalAmount), 0);
       const totalPaid = w.payments.reduce((sum, p) => sum + Number(p.amount), 0);
       const pendingBalance = totalEarned - totalPaid;
-      const { workEntries, payments, ...rest } = w;
+      const clean = (w.mobile || '').replace(/\D/g, '').slice(-10);
+      const resolvedUser = w.user ?? (clean.length === 10 ? userByMobile10.get(clean) : undefined);
+      const globalPhotoUrl = resolvedUser?.photoUrl || w.photoUrl || null;
+      const hasKingId = Boolean(resolvedUser?.kingId);
+      const { workEntries, payments, user: _u, ...rest } = w;
       return {
         ...rest,
+        photoUrl: globalPhotoUrl,
+        hasKingId,
         totalEarned,
         totalPaid,
         pendingBalance,
@@ -347,6 +372,31 @@ export class LabourService {
       }
     }
 
+    // Check if the worker is linked to a User who already has a King ID
+    const clean10 = cleanMobile ? cleanMobile.replace(/\D/g, '').slice(-10) : '';
+    const linkedUser = userId
+      ? await this.prisma.user.findUnique({
+          where: { id: userId },
+          select: { id: true, kingId: true, photoUrl: true },
+        })
+      : clean10.length === 10
+        ? await this.prisma.user.findFirst({
+            where: {
+              deletedAt: null,
+              OR: [
+                { mobile: clean10 },
+                { mobile: `+91${clean10}` },
+                { mobile: { endsWith: clean10 } },
+              ],
+            },
+            select: { id: true, kingId: true, photoUrl: true },
+          })
+        : null;
+
+    // Once King ID is allotted, only that user can change their profile photo
+    const isPhotoLockedByKingId = Boolean(linkedUser?.kingId) && user.id !== linkedUser?.id;
+    const allowPhotoEdit = dto.photoUrl !== undefined && !isPhotoLockedByKingId;
+
     const updatedWorker = await this.prisma.labourWorker.update({
       where: { id },
       data: {
@@ -354,7 +404,7 @@ export class LabourService {
         ...(dto.name && { name: dto.name.trim() }),
         ...(dto.mobile !== undefined && { mobile: dto.mobile?.trim() || null }),
         ...(dto.address !== undefined && { address: dto.address?.trim() || null }),
-        ...(dto.photoUrl !== undefined && { photoUrl: dto.photoUrl?.trim() || null }),
+        ...(allowPhotoEdit && { photoUrl: dto.photoUrl?.trim() || null }),
         ...(dto.relation !== undefined && { relation: dto.relation?.trim() || null }),
         ...(dto.defaultRate !== undefined && { defaultRate: dto.defaultRate }),
         ...(dto.defaultUnit && { defaultUnit: dto.defaultUnit }),
@@ -365,7 +415,7 @@ export class LabourService {
       },
     });
 
-    if (dto.photoUrl !== undefined && userId) {
+    if (allowPhotoEdit && userId && (!linkedUser?.kingId || user.id === linkedUser.id)) {
       // Only sync photoUrl to shared User when this is the sole worker on that account (or Head / Self)
       const sharedCount = await this.prisma.labourWorker.count({
         where: { userId, deletedAt: null },

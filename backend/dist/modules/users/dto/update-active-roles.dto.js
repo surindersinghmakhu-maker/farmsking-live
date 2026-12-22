@@ -24,6 +24,7 @@ exports.ASSIGNABLE_CHECKBOX_ROLES = [
     client_1.Role.SELLER,
     client_1.Role.ADVISOR,
     client_1.Role.TRADER,
+    client_1.Role.NURSERY_OWNER,
 ];
 class UpdateActiveRolesDto {
 }

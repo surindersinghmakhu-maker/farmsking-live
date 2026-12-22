@@ -255,9 +255,16 @@ export declare class AuthController {
         devOtp: string | undefined;
     }>;
     verifyLoginOtp(body: VerifyLoginOtpDto, req: any): Promise<{
+        message: string;
+        prefill?: {
+            state?: string | undefined;
+            district?: string | undefined;
+            village?: string | undefined;
+            address?: string | undefined;
+            name: string;
+        } | undefined;
         isNewUser: boolean;
         mobile: string;
-        message: string;
     } | {
         accessToken: string;
         user: {
@@ -273,8 +280,6 @@ export declare class AuthController {
             evictedOldest: boolean;
         };
         isNewUser: boolean;
-        mobile?: undefined;
-        message?: undefined;
     }>;
     completeOtpRegistration(body: CompleteOtpRegistrationDto): Promise<{
         accessToken: string;
@@ -331,9 +336,16 @@ export declare class AuthController {
         };
     }>;
     firebaseLogin(body: FirebaseLoginDto, req: any): Promise<{
+        message: string;
+        prefill?: {
+            state?: string | undefined;
+            district?: string | undefined;
+            village?: string | undefined;
+            address?: string | undefined;
+            name: string;
+        } | undefined;
         isNewUser: boolean;
         mobile: any;
-        message: string;
     } | {
         accessToken: string;
         user: {
@@ -349,8 +361,6 @@ export declare class AuthController {
             evictedOldest: boolean;
         };
         isNewUser: boolean;
-        mobile?: undefined;
-        message?: undefined;
     }>;
     linkGoogleAccount(user: AuthUser, dto: LinkGoogleDto): Promise<{
         success: boolean;

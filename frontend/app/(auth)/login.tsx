@@ -645,6 +645,13 @@ export default function LoginScreen() {
             setPartnerActionPrompt({ code: 'PARTNER_ROLE_NOT_GRANTED', mobile: cleanMobile });
             setError('Not registered as a FarmsKing Partner (Seller, Crop Doctor, Garden Advisor, or Sales Manager). Please contact FarmsKing Support or switch to User Login.');
           } else {
+            const p = verified.prefill;
+            if (p) {
+              if (p.name && !newUserName.trim()) setNewUserName(p.name);
+              if (p.village && !newUserVillage.trim()) setNewUserVillage(p.village);
+              if (p.district && !newUserDistrict.trim()) setNewUserDistrict(p.district);
+              if (p.state && !newUserState.trim()) setNewUserState(p.state);
+            }
             setIsNewUserModal(true);
           }
         } else {
@@ -663,6 +670,13 @@ export default function LoginScreen() {
           setPartnerActionPrompt({ code: 'PARTNER_ROLE_NOT_GRANTED', mobile: cleanMobile });
           setError('Not registered as a FarmsKing Partner (Seller, Crop Doctor, Garden Advisor, or Sales Manager). Please contact FarmsKing Support or switch to User Login.');
         } else {
+          const p = res.prefill;
+          if (p) {
+            if (p.name && !newUserName.trim()) setNewUserName(p.name);
+            if (p.village && !newUserVillage.trim()) setNewUserVillage(p.village);
+            if (p.district && !newUserDistrict.trim()) setNewUserDistrict(p.district);
+            if (p.state && !newUserState.trim()) setNewUserState(p.state);
+          }
           setIsNewUserModal(true);
         }
       } else {

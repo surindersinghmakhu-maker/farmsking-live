@@ -239,7 +239,9 @@ let UsersService = UsersService_1 = class UsersService {
         const page = query.page ?? 1;
         const limit = query.limit ?? 20;
         const status = query.status ?? 'all';
-        const conditions = [];
+        const conditions = [
+            { kingId: { not: null } },
+        ];
         if (query.role) {
             conditions.push({
                 OR: [

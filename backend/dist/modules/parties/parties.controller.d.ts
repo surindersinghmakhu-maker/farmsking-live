@@ -287,6 +287,7 @@ export declare class PartiesController {
         ownerFarmerId: string | null;
     }>;
     listUnifiedParties(user: AuthUser, role?: PartyRole): Promise<{
+        photoUrl: string | null;
         roles: import(".prisma/client").$Enums.PartyRole[];
         id: string;
         kingId: string;

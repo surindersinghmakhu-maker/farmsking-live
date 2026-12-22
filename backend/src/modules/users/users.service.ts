@@ -251,7 +251,10 @@ export class UsersService implements OnModuleInit {
     const limit = query.limit ?? 20;
     const status = query.status ?? 'all';
 
-    const conditions: Prisma.UserWhereInput[] = [];
+    const conditions: Prisma.UserWhereInput[] = [
+      // Hide unactivated / unlogged-in placeholder accounts that do not have a King ID yet
+      { kingId: { not: null } },
+    ];
 
     if (query.role) {
       conditions.push({

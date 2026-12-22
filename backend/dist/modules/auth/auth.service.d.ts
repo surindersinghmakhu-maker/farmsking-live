@@ -515,6 +515,7 @@ export declare class AuthService {
     }>;
     private findActiveUserByMobile;
     private ensureLabourWorkerProvisioned;
+    private findPartyPrefillByMobile;
     sendLoginOtp(mobile: string, portal?: 'CLIENT' | 'PARTNER' | 'ADMIN'): Promise<{
         success: boolean;
         isNewUser: boolean;
@@ -528,9 +529,16 @@ export declare class AuthService {
         userAgent?: string;
         referralCode?: string;
     }): Promise<{
+        message: string;
+        prefill?: {
+            state?: string | undefined;
+            district?: string | undefined;
+            village?: string | undefined;
+            address?: string | undefined;
+            name: string;
+        } | undefined;
         isNewUser: boolean;
         mobile: string;
-        message: string;
     } | {
         accessToken: string;
         user: {
@@ -546,8 +554,6 @@ export declare class AuthService {
             evictedOldest: boolean;
         };
         isNewUser: boolean;
-        mobile?: undefined;
-        message?: undefined;
     }>;
     completeOtpRegistration(dto: {
         mobile: string;
@@ -603,9 +609,16 @@ export declare class AuthService {
         userAgent?: string;
         referralCode?: string;
     }): Promise<{
+        message: string;
+        prefill?: {
+            state?: string | undefined;
+            district?: string | undefined;
+            village?: string | undefined;
+            address?: string | undefined;
+            name: string;
+        } | undefined;
         isNewUser: boolean;
         mobile: any;
-        message: string;
     } | {
         accessToken: string;
         user: {
@@ -621,8 +634,6 @@ export declare class AuthService {
             evictedOldest: boolean;
         };
         isNewUser: boolean;
-        mobile?: undefined;
-        message?: undefined;
     }>;
     private buildAuthResponse;
     sendEmailVerificationLink(userId: string, targetEmail: string, origin?: string): Promise<{

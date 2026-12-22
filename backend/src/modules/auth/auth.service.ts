@@ -2718,8 +2718,10 @@ export class AuthService {
         mobile: cleanMobile,
         passwordHash,
         name: worker.name || `User ${cleanMobile.slice(-4)}`,
+        ...(worker.photoUrl ? { photoUrl: worker.photoUrl } : {}),
+        ...(worker.address ? { village: worker.address } : {}),
         role: Role.CUSTOMER,
-        roles: [Role.CUSTOMER],
+        roles: [Role.LABOUR, Role.CUSTOMER],
         isPhoneVerified: true,
       },
     });
@@ -2743,6 +2745,80 @@ export class AuthService {
     });
 
     return user;
+  }
+
+  /**
+   * Look up pre-filled details (name, address, location) from Party / UnifiedParty / Customer / SaleBill
+   * when a party or buyer logs in for the first time via OTP. Their own profile can be updated by them,
+   * while each farmer's saved Party/Customer name stays untouched for that farmer's identification.
+   */
+  private async findPartyPrefillByMobile(cleanMobile: string) {
+    const mobileMatch = [
+      { mobile: cleanMobile },
+      { mobile: `+91${cleanMobile}` },
+      { mobile: `91${cleanMobile}` },
+      { mobile: { endsWith: cleanMobile } },
+    ];
+
+    const unified = await this.prisma.unifiedParty?.findFirst?.({
+      where: { OR: mobileMatch, deletedAt: null },
+      select: { name: true, address: true, village: true, district: true, state: true },
+      orderBy: { createdAt: 'desc' },
+    }).catch(() => null);
+    if (unified?.name) {
+      return {
+        name: unified.name,
+        ...(unified.address ? { address: unified.address } : {}),
+        ...(unified.village ? { village: unified.village } : {}),
+        ...(unified.district ? { district: unified.district } : {}),
+        ...(unified.state ? { state: unified.state } : {}),
+      };
+    }
+
+    const party = await this.prisma.party?.findFirst?.({
+      where: { OR: mobileMatch, deletedAt: null },
+      select: { name: true, address: true },
+      orderBy: { createdAt: 'desc' },
+    }).catch(() => null);
+    if (party?.name) {
+      return {
+        name: party.name,
+        ...(party.address ? { address: party.address } : {}),
+      };
+    }
+
+    const customer = await this.prisma.customer?.findFirst?.({
+      where: { OR: mobileMatch, deletedAt: null },
+      select: { name: true, village: true },
+      orderBy: { createdAt: 'desc' },
+    }).catch(() => null);
+    if (customer?.name) {
+      return {
+        name: customer.name,
+        ...(customer.village ? { village: customer.village } : {}),
+      };
+    }
+
+    const saleBill = await this.prisma.saleBill?.findFirst?.({
+      where: {
+        OR: [
+          { partyMobile: cleanMobile },
+          { partyMobile: `+91${cleanMobile}` },
+          { partyMobile: `91${cleanMobile}` },
+          { partyMobile: { endsWith: cleanMobile } },
+        ],
+      },
+      select: { partyName: true, partyAddress: true },
+      orderBy: { createdAt: 'desc' },
+    }).catch(() => null);
+    if (saleBill?.partyName) {
+      return {
+        name: saleBill.partyName,
+        ...(saleBill.partyAddress ? { address: saleBill.partyAddress } : {}),
+      };
+    }
+
+    return null;
   }
 
   /** Step 1: Send 6-digit OTP for login / passwordless registration */
@@ -2940,9 +3016,11 @@ export class AuthService {
         userAgent: meta?.userAgent,
         referralCode: meta?.referralCode,
       });
+      const prefill = await this.findPartyPrefillByMobile(cleanMobile);
       return {
         isNewUser: true,
         mobile: cleanMobile,
+        ...(prefill ? { prefill } : {}),
         message: 'Mobile number verified. Please select your role to proceed.',
       };
     }
@@ -2957,11 +3035,30 @@ export class AuthService {
 
     await this.assertPortalAccessOrPartnerStatus(cleanMobile, user, portal, true);
 
+    // Issue King ID on first login if this user (e.g., pre-added labour) does not have one yet
+    const firstLoginPatch: Record<string, any> = {};
+    if (!user.kingId) {
+      firstLoginPatch.kingId = await generateUniqueKingId(this.prisma);
+    }
+    if (!user.photoUrl) {
+      const workerWithPhoto = await this.prisma.labourWorker?.findFirst?.({
+        where: {
+          OR: [{ userId: user.id }, { mobile: cleanMobile }, { mobile: `+91${cleanMobile}` }, { mobile: { endsWith: cleanMobile } }],
+          photoUrl: { not: null },
+          deletedAt: null,
+        },
+        select: { photoUrl: true },
+      }).catch(() => null);
+      if (workerWithPhoto?.photoUrl) {
+        firstLoginPatch.photoUrl = workerWithPhoto.photoUrl;
+      }
+    }
+
     // Reset any failed login attempts on successful OTP login
-    if (user.failedLoginAttempts > 0 || user.lockoutUntil !== null || !user.isPhoneVerified) {
+    if (user.failedLoginAttempts > 0 || user.lockoutUntil !== null || !user.isPhoneVerified || Object.keys(firstLoginPatch).length > 0) {
       user = await this.prisma.user.update({
         where: { id: user.id },
-        data: { failedLoginAttempts: 0, lockoutUntil: null, isPhoneVerified: true },
+        data: { failedLoginAttempts: 0, lockoutUntil: null, isPhoneVerified: true, ...firstLoginPatch },
       });
     }
 
@@ -3292,9 +3389,11 @@ export class AuthService {
         userAgent: meta?.userAgent,
         referralCode: meta?.referralCode,
       });
+      const prefill = await this.findPartyPrefillByMobile(cleanMobile);
       return {
         isNewUser: true,
         mobile: cleanMobile,
+        ...(prefill ? { prefill } : {}),
         message: 'Mobile number verified via Firebase. Please select your role to proceed.',
       };
     }
@@ -3314,11 +3413,30 @@ export class AuthService {
       throw new UnauthorizedException(`Account is locked for ${minutesLeft} minutes. Please try later.`);
     }
 
+    // Issue King ID on first login if this user does not have one yet
+    const firstLoginPatch: Record<string, any> = {};
+    if (!user.kingId) {
+      firstLoginPatch.kingId = await generateUniqueKingId(this.prisma);
+    }
+    if (!user.photoUrl) {
+      const workerWithPhoto = await this.prisma.labourWorker?.findFirst?.({
+        where: {
+          OR: [{ userId: user.id }, { mobile: cleanMobile }, { mobile: `+91${cleanMobile}` }, { mobile: { endsWith: cleanMobile } }],
+          photoUrl: { not: null },
+          deletedAt: null,
+        },
+        select: { photoUrl: true },
+      }).catch(() => null);
+      if (workerWithPhoto?.photoUrl) {
+        firstLoginPatch.photoUrl = workerWithPhoto.photoUrl;
+      }
+    }
+
     // Reset any failed login attempts on successful OTP login
-    if (user.failedLoginAttempts > 0 || user.lockoutUntil !== null || !user.isPhoneVerified) {
+    if (user.failedLoginAttempts > 0 || user.lockoutUntil !== null || !user.isPhoneVerified || Object.keys(firstLoginPatch).length > 0) {
       user = await this.prisma.user.update({
         where: { id: user.id },
-        data: { failedLoginAttempts: 0, lockoutUntil: null, isPhoneVerified: true },
+        data: { failedLoginAttempts: 0, lockoutUntil: null, isPhoneVerified: true, ...firstLoginPatch },
       });
     }
 

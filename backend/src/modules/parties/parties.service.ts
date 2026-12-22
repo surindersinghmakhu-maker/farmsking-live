@@ -869,9 +869,39 @@ export class PartiesService {
     if (role) {
       where.roles = { has: role };
     }
-    return this.prisma.unifiedParty.findMany({
+    const parties = await this.prisma.unifiedParty.findMany({
       where,
       orderBy: { name: 'asc' },
+    });
+
+    const mobileTenSet = new Set<string>();
+    const mobileQueries: string[] = [];
+    parties.forEach((p) => {
+      const clean = (p.mobile || '').replace(/\D/g, '').slice(-10);
+      if (clean.length === 10 && !mobileTenSet.has(clean)) {
+        mobileTenSet.add(clean);
+        mobileQueries.push(clean, `+91${clean}`, `91${clean}`, `0${clean}`);
+      }
+    });
+
+    const photoByMobile10 = new Map<string, string>();
+    if (mobileQueries.length > 0) {
+      const matchedUsers = await this.prisma.user.findMany({
+        where: { mobile: { in: mobileQueries }, deletedAt: null, photoUrl: { not: null } },
+        select: { mobile: true, photoUrl: true },
+      });
+      matchedUsers.forEach((u) => {
+        const clean = (u.mobile || '').replace(/\D/g, '').slice(-10);
+        if (clean.length === 10 && u.photoUrl && !photoByMobile10.has(clean)) {
+          photoByMobile10.set(clean, u.photoUrl);
+        }
+      });
+    }
+
+    return parties.map((p) => {
+      const clean = (p.mobile || '').replace(/\D/g, '').slice(-10);
+      const photoUrl = (clean.length === 10 ? photoByMobile10.get(clean) : undefined) ?? null;
+      return { ...p, photoUrl };
     });
   }
 

@@ -872,6 +872,7 @@ export interface LabourWorker {
   mobile?: string | null;
   address?: string | null;
   photoUrl?: string | null;
+  hasKingId?: boolean;
   relation?: string | null;
   defaultRate?: number | null;
   defaultUnit?: string | null; // HOURLY, DAILY, LUMPSUM

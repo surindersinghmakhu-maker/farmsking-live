@@ -159,13 +159,21 @@ export async function sendLoginOtpApi(
   return data;
 }
 
+export interface OtpLoginPrefill {
+  name?: string;
+  address?: string;
+  village?: string;
+  district?: string;
+  state?: string;
+}
+
 export async function verifyLoginOtpApi(payload: {
   mobile: string;
   otp: string;
   portal?: LoginPortalMode;
   referralCode?: string;
-}): Promise<AuthResponse & { isNewUser?: boolean; mobile?: string }> {
-  const { data } = await apiClient.post<AuthResponse & { isNewUser?: boolean; mobile?: string }>('/auth/verify-login-otp', payload);
+}): Promise<AuthResponse & { isNewUser?: boolean; mobile?: string; prefill?: OtpLoginPrefill }> {
+  const { data } = await apiClient.post<AuthResponse & { isNewUser?: boolean; mobile?: string; prefill?: OtpLoginPrefill }>('/auth/verify-login-otp', payload);
   return data;
 }
 
@@ -199,8 +207,8 @@ export async function firebaseLoginApi(
   idToken: string,
   portal?: LoginPortalMode,
   referralCode?: string,
-): Promise<AuthResponse & { isNewUser?: boolean; mobile?: string; message?: string }> {
-  const { data } = await apiClient.post<AuthResponse & { isNewUser?: boolean; mobile?: string; message?: string }>(
+): Promise<AuthResponse & { isNewUser?: boolean; mobile?: string; prefill?: OtpLoginPrefill; message?: string }> {
+  const { data } = await apiClient.post<AuthResponse & { isNewUser?: boolean; mobile?: string; prefill?: OtpLoginPrefill; message?: string }>(
     '/auth/firebase-login',
     { idToken, ...(portal ? { portal } : {}), ...(referralCode ? { referralCode } : {}) },
   );

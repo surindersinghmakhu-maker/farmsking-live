@@ -750,26 +750,44 @@ export function LabourFamilySwitcher({
               {/* TOP ROW: MEMBER NAME LABEL + (AVATAR PICKER + TEXTINPUT ALIGNED SIDE-BY-SIDE) */}
               <View style={{ marginBottom: 6 }}>
                 <Text style={styles.label}>Member Name *</Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <TouchableOpacity
-                    style={styles.compactFormAvatarWrap}
-                    activeOpacity={0.85}
-                    onPress={pickPhotoForEditForm}
-                  >
-                    <Avatar uri={editPhotoUrl} size={44} />
-                    <View style={styles.compactCameraOverlay}>
-                      <Ionicons name="camera" size={10} color="#ffffff" />
-                    </View>
-                  </TouchableOpacity>
+                {(() => {
+                  const isPhotoLocked = Boolean(editingWorker?.hasKingId) && editingWorker?.userId !== user?.id;
+                  return (
+                    <>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                        <TouchableOpacity
+                          style={styles.compactFormAvatarWrap}
+                          activeOpacity={isPhotoLocked ? 1 : 0.85}
+                          onPress={() => {
+                            if (isPhotoLocked) {
+                              Alert.alert('Profile Photo Locked', 'This user has an active King ID. Only they can update their profile photo.');
+                              return;
+                            }
+                            void pickPhotoForEditForm();
+                          }}
+                        >
+                          <Avatar uri={editPhotoUrl} size={44} />
+                          <View style={[styles.compactCameraOverlay, isPhotoLocked && { backgroundColor: '#64748b' }]}>
+                            <Ionicons name={isPhotoLocked ? 'lock-closed' : 'camera'} size={10} color="#ffffff" />
+                          </View>
+                        </TouchableOpacity>
 
-                  <TextInput
-                    style={[styles.input, { flex: 1, marginTop: 0 }]}
-                    placeholder="e.g. Suman Devi / Jeet Singh"
-                    placeholderTextColor="#94a3b8"
-                    value={editName}
-                    onChangeText={setEditName}
-                  />
-                </View>
+                        <TextInput
+                          style={[styles.input, { flex: 1, marginTop: 0 }]}
+                          placeholder="e.g. Suman Devi / Jeet Singh"
+                          placeholderTextColor="#94a3b8"
+                          value={editName}
+                          onChangeText={setEditName}
+                        />
+                      </View>
+                      {isPhotoLocked ? (
+                        <Text style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+                          Profile photo is managed by the user (King ID active).
+                        </Text>
+                      ) : null}
+                    </>
+                  );
+                })()}
               </View>
 
               <Text style={styles.label}>Family Relation</Text>

@@ -80,33 +80,6 @@ function validateRoleCombination(roles) {
             error: 'Staff accounts can hold only one Staff role (Admin, Manager, Operator, Technical Staff, or Accountant).',
         };
     }
-    const farmStaffMatches = unique.filter((r) => exports.FARM_STAFF_ROLES.includes(r));
-    if ((unique.includes(client_1.Role.FARMER) || unique.includes(client_1.Role.GARDENER)) && farmStaffMatches.length > 0) {
-        return {
-            valid: false,
-            error: 'Farm Staff roles (Supervisor or Labour) cannot combine with Farmer or Gardener on the same account.',
-        };
-    }
-    if (staffMatches.length > 0 && farmStaffMatches.length > 0) {
-        return {
-            valid: false,
-            error: 'Farm Staff roles (Supervisor or Labour) cannot combine with Admin Staff roles on the same account.',
-        };
-    }
-    const partnerMatches = unique.filter((r) => exports.PARTNER_CATEGORY_ROLES.includes(r));
-    if (partnerMatches.length > 0 && farmStaffMatches.length > 0) {
-        return {
-            valid: false,
-            error: 'Farm Staff roles (Supervisor or Labour) cannot combine with Partner roles on the same account.',
-        };
-    }
-    const hasDedicatedPartner = partnerMatches.includes(client_1.Role.SELLER) || partnerMatches.includes(client_1.Role.TRADER);
-    if (partnerMatches.length > 1 && hasDedicatedPartner) {
-        return {
-            valid: false,
-            error: 'Seller and Trader accounts are dedicated and cannot combine with other Partner roles on the same account.',
-        };
-    }
     return { valid: true };
 }
 function assertRoleCombinationAllowed(roles) {

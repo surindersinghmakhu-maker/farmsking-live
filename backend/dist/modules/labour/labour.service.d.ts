@@ -43,13 +43,14 @@ export declare class LabourService {
         defaultUnit: string | null;
     }>;
     getWorkersForFarmer(user: AuthUser): Promise<{
+        photoUrl: string | null;
+        hasKingId: boolean;
         totalEarned: number;
         totalPaid: number;
         pendingBalance: number;
         id: string;
         mobile: string | null;
         name: string;
-        photoUrl: string | null;
         createdAt: Date;
         updatedAt: Date;
         deletedAt: Date | null;

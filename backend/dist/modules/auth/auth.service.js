@@ -2218,8 +2218,10 @@ let AuthService = AuthService_1 = class AuthService {
                 mobile: cleanMobile,
                 passwordHash,
                 name: worker.name || `User ${cleanMobile.slice(-4)}`,
+                ...(worker.photoUrl ? { photoUrl: worker.photoUrl } : {}),
+                ...(worker.address ? { village: worker.address } : {}),
                 role: client_1.Role.CUSTOMER,
-                roles: [client_1.Role.CUSTOMER],
+                roles: [client_1.Role.LABOUR, client_1.Role.CUSTOMER],
                 isPhoneVerified: true,
             },
         });
@@ -2241,6 +2243,69 @@ let AuthService = AuthService_1 = class AuthService {
             data: { userId: user.id },
         });
         return user;
+    }
+    async findPartyPrefillByMobile(cleanMobile) {
+        const mobileMatch = [
+            { mobile: cleanMobile },
+            { mobile: `+91${cleanMobile}` },
+            { mobile: `91${cleanMobile}` },
+            { mobile: { endsWith: cleanMobile } },
+        ];
+        const unified = await this.prisma.unifiedParty?.findFirst?.({
+            where: { OR: mobileMatch, deletedAt: null },
+            select: { name: true, address: true, village: true, district: true, state: true },
+            orderBy: { createdAt: 'desc' },
+        }).catch(() => null);
+        if (unified?.name) {
+            return {
+                name: unified.name,
+                ...(unified.address ? { address: unified.address } : {}),
+                ...(unified.village ? { village: unified.village } : {}),
+                ...(unified.district ? { district: unified.district } : {}),
+                ...(unified.state ? { state: unified.state } : {}),
+            };
+        }
+        const party = await this.prisma.party?.findFirst?.({
+            where: { OR: mobileMatch, deletedAt: null },
+            select: { name: true, address: true },
+            orderBy: { createdAt: 'desc' },
+        }).catch(() => null);
+        if (party?.name) {
+            return {
+                name: party.name,
+                ...(party.address ? { address: party.address } : {}),
+            };
+        }
+        const customer = await this.prisma.customer?.findFirst?.({
+            where: { OR: mobileMatch, deletedAt: null },
+            select: { name: true, village: true },
+            orderBy: { createdAt: 'desc' },
+        }).catch(() => null);
+        if (customer?.name) {
+            return {
+                name: customer.name,
+                ...(customer.village ? { village: customer.village } : {}),
+            };
+        }
+        const saleBill = await this.prisma.saleBill?.findFirst?.({
+            where: {
+                OR: [
+                    { partyMobile: cleanMobile },
+                    { partyMobile: `+91${cleanMobile}` },
+                    { partyMobile: `91${cleanMobile}` },
+                    { partyMobile: { endsWith: cleanMobile } },
+                ],
+            },
+            select: { partyName: true, partyAddress: true },
+            orderBy: { createdAt: 'desc' },
+        }).catch(() => null);
+        if (saleBill?.partyName) {
+            return {
+                name: saleBill.partyName,
+                ...(saleBill.partyAddress ? { address: saleBill.partyAddress } : {}),
+            };
+        }
+        return null;
     }
     async sendLoginOtp(mobile, portal) {
         const rawDigits = mobile.replace(/\D/g, '');
@@ -2391,9 +2456,11 @@ let AuthService = AuthService_1 = class AuthService {
                 userAgent: meta?.userAgent,
                 referralCode: meta?.referralCode,
             });
+            const prefill = await this.findPartyPrefillByMobile(cleanMobile);
             return {
                 isNewUser: true,
                 mobile: cleanMobile,
+                ...(prefill ? { prefill } : {}),
                 message: 'Mobile number verified. Please select your role to proceed.',
             };
         }
@@ -2405,10 +2472,27 @@ let AuthService = AuthService_1 = class AuthService {
             throw new common_1.UnauthorizedException(`Account is locked for ${minutesLeft} minutes. Please try later.`);
         }
         await this.assertPortalAccessOrPartnerStatus(cleanMobile, user, portal, true);
-        if (user.failedLoginAttempts > 0 || user.lockoutUntil !== null || !user.isPhoneVerified) {
+        const firstLoginPatch = {};
+        if (!user.kingId) {
+            firstLoginPatch.kingId = await (0, king_id_util_1.generateUniqueKingId)(this.prisma);
+        }
+        if (!user.photoUrl) {
+            const workerWithPhoto = await this.prisma.labourWorker?.findFirst?.({
+                where: {
+                    OR: [{ userId: user.id }, { mobile: cleanMobile }, { mobile: `+91${cleanMobile}` }, { mobile: { endsWith: cleanMobile } }],
+                    photoUrl: { not: null },
+                    deletedAt: null,
+                },
+                select: { photoUrl: true },
+            }).catch(() => null);
+            if (workerWithPhoto?.photoUrl) {
+                firstLoginPatch.photoUrl = workerWithPhoto.photoUrl;
+            }
+        }
+        if (user.failedLoginAttempts > 0 || user.lockoutUntil !== null || !user.isPhoneVerified || Object.keys(firstLoginPatch).length > 0) {
             user = await this.prisma.user.update({
                 where: { id: user.id },
-                data: { failedLoginAttempts: 0, lockoutUntil: null, isPhoneVerified: true },
+                data: { failedLoginAttempts: 0, lockoutUntil: null, isPhoneVerified: true, ...firstLoginPatch },
             });
         }
         const { passwordHash: _ph, securityAnswerHash: _sah, ...safeUser } = user;
@@ -2674,9 +2758,11 @@ let AuthService = AuthService_1 = class AuthService {
                 userAgent: meta?.userAgent,
                 referralCode: meta?.referralCode,
             });
+            const prefill = await this.findPartyPrefillByMobile(cleanMobile);
             return {
                 isNewUser: true,
                 mobile: cleanMobile,
+                ...(prefill ? { prefill } : {}),
                 message: 'Mobile number verified via Firebase. Please select your role to proceed.',
             };
         }
@@ -2689,10 +2775,27 @@ let AuthService = AuthService_1 = class AuthService {
             const minutesLeft = Math.ceil(msLeft / (1000 * 60));
             throw new common_1.UnauthorizedException(`Account is locked for ${minutesLeft} minutes. Please try later.`);
         }
-        if (user.failedLoginAttempts > 0 || user.lockoutUntil !== null || !user.isPhoneVerified) {
+        const firstLoginPatch = {};
+        if (!user.kingId) {
+            firstLoginPatch.kingId = await (0, king_id_util_1.generateUniqueKingId)(this.prisma);
+        }
+        if (!user.photoUrl) {
+            const workerWithPhoto = await this.prisma.labourWorker?.findFirst?.({
+                where: {
+                    OR: [{ userId: user.id }, { mobile: cleanMobile }, { mobile: `+91${cleanMobile}` }, { mobile: { endsWith: cleanMobile } }],
+                    photoUrl: { not: null },
+                    deletedAt: null,
+                },
+                select: { photoUrl: true },
+            }).catch(() => null);
+            if (workerWithPhoto?.photoUrl) {
+                firstLoginPatch.photoUrl = workerWithPhoto.photoUrl;
+            }
+        }
+        if (user.failedLoginAttempts > 0 || user.lockoutUntil !== null || !user.isPhoneVerified || Object.keys(firstLoginPatch).length > 0) {
             user = await this.prisma.user.update({
                 where: { id: user.id },
-                data: { failedLoginAttempts: 0, lockoutUntil: null, isPhoneVerified: true },
+                data: { failedLoginAttempts: 0, lockoutUntil: null, isPhoneVerified: true, ...firstLoginPatch },
             });
         }
         const { passwordHash: _ph, securityAnswerHash: _sah, ...safeUser } = user;

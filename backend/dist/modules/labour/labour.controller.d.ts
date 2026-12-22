@@ -191,13 +191,14 @@ export declare class LabourController {
         defaultUnit: string | null;
     }>;
     getWorkers(user: AuthUser): Promise<{
+        photoUrl: string | null;
+        hasKingId: boolean;
         totalEarned: number;
         totalPaid: number;
         pendingBalance: number;
         id: string;
         mobile: string | null;
         name: string;
-        photoUrl: string | null;
         createdAt: Date;
         updatedAt: Date;
         deletedAt: Date | null;

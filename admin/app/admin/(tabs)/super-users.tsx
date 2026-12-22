@@ -2011,56 +2011,10 @@ function EditRolesModal({ target, onClose }: { target: AdminUser | null; onClose
     }
     tap();
     setError(null);
-
-    // Rule: Farmer Staff accounts (Supervisor / Labour Worker) are single-role hired staff
-    if (FARM_STAFF_ROLES.includes(role)) {
-      setSelected((prev) => {
-        const exists = prev.includes(role);
-        if (exists) {
-          setRuleNote(null);
-          return prev.filter((r) => r !== role);
-        }
-        setAdvisorType(null);
-        setRuleNote(
-          `${ROLE_LABELS[role]} is a single-role Farmer Staff account — other roles have been deselected automatically.`
-        );
-        return ['CUSTOMER', role];
-      });
-      return;
-    }
-
     setRuleNote(null);
     setSelected((prev) => {
       const exists = prev.includes(role);
-      // Remove any farm staff when choosing operational roles
-      let next = prev.filter((r) => !FARM_STAFF_ROLES.includes(r));
-
-      if (exists) {
-        return next.filter((r) => r !== role);
-      }
-
-      // Farmer and Gardener can both be assigned simultaneously on the same account
-
-      // Rule: Seller Store is dedicated in partner category (cannot mix with Advisor, Agent, Trader)
-      if (role === 'SELLER') {
-        setAdvisorType(null);
-        next = next.filter((r) => !['ADVISOR', 'AGENT', 'TRADER'].includes(r));
-        setRuleNote('Seller Store is a dedicated partner account — other partner roles have been deselected.');
-      }
-
-      // Rule: Trader & Buyer is dedicated (cannot mix with Advisor, Agent, Seller)
-      if (role === 'TRADER') {
-        setAdvisorType(null);
-        next = next.filter((r) => !['ADVISOR', 'AGENT', 'SELLER'].includes(r));
-        setRuleNote('Trader & Buyer is a dedicated trading account — other partner roles have been deselected.');
-      }
-
-      // Rule: Sales Manager (Agent) can combine with Advisor, but NOT with Seller or Trader
-      if (role === 'AGENT') {
-        next = next.filter((r) => !['SELLER', 'TRADER'].includes(r));
-      }
-
-      return [...next, role];
+      return exists ? prev.filter((r) => r !== role) : [...prev, role];
     });
   };
 
@@ -2077,14 +2031,7 @@ function EditRolesModal({ target, onClose }: { target: AdminUser | null; onClose
       setSelected((prev) => prev.filter((r) => r !== 'ADVISOR'));
     } else {
       setAdvisorType(type);
-      setSelected((prev) => {
-        // Advisor can combine with Agent and Farmer/Gardener, but NOT with Farm Staff, Seller, or Trader
-        const next = prev.filter((r) => !FARM_STAFF_ROLES.includes(r) && !['SELLER', 'TRADER'].includes(r));
-        return next.includes('ADVISOR') ? next : [...next, 'ADVISOR'];
-      });
-      if (selected.includes('SELLER' as Role) || selected.includes('TRADER' as Role)) {
-        setRuleNote('Advisor accounts cannot mix with Seller Store or Trader & Buyer. Those roles have been deselected.');
-      }
+      setSelected((prev) => (prev.includes('ADVISOR') ? prev : [...prev, 'ADVISOR']));
     }
   };
 
@@ -2157,14 +2104,14 @@ function EditRolesModal({ target, onClose }: { target: AdminUser | null; onClose
   }[] = [
     {
       title: 'Clients (User Login)',
-      subtitle: 'Farmer and Gardener can be assigned together',
+      subtitle: 'Assign any roles freely',
       items: [
         {
           key: 'FARMER',
           label: 'Farmer',
           isChecked: selected.includes('FARMER'),
           isLocked: isTargetStaff,
-          isIncompatible: hasFarmStaffSelected || selected.includes('GARDENER'),
+          isIncompatible: false,
           wasEverGranted: (target.roles ?? []).includes('FARMER'),
           onPress: () => toggle('FARMER'),
         },
@@ -2173,22 +2120,22 @@ function EditRolesModal({ target, onClose }: { target: AdminUser | null; onClose
           label: 'Gardener',
           isChecked: selected.includes('GARDENER'),
           isLocked: isTargetStaff,
-          isIncompatible: hasFarmStaffSelected || selected.includes('FARMER'),
+          isIncompatible: false,
           wasEverGranted: (target.roles ?? []).includes('GARDENER'),
           onPress: () => toggle('GARDENER'),
         },
       ],
     },
     {
-      title: 'Farmer Staff (Single Role Only)',
-      subtitle: 'Hired staff — cannot mix with Farmer, Agent, Seller, or Advisor',
+      title: 'Farmer Staff',
+      subtitle: 'Field staff roles — can combine freely',
       items: [
         {
           key: 'SUPERVISOR',
           label: 'Supervisor',
           isChecked: selected.includes('SUPERVISOR' as Role),
           isLocked: isTargetStaff,
-          isIncompatible: hasOperationalSelected || selected.includes('LABOUR' as Role),
+          isIncompatible: false,
           wasEverGranted: (target.roles ?? []).includes('SUPERVISOR' as Role),
           onPress: () => toggle('SUPERVISOR' as Role),
         },
@@ -2197,22 +2144,22 @@ function EditRolesModal({ target, onClose }: { target: AdminUser | null; onClose
           label: 'Labour Worker',
           isChecked: selected.includes('LABOUR' as Role),
           isLocked: isTargetStaff,
-          isIncompatible: hasOperationalSelected || selected.includes('SUPERVISOR' as Role),
+          isIncompatible: false,
           wasEverGranted: (target.roles ?? []).includes('LABOUR' as Role),
           onPress: () => toggle('LABOUR' as Role),
         },
       ],
     },
     {
-      title: 'Partners (Seller, Doctor & Sales Mgr)',
-      subtitle: 'Can combine with Farmer / Gardener on one number',
+      title: 'Partners (Seller, Doctor, Nursery & Sales Mgr)',
+      subtitle: 'Can combine freely with any role',
       items: [
         {
           key: 'AGENT',
           label: 'Sales Manager',
           isChecked: selected.includes('AGENT'),
           isLocked: isTargetStaff,
-          isIncompatible: hasFarmStaffSelected,
+          isIncompatible: false,
           wasEverGranted: (target.roles ?? []).includes('AGENT'),
           onPress: () => toggle('AGENT'),
         },
@@ -2221,7 +2168,7 @@ function EditRolesModal({ target, onClose }: { target: AdminUser | null; onClose
           label: 'Seller Store',
           isChecked: selected.includes('SELLER' as Role),
           isLocked: isTargetStaff,
-          isIncompatible: hasFarmStaffSelected || selected.includes('ADVISOR') || selected.includes('AGENT') || selected.includes('TRADER' as Role),
+          isIncompatible: false,
           wasEverGranted: (target.roles ?? []).includes('SELLER' as Role),
           onPress: () => toggle('SELLER' as Role),
         },
@@ -2230,7 +2177,7 @@ function EditRolesModal({ target, onClose }: { target: AdminUser | null; onClose
           label: 'Farm Advisor',
           isChecked: advisorType === 'FARM' && selected.includes('ADVISOR'),
           isLocked: isTargetStaff,
-          isIncompatible: hasFarmStaffSelected || selected.includes('SELLER' as Role) || selected.includes('TRADER' as Role),
+          isIncompatible: false,
           wasEverGranted: (target.roles ?? []).includes('ADVISOR') && (target.advisorType === 'FARM' || !target.advisorType),
           onPress: () => toggleAdvisorType('FARM'),
         },
@@ -2239,7 +2186,7 @@ function EditRolesModal({ target, onClose }: { target: AdminUser | null; onClose
           label: 'Consultant',
           isChecked: advisorType === 'GARDEN' && selected.includes('ADVISOR'),
           isLocked: isTargetStaff,
-          isIncompatible: hasFarmStaffSelected || selected.includes('SELLER' as Role) || selected.includes('TRADER' as Role),
+          isIncompatible: false,
           wasEverGranted: (target.roles ?? []).includes('ADVISOR') && target.advisorType === 'GARDEN',
           onPress: () => toggleAdvisorType('GARDEN'),
         },
@@ -2248,7 +2195,7 @@ function EditRolesModal({ target, onClose }: { target: AdminUser | null; onClose
           label: 'Trader & Buyer',
           isChecked: selected.includes('TRADER' as Role),
           isLocked: isTargetStaff,
-          isIncompatible: hasFarmStaffSelected || selected.includes('ADVISOR') || selected.includes('AGENT') || selected.includes('SELLER' as Role),
+          isIncompatible: false,
           wasEverGranted: (target.roles ?? []).includes('TRADER' as Role),
           onPress: () => toggle('TRADER' as Role),
         },
@@ -2257,7 +2204,7 @@ function EditRolesModal({ target, onClose }: { target: AdminUser | null; onClose
           label: 'Nursery Owner',
           isChecked: selected.includes('NURSERY_OWNER' as Role),
           isLocked: isTargetStaff,
-          isIncompatible: hasFarmStaffSelected || selected.includes('SELLER' as Role) || selected.includes('TRADER' as Role),
+          isIncompatible: false,
           wasEverGranted: (target.roles ?? []).includes('NURSERY_OWNER' as Role),
           onPress: () => toggle('NURSERY_OWNER' as Role),
         },

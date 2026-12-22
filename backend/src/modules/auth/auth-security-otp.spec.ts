@@ -122,7 +122,7 @@ describe('Auth OTP-Only Client/Worker & Security Regression Tests', () => {
         data: expect.objectContaining({
           mobile: '9811122233',
           role: Role.CUSTOMER,
-          roles: [Role.CUSTOMER],
+          roles: [Role.LABOUR, Role.CUSTOMER],
           isPhoneVerified: true,
         }),
       }),

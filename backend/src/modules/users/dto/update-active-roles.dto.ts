@@ -14,6 +14,7 @@ export const ASSIGNABLE_CHECKBOX_ROLES = [
   Role.SELLER,
   Role.ADVISOR,
   Role.TRADER,
+  Role.NURSERY_OWNER,
 ] as const;
 
 export class UpdateActiveRolesDto {

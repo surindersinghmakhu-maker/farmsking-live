@@ -87,46 +87,13 @@ export function getActiveRolesList(user: {
 export function validateRoleCombination(roles: Role[]): { valid: boolean; error?: string } {
   const unique = Array.from(new Set(roles));
 
-  // 1. Staff Category: Exactly at most ONE staff role
+  // Keep only Admin Panel staff single-role guard; all operational/client/partner roles can combine freely.
   const staffMatches = unique.filter((r) => ADMIN_STAFF_ROLES.includes(r));
   if (staffMatches.length > 1) {
     return {
       valid: false,
       error:
         'Staff accounts can hold only one Staff role (Admin, Manager, Operator, Technical Staff, or Accountant).',
-    };
-  }
-
-  // 2. Client Category: Farmer and Gardener can now be held together alongside base Customer
-
-  const farmStaffMatches = unique.filter((r) => FARM_STAFF_ROLES.includes(r));
-  // Note: Supervisor CAN now combine with Labour Worker role (e.g. Supervisor executing or recording field labour).
-  if ((unique.includes(Role.FARMER) || unique.includes(Role.GARDENER)) && farmStaffMatches.length > 0) {
-    return {
-      valid: false,
-      error: 'Farm Staff roles (Supervisor or Labour) cannot combine with Farmer or Gardener on the same account.',
-    };
-  }
-  if (staffMatches.length > 0 && farmStaffMatches.length > 0) {
-    return {
-      valid: false,
-      error: 'Farm Staff roles (Supervisor or Labour) cannot combine with Admin Staff roles on the same account.',
-    };
-  }
-  const partnerMatches = unique.filter((r) => PARTNER_CATEGORY_ROLES.includes(r));
-  if (partnerMatches.length > 0 && farmStaffMatches.length > 0) {
-    return {
-      valid: false,
-      error: 'Farm Staff roles (Supervisor or Labour) cannot combine with Partner roles on the same account.',
-    };
-  }
-  const hasDedicatedPartner =
-    partnerMatches.includes(Role.SELLER) || partnerMatches.includes(Role.TRADER);
-  if (partnerMatches.length > 1 && hasDedicatedPartner) {
-    return {
-      valid: false,
-      error:
-        'Seller and Trader accounts are dedicated and cannot combine with other Partner roles on the same account.',
     };
   }
 

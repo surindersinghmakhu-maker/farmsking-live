@@ -120,16 +120,13 @@ export function validateRoleCombination(roles: Role[]): { valid: boolean; error?
       error: 'Farm Staff roles (Supervisor or Labour) cannot combine with Partner roles on the same account.',
     };
   }
-  const isAdvisorAndAgentOnly =
-    partnerMatches.length === 2 &&
-    partnerMatches.includes(Role.ADVISOR) &&
-    partnerMatches.includes(Role.AGENT);
-
-  if (partnerMatches.length > 1 && !isAdvisorAndAgentOnly) {
+  const hasDedicatedPartner =
+    partnerMatches.includes(Role.SELLER) || partnerMatches.includes(Role.TRADER);
+  if (partnerMatches.length > 1 && hasDedicatedPartner) {
     return {
       valid: false,
       error:
-        'In the Partner category, only Advisor (Crop Doctor / Garden Advisor) and Sales Manager (Agent) can combine on the same account. Seller and Trader accounts are dedicated.',
+        'Seller and Trader accounts are dedicated and cannot combine with other Partner roles on the same account.',
     };
   }
 

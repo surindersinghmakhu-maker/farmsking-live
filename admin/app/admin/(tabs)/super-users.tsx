@@ -1977,6 +1977,7 @@ function EditRolesModal({ target, onClose }: { target: AdminUser | null; onClose
     'SELLER' as Role,
     'ADVISOR',
     'TRADER' as Role,
+    'NURSERY_OWNER' as Role,
   ];
 
   const isTargetStaff = Boolean(
@@ -2250,6 +2251,15 @@ function EditRolesModal({ target, onClose }: { target: AdminUser | null; onClose
           isIncompatible: hasFarmStaffSelected || selected.includes('ADVISOR') || selected.includes('AGENT') || selected.includes('SELLER' as Role),
           wasEverGranted: (target.roles ?? []).includes('TRADER' as Role),
           onPress: () => toggle('TRADER' as Role),
+        },
+        {
+          key: 'NURSERY_OWNER',
+          label: 'Nursery Owner',
+          isChecked: selected.includes('NURSERY_OWNER' as Role),
+          isLocked: isTargetStaff,
+          isIncompatible: hasFarmStaffSelected || selected.includes('SELLER' as Role) || selected.includes('TRADER' as Role),
+          wasEverGranted: (target.roles ?? []).includes('NURSERY_OWNER' as Role),
+          onPress: () => toggle('NURSERY_OWNER' as Role),
         },
       ],
     },

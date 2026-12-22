@@ -138,6 +138,8 @@ export default function FarmListScreen() {
     return 'CROPS';
   });
   const [expandedActiveCropId, setExpandedActiveCropId] = useState<string | null>(null);
+  const [cropSearchQuery, setCropSearchQuery] = useState('');
+  const [isCropSearchOpen, setIsCropSearchOpen] = useState(false);
 
   useEffect(() => {
     const raw = (tab || subtab || '').toUpperCase();
@@ -905,6 +907,23 @@ export default function FarmListScreen() {
     [cropFields]
   );
 
+  const filteredActiveCropFields = useMemo(() => {
+    const q = cropSearchQuery.trim().toLowerCase();
+    if (!q) return activeCropFields;
+    return activeCropFields.filter((crop) => {
+      const displayCropId = (
+        crop.cropId || (crop.id?.startsWith('CR-') ? crop.id : `CR-${crop.id?.slice(0, 6).toUpperCase()}`)
+      ).toLowerCase();
+      return (
+        displayCropId.includes(q) ||
+        (crop.id || '').toLowerCase().includes(q) ||
+        (crop.cropName || '').toLowerCase().includes(q) ||
+        (crop.variety || '').toLowerCase().includes(q) ||
+        (crop.fieldName || '').toLowerCase().includes(q)
+      );
+    });
+  }, [activeCropFields, cropSearchQuery]);
+
   const adoptedCropFields = useMemo(
     () => activeCropFields.filter((crop) => crop.advisorStatus === 'ACCEPTED'),
     [activeCropFields]
@@ -1065,29 +1084,106 @@ export default function FarmListScreen() {
       {activeSubTab === 'CROPS' ? (
         /* Main Active Crops & Completed History List */
         <FlatList refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-          data={activeCropFields}
+          data={filteredActiveCropFields}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
           ListHeaderComponent={
             <View>
               {renderHeroHeader()}
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 10, marginTop: 14, paddingHorizontal: SPACING.md }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: isCropSearchOpen ? 8 : 10, marginTop: 14, paddingHorizontal: SPACING.md }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, flexShrink: 1, minWidth: 0 }}>
                   <Ionicons name="leaf" size={15} color={isDark ? '#4ade80' : '#16a34a'} />
                   <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#0f172a', marginBottom: 0, flexShrink: 1 }]} numberOfLines={1}>{t('activeCrops', 'Active Crops')}</Text>
                   <View style={{ backgroundColor: isDark ? 'rgba(74,222,128,0.18)' : 'rgba(22,163,74,0.12)', paddingHorizontal: 7, paddingVertical: 2.5, borderRadius: 9, borderWidth: 1, borderColor: isDark ? 'rgba(74,222,128,0.35)' : 'rgba(22,163,74,0.3)' }}>
-                    <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: isDark ? '#4ade80' : '#16a34a' }}>{activeCropFields.length}</Text>
+                    <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: isDark ? '#4ade80' : '#16a34a' }}>{filteredActiveCropFields.length}</Text>
                   </View>
                 </View>
-                <TouchableOpacity
-                  style={[styles.topAddCropBtn, { backgroundColor: '#e11d48', shadowColor: '#e11d48', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.35, shadowRadius: 8, elevation: 5, maxWidth: '100%' }]}
-                  activeOpacity={0.85}
-                  onPress={handleOpenAddCropModal}
-                >
-                  <Ionicons name="add-circle" size={15} color="#ffffff" />
-                  <Text style={[styles.topAddCropBtnText, { color: '#ffffff' }]}>{t('addNewCrop', '+ Add Crop')}</Text>
-                </TouchableOpacity>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <TouchableOpacity
+                    style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: 19,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: isCropSearchOpen || cropSearchQuery.trim()
+                        ? '#16a34a'
+                        : (isDark ? 'rgba(255,255,255,0.08)' : '#f1f5f9'),
+                      borderWidth: 1,
+                      borderColor: isCropSearchOpen || cropSearchQuery.trim()
+                        ? '#16a34a'
+                        : (isDark ? 'rgba(255,255,255,0.14)' : '#cbd5e1'),
+                    }}
+                    activeOpacity={0.85}
+                    accessibilityRole="button"
+                    accessibilityLabel="Search crops by ID or name"
+                    onPress={() => {
+                      tap();
+                      setIsCropSearchOpen((prev) => {
+                        if (prev && cropSearchQuery) setCropSearchQuery('');
+                        return !prev;
+                      });
+                    }}
+                  >
+                    <Ionicons
+                      name={isCropSearchOpen ? 'close' : 'search'}
+                      size={17}
+                      color={isCropSearchOpen || cropSearchQuery.trim() ? '#ffffff' : (isDark ? '#e2e8f0' : '#334155')}
+                    />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.topAddCropBtn, { backgroundColor: '#e11d48', shadowColor: '#e11d48', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.35, shadowRadius: 8, elevation: 5, maxWidth: '100%' }]}
+                    activeOpacity={0.85}
+                    onPress={handleOpenAddCropModal}
+                  >
+                    <Ionicons name="add-circle" size={15} color="#ffffff" />
+                    <Text style={[styles.topAddCropBtnText, { color: '#ffffff' }]}>{t('addNewCrop', '+ Add Crop')}</Text>
+                  </TouchableOpacity>
+                </View>
               </View>
+
+              {isCropSearchOpen ? (
+                <View style={{ paddingHorizontal: SPACING.md, marginBottom: 10 }}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 8,
+                      minHeight: 42,
+                      borderRadius: 12,
+                      paddingHorizontal: 12,
+                      backgroundColor: isDark ? '#07150e' : '#ffffff',
+                      borderWidth: 1.5,
+                      borderColor: isDark ? 'rgba(74, 222, 128, 0.35)' : '#86efac',
+                    }}
+                  >
+                    <Ionicons name="search" size={16} color={isDark ? '#4ade80' : '#16a34a'} />
+                    <TextInput
+                      style={{
+                        flex: 1,
+                        fontSize: 13,
+                        fontFamily: FONT.medium,
+                        color: isDark ? '#ffffff' : '#0f172a',
+                        paddingVertical: 8,
+                      }}
+                      placeholder={t('searchCropsPlaceholder', 'Search by Crop ID, Crop Name, Variety or Plot...')}
+                      placeholderTextColor={isDark ? '#64748b' : '#94a3b8'}
+                      value={cropSearchQuery}
+                      onChangeText={setCropSearchQuery}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                    />
+                    {cropSearchQuery.length > 0 ? (
+                      <TouchableOpacity
+                        onPress={() => setCropSearchQuery('')}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      >
+                        <Ionicons name="close-circle" size={17} color={isDark ? '#94a3b8' : '#64748b'} />
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+                </View>
+              ) : null}
             </View>
           }
           ListEmptyComponent={
@@ -1095,18 +1191,33 @@ export default function FarmListScreen() {
               <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: isDark ? 'rgba(22,163,74,0.14)' : 'rgba(22,163,74,0.1)', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: isDark ? 'rgba(74,222,128,0.4)' : 'rgba(22,163,74,0.3)', shadowColor: '#16a34a', shadowOffset: { width: 0, height: 0 }, shadowOpacity: isDark ? 0.55 : 0.25, shadowRadius: 18, elevation: 10 }}>
                 <Ionicons name="leaf" size={36} color={isDark ? '#4ade80' : '#16a34a'} />
               </View>
-              <Text style={{ fontSize: 17, fontFamily: FONT.extraBold, color: isDark ? '#ffffff' : '#0f172a', textAlign: 'center' }}>No Active Crops</Text>
-              <Text style={{ fontSize: 12.5, fontFamily: FONT.medium, color: isDark ? 'rgba(255,255,255,0.55)' : '#475569', textAlign: 'center', lineHeight: 18, maxWidth: 300 }}>
-                Register your first crop plot to start tracking yield, expenses & AI-powered care plans.
+              <Text style={{ fontSize: 17, fontFamily: FONT.extraBold, color: isDark ? '#ffffff' : '#0f172a', textAlign: 'center' }}>
+                {cropSearchQuery.trim() ? 'No Matching Crops Found' : 'No Active Crops'}
               </Text>
-              <TouchableOpacity
-                style={{ backgroundColor: '#e11d48', paddingHorizontal: 22, paddingVertical: 11, borderRadius: 24, flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 4, shadowColor: '#e11d48', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.4, shadowRadius: 10, elevation: 6 }}
-                activeOpacity={0.85}
-                onPress={handleOpenAddCropModal}
-              >
-                <Ionicons name="add-circle" size={18} color="#ffffff" />
-                <Text style={{ color: '#ffffff', fontFamily: FONT.extraBold, fontSize: 13.5 }}>+ Register First Crop</Text>
-              </TouchableOpacity>
+              <Text style={{ fontSize: 12.5, fontFamily: FONT.medium, color: isDark ? 'rgba(255,255,255,0.55)' : '#475569', textAlign: 'center', lineHeight: 18, maxWidth: 300 }}>
+                {cropSearchQuery.trim()
+                  ? `No active crop matched "${cropSearchQuery.trim()}". Try another Crop ID, Name, Variety, or Plot.`
+                  : 'Register your first crop plot to start tracking yield, expenses & AI-powered care plans.'}
+              </Text>
+              {cropSearchQuery.trim() ? (
+                <TouchableOpacity
+                  style={{ backgroundColor: '#16a34a', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 24, flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}
+                  activeOpacity={0.85}
+                  onPress={() => setCropSearchQuery('')}
+                >
+                  <Ionicons name="close-circle-outline" size={17} color="#ffffff" />
+                  <Text style={{ color: '#ffffff', fontFamily: FONT.extraBold, fontSize: 13 }}>Clear Search</Text>
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity
+                  style={{ backgroundColor: '#e11d48', paddingHorizontal: 22, paddingVertical: 11, borderRadius: 24, flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 4, shadowColor: '#e11d48', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.4, shadowRadius: 10, elevation: 6 }}
+                  activeOpacity={0.85}
+                  onPress={handleOpenAddCropModal}
+                >
+                  <Ionicons name="add-circle" size={18} color="#ffffff" />
+                  <Text style={{ color: '#ffffff', fontFamily: FONT.extraBold, fontSize: 13.5 }}>+ Register First Crop</Text>
+                </TouchableOpacity>
+              )}
             </View>
           }
           renderItem={({ item }) => {
@@ -1267,9 +1378,9 @@ export default function FarmListScreen() {
 
                 {/* ── Card Body ── */}
                 {(item.area || item.plantCount || item.sowingDate || isCropExpanded) ? (
-                <View style={{ padding: 12, gap: 8 }}>
+                <View style={{ paddingHorizontal: 10, paddingVertical: 8, gap: 8 }}>
 
-                {/* ── Block 1B: Area, Plants & Sown Date Row (single compact row, date right-aligned) ── */}
+                {/* ── Block 1B: Area, Plants & Sown Date Row (balanced responsive pills) ── */}
                 {(item.area || item.plantCount || item.sowingDate) ? (
                   <TouchableOpacity
                     activeOpacity={0.85}
@@ -1277,27 +1388,27 @@ export default function FarmListScreen() {
                       tap();
                       setExpandedActiveCropId((prev) => (prev === item.id ? null : item.id));
                     }}
-                    style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'nowrap', gap: 5 }}
+                    style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'nowrap', gap: 6 }}
                   >
                     {item.area ? (
-                      <View style={{ flexShrink: 1, minWidth: 0, backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#f8fafc', paddingHorizontal: 7, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#e2e8f0' }}>
-                        <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: isDark ? '#e2e8f0' : '#334155' }} numberOfLines={1}>
+                      <View style={{ flex: 1, minWidth: 0, alignItems: 'center', backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#f8fafc', paddingHorizontal: 6, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#e2e8f0' }}>
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: isDark ? '#e2e8f0' : '#334155' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                           📐 {item.area}
                         </Text>
                       </View>
                     ) : null}
 
                     {item.plantCount ? (
-                      <View style={{ flexShrink: 1, minWidth: 0, backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#f8fafc', paddingHorizontal: 7, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#e2e8f0' }}>
-                        <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: isDark ? '#cbd5e1' : '#334155' }} numberOfLines={1}>
+                      <View style={{ flex: 1, minWidth: 0, alignItems: 'center', backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#f8fafc', paddingHorizontal: 6, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#e2e8f0' }}>
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: isDark ? '#cbd5e1' : '#334155' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                           🌱 {item.plantCount} Plants
                         </Text>
                       </View>
                     ) : null}
 
                     {item.sowingDate ? (
-                      <View style={{ marginLeft: 'auto', flexShrink: 0, backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : '#f0f9ff', paddingHorizontal: 7, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(56, 189, 248, 0.25)' : '#bae6fd' }}>
-                        <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: isDark ? '#7dd3fc' : '#0369a1' }} numberOfLines={1}>
+                      <View style={{ flex: 1, minWidth: 0, alignItems: 'center', backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : '#f0f9ff', paddingHorizontal: 6, paddingVertical: 3.5, borderRadius: 8, borderWidth: 1, borderColor: isDark ? 'rgba(56, 189, 248, 0.25)' : '#bae6fd' }}>
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.semiBold, color: isDark ? '#7dd3fc' : '#0369a1' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                           📅 {formatDateDDMMYYYY(item.sowingDate)}
                         </Text>
                       </View>

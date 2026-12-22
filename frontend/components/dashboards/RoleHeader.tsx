@@ -77,13 +77,13 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(unreadBlinkAnim, {
-          toValue: 0.22,
-          duration: 500,
+          toValue: 0.3,
+          duration: 1200,
           useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.timing(unreadBlinkAnim, {
           toValue: 1,
-          duration: 500,
+          duration: 1200,
           useNativeDriver: Platform.OS !== 'web',
         }),
       ]),
@@ -872,21 +872,21 @@ const styles = StyleSheet.create({
   },
   messengerDot: {
     position: 'absolute',
-    top: -5,
-    right: -7,
+    top: -7,
+    right: -9,
     backgroundColor: '#ef4444',
-    minWidth: 14,
-    height: 14,
-    borderRadius: 7,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 2,
-    borderWidth: 1.2,
+    paddingHorizontal: 4,
+    borderWidth: 1.5,
     borderColor: '#ffffff',
   },
   messengerDotText: {
     color: '#ffffff',
-    fontSize: 8.5,
+    fontSize: 11,
     fontFamily: FONT.extraBold,
   },
   headerMessengerBtnText: {

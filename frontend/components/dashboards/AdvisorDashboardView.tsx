@@ -58,7 +58,7 @@ import { ZoomablePhotoModal } from '@/src/components/ZoomablePhotoModal';
 import { showAppToast } from '@/src/components/GlobalToastHost';
 import { DatePickerField } from '@/src/components/DatePickerField';
 
-type TabKey = 'SUBMISSIONS' | 'DELAYED' | 'TODAY' | 'WEATHER' | 'NO_SCHEDULE' | 'RENEWAL';
+type TabKey = 'SUBMISSIONS' | 'TODAY' | 'WEATHER' | 'NO_SCHEDULE' | 'RENEWAL';
 
 const EDIT_AREA_UNITS: { value: string; label: string }[] = [
   { value: 'ACRE', label: 'Acre / Killa' },
@@ -214,13 +214,12 @@ function CropReviewWeatherSection({ farmerId, isLight, textColor, subTextColor }
 
 const TAB_META: Record<TabKey, { label: string; icon: keyof typeof Ionicons.glyphMap; color: string; bg: string; border: string }> = {
   SUBMISSIONS: { label: 'Requests', icon: 'cloud-upload', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.12)', border: 'rgba(56, 189, 248, 0.35)' },
-  DELAYED: { label: 'Delayed', icon: 'alert-circle', color: '#ef4444', bg: 'rgba(239, 68, 68, 0.12)', border: 'rgba(239, 68, 68, 0.35)' },
-  TODAY: { label: 'Schedules', icon: 'today', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)', border: 'rgba(245, 158, 11, 0.35)' },
+  TODAY: { label: 'Today Task', icon: 'today', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)', border: 'rgba(245, 158, 11, 0.35)' },
   WEATHER: { label: 'Weather', icon: 'rainy', color: '#0ea5e9', bg: 'rgba(14, 165, 233, 0.12)', border: 'rgba(14, 165, 233, 0.35)' },
   NO_SCHEDULE: { label: 'Unscheduled', icon: 'warning', color: '#fb923c', bg: 'rgba(251, 146, 60, 0.12)', border: 'rgba(251, 146, 60, 0.35)' },
   RENEWAL: { label: 'Renewal', icon: 'refresh-circle', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)', border: 'rgba(245, 158, 11, 0.35)' },
 };
-const TAB_ORDER: TabKey[] = ['SUBMISSIONS', 'DELAYED', 'TODAY', 'WEATHER', 'NO_SCHEDULE', 'RENEWAL'];
+const TAB_ORDER: TabKey[] = ['SUBMISSIONS', 'TODAY', 'WEATHER', 'NO_SCHEDULE', 'RENEWAL'];
 
 export interface AuditTableRow {
   id: string;
@@ -272,7 +271,7 @@ const REQUEST_TYPE_PALETTE: Record<
     badgeBgDark: 'rgba(59, 130, 246, 0.24)',
   },
   PROBLEMS: {
-    label: 'SOS / ISSUE',
+    label: 'SOS',
     accent: '#e11d48',
     lightBg: '#fff1f2',
     darkBg: 'rgba(244, 63, 94, 0.12)',
@@ -695,16 +694,14 @@ export const AdvisorDashboardView: React.FC = () => {
 
   const counts: Record<TabKey, number> = {
     SUBMISSIONS: totalSubmissionsCount,
-    DELAYED: delayedSchedule?.length ?? 0,
-    TODAY: todaySchedule?.length ?? 0,
+    TODAY: (todaySchedule?.length ?? 0) + (delayedSchedule?.length ?? 0),
     WEATHER: weatherAlerts?.length ?? 0,
     NO_SCHEDULE: noScheduleCrops.length,
     RENEWAL: expiredFarmersList?.length ?? 0,
   };
   const isLoadingByTab: Record<TabKey, boolean> = {
     SUBMISSIONS: isLoadingPendingCrops || isLoadingCallRequests || isLoadingPendingFarmers || isLoadingProblems,
-    DELAYED: isLoadingDelayed,
-    TODAY: isLoadingToday,
+    TODAY: isLoadingToday || isLoadingDelayed,
     WEATHER: isLoadingWeatherAlerts,
     NO_SCHEDULE: isLoadingAcceptedCrops,
     RENEWAL: isLoadingExpiredFarmers,
@@ -762,7 +759,6 @@ export const AdvisorDashboardView: React.FC = () => {
     return ['SUBMISSIONS', ...rest];
   }, [
     counts.SUBMISSIONS,
-    counts.DELAYED,
     counts.TODAY,
     counts.WEATHER,
     counts.NO_SCHEDULE,
@@ -935,7 +931,6 @@ export const AdvisorDashboardView: React.FC = () => {
                 const meta = TAB_META[key];
                 const isActive = activeTab === key;
                 const count = counts[key] ?? 0;
-                const hasUrgent = count > 0 && key === 'DELAYED';
 
                 return (
                   <TouchableOpacity
@@ -961,11 +956,6 @@ export const AdvisorDashboardView: React.FC = () => {
                       setActiveTab(key);
                     }}
                   >
-                    <Ionicons
-                      name={hasUrgent ? 'alert-circle' : meta.icon}
-                      size={14}
-                      color={isActive ? meta.color : (isLight ? '#64748b' : '#94a3b8')}
-                    />
                     <Text
                       style={[
                         styles.tabChipText,
@@ -982,7 +972,7 @@ export const AdvisorDashboardView: React.FC = () => {
                         style={[
                           styles.tabChipCount,
                           {
-                            backgroundColor: hasUrgent ? '#ef4444' : isActive ? meta.color : (isLight ? '#e2e8f0' : 'rgba(255, 255, 255, 0.12)'),
+                            backgroundColor: '#ef4444',
                           },
                         ]}
                       >
@@ -990,7 +980,7 @@ export const AdvisorDashboardView: React.FC = () => {
                           style={[
                             styles.tabChipCountText,
                             {
-                              color: hasUrgent || isActive ? '#ffffff' : (isLight ? '#64748b' : '#94a3b8'),
+                              color: '#ffffff',
                               fontFamily: FONT.extraBold,
                             },
                           ]}
@@ -1029,7 +1019,8 @@ export const AdvisorDashboardView: React.FC = () => {
 
                     return (
                       <View>
-                        {/* Request Type Color Legend */}
+                        {/* Request Type Color Legend (shown only in active Pending Requests) */}
+                        {mode === 'PENDING' ? (
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: isLight ? '#e2e8f0' : 'rgba(255, 255, 255, 0.08)' }}>
                           {(['CROPS', 'CALLS', 'FARMERS', 'PROBLEMS'] as const).map((tKey) => {
                             const pal = REQUEST_TYPE_PALETTE[tKey];
@@ -1056,17 +1047,15 @@ export const AdvisorDashboardView: React.FC = () => {
                             );
                           })}
                         </View>
+                        ) : null}
 
-                        <ScrollView horizontal showsHorizontalScrollIndicator={true} contentContainerStyle={{ minWidth: isDesktop ? '100%' : 780 }}>
-                        <View style={{ flex: 1 }}>
+                        <View style={{ width: '100%' }}>
                           {/* Table Header Row */}
-                          <View style={[styles.tableHeaderRow, { backgroundColor: isLight ? '#f1f5f9' : '#03140c', borderBottomColor: isLight ? '#cbd5e1' : 'rgba(0, 255, 135, 0.15)' }]}>
-                            <Text style={[styles.tableHeaderCell, { width: 118, color: isLight ? '#0f172a' : '#00ff87' }]}>REQ ID & TYPE</Text>
-                            <Text style={[styles.tableHeaderCell, { width: 100, color: isLight ? '#0f172a' : '#00ff87' }]}>DATE & TIME</Text>
-                            <Text style={[styles.tableHeaderCell, { width: 175, color: isLight ? '#0f172a' : '#00ff87' }]}>FARMER & CONTACT</Text>
-                            <Text style={[styles.tableHeaderCell, { flex: 1, minWidth: 150, maxWidth: 230, color: isLight ? '#0f172a' : '#00ff87' }]}>REQUEST DETAILS</Text>
-                            <Text style={[styles.tableHeaderCell, { width: 132, textAlign: 'left', color: isLight ? '#0f172a' : '#00ff87' }]}>ACTIONS</Text>
-                            <Text style={[styles.tableHeaderCell, { width: 105, textAlign: 'right', color: isLight ? '#0f172a' : '#00ff87' }]}>STATUS</Text>
+                          <View style={[styles.tableHeaderRow, { paddingHorizontal: 8, gap: 6, backgroundColor: isLight ? '#f1f5f9' : '#03140c', borderBottomColor: isLight ? '#cbd5e1' : 'rgba(0, 255, 135, 0.15)' }]}>
+                            <Text style={[styles.tableHeaderCell, { width: 84, color: isLight ? '#0f172a' : '#00ff87' }]} numberOfLines={1}>ID & TYPE</Text>
+                            <Text style={[styles.tableHeaderCell, { width: 80, color: isLight ? '#0f172a' : '#00ff87' }]} numberOfLines={1}>REQUESTED ON</Text>
+                            <Text style={[styles.tableHeaderCell, { flex: 1, minWidth: 90, color: isLight ? '#0f172a' : '#00ff87' }]} numberOfLines={1}>FARMER</Text>
+                            <Text style={[styles.tableHeaderCell, { width: 108, textAlign: 'right', color: isLight ? '#0f172a' : '#00ff87' }]} numberOfLines={1}>ACTIONS</Text>
                           </View>
 
                           {/* Table Body Rows */}
@@ -1078,6 +1067,8 @@ export const AdvisorDashboardView: React.FC = () => {
                                 style={[
                                   styles.tableRow,
                                   {
+                                    paddingHorizontal: 8,
+                                    gap: 6,
                                     backgroundColor: isLight ? pal.lightBg : pal.darkBg,
                                     borderLeftWidth: 4,
                                     borderLeftColor: pal.accent,
@@ -1085,73 +1076,62 @@ export const AdvisorDashboardView: React.FC = () => {
                                   },
                                 ]}
                               >
-                                {/* Request ID & Type Column */}
-                                <View style={[styles.tableCell, { width: 118, gap: 3 }]}>
+                                {/* ID & Type Column */}
+                                <View style={[styles.tableCell, { width: 84, paddingHorizontal: 0, gap: 2 }]}>
                                   <View
                                     style={{
                                       alignSelf: 'flex-start',
                                       flexDirection: 'row',
                                       alignItems: 'center',
-                                      gap: 4,
+                                      gap: 3,
                                       backgroundColor: isLight ? pal.badgeBgLight : pal.badgeBgDark,
-                                      paddingHorizontal: 6,
-                                      paddingVertical: 2,
-                                      borderRadius: 6,
+                                      paddingHorizontal: 5,
+                                      paddingVertical: 1.5,
+                                      borderRadius: 5,
                                       borderWidth: 1,
                                       borderColor: pal.accent,
                                     }}
                                   >
-                                    <Ionicons name={row.typeIcon} size={10} color={isLight ? pal.accent : '#ffffff'} />
-                                    <Text style={{ fontSize: 9.5, fontFamily: FONT.extraBold, color: isLight ? pal.accent : '#ffffff' }} numberOfLines={1}>
+                                    <Ionicons name={row.typeIcon} size={9} color={isLight ? pal.accent : '#ffffff'} />
+                                    <Text style={{ fontSize: 9, fontFamily: FONT.extraBold, color: isLight ? pal.accent : '#ffffff' }} numberOfLines={1}>
                                       {pal.label}
                                     </Text>
                                   </View>
-                                  <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: isLight ? '#0f172a' : '#e2e8f0' }} numberOfLines={1}>
+                                  <Text style={{ fontSize: 10, fontFamily: FONT.extraBold, color: isLight ? '#0f172a' : '#e2e8f0' }} numberOfLines={1}>
                                     #{row.requestId}
                                   </Text>
                                 </View>
 
-                                {/* Date & Time Column */}
-                                <View style={[styles.tableCell, { width: 100, gap: 2 }]}>
-                                  <Text style={[styles.tableDateText, { color: textColor }]} numberOfLines={1}>{row.dateStr}</Text>
-                                  <Text style={[styles.tableTimeText, { color: subTextColor }]} numberOfLines={1}>{row.timeStr}</Text>
+                                {/* Requested On Column */}
+                                <View style={[styles.tableCell, { width: 80, paddingHorizontal: 0, gap: 1 }]}>
+                                  <Text style={[styles.tableDateText, { fontSize: 10.5, color: textColor }]} numberOfLines={1}>{row.dateStr}</Text>
+                                  <Text style={[styles.tableTimeText, { fontSize: 9.5, color: subTextColor }]} numberOfLines={1}>{row.timeStr}</Text>
                                 </View>
 
                                 {/* Farmer & Contact Column */}
-                                <View style={[styles.tableCell, { width: 175, gap: 1 }]}>
-                                  <Text style={[styles.tableFarmerName, { color: textColor }]} numberOfLines={1}>
+                                <View style={[styles.tableCell, { flex: 1, minWidth: 90, paddingHorizontal: 0, gap: 1 }]}>
+                                  <Text style={[styles.tableFarmerName, { fontSize: 11.5, color: textColor }]} numberOfLines={1}>
                                     {row.farmerName}
                                   </Text>
                                   {row.farmerMobile ? (
                                     <TouchableOpacity
                                       onPress={() => Linking.openURL(`tel:${row.farmerMobile}`)}
                                       activeOpacity={0.7}
-                                      style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}
+                                      style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}
                                     >
-                                      <Ionicons name="call" size={10} color={isLight ? '#059669' : '#00ff87'} />
-                                      <Text style={[styles.tableFarmerMobile, { color: isLight ? '#047857' : '#00ff87' }]}>{row.farmerMobile}</Text>
-                                      {row.farmerKingId ? <Text style={[styles.tableFarmerKingId, { color: subTextColor }]}>· {row.farmerKingId}</Text> : null}
+                                      <Ionicons name="call" size={9.5} color={isLight ? '#059669' : '#00ff87'} />
+                                      <Text style={[styles.tableFarmerMobile, { fontSize: 10, color: isLight ? '#047857' : '#00ff87' }]} numberOfLines={1}>{row.farmerMobile}</Text>
                                     </TouchableOpacity>
                                   ) : null}
                                   {row.location ? (
-                                    <Text style={[styles.tableFarmerLocation, { color: isLight ? '#64748b' : '#94a3b8' }]} numberOfLines={1}>
+                                    <Text style={[styles.tableFarmerLocation, { fontSize: 9.5, color: isLight ? '#64748b' : '#94a3b8' }]} numberOfLines={1}>
                                       📍 {row.location}
                                     </Text>
                                   ) : null}
                                 </View>
 
-                                {/* Details Column */}
-                                <View style={[styles.tableCell, { flex: 1, minWidth: 150, maxWidth: 230, gap: 2 }]}>
-                                  <Text style={[styles.tableTitleText, { color: textColor }]} numberOfLines={1}>
-                                    {row.title}
-                                  </Text>
-                                  <Text style={[styles.tableDetailsText, { color: subTextColor }]} numberOfLines={1}>
-                                    {row.details}
-                                  </Text>
-                                </View>
-
                                 {/* Actions Column */}
-                                <View style={[styles.tableCell, { width: 132, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 5 }]}>
+                                <View style={[styles.tableCell, { width: 108, paddingHorizontal: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }]}>
                                   {mode === 'PENDING' ? (
                                     row.type === 'CROPS' ? (
                                       <View style={{ width: '100%', gap: 4 }}>
@@ -1169,7 +1149,7 @@ export const AdvisorDashboardView: React.FC = () => {
                                           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                                         >
                                           <Ionicons name="eye-outline" size={11} color={isLight ? '#2563eb' : '#60a5fa'} />
-                                          <Text style={[styles.tableSecondaryBtnText, { color: isLight ? '#1d4ed8' : '#93c5fd' }]}>Review</Text>
+                                          <Text style={[styles.tableSecondaryBtnText, { color: isLight ? '#1d4ed8' : '#93c5fd' }]}>View</Text>
                                         </TouchableOpacity>
 
                                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -1202,61 +1182,96 @@ export const AdvisorDashboardView: React.FC = () => {
                                             styles.tableSecondaryBtn,
                                             {
                                               justifyContent: 'center',
-                                              backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.14)',
-                                              borderColor: isLight ? '#a7f3d0' : 'rgba(52, 211, 153, 0.35)',
+                                              backgroundColor: isLight ? '#fffbeb' : 'rgba(245, 158, 11, 0.14)',
+                                              borderColor: isLight ? '#fde68a' : 'rgba(245, 158, 11, 0.35)',
                                             },
                                           ]}
-                                          onPress={() => Linking.openURL(`tel:${row.farmerMobile}`)}
-                                          activeOpacity={0.8}
-                                          hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-                                        >
-                                          <Ionicons name="call-outline" size={11} color={isLight ? '#059669' : '#34d399'} />
-                                          <Text style={[styles.tableSecondaryBtnText, { color: isLight ? '#047857' : '#6ee7b7' }]}>Call</Text>
-                                        </TouchableOpacity>
-
-                                        <TouchableOpacity
-                                          style={[styles.tableActionBtn, { justifyContent: 'center', backgroundColor: '#0284c7' }]}
                                           onPress={() => {
-                                            setResolvingCallReq(row.raw);
-                                            setResolvingCallComment('');
+                                            const info = `${row.title}\n${row.details}\nFarmer: ${row.farmerName}${row.farmerMobile ? ` (${row.farmerMobile})` : ''}`;
+                                            Platform.OS === 'web' ? showAppToast(info, 'info') : showAlert(`Call #${row.requestId}`, info);
                                           }}
                                           activeOpacity={0.8}
                                           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                                         >
-                                          <Ionicons name="checkmark-done" size={11} color="#ffffff" />
-                                          <Text style={styles.tableActionBtnText}>Resolve</Text>
+                                          <Ionicons name="eye-outline" size={11} color={isLight ? '#b45309' : '#fbbf24'} />
+                                          <Text style={[styles.tableSecondaryBtnText, { color: isLight ? '#b45309' : '#fbbf24' }]}>View</Text>
                                         </TouchableOpacity>
+
+                                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                                          <TouchableOpacity
+                                            style={[styles.tableIconActionBtn, { backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.14)', borderColor: isLight ? '#a7f3d0' : 'rgba(52, 211, 153, 0.35)' }]}
+                                            onPress={() => Linking.openURL(`tel:${row.farmerMobile}`)}
+                                            activeOpacity={0.8}
+                                            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                                          >
+                                            <Ionicons name="call" size={11} color={isLight ? '#059669' : '#34d399'} />
+                                          </TouchableOpacity>
+
+                                          <TouchableOpacity
+                                            style={[styles.tableActionBtn, { flex: 1, justifyContent: 'center', backgroundColor: '#0284c7' }]}
+                                            onPress={() => {
+                                              setResolvingCallReq(row.raw);
+                                              setResolvingCallComment('');
+                                            }}
+                                            activeOpacity={0.8}
+                                            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                                          >
+                                            <Ionicons name="checkmark-done" size={11} color="#ffffff" />
+                                            <Text style={styles.tableActionBtnText}>Resolve</Text>
+                                          </TouchableOpacity>
+                                        </View>
                                       </View>
                                     ) : row.type === 'FARMERS' ? (
                                       <View style={{ width: '100%', gap: 4 }}>
                                         <TouchableOpacity
-                                          style={[styles.tableActionBtn, { justifyContent: 'center', backgroundColor: '#059669' }]}
-                                          disabled={acceptAssignment.isPending || rejectAssignment.isPending}
+                                          style={[
+                                            styles.tableSecondaryBtn,
+                                            {
+                                              justifyContent: 'center',
+                                              backgroundColor: isLight ? '#eff6ff' : 'rgba(59, 130, 246, 0.14)',
+                                              borderColor: isLight ? '#bfdbfe' : 'rgba(96, 165, 250, 0.35)',
+                                            },
+                                          ]}
                                           onPress={() => {
-                                            setSelectedCropCareTier((user as any)?.isSeniorDoctor ? 'CROP_DOCTOR_5' : 'CROP_ADVISOR_5');
-                                            setPendingFarmerToConfirm(row.raw);
+                                            const info = `${row.title}\n${row.details}\nFarmer: ${row.farmerName}${row.farmerMobile ? ` (${row.farmerMobile})` : ''}${row.location ? `\nLocation: ${row.location}` : ''}`;
+                                            Platform.OS === 'web' ? showAppToast(info, 'info') : showAlert(`Farmer #${row.requestId}`, info);
                                           }}
                                           activeOpacity={0.8}
                                           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                                         >
-                                          <Ionicons name="checkmark" size={11} color="#ffffff" />
-                                          <Text style={styles.tableActionBtnText}>Confirm</Text>
+                                          <Ionicons name="eye-outline" size={11} color={isLight ? '#2563eb' : '#60a5fa'} />
+                                          <Text style={[styles.tableSecondaryBtnText, { color: isLight ? '#1d4ed8' : '#93c5fd' }]}>View</Text>
                                         </TouchableOpacity>
 
-                                        <TouchableOpacity
-                                          style={[styles.tableSecondaryBtn, { justifyContent: 'center', backgroundColor: isLight ? '#fef2f2' : 'rgba(239, 68, 68, 0.12)', borderColor: isLight ? '#fecaca' : 'rgba(239, 68, 68, 0.32)' }]}
-                                          disabled={rejectAssignment.isPending || acceptAssignment.isPending}
-                                          onPress={() => rejectAssignment.mutate({ id: row.raw.id })}
-                                          activeOpacity={0.8}
-                                          hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-                                        >
-                                          <Ionicons name="close" size={11} color={isLight ? '#dc2626' : '#f87171'} />
-                                          <Text style={[styles.tableSecondaryBtnText, { color: isLight ? '#dc2626' : '#f87171' }]}>Reject</Text>
-                                        </TouchableOpacity>
+                                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                                          <TouchableOpacity
+                                            style={[styles.tableActionBtn, { flex: 1, justifyContent: 'center', backgroundColor: '#059669' }]}
+                                            disabled={acceptAssignment.isPending || rejectAssignment.isPending}
+                                            onPress={() => {
+                                              setSelectedCropCareTier((user as any)?.isSeniorDoctor ? 'CROP_DOCTOR_5' : 'CROP_ADVISOR_5');
+                                              setPendingFarmerToConfirm(row.raw);
+                                            }}
+                                            activeOpacity={0.8}
+                                            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                                          >
+                                            <Ionicons name="checkmark" size={11} color="#ffffff" />
+                                            <Text style={styles.tableActionBtnText}>Confirm</Text>
+                                          </TouchableOpacity>
+
+                                          <TouchableOpacity
+                                            style={[styles.tableIconActionBtn, { backgroundColor: isLight ? '#fef2f2' : 'rgba(239, 68, 68, 0.12)', borderColor: isLight ? '#fecaca' : 'rgba(239, 68, 68, 0.32)' }]}
+                                            disabled={rejectAssignment.isPending || acceptAssignment.isPending}
+                                            onPress={() => rejectAssignment.mutate({ id: row.raw.id })}
+                                            activeOpacity={0.8}
+                                            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                                          >
+                                            <Ionicons name="close" size={12} color={isLight ? '#dc2626' : '#f87171'} />
+                                          </TouchableOpacity>
+                                        </View>
                                       </View>
                                     ) : (
                                       <TouchableOpacity
-                                        style={[styles.tableActionBtn, { backgroundColor: '#0284c7' }]}
+                                        style={[styles.tableActionBtn, { width: '100%', justifyContent: 'center', backgroundColor: '#0284c7' }]}
                                         onPress={() => {
                                           setProblemModalMode('REVIEW');
                                           setSelectedProblemToRespond(row.raw);
@@ -1267,7 +1282,7 @@ export const AdvisorDashboardView: React.FC = () => {
                                         hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
                                       >
                                         <Ionicons name="eye-outline" size={11} color="#ffffff" />
-                                        <Text style={styles.tableActionBtnText}>Review</Text>
+                                        <Text style={styles.tableActionBtnText}>View</Text>
                                       </TouchableOpacity>
                                     )
                                   ) : (
@@ -1275,6 +1290,8 @@ export const AdvisorDashboardView: React.FC = () => {
                                       style={[
                                         styles.tableSecondaryBtn,
                                         {
+                                          width: '100%',
+                                          justifyContent: 'center',
                                           backgroundColor: isLight ? '#f1f5f9' : 'rgba(255, 255, 255, 0.08)',
                                           borderColor: isLight ? '#cbd5e1' : 'rgba(255, 255, 255, 0.18)',
                                         },
@@ -1282,8 +1299,9 @@ export const AdvisorDashboardView: React.FC = () => {
                                       onPress={() => {
                                         if (row.type === 'CROPS') setSelectedReviewCrop(row.raw);
                                         else if (row.type === 'PROBLEMS') setSelectedProblemToRespond(row.raw);
-                                        else if (row.type === 'CALLS' && row.raw.resolvedComment) {
-                                          Platform.OS === 'web' ? showAppToast(`Call Summary: ${row.raw.resolvedComment}`, 'info') : showAlert('Call Summary', row.raw.resolvedComment);
+                                        else {
+                                          const info = `${row.title}\n${row.details}${row.raw?.resolvedComment ? `\nSummary: ${row.raw.resolvedComment}` : ''}`;
+                                          Platform.OS === 'web' ? showAppToast(info, 'info') : showAlert(`Request #${row.requestId}`, info);
                                         }
                                       }}
                                       activeOpacity={0.8}
@@ -1294,38 +1312,10 @@ export const AdvisorDashboardView: React.FC = () => {
                                     </TouchableOpacity>
                                   )}
                                 </View>
-
-                                {/* Status Column (right of Actions) */}
-                                <View style={[styles.tableCell, { width: 105, alignItems: 'flex-end' }]}>
-                                  <View style={[styles.statusBadge, {
-                                    alignSelf: 'flex-end',
-                                    backgroundColor: row.status.includes('ACTIVE') || row.status.includes('Resolved') || row.status.includes('Audited')
-                                      ? 'rgba(16, 185, 129, 0.15)'
-                                      : row.severity === 'HIGH' || row.severity === 'CRITICAL'
-                                      ? 'rgba(239, 68, 68, 0.18)'
-                                      : 'rgba(245, 158, 11, 0.15)',
-                                    borderColor: row.status.includes('ACTIVE') || row.status.includes('Resolved') || row.status.includes('Audited')
-                                      ? 'rgba(16, 185, 129, 0.35)'
-                                      : row.severity === 'HIGH' || row.severity === 'CRITICAL'
-                                      ? 'rgba(239, 68, 68, 0.4)'
-                                      : 'rgba(245, 158, 11, 0.35)',
-                                  }]}>
-                                    <Text style={[styles.statusBadgeText, {
-                                      color: row.status.includes('ACTIVE') || row.status.includes('Resolved') || row.status.includes('Audited')
-                                        ? '#10b981'
-                                        : row.severity === 'HIGH' || row.severity === 'CRITICAL'
-                                        ? '#f87171'
-                                        : '#f59e0b',
-                                    }]}>
-                                      {row.status}
-                                    </Text>
-                                  </View>
-                                </View>
                               </View>
                             );
                           })}
                         </View>
-                      </ScrollView>
                       </View>
                     );
                   };
@@ -1650,12 +1640,40 @@ export const AdvisorDashboardView: React.FC = () => {
                   )}
                 </View>
               ) : (
-                <ScheduleList
-                  items={activeTab === 'DELAYED' ? delayedSchedule : todaySchedule}
-                  meta={activeMeta}
-                  emptyText={activeTab === 'DELAYED' ? "No delayed tasks — everything's on track." : 'No tasks scheduled for today.'}
-                  isDelayed={activeTab === 'DELAYED'}
-                />
+                <View style={{ gap: 14 }}>
+                  <ScheduleList
+                    items={todaySchedule}
+                    meta={activeMeta}
+                    emptyText="No tasks scheduled for today."
+                    isDelayed={false}
+                  />
+
+                  <View
+                    style={{
+                      paddingTop: 12,
+                      borderTopWidth: 1,
+                      borderTopColor: isLight ? '#e2e8f0' : 'rgba(255, 255, 255, 0.08)',
+                      gap: 8,
+                    }}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: '#ef4444' }}>
+                        Delayed Tasks ({delayedSchedule?.length ?? 0})
+                      </Text>
+                    </View>
+                    <ScheduleList
+                      items={delayedSchedule}
+                      meta={{
+                        ...activeMeta,
+                        color: '#ef4444',
+                        bg: 'rgba(239, 68, 68, 0.12)',
+                        border: 'rgba(239, 68, 68, 0.35)',
+                      }}
+                      emptyText="No delayed tasks — everything is on track."
+                      isDelayed={true}
+                    />
+                  </View>
+                </View>
               )}
             </View>
           </View>

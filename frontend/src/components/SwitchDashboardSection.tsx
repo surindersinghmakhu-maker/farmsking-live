@@ -32,9 +32,10 @@ const ROLE_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   SUPERVISOR: 'shield',
   LABOUR: 'body',
   TECHNICAL_TRAINER: 'school',
+  NURSERY_OWNER: 'leaf',
 };
 
-const PARTNER_PORTAL_UI_ROLES: UserRole[] = ['AGENT', 'ADVISOR', 'FARM_ADVISOR', 'GARDEN_ADVISOR'];
+const PARTNER_PORTAL_UI_ROLES: UserRole[] = ['AGENT', 'ADVISOR', 'FARM_ADVISOR', 'GARDEN_ADVISOR', 'NURSERY_OWNER'];
 
 const SWITCH_ROLE_LABELS: Record<string, string> = {
   FARMER: 'Farmer',
@@ -42,6 +43,7 @@ const SWITCH_ROLE_LABELS: Record<string, string> = {
   ADVISOR: 'Doctor',
   FARM_ADVISOR: 'Doctor',
   GARDEN_ADVISOR: 'Consultant',
+  NURSERY_OWNER: 'Nursery Owner',
 };
 
 const getSwitchRoleLabel = (roleKey: string, fallback: string) =>

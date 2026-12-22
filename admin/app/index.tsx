@@ -1,7 +1,4 @@
-import React from 'react';
-import { Redirect } from 'expo-router';
+import LoginScreen from './(auth)/login';
 
-/** Admin app entry point goes straight to Admin Login without showing a landing page. */
-export default function AdminRootIndex() {
-  return <Redirect href="/(auth)/login" />;
-}
+/** Render Admin Login directly on the root route so there is zero redirect race or blank screen. */
+export default LoginScreen;

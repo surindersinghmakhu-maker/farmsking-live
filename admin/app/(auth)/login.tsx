@@ -302,18 +302,11 @@ export default function LoginScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.scroll,
-          isShortScreen && { paddingVertical: 4 },
+          isShortScreen && { paddingVertical: 12 },
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        
-        {/* Floating Back Button */}
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.push('/')}>
-          <Ionicons name="home" size={16} color="#fff" />
-          <Text style={styles.backBtnText}>Home</Text>
-        </TouchableOpacity>
-
         <View style={isDesktop ? styles.cardWebWrapper : { paddingHorizontal: 16 }}>
           
           {/* Logo & Brand Header (Ultra-Compact Single Row) */}
@@ -333,10 +326,8 @@ export default function LoginScreen() {
             </View>
           </View>
 
-          {/* Glassmorphism Card */}
+          {/* High-Contrast Dark Glass Card (no BlurView overlay so inputs are always 100% visible on Android) */}
           <View style={[styles.card, isDesktop && styles.cardDesktop, premiumShadow('rgba(0,0,0,0.6)', 'lg')]}>
-            <BlurView intensity={20} tint="dark" style={StyleSheet.absoluteFill} />
-
             <Text style={styles.title}>Admin Sign In</Text>
 
             {/* Tabs */}
@@ -566,12 +557,11 @@ const styles = StyleSheet.create({
   cardWebWrapper: { width: '100%', alignItems: 'center', paddingHorizontal: 14 },
   card: {
     width: '100%',
-    backgroundColor: 'rgba(16, 25, 40, 0.45)',
+    backgroundColor: 'rgba(11, 22, 38, 0.92)',
     borderRadius: 18,
-    padding: 14,
+    padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
-    overflow: 'hidden',
+    borderColor: 'rgba(255, 255, 255, 0.16)',
   },
   cardDesktop: { maxWidth: 410, alignSelf: 'center', padding: 16 },
   
@@ -615,9 +605,9 @@ const styles = StyleSheet.create({
 
   label: { fontSize: 11, color: '#cbd5e1', fontFamily: FONT.bold, marginBottom: 4, marginTop: 6 },
   inputWrap: {
-    width: '100%', height: 38, flexDirection: 'row', alignItems: 'center',
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)',
-    borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.3)',
+    width: '100%', minHeight: 44, flexDirection: 'row', alignItems: 'center',
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.4)',
     paddingHorizontal: 10,
   },
   inputWrapFocused: { borderColor: '#10b981', backgroundColor: 'rgba(0,0,0,0.5)' },

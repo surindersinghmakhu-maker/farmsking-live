@@ -425,6 +425,7 @@ export const translations = {
     nurserySowBed: "Sow Seed / Kalam",
     nurseryReadyStock: "Ready Plants",
     nurseryNetProfit: "Net Profit",
+    searchCropsPlaceholder: "Search by Crop ID, Crop Name, Variety or Plot...",
   },
   hi: {
     // General & Settings
@@ -847,6 +848,7 @@ export const translations = {
     nurserySowBed: "बीज / कलम लगाएं",
     nurseryReadyStock: "तैयार पौधे",
     nurseryNetProfit: "शुद्ध लाभ",
+    searchCropsPlaceholder: "फसल ID, नाम, किस्म या प्लॉट से खोजें...",
   },
   pa: {
     // General & Settings
@@ -1269,6 +1271,7 @@ export const translations = {
     nurserySowBed: "ਬੀਜ / ਕਲਮ ਲਗਾਓ",
     nurseryReadyStock: "ਤਿਆਰ ਪੌਦੇ",
     nurseryNetProfit: "ਸ਼ੁੱਧ ਮੁਨਾਫ਼ਾ",
+    searchCropsPlaceholder: "ਫਸਲ ID, ਨਾਮ, ਵਰਾਇਟੀ ਜਾਂ ਪਲਾਟ ਨਾਲ ਖੋਜੋ...",
   },
   mr: {
     // General & Settings

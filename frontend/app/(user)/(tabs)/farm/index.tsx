@@ -53,6 +53,7 @@ import { computeDaysRemaining, isLocalGpsMediaActive } from '@/src/utils/crop-me
 import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { UnderMaintenanceView } from '@/src/components/UnderMaintenanceView';
 import { useLanguage } from '@/src/store/language-context';
+import { translateCropStage } from '@/src/utils/farmerI18n';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { showAppToast } from '@/src/components/GlobalToastHost';
 const theme = RoleThemes.FARMER;
@@ -65,7 +66,7 @@ const STAGE_LABELS: Record<CropStage, string> = {
   PLANTATION: '🌱 Plantation',
   SOWING: '🌱 Plantation / Sowing',
   VEGETATIVE: '🌿 Vegetative',
-  GROWTH: '🌿 Vegetative Growth',
+  GROWTH: '🌿 Growing Stage',
   FLOWERING: '🌸 Flowering',
   HARVESTING: '🌾 Harvesting',
   COMPLETED: 'Completed',
@@ -166,7 +167,7 @@ export default function FarmListScreen() {
       case 'COMPLETED':
         return t('completed', 'Completed');
       default:
-        return STAGE_LABELS[st] || st;
+        return translateCropStage(st, language) || STAGE_LABELS[st] || st;
     }
   };
   const [isChoosingAdvisor, setIsChoosingAdvisor] = useState(false);
@@ -191,7 +192,7 @@ export default function FarmListScreen() {
     tap();
     if (!activeAdvisor) {
       if (Platform.OS === 'web') {
-        showAppToast('🩺 Please choose and assign a Crop Doctor first before adding crops to Doctor Care.', 'info');
+        showAppToast(t('toastChooseDoctorFirst', '🩺 Please choose and assign a Crop Doctor first before adding crops to Doctor Care.'), 'info');
       } else {
         showAlert('Assign Doctor First', 'Please choose and assign a Crop Doctor first before adding crops to Doctor Care.');
       }
@@ -578,7 +579,7 @@ export default function FarmListScreen() {
     if (Platform.OS === 'web') {
       if (window.confirm(confirmMsg)) {
         removeCrop(crop.id).then(() => {
-          showAppToast('✅ Crop deleted successfully!', 'success');
+          showAppToast(`✅ ${t('toastCropDeleted', 'Crop deleted successfully!')}`, 'success');
         }).catch((err: any) => {
           showAppToast(err?.response?.data?.message || err?.message || 'Could not delete crop.', 'error');
         });
@@ -614,7 +615,7 @@ export default function FarmListScreen() {
     // STRICT ONE-WAY PROGRESSION RULE: Cannot go back to a lower stage level
     if (targetLevel < currLevel) {
       if (Platform.OS === 'web') {
-        showAppToast('🔒 Stage Locked! Once moved to the next stage, a crop cannot return to previous stages.', 'error');
+        showAppToast(`🔒 ${t('toastStageLocked', 'Stage Locked! Once moved to the next stage, a crop cannot return to previous stages.')}`, 'error');
       } else {
         showAlert(
           'Stage Locked 🔒',
@@ -2149,7 +2150,7 @@ export default function FarmListScreen() {
                   Current Active Stage:
                 </Text>
                 <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: isDark ? '#4ade80' : '#15803d' }}>
-                  {stagePickerCrop ? (STAGE_META[stagePickerCrop.stage]?.label || stagePickerCrop.stage) : ''}
+                  {stagePickerCrop ? (translateCropStage(stagePickerCrop.stage, language) || STAGE_META[stagePickerCrop.stage]?.label || stagePickerCrop.stage) : ''}
                 </Text>
               </View>
               <View style={{

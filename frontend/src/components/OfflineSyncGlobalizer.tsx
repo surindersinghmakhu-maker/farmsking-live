@@ -52,7 +52,18 @@ export function OfflineSyncGlobalizer() {
       window.addEventListener('online', handleOnline);
     }
 
+    // Background retry timer so Native & Web auto-upload offline videos/photos/entries
+    // as soon as network returns, even while the app stays open in the field.
+    const retryInterval = setInterval(() => {
+      void getOfflineQueue().then((items) => {
+        if (items.length > 0) {
+          void triggerSync();
+        }
+      });
+    }, 15000);
+
     return () => {
+      clearInterval(retryInterval);
       unsub();
       appSub.remove();
       if (Platform.OS === 'web' && typeof window !== 'undefined') {

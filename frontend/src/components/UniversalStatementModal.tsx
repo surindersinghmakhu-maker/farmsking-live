@@ -27,6 +27,7 @@ import { BrandLogo } from '@/src/components/BrandLogo';
 import { useAuth } from '@/src/store/auth-context';
 import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { formatInr } from '@/src/utils/formatInr';
+import { formatDateDDMMYYYY } from '@/src/utils/formatDate';
 import { cleanParticulars } from '@/src/utils/partyLedger';
 import { FONT, RADIUS } from '@/constants/theme';
 import { DatePickerField } from '@/src/components/DatePickerField';
@@ -199,12 +200,14 @@ export function UniversalStatementModal({
             setPreviewReceipt({
               receiptNo: receipt.receiptNo,
               receiverName: farmerName,
+              farmerMobile: farmerPhone,
               partyName: receipt.partyName || partyName,
+              partyMobile: partyPhone,
               isReceived: receipt.isReceived,
               previousBalance: Number(receipt.previousBalance),
               paymentAmount: Number(receipt.paymentAmount),
               netBalance: Number(receipt.netBalance),
-              date: created.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+              date: formatDateDDMMYYYY(created),
               time: created.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
             });
             setPreviewInvoice(null);
@@ -217,15 +220,20 @@ export function UniversalStatementModal({
 
         // Local fallback receipt
         const now = new Date(item.date);
+        const isReceived = item.type === 'SALE_PAYMENT' || item.minusAmount > 0;
+        const paidAmt = Number(item.amount);
+        const netBal = Number(item.runningBalance);
         setPreviewReceipt({
-          receiptNo: item.billNo || `RCT-${item.id.slice(0, 8).toUpperCase()}`,
+          receiptNo: item.billNo && item.billNo !== '—' ? item.billNo : `RCT-${item.id.slice(0, 6).toUpperCase()}`,
           receiverName: farmerName,
+          farmerMobile: farmerPhone,
           partyName,
-          isReceived: true,
-          previousBalance: 0,
-          paymentAmount: Number(item.amount),
-          netBalance: Number(item.runningBalance),
-          date: now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+          partyMobile: partyPhone,
+          isReceived,
+          previousBalance: isReceived ? netBal + paidAmt : netBal - paidAmt,
+          paymentAmount: paidAmt,
+          netBalance: netBal,
+          date: formatDateDDMMYYYY(now),
           time: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
         });
         setPreviewInvoice(null);

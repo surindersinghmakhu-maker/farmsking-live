@@ -25,10 +25,10 @@ __decorate([
     __metadata("design:type", String)
 ], PartnerApplyDto.prototype, "mobile", void 0);
 __decorate([
-    (0, swagger_1.ApiProperty)({ enum: ['AGENT', 'ADVISOR', 'SELLER'] }),
+    (0, swagger_1.ApiProperty)({ enum: ['AGENT', 'ADVISOR', 'SELLER', 'NURSERY_OWNER'] }),
     (0, class_transformer_1.Transform)(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value)),
-    (0, class_validator_1.IsIn)(['AGENT', 'ADVISOR', 'SELLER'], {
-        message: 'requestedRole must be one of: AGENT, ADVISOR, SELLER',
+    (0, class_validator_1.IsIn)(['AGENT', 'ADVISOR', 'SELLER', 'NURSERY_OWNER'], {
+        message: 'requestedRole must be one of: AGENT, ADVISOR, SELLER, NURSERY_OWNER',
     }),
     __metadata("design:type", String)
 ], PartnerApplyDto.prototype, "requestedRole", void 0);
@@ -38,6 +38,13 @@ __decorate([
     (0, class_validator_1.IsEnum)(client_1.AdvisorType),
     __metadata("design:type", String)
 ], PartnerApplyDto.prototype, "advisorType", void 0);
+__decorate([
+    (0, swagger_1.ApiPropertyOptional)({ enum: ['BASIC', 'PRO'], description: 'Selected Nursery Partner subscription tier' }),
+    (0, class_validator_1.IsOptional)(),
+    (0, class_transformer_1.Transform)(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value)),
+    (0, class_validator_1.IsIn)(['BASIC', 'PRO']),
+    __metadata("design:type", String)
+], PartnerApplyDto.prototype, "nurseryPlanTier", void 0);
 __decorate([
     (0, swagger_1.ApiProperty)({ description: 'Applicant full legal name' }),
     (0, class_validator_1.IsNotEmpty)(),

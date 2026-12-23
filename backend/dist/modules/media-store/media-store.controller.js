@@ -47,7 +47,7 @@ const ALLOWED_MIME_TYPES = [
     'audio/m4a',
     'audio/x-m4a',
 ];
-const MAX_FILE_SIZE = 50 * 1024 * 1024;
+const MAX_FILE_SIZE = 100 * 1024 * 1024;
 const VALID_EXTENSIONS = [
     '.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif',
     '.mp4', '.webm', '.mov', '.mkv', '.m4v', '.3gp',

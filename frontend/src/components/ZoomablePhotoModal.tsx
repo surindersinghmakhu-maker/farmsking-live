@@ -18,6 +18,7 @@ interface ZoomablePhotoModalProps {
   uri: string | null;
   onClose: () => void;
   title?: string;
+  inlineOverlay?: boolean;
 }
 
 const ZOOM_STEPS = [1, 1.5, 2, 2.5, 3, 4] as const;
@@ -26,7 +27,7 @@ const ZOOM_STEPS = [1, 1.5, 2, 2.5, 3, 4] as const;
  * Cross-platform fullscreen photo viewer with interactive zoom (1x–4x) and 2D pan
  * so Crop Doctors can closely inspect leaf spots, pests, and plant symptoms on Web & Native.
  */
-export function ZoomablePhotoModal({ visible, uri, onClose, title }: ZoomablePhotoModalProps) {
+export function ZoomablePhotoModal({ visible, uri, onClose, title, inlineOverlay = false }: ZoomablePhotoModalProps) {
   const { width, height } = useWindowDimensions();
   const [zoomScale, setZoomScale] = useState<number>(1);
 
@@ -57,9 +58,14 @@ export function ZoomablePhotoModal({ visible, uri, onClose, title }: ZoomablePho
     else setZoomScale(1);
   };
 
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(2, 6, 23, 0.96)' }}>
+  const content = (
+    <View
+      style={
+        inlineOverlay
+          ? { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, backgroundColor: 'rgba(2, 6, 23, 0.96)' }
+          : { flex: 1, backgroundColor: 'rgba(2, 6, 23, 0.96)' }
+      }
+    >
         {/* Top Controls Bar */}
         <View
           style={{
@@ -191,6 +197,15 @@ export function ZoomablePhotoModal({ visible, uri, onClose, title }: ZoomablePho
           ) : null}
         </View>
       </View>
+  );
+
+  if (inlineOverlay) {
+    return visible ? content : null;
+  }
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      {content}
     </Modal>
   );
 }

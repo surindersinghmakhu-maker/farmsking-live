@@ -96,7 +96,7 @@ const GROUP_BY_DROPDOWN_OPTIONS: GroupByDropdownOption[] = [
   { key: 'DATE_WISE', label: '📅 Plantation Date Wise', icon: 'calendar-outline', groupByMode: 'DATE_WISE' },
   { key: 'STAGE_ALL', label: '🌱 Stage: All Stages', icon: 'apps-outline', groupByMode: 'STAGE_WISE', stageRadio: 'ALL', isStageOption: true },
   { key: 'STAGE_PLANTATION', label: '🌱 Stage: Planting', icon: 'leaf-outline', groupByMode: 'STAGE_WISE', stageRadio: 'PLANTATION', isStageOption: true },
-  { key: 'STAGE_VEGETATIVE', label: '🌱 Stage: Vegetative Growth', icon: 'trending-up-outline', groupByMode: 'STAGE_WISE', stageRadio: 'VEGETATIVE', isStageOption: true },
+  { key: 'STAGE_VEGETATIVE', label: '🌱 Stage: Growing Stage', icon: 'trending-up-outline', groupByMode: 'STAGE_WISE', stageRadio: 'VEGETATIVE', isStageOption: true },
   { key: 'STAGE_FLOWERING', label: '🌱 Stage: Flowering & Budding', icon: 'flower-outline', groupByMode: 'STAGE_WISE', stageRadio: 'FLOWERING', isStageOption: true },
   { key: 'STAGE_HARVESTING', label: '🌱 Stage: Fruiting & Harvest', icon: 'basket-outline', groupByMode: 'STAGE_WISE', stageRadio: 'HARVESTING', isStageOption: true },
 ];
@@ -104,7 +104,7 @@ const GROUP_BY_DROPDOWN_OPTIONS: GroupByDropdownOption[] = [
 const STAGE_RADIO_OPTIONS = [
   { key: 'ALL', label: 'All Stages', icon: 'apps-outline' },
   { key: 'PLANTATION', label: 'Planting 🌿', icon: 'leaf-outline' },
-  { key: 'VEGETATIVE', label: 'Vegetative Growth 🌱', icon: 'trending-up-outline' },
+  { key: 'VEGETATIVE', label: 'Growing Stage 🌱', icon: 'trending-up-outline' },
   { key: 'FLOWERING', label: 'Flowering & Budding 🌸', icon: 'flower-outline' },
   { key: 'HARVESTING', label: 'Fruiting & Harvest 🌾', icon: 'basket-outline' },
 ];
@@ -683,7 +683,7 @@ export default function AdvisorFarmsScreen() {
   const cropsGroupedByDate = useMemo(() => {
     const groups: Record<string, PlotRow[]> = {
       'Sown in Last 15 Days (Recent Sowing)': [],
-      '15 to 45 Days Ago (Vegetative Growth)': [],
+      '15 to 45 Days Ago (Growing Stage)': [],
       '45 to 90 Days Ago (Mid-Season)': [],
       'Older than 90 Days (Pre-Harvest)': [],
       'Plantation Date Not Specified': [],
@@ -704,7 +704,7 @@ export default function AdvisorFarmsScreen() {
       if (diffDays <= 15) {
         groups['Sown in Last 15 Days (Recent Sowing)'].push(row);
       } else if (diffDays <= 45) {
-        groups['15 to 45 Days Ago (Vegetative Growth)'].push(row);
+        groups['15 to 45 Days Ago (Growing Stage)'].push(row);
       } else if (diffDays <= 90) {
         groups['45 to 90 Days Ago (Mid-Season)'].push(row);
       } else {

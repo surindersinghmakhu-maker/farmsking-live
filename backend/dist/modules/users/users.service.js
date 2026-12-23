@@ -113,6 +113,9 @@ const SAFE_USER_SELECT = {
     farmName: true,
     farmAddress: true,
     farmMobile: true,
+    nurseryPlanTier: true,
+    nurseryPlanActivatedAt: true,
+    nurseryPlanExpiresAt: true,
     isSeniorDoctor: true,
     seniorDoctorId: true,
     doctorConsultationFee: true,
@@ -2433,10 +2436,32 @@ let UsersService = UsersService_1 = class UsersService {
                 profileRejectionReason: null,
                 isPhoneVerified: true,
             };
+            let nurseryPlanUpdate = {};
+            if (existingApp.requestedRole === client_1.Role.NURSERY_OWNER) {
+                const appSetting = await tx.appSetting.findFirst({ select: { featureFlags: true } });
+                const nurseryCfg = (appSetting?.featureFlags || {}).nurseryPlans || {};
+                const selectedTier = String(existingApp.nurseryPlanTier || 'BASIC').toUpperCase() === 'PRO' ? 'PRO' : 'BASIC';
+                const defaultDays = selectedTier === 'PRO' ? 365 : 30;
+                const validityDays = Number(selectedTier === 'PRO'
+                    ? nurseryCfg.proValidityDays ?? defaultDays
+                    : nurseryCfg.basicValidityDays ?? defaultDays) || defaultDays;
+                const activatedAt = new Date();
+                const expiresAt = new Date(activatedAt.getTime() + validityDays * 86400000);
+                nurseryPlanUpdate = {
+                    nurseryPlanTier: selectedTier,
+                    nurseryPlanActivatedAt: activatedAt,
+                    nurseryPlanExpiresAt: expiresAt,
+                    ...(!existingUser?.farmName && existingApp.storeName ? { farmName: existingApp.storeName } : {}),
+                    ...(!existingUser?.farmAddress && existingApp.pickupAddress ? { farmAddress: existingApp.pickupAddress } : {}),
+                };
+            }
             let targetUser;
             if (existingUser) {
-                const nextRoles = Array.from(new Set([existingUser.role, ...(existingUser.roles ?? []), client_1.Role.CUSTOMER, existingApp.requestedRole]));
-                const nextDeactivated = (existingUser.deactivatedRoles ?? []).filter((r) => r !== existingApp.requestedRole);
+                const autoRoles = existingApp.requestedRole === client_1.Role.NURSERY_OWNER
+                    ? [existingApp.requestedRole, client_1.Role.FARMER]
+                    : [existingApp.requestedRole];
+                const nextRoles = Array.from(new Set([existingUser.role, ...(existingUser.roles ?? []), client_1.Role.CUSTOMER, ...autoRoles]));
+                const nextDeactivated = (existingUser.deactivatedRoles ?? []).filter((r) => !autoRoles.includes(r));
                 const nextPrimaryRole = existingUser.role === client_1.Role.CUSTOMER ? existingApp.requestedRole : (0, role_policy_util_1.pickBestPrimaryRole)(nextRoles);
                 const preservedKingId = existingUser.kingId || (await (0, king_id_util_1.generateUniqueKingId)(tx));
                 targetUser = await tx.user.update({
@@ -2447,6 +2472,7 @@ let UsersService = UsersService_1 = class UsersService {
                         roles: nextRoles,
                         deactivatedRoles: nextDeactivated,
                         ...commonKycData,
+                        ...nurseryPlanUpdate,
                     },
                     select: SAFE_USER_SELECT,
                 });
@@ -2454,14 +2480,18 @@ let UsersService = UsersService_1 = class UsersService {
             else {
                 const newKingId = await (0, king_id_util_1.generateUniqueKingId)(tx);
                 const fallbackHash = existingApp.passwordHash || (await argon2.hash(generateTempPassword()));
+                const autoRoles = existingApp.requestedRole === client_1.Role.NURSERY_OWNER
+                    ? [client_1.Role.CUSTOMER, existingApp.requestedRole, client_1.Role.FARMER]
+                    : [client_1.Role.CUSTOMER, existingApp.requestedRole];
                 targetUser = await tx.user.create({
                     data: {
                         kingId: newKingId,
                         mobile: cleanMobile,
                         name: existingApp.name,
                         role: existingApp.requestedRole,
-                        roles: [client_1.Role.CUSTOMER, existingApp.requestedRole],
+                        roles: autoRoles,
                         ...commonKycData,
+                        ...nurseryPlanUpdate,
                         passwordHash: fallbackHash,
                     },
                     select: SAFE_USER_SELECT,

@@ -468,4 +468,145 @@ export declare class LabourController {
             workerId: string;
         }[];
     }>;
+    getMyWorkerTasks(user: AuthUser): Promise<({
+        worker: {
+            id: string;
+            mobile: string | null;
+            name: string;
+            photoUrl: string | null;
+            farmerId: string;
+        };
+    } & {
+        id: string;
+        photoUrl: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+        deletedAt: Date | null;
+        title: string;
+        status: string;
+        notes: string | null;
+        cancelledAt: Date | null;
+        farmerId: string;
+        createdByRole: string;
+        workerId: string;
+        completedAt: Date | null;
+        dueDate: Date;
+        createdByUserId: string;
+        delayedAt: Date | null;
+    })[]>;
+    getFarmerWorkerTasks(user: AuthUser, workerId?: string): Promise<({
+        worker: {
+            id: string;
+            mobile: string | null;
+            name: string;
+            photoUrl: string | null;
+            farmerId: string;
+        };
+    } & {
+        id: string;
+        photoUrl: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+        deletedAt: Date | null;
+        title: string;
+        status: string;
+        notes: string | null;
+        cancelledAt: Date | null;
+        farmerId: string;
+        createdByRole: string;
+        workerId: string;
+        completedAt: Date | null;
+        dueDate: Date;
+        createdByUserId: string;
+        delayedAt: Date | null;
+    })[]>;
+    createLabourTask(user: AuthUser, body: {
+        workerId?: string;
+        title: string;
+        notes?: string;
+        dueDate?: string;
+        photoUrl?: string;
+        asRole?: 'FARMER' | 'LABOUR';
+    }): Promise<{
+        worker: {
+            id: string;
+            mobile: string | null;
+            name: string;
+            photoUrl: string | null;
+            farmerId: string;
+        };
+    } & {
+        id: string;
+        photoUrl: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+        deletedAt: Date | null;
+        title: string;
+        status: string;
+        notes: string | null;
+        cancelledAt: Date | null;
+        farmerId: string;
+        createdByRole: string;
+        workerId: string;
+        completedAt: Date | null;
+        dueDate: Date;
+        createdByUserId: string;
+        delayedAt: Date | null;
+    }>;
+    updateLabourTaskStatus(user: AuthUser, id: string, body: {
+        status: 'DONE' | 'DELAYED' | 'CANCELLED';
+    }): Promise<{
+        worker: {
+            id: string;
+            mobile: string | null;
+            name: string;
+            photoUrl: string | null;
+            farmerId: string;
+        };
+    } & {
+        id: string;
+        photoUrl: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+        deletedAt: Date | null;
+        title: string;
+        status: string;
+        notes: string | null;
+        cancelledAt: Date | null;
+        farmerId: string;
+        createdByRole: string;
+        workerId: string;
+        completedAt: Date | null;
+        dueDate: Date;
+        createdByUserId: string;
+        delayedAt: Date | null;
+    }>;
+    updateLabourTaskPhoto(user: AuthUser, id: string, body: {
+        photoUrl: string;
+    }): Promise<{
+        worker: {
+            id: string;
+            mobile: string | null;
+            name: string;
+            photoUrl: string | null;
+            farmerId: string;
+        };
+    } & {
+        id: string;
+        photoUrl: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+        deletedAt: Date | null;
+        title: string;
+        status: string;
+        notes: string | null;
+        cancelledAt: Date | null;
+        farmerId: string;
+        createdByRole: string;
+        workerId: string;
+        completedAt: Date | null;
+        dueDate: Date;
+        createdByUserId: string;
+        delayedAt: Date | null;
+    }>;
 }

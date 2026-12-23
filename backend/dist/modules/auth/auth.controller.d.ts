@@ -98,6 +98,9 @@ export declare class AuthController {
             referredById: string | null;
             isPhoneVerified: boolean;
             createdAt: Date;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
         };
     }>;
     sendEmailUpdateOtp(user: AuthUser): Promise<{
@@ -146,6 +149,9 @@ export declare class AuthController {
             referredById: string | null;
             isPhoneVerified: boolean;
             createdAt: Date;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
         };
     }>;
     sendPartnerSignupOtp(body: SendMobileOtpDto): Promise<{
@@ -393,6 +399,9 @@ export declare class AuthController {
             referredById: string | null;
             isPhoneVerified: boolean;
             createdAt: Date;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
         };
     }>;
     unlinkGoogleAccount(user: AuthUser): Promise<{
@@ -426,6 +435,9 @@ export declare class AuthController {
             referredById: string | null;
             isPhoneVerified: boolean;
             createdAt: Date;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
         };
     }>;
     sendEmailVerification(user: AuthUser, body: {
@@ -475,6 +487,9 @@ export declare class AuthController {
             referredById: string | null;
             isPhoneVerified: boolean;
             createdAt: Date;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
         };
     }>;
     verifyEmailGet(token: string): Promise<{
@@ -514,6 +529,9 @@ export declare class AuthController {
             referredById: string | null;
             isPhoneVerified: boolean;
             createdAt: Date;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
         };
     }>;
     sendMobileLinkOtp(user: AuthUser, body: SendMobileLinkOtpDto): Promise<{

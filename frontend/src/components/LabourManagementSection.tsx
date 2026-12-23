@@ -43,6 +43,9 @@ import {
   useLabourPayments,
   useLabourWorkerStatement,
   useSearchWorkersByMobile,
+  useFarmerWorkerTasks,
+  useCreateLabourTask,
+  useUpdateLabourTaskStatus,
 } from '@/src/hooks/useLabour';
 import { LabourWorker, LabourWorkEntry, LabourPayment, PaymentMode } from '@/src/types/api';
 import { formatInr } from '@/src/utils/formatInr';
@@ -104,6 +107,13 @@ export function LabourManagementSection({
   const [showAddWorkModal, setShowAddWorkModal] = useState(false);
   const [showAddPaymentModal, setShowAddPaymentModal] = useState(false);
   const [selectedStatementWorkerId, setSelectedStatementWorkerId] = useState<string | null>(null);
+  const [taskModalWorker, setTaskModalWorker] = useState<LabourWorker | null>(null);
+  const [taskTitle, setTaskTitle] = useState('');
+  const [taskNotes, setTaskNotes] = useState('');
+  const [taskDueDate, setTaskDueDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const { data: farmerWorkerTasks = [] } = useFarmerWorkerTasks(taskModalWorker?.id, !!taskModalWorker);
+  const createFarmerTask = useCreateLabourTask();
+  const updateFarmerTaskStatus = useUpdateLabourTaskStatus();
 
   // Form States - Worker
   const [workerName, setWorkerName] = useState('');
@@ -840,6 +850,22 @@ export function LabourManagementSection({
                       >
                         <Ionicons name="cash-outline" size={14} color="#16a34a" />
                         <Text style={[styles.workerActionText, { color: '#16a34a' }]}>+ Pay</Text>
+                      </TouchableOpacity>
+                    )}
+
+                    {canAddLabour && (
+                      <TouchableOpacity
+                        style={[styles.workerActionBtn, isDark && { borderRightColor: colors.cardBorder }]}
+                        activeOpacity={0.8}
+                        onPress={() => {
+                          setTaskModalWorker(w);
+                          setTaskTitle('');
+                          setTaskNotes('');
+                          setTaskDueDate(new Date().toISOString().slice(0, 10));
+                        }}
+                      >
+                        <Ionicons name="checkbox-outline" size={14} color="#7c3aed" />
+                        <Text style={[styles.workerActionText, { color: '#7c3aed' }]}>+ Task</Text>
                       </TouchableOpacity>
                     )}
 
@@ -2380,6 +2406,150 @@ export function LabourManagementSection({
           } as any);
         }}
       />
+
+      {/* Assign & Manage Worker Tasks Modal (Farmer) */}
+      <Modal
+        visible={!!taskModalWorker}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setTaskModalWorker(null)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 16 }}>
+          <View
+            style={{
+              backgroundColor: colors.cardBg,
+              borderRadius: RADIUS.xl,
+              borderWidth: 1,
+              borderColor: colors.cardBorder,
+              padding: 16,
+              gap: 10,
+              maxWidth: 480,
+              width: '100%',
+              alignSelf: 'center',
+              maxHeight: '85%',
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={{ fontSize: 15.5, fontFamily: FONT.extraBold, color: colors.text }}>
+                Tasks for {taskModalWorker?.name}
+              </Text>
+              <TouchableOpacity onPress={() => setTaskModalWorker(null)}>
+                <Ionicons name="close" size={22} color={colors.textMuted} />
+              </TouchableOpacity>
+            </View>
+
+            <TextInput
+              style={{
+                borderWidth: 1,
+                borderColor: colors.cardBorder,
+                borderRadius: RADIUS.md,
+                paddingHorizontal: 12,
+                paddingVertical: 9,
+                color: colors.text,
+                fontFamily: FONT.medium,
+              }}
+              placeholder="Task title (e.g. Spray Plot 2)"
+              placeholderTextColor={colors.textMuted}
+              value={taskTitle}
+              onChangeText={setTaskTitle}
+            />
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <TextInput
+                style={{
+                  flex: 1,
+                  borderWidth: 1,
+                  borderColor: colors.cardBorder,
+                  borderRadius: RADIUS.md,
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
+                  color: colors.text,
+                  fontFamily: FONT.medium,
+                }}
+                placeholder="Notes (optional)"
+                placeholderTextColor={colors.textMuted}
+                value={taskNotes}
+                onChangeText={setTaskNotes}
+              />
+              <TextInput
+                style={{
+                  width: 118,
+                  borderWidth: 1,
+                  borderColor: colors.cardBorder,
+                  borderRadius: RADIUS.md,
+                  paddingHorizontal: 10,
+                  paddingVertical: 8,
+                  color: colors.text,
+                  fontFamily: FONT.medium,
+                }}
+                placeholder="YYYY-MM-DD"
+                placeholderTextColor={colors.textMuted}
+                value={taskDueDate}
+                onChangeText={setTaskDueDate}
+              />
+            </View>
+            <TouchableOpacity
+              style={{
+                backgroundColor: '#7c3aed',
+                borderRadius: RADIUS.md,
+                paddingVertical: 10,
+                alignItems: 'center',
+                opacity: createFarmerTask.isPending ? 0.6 : 1,
+              }}
+              disabled={createFarmerTask.isPending}
+              onPress={async () => {
+                if (!taskModalWorker || !taskTitle.trim()) return;
+                await createFarmerTask.mutateAsync({
+                  workerId: taskModalWorker.id,
+                  title: taskTitle.trim(),
+                  notes: taskNotes.trim() || undefined,
+                  dueDate: taskDueDate ? `${taskDueDate}T09:00:00` : undefined,
+                  asRole: 'FARMER',
+                });
+                setTaskTitle('');
+                setTaskNotes('');
+              }}
+            >
+              <Text style={{ color: '#ffffff', fontFamily: FONT.extraBold, fontSize: 13 }}>
+                {createFarmerTask.isPending ? 'Assigning...' : '+ Assign Task'}
+              </Text>
+            </TouchableOpacity>
+
+            <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={{ gap: 8 }}>
+              {farmerWorkerTasks.map((tk) => (
+                <View
+                  key={tk.id}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                    padding: 10,
+                    borderRadius: RADIUS.md,
+                    borderWidth: 1,
+                    borderColor: colors.cardBorder,
+                    backgroundColor: tk.status === 'DELAYED' ? 'rgba(239,68,68,0.08)' : undefined,
+                  }}
+                >
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: colors.text }}>{tk.title}</Text>
+                    <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: colors.textMuted }}>
+                      {new Date(tk.dueDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })} · {tk.status}
+                    </Text>
+                  </View>
+                  {tk.status !== 'DONE' && tk.status !== 'CANCELLED' ? (
+                    <TouchableOpacity
+                      onPress={() => updateFarmerTaskStatus.mutate({ taskId: tk.id, status: 'CANCELLED' })}
+                      style={{ padding: 6 }}
+                    >
+                      <Ionicons name="close-circle" size={24} color="#dc2626" />
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }

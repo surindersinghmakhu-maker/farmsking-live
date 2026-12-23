@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 export type TabName =
   | 'index'
+  | 'tasks'
   | 'shop'
   | 'ai-doctor'
   | 'farm'
@@ -34,10 +35,10 @@ export const ROLE_TABS: Record<string, { tabs: TabName[] }> = {
   FARM_ADVISOR: { tabs: ['index', 'farmers', 'schedule', 'settings', 'more'] },
   GARDEN_ADVISOR: { tabs: ['index', 'farmers', 'schedule', 'settings', 'more'] },
   AGENT: { tabs: ['index', 'referrals', 'wallet', 'more'] },
-  NURSERY_OWNER: { tabs: ['index', 'nursery', 'stock', 'nursery-accounts', 'wallet', 'more'] },
+  NURSERY_OWNER: { tabs: ['index', 'nursery', 'stock', 'nursery-accounts', 'more'] },
   SUPERVISOR: { tabs: ['index', 'farm', 'records', 'wallet', 'more'] },
   OPERATOR: { tabs: ['index', 'orders', 'wallet', 'more'] },
-  LABOUR: { tabs: ['index', 'shop', 'more'] },
+  LABOUR: { tabs: ['index', 'tasks', 'shop', 'more'] },
   TECHNICAL_TRAINER: { tabs: ['index', 'trainer-dashboard', 'shop', 'wallet', 'more'] },
 };
 
@@ -72,6 +73,20 @@ export function getTabsForRole(role?: string | null): RoleTabItem[] {
           icon: 'home',
           iconOutline: 'home-outline',
           path: tabBase,
+          color: '#10b981',
+          glow: ['rgba(16, 185, 129, 0.32)', 'rgba(5, 150, 105, 0.18)', 'rgba(16, 185, 129, 0.05)'],
+          laser: ['#00ff87', '#10b981', '#059669'],
+          border: 'rgba(16, 185, 129, 0.50)',
+          shadow: '#10b981',
+        };
+      case 'tasks':
+        return {
+          key: 'tasks',
+          tabName: 'tasks',
+          label: 'Tasks',
+          icon: 'checkbox',
+          iconOutline: 'checkbox-outline',
+          path: '/(user)/(tabs)/tasks',
           color: '#10b981',
           glow: ['rgba(16, 185, 129, 0.32)', 'rgba(5, 150, 105, 0.18)', 'rgba(16, 185, 129, 0.05)'],
           laser: ['#00ff87', '#10b981', '#059669'],

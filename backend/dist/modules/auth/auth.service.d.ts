@@ -152,6 +152,9 @@ export declare class AuthService {
             referredById: string | null;
             isPhoneVerified: boolean;
             createdAt: Date;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
         };
     }>;
     sendEmailUpdateOtp(userId: string): Promise<{
@@ -196,6 +199,9 @@ export declare class AuthService {
             referredById: string | null;
             isPhoneVerified: boolean;
             createdAt: Date;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
         };
     }>;
     private sanitizePartnerApplication;
@@ -363,6 +369,9 @@ export declare class AuthService {
             referredById: string | null;
             isPhoneVerified: boolean;
             createdAt: Date;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
         };
     }>;
     unlinkGoogleAccount(currentUser: AuthUser): Promise<{
@@ -396,6 +405,9 @@ export declare class AuthService {
             referredById: string | null;
             isPhoneVerified: boolean;
             createdAt: Date;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
         };
     }>;
     sendMobileLinkOtp(user: AuthUser, mobile: string): Promise<{
@@ -678,6 +690,9 @@ export declare class AuthService {
             referredById: string | null;
             isPhoneVerified: boolean;
             createdAt: Date;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
         };
     }>;
 }

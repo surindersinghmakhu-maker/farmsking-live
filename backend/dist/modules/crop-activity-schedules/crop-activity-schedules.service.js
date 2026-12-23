@@ -204,10 +204,11 @@ let CropActivitySchedulesService = class CropActivitySchedulesService {
             orderBy: { scheduledDate: 'asc' },
         });
     }
-    findDelayedForAdvisor(user) {
+    async findDelayedForAdvisor(user) {
         const { startUtcMidnight: startOfToday } = this.getIstDayBounds(0);
         const { startUtcMidnight: threeDaysAgo } = this.getIstDayBounds(-3);
-        return this.prisma.cropActivitySchedule.findMany({
+        const { endUtcMidnight: twoDaysOutEnd } = this.getIstDayBounds(2);
+        const delayed = await this.prisma.cropActivitySchedule.findMany({
             where: {
                 ...this.advisorScopedWhere(user.id),
                 status: client_1.ActivityStatus.PENDING,
@@ -216,6 +217,29 @@ let CropActivitySchedulesService = class CropActivitySchedulesService {
             include: this.ADVISOR_SCHEDULE_INCLUDE,
             orderBy: { scheduledDate: 'asc' },
         });
+        if (delayed.length === 0)
+            return delayed;
+        const cycleIds = Array.from(new Set(delayed.map((t) => t.cropCycleId)));
+        const imminentUpcoming = await this.prisma.cropActivitySchedule.findMany({
+            where: {
+                deletedAt: null,
+                cropCycleId: { in: cycleIds },
+                status: client_1.ActivityStatus.PENDING,
+                scheduledDate: { gte: startOfToday, lte: twoDaysOutEnd },
+            },
+            select: { cropCycleId: true },
+        });
+        if (imminentUpcoming.length === 0)
+            return delayed;
+        const skipCycleIds = new Set(imminentUpcoming.map((u) => u.cropCycleId));
+        const toSkipIds = delayed.filter((t) => skipCycleIds.has(t.cropCycleId)).map((t) => t.id);
+        if (toSkipIds.length > 0) {
+            await this.prisma.cropActivitySchedule.updateMany({
+                where: { id: { in: toSkipIds } },
+                data: { status: client_1.ActivityStatus.SKIPPED },
+            });
+        }
+        return delayed.filter((t) => !skipCycleIds.has(t.cropCycleId));
     }
     async findOneOrThrow(id) {
         const activity = await this.prisma.cropActivitySchedule.findFirst({

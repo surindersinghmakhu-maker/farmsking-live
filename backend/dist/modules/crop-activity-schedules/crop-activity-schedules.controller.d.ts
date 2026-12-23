@@ -134,7 +134,7 @@ export declare class CropActivitySchedulesController {
         completedAt: Date | null;
         completedById: string | null;
     })[]>;
-    findDelayedForAdvisor(user: AuthUser): import(".prisma/client").Prisma.PrismaPromise<({
+    findDelayedForAdvisor(user: AuthUser): Promise<({
         cropCycle: {
             plot: {
                 farm: {

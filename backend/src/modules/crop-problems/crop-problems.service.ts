@@ -294,7 +294,7 @@ export class CropProblemsService {
       throw new NotFoundException('Crop problem not found.');
     }
 
-    const { followUpDate, status, ...rest } = dto;
+    const { followUpDate, status, advisorAudioUrl, ...rest } = dto;
     const isOneTime = Boolean((problem as any).isOneTimeAppointment);
     const wasUnanswered =
       problem.status === CropProblemStatus.REPORTED || problem.status === CropProblemStatus.UNDER_REVIEW;
@@ -314,6 +314,16 @@ export class CropProblemsService {
       },
       include: DETAIL_INCLUDE,
     });
+
+    if (advisorAudioUrl?.trim()) {
+      await this.prisma.cropProblemPhoto.create({
+        data: {
+          cropProblemId: id,
+          photoUrl: advisorAudioUrl.trim(),
+          caption: 'ADVISOR_SOLUTION_AUDIO',
+        },
+      });
+    }
 
     // Credit doctor's wallet for paid Quick Consultation once prescription is delivered (deducting Admin Fee %, default 10%)
     const fee = Number((problem as any).appointmentFee ?? 0);

@@ -67,9 +67,9 @@ function getWeatherInfo(code: number, rainProb: number = 0): {
       };
     case 3:
       return {
-        text: 'Overcast Sky',
+        text: 'Cloudy Sky',
         icon: 'cloud-outline',
-        advice: '⛅ Overcast sky; avoid crop spraying during strong winds.',
+        advice: '⛅ Cloudy sky; avoid crop spraying during strong winds.',
         isSpraySafe: true,
       };
     case 45:
@@ -201,7 +201,7 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
       case 0: return t('sunnyClear', 'Sunny Clear Sky');
       case 1:
       case 2: return t('partlyCloudy', 'Partly Cloudy');
-      case 3: return t('overcast', 'Overcast Sky');
+      case 3: return t('overcast', 'Cloudy Sky');
       case 61:
       case 63:
       case 65:
@@ -217,7 +217,7 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
       case 0: return t('advisoryGreatDay', 'Great day for crop spraying & field irrigation.');
       case 1:
       case 2: return t('advisoryInspectCrop', 'Inspect crop conditions; weather is favorable for spraying.');
-      case 3: return t('advisoryAvoidWind', 'Overcast sky; avoid crop spraying during strong winds.');
+      case 3: return t('advisoryAvoidWind', 'Cloudy sky; avoid crop spraying during strong winds.');
       default: return fallback;
     }
   };

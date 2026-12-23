@@ -50,9 +50,16 @@ const AREA_UNIT_LABEL: Record<string, string> = { ACRE: 'Acre', HECTARE: 'Hectar
 function toScheduleFarmCard(crop: AdvisorReviewCropCycle): RegisteredCropField {
   const cat = CATEGORY_DISPLAY[crop.category ?? 'OTHER'] ?? CATEGORY_DISPLAY.OTHER;
   const areaUnit = crop.plot.areaUnit ?? 'ACRE';
-  const areaText = crop.plot.area != null ? `${crop.plot.area} ${AREA_UNIT_LABEL[areaUnit]}` : '';
+  const unitMatch = crop.notes?.match(/\[UNIT:([^\]]+)\]/);
+  const displayUnit = unitMatch?.[1]?.trim() || AREA_UNIT_LABEL[areaUnit] || 'Acre';
+  const areaText = crop.plot.area != null ? `${crop.plot.area} ${displayUnit}` : '';
+  // Strip internal bracketed metadata tags (e.g. [UNIT:...], [FARMER_CONFIRMED_REVIEW:...]) from notes
+  const cleanedNotes = crop.notes
+    ? crop.notes.replace(/\s*\[[^\]]*\]/g, '').replace(/\s*\([^)]*\)/g, '').trim()
+    : '';
   const sowingDateDisplay =
-    (crop.notes ? crop.notes.replace(/\s*\([^)]*\)/g, '').trim() : '') || (crop.sowingDate ? new Date(crop.sowingDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '');
+    cleanedNotes ||
+    (crop.sowingDate ? new Date(crop.sowingDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '');
   const owner = crop.plot.farm.owner;
 
   return {

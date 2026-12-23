@@ -577,7 +577,8 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
       const result = await ImagePicker.launchCameraAsync({
         mediaTypes: ['videos'],
         videoMaxDuration: 60,
-        quality: 0.8,
+        quality: 0.5,
+        videoQuality: ImagePicker.UIImagePickerControllerQualityType?.Medium,
       });
       if (!result.canceled && result.assets && result.assets[0]) {
         setVideoUri(result.assets[0].uri);

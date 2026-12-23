@@ -246,6 +246,11 @@ model User {
   gardenerPlanCouponsUsed                    GardenerPlanCoupon[] @relation("GardenerPlanCouponsUsedBy")
   advisorTierPlan                            AdvisorTierPlan?
 
+  // Nursery Owner Subscription Plan
+  nurseryPlanTier        String?
+  nurseryPlanActivatedAt DateTime?
+  nurseryPlanExpiresAt   DateTime?
+
   // King Connect Relations
   kingConnectInitiated         KingConnectLink[]           @relation("KingConnectInitiator")
   kingConnectReceived          KingConnectLink[]           @relation("KingConnectReceiver")

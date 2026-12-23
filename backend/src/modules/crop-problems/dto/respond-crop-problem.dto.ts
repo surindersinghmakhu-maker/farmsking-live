@@ -11,6 +11,10 @@ export class RespondCropProblemDto {
   recommendedProduct?: string;
 
   @IsOptional()
+  @IsString()
+  advisorAudioUrl?: string;
+
+  @IsOptional()
   @IsDateString()
   followUpDate?: string;
 

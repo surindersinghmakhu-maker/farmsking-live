@@ -751,6 +751,70 @@ export class LabourService {
   }
 
   /** Detailed ledger statement per worker */
+  /**
+   * Merge historical plot-split work entries (e.g., 0.5 + 0.5 Days on the same date/workType/rate)
+   * into a single combined entry so Farmer Statement & Worker Login show 1 unified daily entry.
+   */
+  private mergeSplitWorkEntries<T extends {
+    id: string;
+    workDate: Date;
+    createdAt: Date;
+    workType: string;
+    unit: string;
+    quantity: any;
+    rate: any;
+    totalAmount: any;
+    notes: string | null;
+    cropCycleId?: string | null;
+  }>(entries: T[]): T[] {
+    const isLeave = (wt?: string | null) => {
+      const n = String(wt || '').trim().toLowerCase();
+      return n.includes('leave') || n === 'absent';
+    };
+
+    const grouped = new Map<string, T>();
+    const result: T[] = [];
+
+    for (const entry of entries) {
+      const notesStr = String(entry.notes || '').trim();
+      const qty = Number(entry.quantity);
+      const unitLower = String(entry.unit || '').trim().toLowerCase();
+
+      // Never merge Leave entries or Expense Credit ([EXPENSE:...]) entries
+      if (isLeave(entry.workType) || notesStr.startsWith('[EXPENSE:') || unitLower === 'fixed') {
+        result.push(entry);
+        continue;
+      }
+
+      const dateKey = new Date(entry.workDate).toISOString().slice(0, 10);
+      const wtKey = String(entry.workType || '').trim().toLowerCase();
+      const rateKey = Number(entry.rate).toFixed(2);
+      const key = `${dateKey}|${wtKey}|${unitLower}|${rateKey}`;
+
+      const existing = grouped.get(key);
+      // Merge when same-day same-work entries are fractional (< 1) or explicitly marked as split or within 10s batch
+      const isSplitCandidate =
+        qty < 1 ||
+        notesStr.toLowerCase().includes('split') ||
+        (existing && Math.abs(new Date(entry.createdAt).getTime() - new Date(existing.createdAt).getTime()) < 10000);
+
+      if (!existing || !isSplitCandidate) {
+        const cloned = { ...entry };
+        grouped.set(key, cloned);
+        result.push(cloned);
+      } else {
+        existing.quantity = Number((Number(existing.quantity) + qty).toFixed(2)) as any;
+        existing.totalAmount = Number((Number(existing.totalAmount) + Number(entry.totalAmount)).toFixed(2)) as any;
+        const cleanExistingNote = String(existing.notes || '').replace(/\s*\(split[^)]*\)/gi, '').trim();
+        const cleanNewNote = notesStr.replace(/\s*\(split[^)]*\)/gi, '').trim();
+        const uniqueNotes = Array.from(new Set([cleanExistingNote, cleanNewNote].filter(Boolean)));
+        existing.notes = uniqueNotes.length > 0 ? uniqueNotes.join(' · ') : null;
+      }
+    }
+
+    return result;
+  }
+
   async getWorkerStatement(farmerId: string, workerId: string) {
     const worker = await this.prisma.labourWorker.findFirst({
       where: { id: workerId, farmerId, deletedAt: null },
@@ -759,10 +823,11 @@ export class LabourService {
       throw new NotFoundException('Worker not found');
     }
 
-    const workEntries = await this.prisma.labourWorkEntry.findMany({
+    const rawWorkEntries = await this.prisma.labourWorkEntry.findMany({
       where: { workerId, deletedAt: null },
       orderBy: { workDate: 'asc' },
     });
+    const workEntries = this.mergeSplitWorkEntries(rawWorkEntries);
 
     const payments = await this.prisma.labourPayment.findMany({
       where: { workerId, deletedAt: null },
@@ -898,11 +963,12 @@ export class LabourService {
       return n.includes('leave') || n === 'absent';
     };
     const profiles = workers.map((worker) => {
-      const totalEarned = worker.workEntries.reduce((sum, e) => sum + Number(e.totalAmount), 0);
+      const mergedWorkEntries = this.mergeSplitWorkEntries(worker.workEntries);
+      const totalEarned = mergedWorkEntries.reduce((sum, e) => sum + Number(e.totalAmount), 0);
       const totalPaid = worker.payments.reduce((sum, p) => sum + Number(p.amount), 0);
       const pendingBalance = totalEarned - totalPaid;
-      const totalWorkingDays = worker.workEntries.filter((e) => !isLeaveType(e.workType)).length;
-      const totalLeaves = worker.workEntries.filter((e) => isLeaveType(e.workType)).length;
+      const totalWorkingDays = mergedWorkEntries.filter((e) => !isLeaveType(e.workType)).length;
+      const totalLeaves = mergedWorkEntries.filter((e) => isLeaveType(e.workType)).length;
 
       return {
         worker: {
@@ -923,7 +989,7 @@ export class LabourService {
           totalWorkingDays,
           totalLeaves,
         },
-        workEntries: worker.workEntries,
+        workEntries: mergedWorkEntries,
         payments: worker.payments,
       };
     });
@@ -938,5 +1004,214 @@ export class LabourService {
       payments: primary.payments,
       profiles,
     };
+  }
+
+  private getIstDayBounds(offsetDays = 0) {
+    const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+    const nowIst = new Date(Date.now() + IST_OFFSET_MS);
+    const y = nowIst.getUTCFullYear();
+    const m = nowIst.getUTCMonth();
+    const d = nowIst.getUTCDate() + offsetDays;
+    const startUtc = new Date(Date.UTC(y, m, d, 0, 0, 0, 0) - IST_OFFSET_MS);
+    const endUtc = new Date(startUtc.getTime() + 24 * 60 * 60 * 1000 - 1);
+    return { startUtc, endUtc };
+  }
+
+  private async autoDelayAndFilterTasks(where: Record<string, any>) {
+    const { startUtc: startOfToday } = this.getIstDayBounds(0);
+    const { startUtc: startOfYesterday } = this.getIstDayBounds(-1);
+
+    // Auto-apply Timer (DELAYED) to any PENDING task whose due date has passed without worker action
+    await this.prisma.labourTask.updateMany({
+      where: {
+        ...where,
+        deletedAt: null,
+        status: 'PENDING',
+        dueDate: { lt: startOfToday },
+      },
+      data: {
+        status: 'DELAYED',
+        delayedAt: new Date(),
+      },
+    });
+
+    const rows = await this.prisma.labourTask.findMany({
+      where: {
+        ...where,
+        deletedAt: null,
+      },
+      include: {
+        worker: { select: { id: true, name: true, mobile: true, photoUrl: true, farmerId: true } },
+      },
+      orderBy: [{ dueDate: 'asc' }, { createdAt: 'desc' }],
+    });
+
+    // Keep DONE tasks visible until the end of the next day (completedAt >= startOfYesterday)
+    return rows.filter((t) => {
+      if (t.status === 'DONE' && t.completedAt && t.completedAt < startOfYesterday) return false;
+      if (t.status === 'CANCELLED' && t.cancelledAt && t.cancelledAt < startOfYesterday) return false;
+      return true;
+    });
+  }
+
+  async getMyWorkerTasks(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, mobile: true },
+    });
+    if (!user) throw new NotFoundException('User not found');
+
+    const workers = await this.prisma.labourWorker.findMany({
+      where: {
+        OR: [{ userId }, ...(user.mobile ? [{ mobile: user.mobile }] : [])],
+        deletedAt: null,
+      },
+      select: { id: true },
+    });
+    const workerIds = workers.map((w) => w.id);
+    if (workerIds.length === 0) return [];
+
+    return this.autoDelayAndFilterTasks({ workerId: { in: workerIds } });
+  }
+
+  async getFarmerWorkerTasks(farmerId: string, workerId?: string) {
+    return this.autoDelayAndFilterTasks({
+      farmerId,
+      ...(workerId ? { workerId } : {}),
+    });
+  }
+
+  async createLabourTask(
+    user: AuthUser,
+    dto: { workerId?: string; title: string; notes?: string; dueDate?: string; photoUrl?: string; asRole?: 'FARMER' | 'LABOUR' },
+  ) {
+    const title = String(dto.title || '').trim();
+    if (!title) throw new BadRequestException('Task title is required.');
+
+    const parsedDue = dto.dueDate ? new Date(dto.dueDate) : new Date();
+    if (Number.isNaN(parsedDue.getTime())) throw new BadRequestException('Invalid due date.');
+
+    const isFarmerActor =
+      dto.asRole === 'FARMER' ||
+      (!dto.asRole && (hasActiveRole(user, Role.FARMER) || hasActiveRole(user, Role.SUPERVISOR)));
+
+    if (isFarmerActor) {
+      const farmerId = getEffectiveFarmerId(user);
+      if (!dto.workerId) throw new BadRequestException('Worker is required.');
+      const worker = await this.prisma.labourWorker.findFirst({
+        where: { id: dto.workerId, farmerId, deletedAt: null },
+      });
+      if (!worker) throw new BadRequestException('Worker not found.');
+
+      return this.prisma.labourTask.create({
+        data: {
+          farmerId,
+          workerId: worker.id,
+          title,
+          notes: dto.notes?.trim() || null,
+          dueDate: parsedDue,
+          photoUrl: dto.photoUrl?.trim() || null,
+          createdByRole: hasActiveRole(user, Role.SUPERVISOR) ? 'SUPERVISOR' : 'FARMER',
+          createdByUserId: user.id,
+        },
+        include: {
+          worker: { select: { id: true, name: true, mobile: true, photoUrl: true, farmerId: true } },
+        },
+      });
+    }
+
+    // Worker creating self task
+    const worker = await this.prisma.labourWorker.findFirst({
+      where: {
+        ...(dto.workerId ? { id: dto.workerId } : {}),
+        OR: [{ userId: user.id }, ...(user.mobile ? [{ mobile: user.mobile }] : [])],
+        deletedAt: null,
+      },
+    });
+    if (!worker) throw new BadRequestException('Worker profile not found.');
+
+    return this.prisma.labourTask.create({
+      data: {
+        farmerId: worker.farmerId,
+        workerId: worker.id,
+        title,
+        notes: dto.notes?.trim() || null,
+        dueDate: parsedDue,
+        photoUrl: dto.photoUrl?.trim() || null,
+        createdByRole: 'LABOUR',
+        createdByUserId: user.id,
+      },
+      include: {
+        worker: { select: { id: true, name: true, mobile: true, photoUrl: true, farmerId: true } },
+      },
+    });
+  }
+
+  private async findTaskWithAccessOrThrow(user: AuthUser, taskId: string) {
+    const task = await this.prisma.labourTask.findFirst({
+      where: { id: taskId, deletedAt: null },
+      include: { worker: true },
+    });
+    if (!task) throw new NotFoundException('Task not found.');
+
+    const isFarmerOwner =
+      (hasActiveRole(user, Role.FARMER) || hasActiveRole(user, Role.SUPERVISOR) || hasActiveRole(user, Role.ADMIN) || hasActiveRole(user, Role.SUPER_ADMIN)) &&
+      task.farmerId === getEffectiveFarmerId(user);
+    const isLinkedWorker =
+      task.worker.userId === user.id ||
+      (!!user.mobile && !!task.worker.mobile && task.worker.mobile.slice(-10) === user.mobile.slice(-10));
+
+    if (!isFarmerOwner && !isLinkedWorker) {
+      throw new ForbiddenException('You do not have permission to update this task.');
+    }
+    return { task, isFarmerOwner, isLinkedWorker };
+  }
+
+  async updateLabourTaskStatus(user: AuthUser, taskId: string, status: 'DONE' | 'DELAYED' | 'CANCELLED') {
+    const { task, isFarmerOwner } = await this.findTaskWithAccessOrThrow(user, taskId);
+
+    if (task.status === 'DONE' || task.status === 'CANCELLED') {
+      throw new BadRequestException('This task is already finished or cancelled.');
+    }
+
+    if (!isFarmerOwner) {
+      // Worker permissions:
+      // 1. Worker cannot cancel farmer-assigned tasks (can only cancel self-created tasks)
+      if (status === 'CANCELLED' && task.createdByRole !== 'LABOUR') {
+        throw new ForbiddenException('Only the farmer can cancel farmer-assigned tasks.');
+      }
+      // 2. Worker can only mark Today's tasks as Done or Delayed
+      if (status === 'DONE' || status === 'DELAYED') {
+        const { startUtc: startOfToday, endUtc: endOfToday } = this.getIstDayBounds(0);
+        if (task.dueDate < startOfToday || task.dueDate > endOfToday) {
+          throw new BadRequestException('Only today\'s tasks can be marked Done or Delayed.');
+        }
+      }
+    }
+
+    const now = new Date();
+    return this.prisma.labourTask.update({
+      where: { id: task.id },
+      data: {
+        status,
+        ...(status === 'DONE' ? { completedAt: now } : {}),
+        ...(status === 'DELAYED' ? { delayedAt: now } : {}),
+        ...(status === 'CANCELLED' ? { cancelledAt: now } : {}),
+      },
+      include: {
+        worker: { select: { id: true, name: true, mobile: true, photoUrl: true, farmerId: true } },
+      },
+    });
+  }
+
+  async updateLabourTaskPhoto(user: AuthUser, taskId: string, photoUrl: string) {
+    const { task } = await this.findTaskWithAccessOrThrow(user, taskId);
+    return this.prisma.labourTask.update({
+      where: { id: task.id },
+      data: { photoUrl: photoUrl?.trim() || null },
+      include: {
+        worker: { select: { id: true, name: true, mobile: true, photoUrl: true, farmerId: true } },
+      },
+    });
   }
 }

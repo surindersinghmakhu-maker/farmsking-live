@@ -1157,6 +1157,8 @@ let CropsService = CropsService_1 = class CropsService {
         const isAdmin = user.role === client_1.Role.ADMIN || user.role === client_1.Role.SUPER_ADMIN;
         const isAdvisorRole = user.role === client_1.Role.ADVISOR ||
             (Array.isArray(user.roles) && user.roles.includes(client_1.Role.ADVISOR));
+        const isDoctorView = isAdvisorRole && !isAdmin && farmerOwnerId !== user.id;
+        const isCropAssignedToThisDoctor = cropCycle.assignedAdvisorId === user.id;
         if (!isAdmin) {
             if (cropCycle.assignedAdvisorId === user.id) {
             }
@@ -1221,17 +1223,19 @@ let CropsService = CropsService_1 = class CropsService {
             }),
         ]);
         const items = [];
-        items.push({
-            id: `life_created_${cropCycle.id}`,
-            kind: 'LIFECYCLE',
-            sourceLabel: 'Crop Added',
-            title: `Crop Registered: ${cropCycle.cropName}${cropCycle.variety ? ` (${cropCycle.variety})` : ''}`,
-            details: `${cropCycle.area ? `${cropCycle.area} ${cropCycle.plot.areaUnit || 'Acre'} · ` : ''}Plot: ${cropCycle.plot.name}`,
-            date: (cropCycle.sowingDate || cropCycle.createdAt).toISOString(),
-            status: 'COMPLETED',
-        });
+        if (!isDoctorView || isCropAssignedToThisDoctor) {
+            items.push({
+                id: `life_created_${cropCycle.id}`,
+                kind: 'LIFECYCLE',
+                sourceLabel: 'Crop Added',
+                title: `Crop Registered: ${cropCycle.cropName}${cropCycle.variety ? ` (${cropCycle.variety})` : ''}`,
+                details: `${cropCycle.area ? `${cropCycle.area} ${cropCycle.plot.areaUnit || 'Acre'} · ` : ''}Plot: ${cropCycle.plot.name}`,
+                date: (cropCycle.sowingDate || cropCycle.createdAt).toISOString(),
+                status: 'COMPLETED',
+            });
+        }
         const doctorName = cropCycle.assignedAdvisor?.name ? `Dr. ${cropCycle.assignedAdvisor.name}` : 'Crop Doctor';
-        if (cropCycle.submittedToAdvisorAt) {
+        if (cropCycle.submittedToAdvisorAt && (!isDoctorView || isCropAssignedToThisDoctor)) {
             items.push({
                 id: `doc_sent_${cropCycle.id}`,
                 kind: 'DOCTOR',
@@ -1242,7 +1246,7 @@ let CropsService = CropsService_1 = class CropsService {
                 status: 'COMPLETED',
             });
         }
-        if (cropCycle.advisorAcceptedAt) {
+        if (cropCycle.advisorAcceptedAt && (!isDoctorView || isCropAssignedToThisDoctor)) {
             items.push({
                 id: `doc_acc_${cropCycle.id}`,
                 kind: 'DOCTOR',
@@ -1253,7 +1257,7 @@ let CropsService = CropsService_1 = class CropsService {
                 status: 'COMPLETED',
             });
         }
-        if (cropCycle.actualHarvestDate) {
+        if (cropCycle.actualHarvestDate && (!isDoctorView || isCropAssignedToThisDoctor)) {
             items.push({
                 id: `life_done_${cropCycle.id}`,
                 kind: 'LIFECYCLE',
@@ -1263,113 +1267,124 @@ let CropsService = CropsService_1 = class CropsService {
                 status: 'COMPLETED',
             });
         }
-        for (const e of expenses) {
-            const qtyTxt = e.quantity ? `${e.quantity} ${e.unit || ''}`.trim() : '';
-            items.push({
-                id: `exp_${e.id}`,
-                kind: 'EXPENSE',
-                sourceLabel: 'Input',
-                title: e.category?.labelEn || 'Farm Input',
-                details: qtyTxt || e.description || 'Applied',
-                date: e.expenseDate.toISOString(),
-                status: 'COMPLETED',
-            });
+        if (!isDoctorView) {
+            for (const e of expenses) {
+                const qtyTxt = e.quantity ? `${e.quantity} ${e.unit || ''}`.trim() : '';
+                items.push({
+                    id: `exp_${e.id}`,
+                    kind: 'EXPENSE',
+                    sourceLabel: 'Input',
+                    title: e.category?.labelEn || 'Farm Input',
+                    details: qtyTxt || e.description || 'Applied',
+                    date: e.expenseDate.toISOString(),
+                    status: 'COMPLETED',
+                });
+            }
+            for (const s of sales) {
+                const qtySummary = s.items
+                    .map((it) => `${it.quantity} ${it.unit}`.trim())
+                    .filter(Boolean)
+                    .join(', ');
+                items.push({
+                    id: `sale_${s.id}`,
+                    kind: 'SALE',
+                    sourceLabel: 'Sale',
+                    title: 'Crop Sold',
+                    details: qtySummary || 'Harvest Sold',
+                    date: s.saleDate.toISOString(),
+                    status: 'COMPLETED',
+                });
+            }
+            const cropNameLower = (cropCycle.cropName || '').trim().toLowerCase();
+            for (const bill of saleBills) {
+                const rawItems = Array.isArray(bill.items) ? bill.items : [];
+                const matchingItems = rawItems.filter((it) => it?.cropId === cropCycle.id ||
+                    (cropCycle.cropId && it?.cropId === cropCycle.cropId) ||
+                    (cropNameLower && String(it?.cropName || '').trim().toLowerCase() === cropNameLower));
+                if (matchingItems.length === 0)
+                    continue;
+                const qtyOnly = matchingItems
+                    .map((it) => `${it?.qty ?? ''} ${it?.unit || ''}`.trim())
+                    .filter(Boolean)
+                    .join(' + ');
+                items.push({
+                    id: `sb_${bill.id}`,
+                    kind: 'SALE',
+                    sourceLabel: 'Sale',
+                    title: 'Crop Sold',
+                    details: qtyOnly || 'Harvest Sold',
+                    date: bill.createdAt.toISOString(),
+                    status: 'COMPLETED',
+                });
+            }
+            for (const w of labourWork) {
+                items.push({
+                    id: `lab_${w.id}`,
+                    kind: 'LABOUR',
+                    sourceLabel: 'Labour',
+                    title: w.workType,
+                    details: `${w.quantity} ${w.unit}`.trim(),
+                    date: w.workDate.toISOString(),
+                    status: 'COMPLETED',
+                });
+            }
         }
-        for (const s of sales) {
-            const qtySummary = s.items
-                .map((it) => `${it.quantity} ${it.unit}`.trim())
-                .filter(Boolean)
-                .join(', ');
-            items.push({
-                id: `sale_${s.id}`,
-                kind: 'SALE',
-                sourceLabel: 'Sale',
-                title: 'Crop Sold',
-                details: qtySummary || 'Harvest Sold',
-                date: s.saleDate.toISOString(),
-                status: 'COMPLETED',
-            });
+        if (!isDoctorView || isCropAssignedToThisDoctor) {
+            for (const sp of sprays) {
+                items.push({
+                    id: `sp_${sp.id}`,
+                    kind: 'SPRAY',
+                    sourceLabel: 'Spray Log',
+                    title: `Spray: ${sp.productName}`,
+                    details: [sp.quantity ? `${sp.quantity} ${sp.unit || ''}`.trim() : '', sp.notes].filter(Boolean).join(' · ') || undefined,
+                    date: sp.sprayDate.toISOString(),
+                    status: 'COMPLETED',
+                });
+            }
+            for (const fu of fertilizerUsages) {
+                items.push({
+                    id: `fert_${fu.id}`,
+                    kind: 'FERTILIZER',
+                    sourceLabel: 'Fertilizer',
+                    title: `Fertilizer: ${fu.fertilizer?.name || 'Nutrition'}`,
+                    details: [`${fu.quantity} ${fu.unit}`, fu.applicationMethod, fu.notes].filter(Boolean).join(' · ') || undefined,
+                    date: fu.applicationDate.toISOString(),
+                    status: 'COMPLETED',
+                });
+            }
+            for (const ir of irrigations) {
+                items.push({
+                    id: `irr_${ir.id}`,
+                    kind: 'IRRIGATION',
+                    sourceLabel: 'Watering',
+                    title: `Watering · ${ir.waterSource || ir.method || 'Irrigation'}`,
+                    details: [ir.durationMinutes ? `${ir.durationMinutes} min` : '', ir.notes].filter(Boolean).join(' · ') || undefined,
+                    date: ir.irrigationDate.toISOString(),
+                    status: 'COMPLETED',
+                });
+            }
         }
-        const cropNameLower = (cropCycle.cropName || '').trim().toLowerCase();
-        for (const bill of saleBills) {
-            const rawItems = Array.isArray(bill.items) ? bill.items : [];
-            const matchingItems = rawItems.filter((it) => it?.cropId === cropCycle.id ||
-                (cropCycle.cropId && it?.cropId === cropCycle.cropId) ||
-                (cropNameLower && String(it?.cropName || '').trim().toLowerCase() === cropNameLower));
-            if (matchingItems.length === 0)
-                continue;
-            const qtyOnly = matchingItems
-                .map((it) => `${it?.qty ?? ''} ${it?.unit || ''}`.trim())
-                .filter(Boolean)
-                .join(' + ');
-            items.push({
-                id: `sb_${bill.id}`,
-                kind: 'SALE',
-                sourceLabel: 'Sale',
-                title: 'Crop Sold',
-                details: qtyOnly || 'Harvest Sold',
-                date: bill.createdAt.toISOString(),
-                status: 'COMPLETED',
-            });
-        }
-        for (const w of labourWork) {
-            items.push({
-                id: `lab_${w.id}`,
-                kind: 'LABOUR',
-                sourceLabel: 'Labour',
-                title: w.workType,
-                details: `${w.quantity} ${w.unit}`.trim(),
-                date: w.workDate.toISOString(),
-                status: 'COMPLETED',
-            });
-        }
-        for (const sp of sprays) {
-            items.push({
-                id: `sp_${sp.id}`,
-                kind: 'SPRAY',
-                sourceLabel: 'Spray Log',
-                title: `Spray: ${sp.productName}`,
-                details: [sp.quantity ? `${sp.quantity} ${sp.unit || ''}`.trim() : '', sp.notes].filter(Boolean).join(' · ') || undefined,
-                date: sp.sprayDate.toISOString(),
-                status: 'COMPLETED',
-            });
-        }
-        for (const fu of fertilizerUsages) {
-            items.push({
-                id: `fert_${fu.id}`,
-                kind: 'FERTILIZER',
-                sourceLabel: 'Fertilizer',
-                title: `Fertilizer: ${fu.fertilizer?.name || 'Nutrition'}`,
-                details: [`${fu.quantity} ${fu.unit}`, fu.applicationMethod, fu.notes].filter(Boolean).join(' · ') || undefined,
-                date: fu.applicationDate.toISOString(),
-                status: 'COMPLETED',
-            });
-        }
-        for (const ir of irrigations) {
-            items.push({
-                id: `irr_${ir.id}`,
-                kind: 'IRRIGATION',
-                sourceLabel: 'Watering',
-                title: `Watering · ${ir.waterSource || ir.method || 'Irrigation'}`,
-                details: [ir.durationMinutes ? `${ir.durationMinutes} min` : '', ir.notes].filter(Boolean).join(' · ') || undefined,
-                date: ir.irrigationDate.toISOString(),
-                status: 'COMPLETED',
-            });
-        }
-        for (const hv of harvests) {
-            items.push({
-                id: `harv_${hv.id}`,
-                kind: 'HARVEST',
-                sourceLabel: 'Harvest',
-                title: `Harvest: ${hv.totalQuantity} ${hv.unit}`,
-                details: hv.notes || undefined,
-                date: hv.harvestDate.toISOString(),
-                status: 'COMPLETED',
-            });
+        if (!isDoctorView) {
+            for (const hv of harvests) {
+                items.push({
+                    id: `harv_${hv.id}`,
+                    kind: 'HARVEST',
+                    sourceLabel: 'Harvest',
+                    title: `Harvest: ${hv.totalQuantity} ${hv.unit}`,
+                    details: hv.notes || undefined,
+                    date: hv.harvestDate.toISOString(),
+                    status: 'COMPLETED',
+                });
+            }
         }
         for (const prob of cropProblems) {
             if (prob.title === 'Doctor Consultation Review')
                 continue;
+            if (isDoctorView) {
+                const belongsToThisDoctor = prob.assignedAdvisorId === user.id || (!prob.assignedAdvisorId && isCropAssignedToThisDoctor);
+                if (!belongsToThisDoctor)
+                    continue;
+            }
             const isPending = prob.status === client_1.CropProblemStatus.REPORTED || prob.status === client_1.CropProblemStatus.UNDER_REVIEW;
             items.push({
                 id: `sos_${prob.id}`,
@@ -1393,6 +1408,8 @@ let CropsService = CropsService_1 = class CropsService {
             if (createdByAdvisorRole) {
                 if (sched.status !== 'COMPLETED')
                     continue;
+                if (isDoctorView && sched.createdByAdvisorId !== user.id)
+                    continue;
                 items.push({
                     id: `doc_sched_${sched.id}`,
                     kind: 'DOCTOR_DOSE_APPLIED',
@@ -1404,6 +1421,8 @@ let CropsService = CropsService_1 = class CropsService {
                 });
             }
             else {
+                if (isDoctorView && !isCropAssignedToThisDoctor)
+                    continue;
                 let estExpense;
                 let cleanNote;
                 if (sched.notes && sched.notes.trim().startsWith('EST_RS:')) {
@@ -1430,6 +1449,8 @@ let CropsService = CropsService_1 = class CropsService {
         }
         for (const spSched of spraySchedules) {
             if (spSched.status !== 'COMPLETED')
+                continue;
+            if (isDoctorView && spSched.createdByAdvisorId !== user.id)
                 continue;
             items.push({
                 id: `doc_sp_${spSched.id}`,

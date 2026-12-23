@@ -55,7 +55,8 @@ export function useCreateNurseryDose() {
 export function useUpdateNurseryDoseStatus() {
   const inv = useNurseryInvalidate();
   return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: string }) => nurseryApi.updateNurseryDoseStatus(id, status),
+    mutationFn: ({ id, status, cost }: { id: string; status: string; cost?: number }) =>
+      nurseryApi.updateNurseryDoseStatus(id, status, cost),
     onSuccess: inv,
   });
 }
@@ -93,6 +94,41 @@ export function useCompleteNurseryBooking() {
     onSuccess: inv,
   });
 }
+export function useExtendBookingValidDate() {
+  const inv = useNurseryInvalidate();
+  return useMutation({
+    mutationFn: ({ id, orderValidDate }: { id: string; orderValidDate: string }) => nurseryApi.extendBookingValidDate(id, orderValidDate),
+    onSuccess: inv,
+  });
+}
+export function useCancelNurseryBooking() {
+  const inv = useNurseryInvalidate();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: { cancelledBy: 'NURSERY_EXPIRED' | 'FARMER'; cancelReason?: string } }) =>
+      nurseryApi.cancelNurseryBooking(id, payload),
+    onSuccess: inv,
+  });
+}
+export function useCreateNurseryInputCategory() {
+  const inv = useNurseryInvalidate();
+  return useMutation({ mutationFn: nurseryApi.createNurseryInputCategory, onSuccess: inv });
+}
+export function useRecordNurseryPurchase() {
+  const inv = useNurseryInvalidate();
+  return useMutation({ mutationFn: nurseryApi.recordNurseryPurchase, onSuccess: inv });
+}
+export function useRecordNurseryMultiItemSale() {
+  const inv = useNurseryInvalidate();
+  return useMutation({ mutationFn: nurseryApi.recordNurseryMultiItemSale, onSuccess: inv });
+}
+export function useUpdateBatchEstimatedQty() {
+  const inv = useNurseryInvalidate();
+  return useMutation({
+    mutationFn: ({ id, estimatedReadyQty }: { id: string; estimatedReadyQty: number }) =>
+      nurseryApi.updateBatchEstimatedQty(id, estimatedReadyQty),
+    onSuccess: inv,
+  });
+}
 export function useTransferNurseryToOwnFarm() {
   const inv = useNurseryInvalidate();
   return useMutation({
@@ -104,6 +140,13 @@ export function useMyNurseryCommissions(enabled = true) {
   return useQuery({
     queryKey: ['nursery', 'my-commissions'],
     queryFn: nurseryApi.getMyNurseryCommissions,
+    enabled,
+  });
+}
+export function useNurseryMarketplace(q?: string, enabled = true) {
+  return useQuery({
+    queryKey: ['nursery', 'marketplace', q || ''],
+    queryFn: () => nurseryApi.getNurseryMarketplace(q),
     enabled,
   });
 }

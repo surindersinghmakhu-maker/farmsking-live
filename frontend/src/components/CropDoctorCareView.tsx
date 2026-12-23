@@ -3298,6 +3298,24 @@ export function CropDoctorCareView({
                                 Recommended Dose/Product: {appt.recommendedProduct}
                               </Text>
                             ) : null}
+                            {(() => {
+                              const doctorAudio = (appt.photos || []).find(
+                                (p: any) => p.caption === 'ADVISOR_SOLUTION_AUDIO',
+                              );
+                              return doctorAudio ? (
+                                <View style={{ marginTop: 8 }}>
+                                  <CropRemarksSection
+                                    readOnly={true}
+                                    audioOnly={true}
+                                    maxAudioSeconds={120}
+                                    headingLabel={t('doctorVoiceSolution', 'Doctor Voice Solution')}
+                                    remarksText=""
+                                    audioUri={doctorAudio.photoUrl}
+                                    cropName={appt.cropCycle?.cropName || 'Crop'}
+                                  />
+                                </View>
+                              ) : null;
+                            })()}
                           </View>
                         ) : null}
 
@@ -3736,6 +3754,23 @@ export function CropDoctorCareView({
                     <Text style={{ fontSize: 12.5, fontFamily: FONT.medium, color: '#166534', lineHeight: 18 }}>
                       {viewingProblem.advisorResponse}
                     </Text>
+
+                    {(() => {
+                      const doctorAudio = (viewingProblem.photos || []).find(
+                        (p: any) => p.caption === 'ADVISOR_SOLUTION_AUDIO',
+                      );
+                      return doctorAudio ? (
+                        <CropRemarksSection
+                          readOnly={true}
+                          audioOnly={true}
+                          maxAudioSeconds={120}
+                          headingLabel={t('doctorVoiceSolution', 'Doctor Voice Solution')}
+                          remarksText=""
+                          audioUri={doctorAudio.photoUrl}
+                          cropName={viewingProblem.cropCycle?.cropName || 'Crop'}
+                        />
+                      ) : null;
+                    })()}
 
                     <View style={{ backgroundColor: '#ffffff', padding: 10, borderRadius: RADIUS.sm, borderWidth: 1, borderColor: '#cbd5e1', marginTop: 6, gap: 8 }}>
                       <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#0f172a' }}>

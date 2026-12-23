@@ -91,6 +91,23 @@ let LabourController = class LabourController {
         const farmerId = (0, effective_farmer_util_1.getEffectiveFarmerId)(user);
         return this.labourService.getWorkerStatement(farmerId, workerId);
     }
+    getMyWorkerTasks(user) {
+        return this.labourService.getMyWorkerTasks(user.id);
+    }
+    async getFarmerWorkerTasks(user, workerId) {
+        await this.labourService.assertSupervisorLabourAccess(user, 'view');
+        const farmerId = (0, effective_farmer_util_1.getEffectiveFarmerId)(user);
+        return this.labourService.getFarmerWorkerTasks(farmerId, workerId);
+    }
+    createLabourTask(user, body) {
+        return this.labourService.createLabourTask(user, body);
+    }
+    updateLabourTaskStatus(user, id, body) {
+        return this.labourService.updateLabourTaskStatus(user, id, body.status);
+    }
+    updateLabourTaskPhoto(user, id, body) {
+        return this.labourService.updateLabourTaskPhoto(user, id, body.photoUrl);
+    }
 };
 exports.LabourController = LabourController;
 __decorate([
@@ -243,6 +260,57 @@ __decorate([
     __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", Promise)
 ], LabourController.prototype, "getWorkerStatement", null);
+__decorate([
+    (0, common_1.Get)('tasks/my'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(client_1.Role.CUSTOMER, client_1.Role.LABOUR, client_1.Role.FARMER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], LabourController.prototype, "getMyWorkerTasks", null);
+__decorate([
+    (0, common_1.Get)('tasks'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(client_1.Role.FARMER, client_1.Role.SUPERVISOR, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Query)('workerId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], LabourController.prototype, "getFarmerWorkerTasks", null);
+__decorate([
+    (0, common_1.Post)('tasks'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(client_1.Role.CUSTOMER, client_1.Role.LABOUR, client_1.Role.FARMER, client_1.Role.SUPERVISOR, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", void 0)
+], LabourController.prototype, "createLabourTask", null);
+__decorate([
+    (0, common_1.Patch)('tasks/:id/status'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(client_1.Role.CUSTOMER, client_1.Role.LABOUR, client_1.Role.FARMER, client_1.Role.SUPERVISOR, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:returntype", void 0)
+], LabourController.prototype, "updateLabourTaskStatus", null);
+__decorate([
+    (0, common_1.Patch)('tasks/:id/photo'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(client_1.Role.CUSTOMER, client_1.Role.LABOUR, client_1.Role.FARMER, client_1.Role.SUPERVISOR, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:returntype", void 0)
+], LabourController.prototype, "updateLabourTaskPhoto", null);
 exports.LabourController = LabourController = __decorate([
     (0, common_1.Controller)('labour'),
     __metadata("design:paramtypes", [labour_service_1.LabourService])

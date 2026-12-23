@@ -156,3 +156,64 @@ export async function searchWorkersByMobile(mobile: string): Promise<MobileSearc
   });
   return data;
 }
+
+export interface LabourTask {
+  id: string;
+  farmerId: string;
+  workerId: string;
+  title: string;
+  notes?: string | null;
+  dueDate: string;
+  status: 'PENDING' | 'DONE' | 'DELAYED' | 'CANCELLED' | string;
+  photoUrl?: string | null;
+  createdByRole: 'FARMER' | 'LABOUR' | 'SUPERVISOR' | string;
+  createdByUserId: string;
+  completedAt?: string | null;
+  delayedAt?: string | null;
+  cancelledAt?: string | null;
+  createdAt: string;
+  worker?: {
+    id: string;
+    name: string;
+    mobile?: string | null;
+    photoUrl?: string | null;
+    farmerId: string;
+  };
+}
+
+export async function getMyWorkerTasks(): Promise<LabourTask[]> {
+  const { data } = await apiClient.get<LabourTask[]>('/labour/tasks/my');
+  return data;
+}
+
+export async function getFarmerWorkerTasks(workerId?: string): Promise<LabourTask[]> {
+  const { data } = await apiClient.get<LabourTask[]>('/labour/tasks', {
+    params: workerId ? { workerId } : undefined,
+  });
+  return data;
+}
+
+export async function createLabourTask(payload: {
+  workerId?: string;
+  title: string;
+  notes?: string;
+  dueDate?: string;
+  photoUrl?: string;
+  asRole?: 'FARMER' | 'LABOUR';
+}): Promise<LabourTask> {
+  const { data } = await apiClient.post<LabourTask>('/labour/tasks', payload);
+  return data;
+}
+
+export async function updateLabourTaskStatus(
+  taskId: string,
+  status: 'DONE' | 'DELAYED' | 'CANCELLED',
+): Promise<LabourTask> {
+  const { data } = await apiClient.patch<LabourTask>(`/labour/tasks/${taskId}/status`, { status });
+  return data;
+}
+
+export async function updateLabourTaskPhoto(taskId: string, photoUrl: string): Promise<LabourTask> {
+  const { data } = await apiClient.patch<LabourTask>(`/labour/tasks/${taskId}/photo`, { photoUrl });
+  return data;
+}

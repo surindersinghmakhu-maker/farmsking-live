@@ -376,7 +376,7 @@ export default function MoreScreen() {
                   <Text style={[styles.sectionTitle, dynStyles.sectionTitle]}>💼 ADVISOR BUSINESS & EARNINGS</Text>
                   <View style={[styles.sectionCard, dynStyles.sectionCard]}>
                     <TouchableOpacity
-                      style={[styles.row, dynStyles.row, { borderBottomWidth: 0 }]}
+                      style={[styles.row, dynStyles.row]}
                       activeOpacity={0.7}
                       onPress={() => router.push('/(partner)/(tabs)/wallet' as any)}
                     >
@@ -386,6 +386,23 @@ export default function MoreScreen() {
                       <View style={{ flex: 1 }}>
                         <Text style={[styles.rowLabel, dynStyles.rowLabel]}>Wallet &amp; Payouts</Text>
                         <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>View Consultation Earnings, Commission & Bank Payouts</Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={18} color={isLight ? '#cbd5e1' : 'rgba(255,255,255,0.3)'} />
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[styles.row, dynStyles.row, { borderBottomWidth: 0 }]}
+                      activeOpacity={0.7}
+                      onPress={() => router.push('/my-commission' as any)}
+                    >
+                      <View style={[styles.rowIconBg, { backgroundColor: isLight ? '#f3e8ff' : 'rgba(124, 58, 237, 0.2)' }]}>
+                        <Ionicons name="ribbon-outline" size={18} color="#7c3aed" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.rowLabel, dynStyles.rowLabel]}>{t('myCommission', 'My Commission')}</Text>
+                        <Text style={[styles.rowSubLabel, dynStyles.rowSubLabel]}>
+                          {t('myCommissionSub', 'Referrals, linked hisab & commission earnings')}
+                        </Text>
                       </View>
                       <Ionicons name="chevron-forward" size={18} color={isLight ? '#cbd5e1' : 'rgba(255,255,255,0.3)'} />
                     </TouchableOpacity>

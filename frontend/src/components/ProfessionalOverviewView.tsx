@@ -274,7 +274,7 @@ export function ProfessionalOverviewView({
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               <Ionicons name="stats-chart" size={13} color={isOverallProfit ? (isDark ? '#4ade80' : '#15803d') : (isDark ? '#f87171' : '#dc2626')} />
-              <Text style={[styles.heroHeaderTitle, { color: isOverallProfit ? (isDark ? '#86efac' : '#14532d') : (isDark ? '#fca5a5' : '#7f1d1d') }]}>{t('farmNetOutcome', 'Farm Net Financial Outcome')}</Text>
+              <Text style={[styles.heroHeaderTitle, { color: isOverallProfit ? (isDark ? '#86efac' : '#14532d') : (isDark ? '#fca5a5' : '#7f1d1d') }]}>{t('farmNetOutcome', 'Total Profit / Loss')}</Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
               <Text style={[styles.netBoxValue, { color: isOverallProfit ? (isDark ? '#4ade80' : '#16a34a') : (isDark ? '#f87171' : '#dc2626') }]}>
@@ -301,7 +301,7 @@ export function ProfessionalOverviewView({
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 3 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <Ionicons name="pie-chart" size={12} color={isOverallProfit ? (isDark ? '#4ade80' : '#15803d') : (isDark ? '#f87171' : '#dc2626')} />
-                <Text style={[styles.marginCardTitle, isDark && { color: colors.text }]}>{t('profitRetentionMargin', 'Profit Retention Margin')}</Text>
+                <Text style={[styles.marginCardTitle, isDark && { color: colors.text }]}>{t('profitRetentionMargin', 'Savings Rate (%)')}</Text>
               </View>
               <Text style={[styles.marginCardVal, { color: isOverallProfit ? (isDark ? '#4ade80' : '#16a34a') : (isDark ? '#f87171' : '#dc2626') }]}>
                 {profitMarginPercent}% {t('retained', 'Retained')}

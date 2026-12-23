@@ -117,96 +117,96 @@ export const COMBINED_EXPENSE_CATEGORIES = [
     id: 'cat_cultivation',
     key: 'cultivation',
     labelEn: 'Cultivation & Tillage',
-    labelPa: 'Cultivation & Tillage',
-    labelHi: 'Cultivation & Tillage',
+    labelPa: 'ਵਹਾਈ ਤੇ ਜ਼ਮੀਨ ਤਿਆਰੀ',
+    labelHi: 'जुताई और खेत की तैयारी',
     icon: 'build-outline',
   },
   {
     id: 'cat_sowing_seeds',
     key: 'sowing_seeds',
     labelEn: 'Seeds & Sowing',
-    labelPa: 'Seeds & Sowing',
-    labelHi: 'Seeds & Sowing',
+    labelPa: 'ਬੀਜ ਤੇ ਬਿਜਾਈ',
+    labelHi: 'बीज और बुवाई',
     icon: 'leaf-outline',
   },
   {
     id: 'cat_fertilizer',
     key: 'fertilizer',
     labelEn: 'Fertilizers & FYM Manure',
-    labelPa: 'Fertilizers & FYM Manure',
-    labelHi: 'Fertilizers & FYM Manure',
+    labelPa: 'ਖਾਦ ਤੇ ਰੂੜੀ',
+    labelHi: 'खाद और उर्वरक',
     icon: 'flask-outline',
   },
   {
     id: 'cat_crop_care',
     key: 'crop_care',
     labelEn: 'Crop Care & Protection',
-    labelPa: 'Crop Care & Protection',
-    labelHi: 'Crop Care & Protection',
+    labelPa: 'ਫਸਲ ਸੰਭਾਲ ਤੇ ਸੁਰੱਖਿਆ',
+    labelHi: 'फसल देखभाल और सुरक्षा',
     icon: 'medkit-outline',
   },
   {
     id: 'cat_irrig_power',
     key: 'irrigation_power',
     labelEn: 'Irrigation, Diesel & Electricity',
-    labelPa: 'Irrigation, Diesel & Electricity',
-    labelHi: 'Irrigation, Diesel & Electricity',
+    labelPa: 'ਸਿੰਚਾਈ, ਡੀਜ਼ਲ ਤੇ ਬਿਜਲੀ',
+    labelHi: 'सिंचाई, डीजल और बिजली',
     icon: 'water-outline',
   },
   {
     id: 'cat_spray_pest',
     key: 'spray_pesticide',
     labelEn: 'Spray & Pesticides',
-    labelPa: 'Spray & Pesticides',
-    labelHi: 'Spray & Pesticides',
+    labelPa: 'ਸਪਰੇਅ ਤੇ ਦਵਾਈਆਂ',
+    labelHi: 'स्प्रे और कीटनाशक',
     icon: 'shield-checkmark-outline',
   },
   {
     id: 'cat_labour',
     key: 'labour',
     labelEn: 'Labour & Daily Wages',
-    labelPa: 'Labour & Daily Wages',
-    labelHi: 'Labour & Daily Wages',
+    labelPa: 'ਲੇਬਰ ਤੇ ਦਿਹਾੜੀ',
+    labelHi: 'मजदूरी और दिहाड़ी',
     icon: 'people-outline',
   },
   {
     id: 'cat_machinery',
     key: 'machinery_equipment',
     labelEn: 'Machinery & Tractor Rent',
-    labelPa: 'Machinery & Tractor Rent',
-    labelHi: 'Machinery & Tractor Rent',
+    labelPa: 'ਮਸ਼ੀਨਰੀ ਤੇ ਟਰੈਕਟਰ ਕਿਰਾਇਆ',
+    labelHi: 'मशीनरी और ट्रैक्टर किराया',
     icon: 'construct-outline',
   },
   {
     id: 'cat_harvesting',
     key: 'harvesting',
     labelEn: 'Harvesting & Threshing',
-    labelPa: 'Harvesting & Threshing',
-    labelHi: 'Harvesting & Threshing',
+    labelPa: 'ਵਾਢੀ ਤੇ ਥ੍ਰੈਸ਼ਿੰਗ',
+    labelHi: 'कटाई और थ्रेशिंग',
     icon: 'cut-outline',
   },
   {
     id: 'cat_transport',
     key: 'transport',
     labelEn: 'Transport & Freight',
-    labelPa: 'Transport & Freight',
-    labelHi: 'Transport & Freight',
+    labelPa: 'ਢੁਆਈ ਤੇ ਕਿਰਾਇਆ',
+    labelHi: 'परिवहन और भाड़ा',
     icon: 'bus-outline',
   },
   {
     id: 'cat_mandi_pack',
     key: 'mandi_packing',
     labelEn: 'Packing & Mandi Charges',
-    labelPa: 'Packing & Mandi Charges',
-    labelHi: 'Packing & Mandi Charges',
+    labelPa: 'ਪੈਕਿੰਗ ਤੇ ਮੰਡੀ ਖਰਚੇ',
+    labelHi: 'पैकिंग और मंडी खर्च',
     icon: 'cube-outline',
   },
   {
     id: 'cat_other',
     key: 'other',
     labelEn: 'Other Farm Expenses',
-    labelPa: 'Other Farm Expenses',
-    labelHi: 'Other Farm Expenses',
+    labelPa: 'ਹੋਰ ਖੇਤੀ ਖਰਚੇ',
+    labelHi: 'अन्य खेती खर्च',
     icon: 'ellipsis-horizontal-outline',
   },
 ];
@@ -930,7 +930,7 @@ export default function RecordsScreen() {
         setShowSaleForm(false);
         resetSaleForm();
         if (Platform.OS === 'web') {
-          showAppToast('Bill and statement entry deleted successfully.', 'success');
+          showAppToast(t('toastBillDeleted', 'Bill and statement entry deleted successfully.'), 'success');
         } else {
           showAlert('Deleted', 'Bill and statement entry deleted successfully.');
         }
@@ -1404,12 +1404,15 @@ export default function RecordsScreen() {
       setPaymentReceiptData({
         receiptNo: result.receiptNo,
         receiverName: user?.name || 'Farmer',
+        farmerMobile: user?.farmMobile || user?.mobile,
         partyName: statement.party.name,
+        partyMobile: statement.party.mobile,
+        partyAddress: statement.party.address,
         isReceived,
         previousBalance: statement.balance,
         paymentAmount: value,
         netBalance: result.balance,
-        date: formatDateDDMMYYYY(now.toISOString().slice(0, 10)),
+        date: formatDateDDMMYYYY(now),
         time: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
       });
       setPaymentReceiptVisible(true);
@@ -1478,12 +1481,15 @@ export default function RecordsScreen() {
         setPaymentReceiptData({
           receiptNo: receipt.receiptNo,
           receiverName: user?.name || 'Farmer',
+          farmerMobile: user?.farmMobile || user?.mobile,
           partyName: receipt.partyName,
+          partyMobile: statement.party.mobile,
+          partyAddress: statement.party.address,
           isReceived: receipt.isReceived,
           previousBalance: Number(receipt.previousBalance),
           paymentAmount: Number(receipt.paymentAmount),
           netBalance: Number(receipt.netBalance),
-          date: created.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+          date: formatDateDDMMYYYY(created),
           time: created.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
         });
         setPaymentReceiptVisible(true);
@@ -1499,14 +1505,17 @@ export default function RecordsScreen() {
     const now = new Date(entry.createdAt);
     const running = entryRunningBalance.get(entry.id);
     setPaymentReceiptData({
-      receiptNo: `RCT-${entry.id.slice(0, 8).toUpperCase()}`,
+      receiptNo: `RCT-${entry.id.slice(0, 6).toUpperCase()}`,
       receiverName: user?.name || 'Farmer',
+      farmerMobile: user?.farmMobile || user?.mobile,
       partyName: statement.party.name,
+      partyMobile: statement.party.mobile,
+      partyAddress: statement.party.address,
       isReceived: entry.type === 'SALE_PAYMENT',
       previousBalance: running?.before ?? 0,
       paymentAmount: Number(entry.amount),
       netBalance: running?.after ?? 0,
-      date: now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+      date: formatDateDDMMYYYY(now),
       time: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
     });
     setPaymentReceiptVisible(true);

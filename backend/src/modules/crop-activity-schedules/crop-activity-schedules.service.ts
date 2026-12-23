@@ -237,11 +237,12 @@ export class CropActivitySchedulesService {
     });
   }
 
-  findDelayedForAdvisor(user: AuthUser) {
+  async findDelayedForAdvisor(user: AuthUser) {
     const { startUtcMidnight: startOfToday } = this.getIstDayBounds(0);
     const { startUtcMidnight: threeDaysAgo } = this.getIstDayBounds(-3);
+    const { endUtcMidnight: twoDaysOutEnd } = this.getIstDayBounds(2);
 
-    return this.prisma.cropActivitySchedule.findMany({
+    const delayed = await this.prisma.cropActivitySchedule.findMany({
       where: {
         ...this.advisorScopedWhere(user.id),
         status: ActivityStatus.PENDING,
@@ -250,6 +251,34 @@ export class CropActivitySchedulesService {
       include: this.ADVISOR_SCHEDULE_INCLUDE,
       orderBy: { scheduledDate: 'asc' },
     });
+
+    if (delayed.length === 0) return delayed;
+
+    // Auto-skip delayed tasks when an upcoming task for the same crop is < 3 days away (<= 2 days)
+    const cycleIds = Array.from(new Set(delayed.map((t) => t.cropCycleId)));
+    const imminentUpcoming = await this.prisma.cropActivitySchedule.findMany({
+      where: {
+        deletedAt: null,
+        cropCycleId: { in: cycleIds },
+        status: ActivityStatus.PENDING,
+        scheduledDate: { gte: startOfToday, lte: twoDaysOutEnd },
+      },
+      select: { cropCycleId: true },
+    });
+
+    if (imminentUpcoming.length === 0) return delayed;
+
+    const skipCycleIds = new Set(imminentUpcoming.map((u) => u.cropCycleId));
+    const toSkipIds = delayed.filter((t) => skipCycleIds.has(t.cropCycleId)).map((t) => t.id);
+
+    if (toSkipIds.length > 0) {
+      await this.prisma.cropActivitySchedule.updateMany({
+        where: { id: { in: toSkipIds } },
+        data: { status: ActivityStatus.SKIPPED },
+      });
+    }
+
+    return delayed.filter((t) => !skipCycleIds.has(t.cropCycleId));
   }
 
   private async findOneOrThrow(id: string) {

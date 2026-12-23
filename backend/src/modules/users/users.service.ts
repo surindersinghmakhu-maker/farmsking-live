@@ -104,6 +104,9 @@ const SAFE_USER_SELECT = {
   farmName: true,
   farmAddress: true,
   farmMobile: true,
+  nurseryPlanTier: true,
+  nurseryPlanActivatedAt: true,
+  nurseryPlanExpiresAt: true,
   isSeniorDoctor: true,
   seniorDoctorId: true,
   doctorConsultationFee: true,
@@ -2969,12 +2972,38 @@ export class UsersService implements OnModuleInit {
         isPhoneVerified: true,
       };
 
+      let nurseryPlanUpdate: Record<string, any> = {};
+      if (existingApp.requestedRole === Role.NURSERY_OWNER) {
+        const appSetting = await tx.appSetting.findFirst({ select: { featureFlags: true } });
+        const nurseryCfg = ((appSetting?.featureFlags as Record<string, any>) || {}).nurseryPlans || {};
+        const selectedTier = String((existingApp as any).nurseryPlanTier || 'BASIC').toUpperCase() === 'PRO' ? 'PRO' : 'BASIC';
+        const defaultDays = selectedTier === 'PRO' ? 365 : 30;
+        const validityDays = Number(
+          selectedTier === 'PRO'
+            ? nurseryCfg.proValidityDays ?? defaultDays
+            : nurseryCfg.basicValidityDays ?? defaultDays,
+        ) || defaultDays;
+        const activatedAt = new Date();
+        const expiresAt = new Date(activatedAt.getTime() + validityDays * 86400000);
+        nurseryPlanUpdate = {
+          nurseryPlanTier: selectedTier,
+          nurseryPlanActivatedAt: activatedAt,
+          nurseryPlanExpiresAt: expiresAt,
+          ...(!existingUser?.farmName && existingApp.storeName ? { farmName: existingApp.storeName } : {}),
+          ...(!existingUser?.farmAddress && existingApp.pickupAddress ? { farmAddress: existingApp.pickupAddress } : {}),
+        };
+      }
+
       let targetUser: any;
       if (existingUser) {
+        const autoRoles: Role[] =
+          existingApp.requestedRole === Role.NURSERY_OWNER
+            ? [existingApp.requestedRole, Role.FARMER]
+            : [existingApp.requestedRole];
         const nextRoles = Array.from(
-          new Set([existingUser.role, ...(existingUser.roles ?? []), Role.CUSTOMER, existingApp.requestedRole]),
+          new Set([existingUser.role, ...(existingUser.roles ?? []), Role.CUSTOMER, ...autoRoles]),
         );
-        const nextDeactivated = (existingUser.deactivatedRoles ?? []).filter((r) => r !== existingApp.requestedRole);
+        const nextDeactivated = (existingUser.deactivatedRoles ?? []).filter((r) => !autoRoles.includes(r));
         const nextPrimaryRole =
           existingUser.role === Role.CUSTOMER ? existingApp.requestedRole : pickBestPrimaryRole(nextRoles);
         const preservedKingId = existingUser.kingId || (await generateUniqueKingId(tx as any));
@@ -2987,20 +3016,26 @@ export class UsersService implements OnModuleInit {
             roles: nextRoles,
             deactivatedRoles: nextDeactivated,
             ...commonKycData,
+            ...nurseryPlanUpdate,
           },
           select: SAFE_USER_SELECT,
         });
       } else {
         const newKingId = await generateUniqueKingId(tx as any);
         const fallbackHash = existingApp.passwordHash || (await argon2.hash(generateTempPassword()));
+        const autoRoles =
+          existingApp.requestedRole === Role.NURSERY_OWNER
+            ? [Role.CUSTOMER, existingApp.requestedRole, Role.FARMER]
+            : [Role.CUSTOMER, existingApp.requestedRole];
         targetUser = await tx.user.create({
           data: {
             kingId: newKingId,
             mobile: cleanMobile,
             name: existingApp.name,
             role: existingApp.requestedRole,
-            roles: [Role.CUSTOMER, existingApp.requestedRole],
+            roles: autoRoles,
             ...commonKycData,
+            ...nurseryPlanUpdate,
             passwordHash: fallbackHash,
           },
           select: SAFE_USER_SELECT,

@@ -112,6 +112,7 @@ model PartnerApplication {
   mobile                String
   requestedRole         Role
   advisorType           AdvisorType?
+  nurseryPlanTier       String?
   name                  String
   email                 String?
   passwordHash          String?

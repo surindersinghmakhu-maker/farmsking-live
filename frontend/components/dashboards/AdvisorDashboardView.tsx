@@ -6,7 +6,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from '@/src/utils/haptics';
 import { useRouter } from 'expo-router';
 import { RoleHeader } from './RoleHeader';
-import { CommissionHisabSection } from '@/src/components/CommissionHisabSection';
 import { useAuth } from '@/src/store/auth-context';
 import { RoleThemes } from '@/constants/Colors';
 import { showAlert } from '@/src/utils/crossPlatformAlert';
@@ -34,10 +33,12 @@ import {
   fetchCropMediaFromStore,
   fetchCropRemarkFromStore,
   buildCropActivityMediaBatches,
+  uploadSingleCropMedia,
   HydratedCropMedia,
   CropRemarkResponse,
 } from '@/src/utils/crop-media';
 import { CropRemarksSection } from '@/components/CropRemarksSection';
+import { useLanguage } from '@/src/store/language-context';
 import { CROP_CATEGORIES } from '@/src/constants/cropCategories';
 import { useMyCallRequests, useResolveCallRequest } from '@/src/hooks/useCallRequests';
 import { useAdvisorWeatherAlerts, useUserWeather } from '@/src/hooks/useWeather';
@@ -289,6 +290,7 @@ export const AdvisorDashboardView: React.FC = () => {
   const { colors: tConfig, isDark, isLight, cardBg, cardBorder, textColor, subTextColor, innerBg } = useExecutiveTheme();
   const router = useRouter();
   const { user } = useAuth();
+  const { t } = useLanguage();
   const { data: wallet } = useMyWallet();
   const { data: appSettings } = useAppSettings();
   const platformFeePercent = appSettings?.advisorPlatformFeePercent ?? 10.0;
@@ -430,6 +432,8 @@ export const AdvisorDashboardView: React.FC = () => {
   const [resolvedHistoryPage, setResolvedHistoryPage] = useState<number>(1);
   const [problemResponseText, setProblemResponseText] = useState('');
   const [problemProductText, setProblemProductText] = useState('');
+  const [problemAudioUri, setProblemAudioUri] = useState<string | null>(null);
+  const [isUploadingProblemAudio, setIsUploadingProblemAudio] = useState(false);
   const [problemFollowUpDate, setProblemFollowUpDate] = useState(() =>
     new Date(Date.now() + 86400000).toISOString().slice(0, 10),
   );
@@ -1050,6 +1054,271 @@ export const AdvisorDashboardView: React.FC = () => {
                         </View>
                         ) : null}
 
+                        {width < 768 ? (
+                          <View style={{ width: '100%' }}>
+                            {rows.map((row) => {
+                              const pal = REQUEST_TYPE_PALETTE[row.type];
+                              return (
+                                <View
+                                  key={row.id}
+                                  style={{
+                                    padding: 12,
+                                    gap: 8,
+                                    backgroundColor: isLight ? pal.lightBg : pal.darkBg,
+                                    borderLeftWidth: 4,
+                                    borderLeftColor: pal.accent,
+                                    borderBottomWidth: 1,
+                                    borderBottomColor: isLight ? '#e2e8f0' : 'rgba(255, 255, 255, 0.08)',
+                                  }}
+                                >
+                                  {/* Top Row: Type Badge + ID (left) & Date/Time (right) */}
+                                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, minWidth: 0 }}>
+                                      <View
+                                        style={{
+                                          flexDirection: 'row',
+                                          alignItems: 'center',
+                                          gap: 4,
+                                          backgroundColor: isLight ? pal.badgeBgLight : pal.badgeBgDark,
+                                          paddingHorizontal: 7,
+                                          paddingVertical: 2.5,
+                                          borderRadius: 6,
+                                          borderWidth: 1,
+                                          borderColor: pal.accent,
+                                        }}
+                                      >
+                                        <Ionicons name={row.typeIcon} size={10} color={isLight ? pal.accent : '#ffffff'} />
+                                        <Text style={{ fontSize: 10, fontFamily: FONT.extraBold, color: isLight ? pal.accent : '#ffffff' }} numberOfLines={1}>
+                                          {pal.label}
+                                        </Text>
+                                      </View>
+                                      <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: isLight ? '#0f172a' : '#e2e8f0' }} numberOfLines={1}>
+                                        #{row.requestId}
+                                      </Text>
+                                    </View>
+                                    <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: subTextColor }} numberOfLines={1}>
+                                      {row.dateStr} · {row.timeStr}
+                                    </Text>
+                                  </View>
+
+                                  {/* Middle: Farmer, Contact, Location & Request Summary */}
+                                  <View style={{ gap: 3, minWidth: 0 }}>
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                                      <Text style={[styles.tableFarmerName, { fontSize: 13, color: textColor, flexShrink: 1 }]} numberOfLines={1}>
+                                        {row.farmerName}
+                                      </Text>
+                                      {row.farmerMobile ? (
+                                        <TouchableOpacity
+                                          onPress={() => Linking.openURL(`tel:${row.farmerMobile}`)}
+                                          activeOpacity={0.7}
+                                          style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                                        >
+                                          <Ionicons name="call" size={11} color={isLight ? '#059669' : '#00ff87'} />
+                                          <Text style={[styles.tableFarmerMobile, { fontSize: 11.5, color: isLight ? '#047857' : '#00ff87' }]} numberOfLines={1}>
+                                            {row.farmerMobile}
+                                          </Text>
+                                        </TouchableOpacity>
+                                      ) : null}
+                                    </View>
+
+                                    {row.location ? (
+                                      <Text style={[styles.tableFarmerLocation, { fontSize: 11, color: isLight ? '#64748b' : '#94a3b8' }]} numberOfLines={1}>
+                                        📍 {row.location}
+                                      </Text>
+                                    ) : null}
+
+                                    {row.title ? (
+                                      <Text style={{ fontSize: 12, fontFamily: FONT.semiBold, color: textColor, marginTop: 2 }} numberOfLines={2}>
+                                        {row.title}
+                                      </Text>
+                                    ) : null}
+                                    {row.details ? (
+                                      <Text style={{ fontSize: 11, fontFamily: FONT.regular, color: subTextColor }} numberOfLines={2}>
+                                        {row.details}
+                                      </Text>
+                                    ) : null}
+                                  </View>
+
+                                  {/* Bottom: Full-Width Responsive Action Buttons */}
+                                  <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
+                                    {mode === 'PENDING' ? (
+                                      row.type === 'CROPS' ? (
+                                        <>
+                                          <TouchableOpacity
+                                            style={[
+                                              styles.tableSecondaryBtn,
+                                              {
+                                                flex: 1,
+                                                minWidth: 80,
+                                                minHeight: 36,
+                                                justifyContent: 'center',
+                                                backgroundColor: isLight ? '#eff6ff' : 'rgba(59, 130, 246, 0.14)',
+                                                borderColor: isLight ? '#bfdbfe' : 'rgba(96, 165, 250, 0.35)',
+                                              },
+                                            ]}
+                                            onPress={() => setSelectedReviewCrop(row.raw)}
+                                            activeOpacity={0.8}
+                                          >
+                                            <Ionicons name="eye-outline" size={13} color={isLight ? '#2563eb' : '#60a5fa'} />
+                                            <Text style={[styles.tableSecondaryBtnText, { fontSize: 11.5, color: isLight ? '#1d4ed8' : '#93c5fd' }]}>View</Text>
+                                          </TouchableOpacity>
+
+                                          <TouchableOpacity
+                                            style={[styles.tableActionBtn, { flex: 1, minWidth: 90, minHeight: 36, justifyContent: 'center', backgroundColor: '#059669' }]}
+                                            disabled={acceptCrop.isPending || rejectCrop.isPending}
+                                            onPress={() => handleInitiateAcceptCrop(row.raw)}
+                                            activeOpacity={0.8}
+                                          >
+                                            <Ionicons name="checkmark" size={13} color="#ffffff" />
+                                            <Text style={[styles.tableActionBtnText, { fontSize: 11.5 }]}>Accept</Text>
+                                          </TouchableOpacity>
+
+                                          <TouchableOpacity
+                                            style={[styles.tableIconActionBtn, { width: 38, height: 36, backgroundColor: isLight ? '#fef2f2' : 'rgba(239, 68, 68, 0.12)', borderColor: isLight ? '#fecaca' : 'rgba(239, 68, 68, 0.32)' }]}
+                                            disabled={rejectCrop.isPending || acceptCrop.isPending}
+                                            onPress={() => handleReject(row.raw.id, row.raw.cropName)}
+                                            activeOpacity={0.8}
+                                          >
+                                            <Ionicons name="close" size={15} color={isLight ? '#dc2626' : '#f87171'} />
+                                          </TouchableOpacity>
+                                        </>
+                                      ) : row.type === 'CALLS' ? (
+                                        <>
+                                          <TouchableOpacity
+                                            style={[
+                                              styles.tableSecondaryBtn,
+                                              {
+                                                flex: 1,
+                                                minWidth: 80,
+                                                minHeight: 36,
+                                                justifyContent: 'center',
+                                                backgroundColor: isLight ? '#fffbeb' : 'rgba(245, 158, 11, 0.14)',
+                                                borderColor: isLight ? '#fde68a' : 'rgba(245, 158, 11, 0.35)',
+                                              },
+                                            ]}
+                                            onPress={() => {
+                                              const info = `${row.title}\n${row.details}\nFarmer: ${row.farmerName}${row.farmerMobile ? ` (${row.farmerMobile})` : ''}`;
+                                              Platform.OS === 'web' ? showAppToast(info, 'info') : showAlert(`Call #${row.requestId}`, info);
+                                            }}
+                                            activeOpacity={0.8}
+                                          >
+                                            <Ionicons name="eye-outline" size={13} color={isLight ? '#b45309' : '#fbbf24'} />
+                                            <Text style={[styles.tableSecondaryBtnText, { fontSize: 11.5, color: isLight ? '#b45309' : '#fbbf24' }]}>View</Text>
+                                          </TouchableOpacity>
+
+                                          <TouchableOpacity
+                                            style={[styles.tableIconActionBtn, { width: 38, height: 36, backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.14)', borderColor: isLight ? '#a7f3d0' : 'rgba(52, 211, 153, 0.35)' }]}
+                                            onPress={() => Linking.openURL(`tel:${row.farmerMobile}`)}
+                                            activeOpacity={0.8}
+                                          >
+                                            <Ionicons name="call" size={14} color={isLight ? '#059669' : '#34d399'} />
+                                          </TouchableOpacity>
+
+                                          <TouchableOpacity
+                                            style={[styles.tableActionBtn, { flex: 1, minWidth: 90, minHeight: 36, justifyContent: 'center', backgroundColor: '#0284c7' }]}
+                                            onPress={() => {
+                                              setResolvingCallReq(row.raw);
+                                              setResolvingCallComment('');
+                                            }}
+                                            activeOpacity={0.8}
+                                          >
+                                            <Ionicons name="checkmark-done" size={13} color="#ffffff" />
+                                            <Text style={[styles.tableActionBtnText, { fontSize: 11.5 }]}>Resolve</Text>
+                                          </TouchableOpacity>
+                                        </>
+                                      ) : row.type === 'FARMERS' ? (
+                                        <>
+                                          <TouchableOpacity
+                                            style={[
+                                              styles.tableSecondaryBtn,
+                                              {
+                                                flex: 1,
+                                                minWidth: 80,
+                                                minHeight: 36,
+                                                justifyContent: 'center',
+                                                backgroundColor: isLight ? '#eff6ff' : 'rgba(59, 130, 246, 0.14)',
+                                                borderColor: isLight ? '#bfdbfe' : 'rgba(96, 165, 250, 0.35)',
+                                              },
+                                            ]}
+                                            onPress={() => {
+                                              const info = `${row.title}\n${row.details}\nFarmer: ${row.farmerName}${row.farmerMobile ? ` (${row.farmerMobile})` : ''}${row.location ? `\nLocation: ${row.location}` : ''}`;
+                                              Platform.OS === 'web' ? showAppToast(info, 'info') : showAlert(`Farmer #${row.requestId}`, info);
+                                            }}
+                                            activeOpacity={0.8}
+                                          >
+                                            <Ionicons name="eye-outline" size={13} color={isLight ? '#2563eb' : '#60a5fa'} />
+                                            <Text style={[styles.tableSecondaryBtnText, { fontSize: 11.5, color: isLight ? '#1d4ed8' : '#93c5fd' }]}>View</Text>
+                                          </TouchableOpacity>
+
+                                          <TouchableOpacity
+                                            style={[styles.tableActionBtn, { flex: 1, minWidth: 90, minHeight: 36, justifyContent: 'center', backgroundColor: '#059669' }]}
+                                            disabled={acceptAssignment.isPending || rejectAssignment.isPending}
+                                            onPress={() => {
+                                              setSelectedCropCareTier((user as any)?.isSeniorDoctor ? 'CROP_DOCTOR_5' : 'CROP_ADVISOR_5');
+                                              setPendingFarmerToConfirm(row.raw);
+                                            }}
+                                            activeOpacity={0.8}
+                                          >
+                                            <Ionicons name="checkmark" size={13} color="#ffffff" />
+                                            <Text style={[styles.tableActionBtnText, { fontSize: 11.5 }]}>Confirm</Text>
+                                          </TouchableOpacity>
+
+                                          <TouchableOpacity
+                                            style={[styles.tableIconActionBtn, { width: 38, height: 36, backgroundColor: isLight ? '#fef2f2' : 'rgba(239, 68, 68, 0.12)', borderColor: isLight ? '#fecaca' : 'rgba(239, 68, 68, 0.32)' }]}
+                                            disabled={rejectAssignment.isPending || acceptAssignment.isPending}
+                                            onPress={() => rejectAssignment.mutate({ id: row.raw.id })}
+                                            activeOpacity={0.8}
+                                          >
+                                            <Ionicons name="close" size={15} color={isLight ? '#dc2626' : '#f87171'} />
+                                          </TouchableOpacity>
+                                        </>
+                                      ) : (
+                                        <TouchableOpacity
+                                          style={[styles.tableActionBtn, { flex: 1, minHeight: 38, justifyContent: 'center', backgroundColor: '#0284c7' }]}
+                                          onPress={() => {
+                                            setProblemModalMode('REVIEW');
+                                            setSelectedProblemToRespond(row.raw);
+                                            setProblemResponseText(row.raw.advisorResponse || '');
+                                            setProblemProductText(row.raw.recommendedProduct || '');
+                                          }}
+                                          activeOpacity={0.8}
+                                        >
+                                          <Ionicons name="eye-outline" size={14} color="#ffffff" />
+                                          <Text style={[styles.tableActionBtnText, { fontSize: 12 }]}>View SOS Details</Text>
+                                        </TouchableOpacity>
+                                      )
+                                    ) : (
+                                      <TouchableOpacity
+                                        style={[
+                                          styles.tableSecondaryBtn,
+                                          {
+                                            flex: 1,
+                                            minHeight: 36,
+                                            justifyContent: 'center',
+                                            backgroundColor: isLight ? '#f1f5f9' : 'rgba(255, 255, 255, 0.08)',
+                                            borderColor: isLight ? '#cbd5e1' : 'rgba(255, 255, 255, 0.18)',
+                                          },
+                                        ]}
+                                        onPress={() => {
+                                          if (row.type === 'CROPS') setSelectedReviewCrop(row.raw);
+                                          else if (row.type === 'PROBLEMS') setSelectedProblemToRespond(row.raw);
+                                          else {
+                                            const info = `${row.title}\n${row.details}${row.raw?.resolvedComment ? `\nSummary: ${row.raw.resolvedComment}` : ''}`;
+                                            Platform.OS === 'web' ? showAppToast(info, 'info') : showAlert(`Request #${row.requestId}`, info);
+                                          }
+                                        }}
+                                        activeOpacity={0.8}
+                                      >
+                                        <Ionicons name="eye-outline" size={13} color={isLight ? '#475569' : '#cbd5e1'} />
+                                        <Text style={[styles.tableSecondaryBtnText, { fontSize: 11.5, color: isLight ? '#334155' : '#e2e8f0' }]}>View</Text>
+                                      </TouchableOpacity>
+                                    )}
+                                  </View>
+                                </View>
+                              );
+                            })}
+                          </View>
+                        ) : (
                         <View style={{ width: '100%' }}>
                           {/* Table Header Row */}
                           <View style={[styles.tableHeaderRow, { paddingHorizontal: 8, gap: 6, backgroundColor: isLight ? '#f1f5f9' : '#03140c', borderBottomColor: isLight ? '#cbd5e1' : 'rgba(0, 255, 135, 0.15)' }]}>
@@ -1317,6 +1586,7 @@ export const AdvisorDashboardView: React.FC = () => {
                             );
                           })}
                         </View>
+                        )}
                       </View>
                     );
                   };
@@ -1677,9 +1947,6 @@ export const AdvisorDashboardView: React.FC = () => {
                 </View>
               )}
             </View>
-          </View>
-          <View style={{ marginTop: 12 }}>
-            <CommissionHisabSection />
           </View>
         </View>
       </ScrollView>
@@ -3096,16 +3363,16 @@ export const AdvisorDashboardView: React.FC = () => {
               </ScrollView>
             ) : null}
           </View>
-        </View>
-      </Modal>
-
-      {/* FULLSCREEN ZOOMABLE GALLERY PHOTO PREVIEW MODAL */}
+      {/* FULLSCREEN ZOOMABLE GALLERY PHOTO PREVIEW OVERLAY (kept inside Modal to avoid nested Modal issues) */}
       <ZoomablePhotoModal
+        inlineOverlay={true}
         visible={!!previewGalleryPhotoUrl}
         uri={previewGalleryPhotoUrl}
         title="Crop Gallery Photo Inspection"
         onClose={() => setPreviewGalleryPhotoUrl(null)}
       />
+        </View>
+      </Modal>
 
       {/* CROP ADOPTION CALIBRATION & ACCEPT MODAL */}
       <Modal visible={!!cropToAcceptConfirm} transparent animationType="fade" onRequestClose={() => setCropToAcceptConfirm(null)}>
@@ -3470,8 +3737,9 @@ export const AdvisorDashboardView: React.FC = () => {
                 {(() => {
                   const allAttachments = selectedProblemToRespond.photos || [];
                   const isAudioItem = (p: { photoUrl: string; caption?: string | null }) =>
-                    p.caption === 'Farmer Voice Note' ||
-                    /\.(mp3|m4a|wav|ogg|aac|opus|webm)(\?|$)/i.test(p.photoUrl || '');
+                    p.caption !== 'ADVISOR_SOLUTION_AUDIO' &&
+                    (p.caption === 'Farmer Voice Note' ||
+                      /\.(mp3|m4a|wav|ogg|aac|opus|webm)(\?|$)/i.test(p.photoUrl || ''));
                   const voiceItems = allAttachments.filter(isAudioItem);
                   const photoVideoItems = allAttachments.filter((p) => !isAudioItem(p));
 
@@ -3543,37 +3811,6 @@ export const AdvisorDashboardView: React.FC = () => {
                   );
                 })()}
 
-                {/* Recent Crop History (Sprays, Fertilizers, Irrigation) in Review Mode */}
-                {(problemModalMode === 'REVIEW' || (selectedProblemToRespond.status !== 'REPORTED' && selectedProblemToRespond.status !== 'UNDER_REVIEW')) &&
-                ((selectedProblemToRespond.cropCycle?.spraySchedules?.length ?? 0) > 0 ||
-                  (selectedProblemToRespond.cropCycle?.fertilizerUsages?.length ?? 0) > 0 ||
-                  (selectedProblemToRespond.cropCycle?.irrigationRecords?.length ?? 0) > 0 ||
-                  selectedProblemToRespond.cropCycle?.notes) ? (
-                  <View style={{ padding: 10, borderRadius: RADIUS.sm, backgroundColor: isLight ? '#f8fafc' : 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)', gap: 4 }}>
-                    <Text style={[styles.proGridLabel, { color: subTextColor }]}>📋 Recent Crop History:</Text>
-                    {selectedProblemToRespond.cropCycle?.notes ? (
-                      <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: textColor }}>
-                        Notes: {selectedProblemToRespond.cropCycle.notes}
-                      </Text>
-                    ) : null}
-                    {selectedProblemToRespond.cropCycle?.spraySchedules?.slice(0, 3).map((s) => (
-                      <Text key={s.id} style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>
-                        • Spray: {s.pesticideName || s.title || 'Scheduled'} ({s.scheduledDate ? new Date(s.scheduledDate).toLocaleDateString('en-IN') : ''}) · {s.status || ''}
-                      </Text>
-                    ))}
-                    {selectedProblemToRespond.cropCycle?.fertilizerUsages?.slice(0, 3).map((f) => (
-                      <Text key={f.id} style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>
-                        • Fertilizer: {f.fertilizerName || 'Applied'} {f.quantityKg ? `(${f.quantityKg} kg)` : ''} ({f.applicationDate ? new Date(f.applicationDate).toLocaleDateString('en-IN') : ''})
-                      </Text>
-                    ))}
-                    {selectedProblemToRespond.cropCycle?.irrigationRecords?.slice(0, 2).map((ir) => (
-                      <Text key={ir.id} style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>
-                        • Irrigation: {ir.method || 'Watered'} ({ir.irrigationDate ? new Date(ir.irrigationDate).toLocaleDateString('en-IN') : ''})
-                      </Text>
-                    ))}
-                  </View>
-                ) : null}
-
                 {selectedProblemToRespond.status !== 'REPORTED' && selectedProblemToRespond.status !== 'UNDER_REVIEW' ? (
                   <>
                     <View style={{ gap: 4, backgroundColor: isLight ? '#f0fdf4' : 'rgba(16,185,129,0.1)', padding: 10, borderRadius: RADIUS.sm, borderWidth: 1, borderColor: isLight ? '#bbf7d0' : 'rgba(16,185,129,0.3)' }}>
@@ -3592,6 +3829,23 @@ export const AdvisorDashboardView: React.FC = () => {
                         </Text>
                       </View>
                     ) : null}
+                    {(() => {
+                      const doctorAudio = (selectedProblemToRespond.photos || []).find(
+                        (p: any) => p.caption === 'ADVISOR_SOLUTION_AUDIO',
+                      );
+                      return doctorAudio ? (
+                        <CropRemarksSection
+                          readOnly={true}
+                          audioOnly={true}
+                          maxAudioSeconds={120}
+                          headingLabel={t('doctorVoiceSolution', 'Doctor Voice Solution')}
+                          remarksText=""
+                          audioUri={doctorAudio.photoUrl}
+                          cropName={selectedProblemToRespond.cropCycle?.cropName || 'Crop'}
+                          farmerName={selectedProblemToRespond.reportedBy?.name || 'Farmer'}
+                        />
+                      ) : null;
+                    })()}
                     <TouchableOpacity
                       style={[styles.acceptCropBtn, { height: 38, justifyContent: 'center', marginTop: 4 }]}
                       onPress={() => setSelectedProblemToRespond(null)}
@@ -3657,6 +3911,23 @@ export const AdvisorDashboardView: React.FC = () => {
                       />
                     </View>
 
+                    {/* 2-Minute Doctor Voice Solution below Recommended Text Box */}
+                    <View style={{ gap: 4 }}>
+                      <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: subTextColor }}>
+                        {t('doctorVoiceSolutionHint', 'Record voice explanation so farmer can listen easily')}
+                      </Text>
+                      <CropRemarksSection
+                        audioOnly={true}
+                        maxAudioSeconds={120}
+                        headingLabel={t('doctorVoiceSolution', 'Doctor Voice Solution (2 Min)')}
+                        remarksText=""
+                        audioUri={problemAudioUri}
+                        onChangeAudioUri={setProblemAudioUri}
+                        cropName={selectedProblemToRespond.cropCycle?.cropName || 'Crop'}
+                        farmerName={selectedProblemToRespond.reportedBy?.name || 'Farmer'}
+                      />
+                    </View>
+
                     <View style={{ gap: 6 }}>
                       <Text style={[styles.proGridLabel, { color: subTextColor }]}>
                         Recommended Dose Date (Added to Farmer Schedule):
@@ -3710,30 +3981,49 @@ export const AdvisorDashboardView: React.FC = () => {
 
                       <TouchableOpacity
                         style={[styles.acceptCropBtn, { flex: 2, height: 38, justifyContent: 'center' }]}
-                        disabled={respondProblem.isPending}
-                        onPress={() => {
-                          if (!problemResponseText.trim()) return;
-                          const parsedFollowUp = problemFollowUpDate.trim() ? new Date(problemFollowUpDate.trim()) : null;
-                          const followUpIso =
-                            parsedFollowUp && !Number.isNaN(parsedFollowUp.getTime())
-                              ? parsedFollowUp.toISOString()
-                              : undefined;
-                          respondProblem.mutate({
-                            id: selectedProblemToRespond.id,
-                            payload: {
-                              advisorResponse: problemResponseText.trim(),
-                              recommendedProduct: problemProductText.trim() || undefined,
-                              followUpDate: followUpIso,
-                              status: 'ADVISOR_RESPONDED',
-                            },
-                          });
-                          setSelectedProblemToRespond(null);
-                          setProblemResponseText('');
-                          setProblemProductText('');
-                          setProblemFollowUpDate(new Date(Date.now() + 86400000).toISOString().slice(0, 10));
+                        disabled={respondProblem.isPending || isUploadingProblemAudio}
+                        onPress={async () => {
+                          if (!problemResponseText.trim() && !problemAudioUri) return;
+                          try {
+                            let uploadedAudioUrl: string | undefined;
+                            if (problemAudioUri) {
+                              setIsUploadingProblemAudio(true);
+                              uploadedAudioUrl = await uploadSingleCropMedia(problemAudioUri, {
+                                cropId: selectedProblemToRespond.cropCycleId || undefined,
+                                mediaType: 'AUDIO',
+                                filenamePrefix: 'doctor_solution_voice',
+                                sourceType: 'LIVE',
+                              });
+                            }
+                            const parsedFollowUp = problemFollowUpDate.trim() ? new Date(problemFollowUpDate.trim()) : null;
+                            const followUpIso =
+                              parsedFollowUp && !Number.isNaN(parsedFollowUp.getTime())
+                                ? parsedFollowUp.toISOString()
+                                : undefined;
+                            await respondProblem.mutateAsync({
+                              id: selectedProblemToRespond.id,
+                              payload: {
+                                advisorResponse: problemResponseText.trim() || 'Voice solution recorded by Crop Doctor (listen to audio note).',
+                                recommendedProduct: problemProductText.trim() || undefined,
+                                advisorAudioUrl: uploadedAudioUrl,
+                                followUpDate: followUpIso,
+                                status: 'ADVISOR_RESPONDED',
+                              },
+                            });
+                            setSelectedProblemToRespond(null);
+                            setProblemResponseText('');
+                            setProblemProductText('');
+                            setProblemAudioUri(null);
+                            setProblemFollowUpDate(new Date(Date.now() + 86400000).toISOString().slice(0, 10));
+                          } catch (err: any) {
+                            const msg = err?.response?.data?.message || err?.message || 'Could not submit solution.';
+                            Platform.OS === 'web' ? showAppToast(msg, 'error') : showAlert('Submit Failed', msg);
+                          } finally {
+                            setIsUploadingProblemAudio(false);
+                          }
                         }}
                       >
-                        {respondProblem.isPending ? (
+                        {respondProblem.isPending || isUploadingProblemAudio ? (
                           <ActivityIndicator color="#ffffff" size="small" />
                         ) : (
                           <Text style={styles.acceptCropBtnText}>Submit Solution</Text>
@@ -3745,16 +4035,16 @@ export const AdvisorDashboardView: React.FC = () => {
               </ScrollView>
             ) : null}
           </View>
-        </View>
-      </Modal>
-
-      {/* FULLSCREEN ZOOMABLE CROP PROBLEM PHOTO MODAL */}
+      {/* FULLSCREEN ZOOMABLE CROP PROBLEM PHOTO OVERLAY (kept inside Modal to avoid nested Modal issues) */}
       <ZoomablePhotoModal
+        inlineOverlay={true}
         visible={!!viewingProblemPhoto}
         uri={viewingProblemPhoto}
         title="SOS Problem Photo Inspection"
         onClose={() => setViewingProblemPhoto(null)}
       />
+        </View>
+      </Modal>
     </View>
   );
 };

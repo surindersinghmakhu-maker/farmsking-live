@@ -36,9 +36,15 @@ export default function NotificationsScreen() {
   const markAllRead = useMarkAllNotificationsRead();
 
   const notifList = Array.isArray(notifications) ? notifications : (notifications as any)?.items || (notifications as any)?.notifications || [];
-  // Global Rule 24: hide read notifications
-  const visibleNotifList = notifList.filter((n: any) => !n.isRead);
-  const hasUnread = visibleNotifList.length > 0;
+  // Keep unread notifications until read; keep read notifications for 24h after read (max 48h from creation)
+  const nowMs = Date.now();
+  const visibleNotifList = notifList.filter((n: any) => {
+    if (!n.isRead) return true;
+    const createdMs = n.createdAt ? new Date(n.createdAt).getTime() : 0;
+    const readMs = n.readAt ? new Date(n.readAt).getTime() : createdMs;
+    return nowMs - createdMs <= 48 * 3600 * 1000 && nowMs - readMs <= 24 * 3600 * 1000;
+  });
+  const hasUnread = visibleNotifList.some((n: any) => !n.isRead);
 
   const renderItem = ({ item }: { item: AppNotification }) => {
     const data = ((item as any).data || {}) as Record<string, any>;

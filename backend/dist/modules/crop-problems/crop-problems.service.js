@@ -243,7 +243,7 @@ let CropProblemsService = class CropProblemsService {
         if (problem.assignedAdvisorId !== user.id) {
             throw new common_1.NotFoundException('Crop problem not found.');
         }
-        const { followUpDate, status, ...rest } = dto;
+        const { followUpDate, status, advisorAudioUrl, ...rest } = dto;
         const isOneTime = Boolean(problem.isOneTimeAppointment);
         const wasUnanswered = problem.status === client_1.CropProblemStatus.REPORTED || problem.status === client_1.CropProblemStatus.UNDER_REVIEW;
         if (!wasUnanswered) {
@@ -261,6 +261,15 @@ let CropProblemsService = class CropProblemsService {
             },
             include: DETAIL_INCLUDE,
         });
+        if (advisorAudioUrl?.trim()) {
+            await this.prisma.cropProblemPhoto.create({
+                data: {
+                    cropProblemId: id,
+                    photoUrl: advisorAudioUrl.trim(),
+                    caption: 'ADVISOR_SOLUTION_AUDIO',
+                },
+            });
+        }
         const fee = Number(problem.appointmentFee ?? 0);
         if (isOneTime && wasUnanswered && Boolean(problem.paidViaWallet) && fee > 0 && this.walletService) {
             const appSettings = await this.prisma.appSetting.findUnique({ where: { id: 'default' } });

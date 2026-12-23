@@ -23,6 +23,11 @@ export class NurseryController {
     return this.nurseryService.lookupKingIdUser(q);
   }
 
+  @Get('marketplace')
+  getMarketplace(@Query('q') q?: string) {
+    return this.nurseryService.getNurseryMarketplace(q);
+  }
+
   @Post('plots')
   @Roles(Role.NURSERY_OWNER, Role.ADMIN, Role.SUPER_ADMIN)
   createPlot(@CurrentUser() user: AuthUser, @Body() body: any) {
@@ -59,6 +64,30 @@ export class NurseryController {
     return this.nurseryService.completeBatch(user, id, body);
   }
 
+  @Patch('batches/:id/estimated-qty')
+  @Roles(Role.NURSERY_OWNER, Role.ADMIN, Role.SUPER_ADMIN)
+  updateBatchEstimatedQty(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body('estimatedReadyQty') estimatedReadyQty: number) {
+    return this.nurseryService.updateBatchEstimatedQty(user, id, estimatedReadyQty);
+  }
+
+  @Post('input-categories')
+  @Roles(Role.NURSERY_OWNER, Role.ADMIN, Role.SUPER_ADMIN)
+  createInputCategory(@CurrentUser() user: AuthUser, @Body('name') name: string) {
+    return this.nurseryService.createInputCategory(user, name);
+  }
+
+  @Post('purchases')
+  @Roles(Role.NURSERY_OWNER, Role.ADMIN, Role.SUPER_ADMIN)
+  recordPurchaseEntry(@CurrentUser() user: AuthUser, @Body() body: any) {
+    return this.nurseryService.recordPurchaseEntry(user, body);
+  }
+
+  @Post('sales')
+  @Roles(Role.NURSERY_OWNER, Role.ADMIN, Role.SUPER_ADMIN)
+  recordMultiItemSale(@CurrentUser() user: AuthUser, @Body() body: any) {
+    return this.nurseryService.recordMultiItemSale(user, body);
+  }
+
   @Post('doses')
   @Roles(Role.NURSERY_OWNER, Role.ADMIN, Role.SUPER_ADMIN)
   createDose(@CurrentUser() user: AuthUser, @Body() body: any) {
@@ -67,8 +96,13 @@ export class NurseryController {
 
   @Patch('doses/:id/status')
   @Roles(Role.NURSERY_OWNER, Role.ADMIN, Role.SUPER_ADMIN)
-  updateDoseStatus(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body('status') status: string) {
-    return this.nurseryService.updateDoseStatus(user, id, status);
+  updateDoseStatus(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body('status') status: string,
+    @Body('cost') cost?: number,
+  ) {
+    return this.nurseryService.updateDoseStatus(user, id, status, cost);
   }
 
   @Post('labour-tasks')
@@ -110,6 +144,18 @@ export class NurseryController {
   @Roles(Role.NURSERY_OWNER, Role.ADMIN, Role.SUPER_ADMIN)
   completeBooking(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() body: any) {
     return this.nurseryService.completeBookingOrder(user, id, body);
+  }
+
+  @Patch('bookings/:id/extend')
+  @Roles(Role.NURSERY_OWNER, Role.ADMIN, Role.SUPER_ADMIN)
+  extendBookingValidDate(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body('orderValidDate') orderValidDate: string) {
+    return this.nurseryService.extendBookingValidDate(user, id, orderValidDate);
+  }
+
+  @Post('bookings/:id/cancel')
+  @Roles(Role.NURSERY_OWNER, Role.ADMIN, Role.SUPER_ADMIN)
+  cancelBookingOrder(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() body: any) {
+    return this.nurseryService.cancelBookingOrder(user, id, body);
   }
 
   @Get('my-commissions')

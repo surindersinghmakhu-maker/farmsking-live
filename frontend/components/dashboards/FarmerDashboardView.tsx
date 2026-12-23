@@ -6,6 +6,7 @@ import * as Haptics from '@/src/utils/haptics';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '@/src/store/auth-context';
+import { NurseryMarketplaceModal } from '@/src/components/NurseryMarketplaceModal';
 import { RoleHeader } from './RoleHeader';
 import { MarketRatesCard } from '@/src/components/MarketRatesCard';
 import { FarmerPlanUpgradeModal } from '@/src/components/FarmerPlanUpgradeModal';
@@ -156,6 +157,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
   // Quick Payment Voucher Modal State
   const [showPaymentVoucherModal, setShowPaymentVoucherModal] = useState(false);
   const [showLocationProfileModal, setShowLocationProfileModal] = useState(false);
+  const [showNurseryMarket, setShowNurseryMarket] = useState(false);
   const [voucherInitialType, setVoucherInitialType] = useState<VoucherType>('RECEIPT_IN');
   const { data: labourWorkers = [] } = useLabourWorkers();
   const { data: parties = [] } = useParties();
@@ -354,7 +356,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
               </View>
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Text style={styles.activeCallTitle}>🎙️ Live Advisor Group Call</Text>
+                  <Text style={styles.activeCallTitle}>🎙️ {t('liveVoiceCall', 'Live Advisor Group Call')}</Text>
                   <View style={styles.livePulseDot} />
                   <Text style={styles.livePulseText}>LIVE</Text>
                 </View>
@@ -366,7 +368,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
 
             <View style={styles.joinCallBtn}>
               <Ionicons name="call" size={13} color="#ffffff" />
-              <Text style={styles.joinCallBtnText}>Join Call</Text>
+              <Text style={styles.joinCallBtnText}>{t('joinCall', 'Join Call')}</Text>
             </View>
           </TouchableOpacity>
         ) : null}
@@ -422,7 +424,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                     style={[styles.freshQuickBtn, isDesktop && styles.freshQuickBtnDesktop]}
                   >
                     <Text style={styles.freshQuickEmoji}>🛒</Text>
-                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>+ Sale</Text>
+                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>{t('quickSale', '+ Sale')}</Text>
                     {!isDesktop && <Ionicons name={hasSellableCrop ? 'chevron-forward' : 'lock-closed'} size={14} color="rgba(255,255,255,0.9)" />}
                   </LinearGradient>
                 </TouchableOpacity>
@@ -442,7 +444,27 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                     style={[styles.freshQuickBtn, isDesktop && styles.freshQuickBtnDesktop]}
                   >
                     <Text style={styles.freshQuickEmoji}>💼</Text>
-                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>+ Expense</Text>
+                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>{t('quickExpense', '+ Expense')}</Text>
+                    {!isDesktop && <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />}
+                  </LinearGradient>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  activeOpacity={0.88}
+                  style={{ flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '48.6%', minWidth: 0 }}
+                  onPress={() => {
+                    tap();
+                    setShowNurseryMarket(true);
+                  }}
+                >
+                  <LinearGradient
+                    colors={['#10b981', '#059669', '#047857']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 0, y: 1 }}
+                    style={[styles.freshQuickBtn, isDesktop && styles.freshQuickBtnDesktop]}
+                  >
+                    <Text style={styles.freshQuickEmoji}>🌱</Text>
+                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>Nearby Nurseries</Text>
                     {!isDesktop && <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />}
                   </LinearGradient>
                 </TouchableOpacity>
@@ -463,7 +485,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                     style={[styles.freshQuickBtn, isDesktop && styles.freshQuickBtnDesktop]}
                   >
                     <Text style={styles.freshQuickEmoji}>💰</Text>
-                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>Receive</Text>
+                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>{t('quickReceive', 'Receive')}</Text>
                     {!isDesktop && <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />}
                   </LinearGradient>
                 </TouchableOpacity>
@@ -484,7 +506,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                     style={[styles.freshQuickBtn, isDesktop && styles.freshQuickBtnDesktop]}
                   >
                     <Text style={styles.freshQuickEmoji}>🤝</Text>
-                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>Pay</Text>
+                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>{t('quickPay', 'Pay')}</Text>
                     {!isDesktop && <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />}
                   </LinearGradient>
                 </TouchableOpacity>
@@ -504,7 +526,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                     style={[styles.freshQuickBtn, isDesktop && styles.freshQuickBtnDesktop]}
                   >
                     <Text style={styles.freshQuickEmoji}>👷</Text>
-                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>+ Daily Labour</Text>
+                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>{t('quickDailyLabour', '+ Daily Labour')}</Text>
                     {!isDesktop && <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />}
                   </LinearGradient>
                 </TouchableOpacity>
@@ -531,7 +553,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                   }}
                 >
                   <Ionicons name={hasSellableCrop ? 'add-circle' : 'lock-closed'} size={15} color="#ffffff" />
-                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>+ Sale</Text>
+                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>{t('quickSale', '+ Sale')}</Text>
                 </TouchableOpacity>
 
                 {/* Button 2: + Expense */}
@@ -544,7 +566,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                   }}
                 >
                   <Ionicons name="remove-circle" size={15} color="#ffffff" />
-                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>+ Expense</Text>
+                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>{t('quickExpense', '+ Expense')}</Text>
                 </TouchableOpacity>
 
                 {/* Button 3: Receive */}
@@ -558,7 +580,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                   }}
                 >
                   <Ionicons name="arrow-down-circle" size={15} color="#ffffff" />
-                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>Receive</Text>
+                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>{t('quickReceive', 'Receive')}</Text>
                 </TouchableOpacity>
 
                 {/* Button 4: Pay */}
@@ -572,7 +594,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                   }}
                 >
                   <Ionicons name="arrow-up-circle" size={15} color="#ffffff" />
-                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>Pay</Text>
+                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>{t('quickPay', 'Pay')}</Text>
                 </TouchableOpacity>
 
                 {/* Button 5: + Daily Labour */}
@@ -585,7 +607,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                   }}
                 >
                   <Ionicons name="people" size={15} color="#ffffff" />
-                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>+ Daily Labour</Text>
+                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>{t('quickDailyLabour', '+ Daily Labour')}</Text>
                 </TouchableOpacity>
               </>
             )}
@@ -730,6 +752,12 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
       <WelcomeBonusModal
         visible={showWelcomeModal}
         onClose={() => setShowWelcomeModal(false)}
+      />
+
+      {/* 🌱 Nearby Nurseries Marketplace & Direct Plant Booking */}
+      <NurseryMarketplaceModal
+        visible={showNurseryMarket}
+        onClose={() => setShowNurseryMarket(false)}
       />
     </ScrollView>
   );

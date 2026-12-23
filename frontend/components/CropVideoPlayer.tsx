@@ -727,8 +727,8 @@ export const WebCameraVideoRecorderModal: React.FC<WebCameraVideoRecorderModalPr
     const mimeCandidates = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
     const supportedMime = mimeCandidates?.find((m) => MediaRecorder.isTypeSupported(m));
     const recorder = supportedMime
-      ? new MediaRecorder(recordingStream, { mimeType: supportedMime })
-      : new MediaRecorder(recordingStream);
+      ? new MediaRecorder(recordingStream, { mimeType: supportedMime, videoBitsPerSecond: 1_200_000 })
+      : new MediaRecorder(recordingStream, { videoBitsPerSecond: 1_200_000 });
 
     recorder.ondataavailable = (e: any) => {
       if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
@@ -736,7 +736,8 @@ export const WebCameraVideoRecorderModal: React.FC<WebCameraVideoRecorderModalPr
 
     recorder.onstop = () => {
       if (chunksRef.current.length > 0) {
-        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'video/webm' });
+        const cleanMime = (recorder.mimeType || 'video/webm').split(';')[0].trim() || 'video/webm';
+        const blob = new Blob(chunksRef.current, { type: cleanMime });
         const url = URL.createObjectURL(blob);
         onRecorded(url);
         onClose();

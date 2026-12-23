@@ -1489,6 +1489,8 @@ export class CropsService {
     const isAdvisorRole =
       user.role === Role.ADVISOR ||
       (Array.isArray((user as any).roles) && (user as any).roles.includes(Role.ADVISOR));
+    const isDoctorView = isAdvisorRole && !isAdmin && farmerOwnerId !== user.id;
+    const isCropAssignedToThisDoctor = cropCycle.assignedAdvisorId === user.id;
     if (!isAdmin) {
       if (cropCycle.assignedAdvisorId === user.id) {
         // Directly assigned Crop Doctor (Quota / Direct Adoption / Quick Consult) has full access
@@ -1579,20 +1581,22 @@ export class CropsService {
       canDelete?: boolean;
     }[] = [];
 
-    // 1. Crop Registration / Sowing milestone
-    items.push({
-      id: `life_created_${cropCycle.id}`,
-      kind: 'LIFECYCLE',
-      sourceLabel: 'Crop Added',
-      title: `Crop Registered: ${cropCycle.cropName}${cropCycle.variety ? ` (${cropCycle.variety})` : ''}`,
-      details: `${cropCycle.area ? `${cropCycle.area} ${cropCycle.plot.areaUnit || 'Acre'} · ` : ''}Plot: ${cropCycle.plot.name}`,
-      date: (cropCycle.sowingDate || cropCycle.createdAt).toISOString(),
-      status: 'COMPLETED',
-    });
+    // 1. Crop Registration / Sowing milestone (hide from doctors not directly assigned to this crop)
+    if (!isDoctorView || isCropAssignedToThisDoctor) {
+      items.push({
+        id: `life_created_${cropCycle.id}`,
+        kind: 'LIFECYCLE',
+        sourceLabel: 'Crop Added',
+        title: `Crop Registered: ${cropCycle.cropName}${cropCycle.variety ? ` (${cropCycle.variety})` : ''}`,
+        details: `${cropCycle.area ? `${cropCycle.area} ${cropCycle.plot.areaUnit || 'Acre'} · ` : ''}Plot: ${cropCycle.plot.name}`,
+        date: (cropCycle.sowingDate || cropCycle.createdAt).toISOString(),
+        status: 'COMPLETED',
+      });
+    }
 
-    // 2. Doctor Hire / Crop Submitted & Accepted milestones
+    // 2. Doctor Hire / Crop Submitted & Accepted milestones (only if assigned to this doctor)
     const doctorName = cropCycle.assignedAdvisor?.name ? `Dr. ${cropCycle.assignedAdvisor.name}` : 'Crop Doctor';
-    if (cropCycle.submittedToAdvisorAt) {
+    if (cropCycle.submittedToAdvisorAt && (!isDoctorView || isCropAssignedToThisDoctor)) {
       items.push({
         id: `doc_sent_${cropCycle.id}`,
         kind: 'DOCTOR',
@@ -1603,7 +1607,7 @@ export class CropsService {
         status: 'COMPLETED',
       });
     }
-    if (cropCycle.advisorAcceptedAt) {
+    if (cropCycle.advisorAcceptedAt && (!isDoctorView || isCropAssignedToThisDoctor)) {
       items.push({
         id: `doc_acc_${cropCycle.id}`,
         kind: 'DOCTOR',
@@ -1614,7 +1618,7 @@ export class CropsService {
         status: 'COMPLETED',
       });
     }
-    if (cropCycle.actualHarvestDate) {
+    if (cropCycle.actualHarvestDate && (!isDoctorView || isCropAssignedToThisDoctor)) {
       items.push({
         id: `life_done_${cropCycle.id}`,
         kind: 'LIFECYCLE',
@@ -1625,126 +1629,138 @@ export class CropsService {
       });
     }
 
-    // 3. Farmer Expenses for this crop (Privacy-safe: Category & Qty only, no vendor/price)
-    for (const e of expenses) {
-      const qtyTxt = e.quantity ? `${e.quantity} ${e.unit || ''}`.trim() : '';
-      items.push({
-        id: `exp_${e.id}`,
-        kind: 'EXPENSE',
-        sourceLabel: 'Input',
-        title: e.category?.labelEn || 'Farm Input',
-        details: qtyTxt || e.description || 'Applied',
-        date: e.expenseDate.toISOString(),
-        status: 'COMPLETED',
-      });
+    // 3-6. Financial & Labour entries are strictly private to the Farmer/Admin (hidden in Doctor view)
+    if (!isDoctorView) {
+      // 3. Farmer Expenses for this crop (Privacy-safe: Category & Qty only, no vendor/price)
+      for (const e of expenses) {
+        const qtyTxt = e.quantity ? `${e.quantity} ${e.unit || ''}`.trim() : '';
+        items.push({
+          id: `exp_${e.id}`,
+          kind: 'EXPENSE',
+          sourceLabel: 'Input',
+          title: e.category?.labelEn || 'Farm Input',
+          details: qtyTxt || e.description || 'Applied',
+          date: e.expenseDate.toISOString(),
+          status: 'COMPLETED',
+        });
+      }
+
+      // 4. Direct Sales linked to this crop (Privacy-safe: Date & Qty only, no buyer/amount)
+      for (const s of sales) {
+        const qtySummary = s.items
+          .map((it) => `${it.quantity} ${it.unit}`.trim())
+          .filter(Boolean)
+          .join(', ');
+        items.push({
+          id: `sale_${s.id}`,
+          kind: 'SALE',
+          sourceLabel: 'Sale',
+          title: 'Crop Sold',
+          details: qtySummary || 'Harvest Sold',
+          date: s.saleDate.toISOString(),
+          status: 'COMPLETED',
+        });
+      }
+
+      // 5. Sale Bills (Mandi / Party / Cash Bills) matching this crop (Privacy-safe: Date & Qty only)
+      const cropNameLower = (cropCycle.cropName || '').trim().toLowerCase();
+      for (const bill of saleBills) {
+        const rawItems = Array.isArray(bill.items) ? (bill.items as any[]) : [];
+        const matchingItems = rawItems.filter(
+          (it) =>
+            it?.cropId === cropCycle.id ||
+            (cropCycle.cropId && it?.cropId === cropCycle.cropId) ||
+            (cropNameLower && String(it?.cropName || '').trim().toLowerCase() === cropNameLower),
+        );
+        if (matchingItems.length === 0) continue;
+
+        const qtyOnly = matchingItems
+          .map((it) => `${it?.qty ?? ''} ${it?.unit || ''}`.trim())
+          .filter(Boolean)
+          .join(' + ');
+        items.push({
+          id: `sb_${bill.id}`,
+          kind: 'SALE',
+          sourceLabel: 'Sale',
+          title: 'Crop Sold',
+          details: qtyOnly || 'Harvest Sold',
+          date: bill.createdAt.toISOString(),
+          status: 'COMPLETED',
+        });
+      }
+
+      // 6. Labour Work Entries linked to this crop (Privacy-safe: Work Type & Qty only, no worker/wage)
+      for (const w of labourWork) {
+        items.push({
+          id: `lab_${w.id}`,
+          kind: 'LABOUR',
+          sourceLabel: 'Labour',
+          title: w.workType,
+          details: `${w.quantity} ${w.unit}`.trim(),
+          date: w.workDate.toISOString(),
+          status: 'COMPLETED',
+        });
+      }
     }
 
-    // 4. Direct Sales linked to this crop (Privacy-safe: Date & Qty only, no buyer/amount)
-    for (const s of sales) {
-      const qtySummary = s.items
-        .map((it) => `${it.quantity} ${it.unit}`.trim())
-        .filter(Boolean)
-        .join(', ');
-      items.push({
-        id: `sale_${s.id}`,
-        kind: 'SALE',
-        sourceLabel: 'Sale',
-        title: 'Crop Sold',
-        details: qtySummary || 'Harvest Sold',
-        date: s.saleDate.toISOString(),
-        status: 'COMPLETED',
-      });
+    // 7. Spray Logs, Fertilizer Usage, Irrigation (only if crop is assigned to this doctor)
+    if (!isDoctorView || isCropAssignedToThisDoctor) {
+      for (const sp of sprays) {
+        items.push({
+          id: `sp_${sp.id}`,
+          kind: 'SPRAY',
+          sourceLabel: 'Spray Log',
+          title: `Spray: ${sp.productName}`,
+          details: [sp.quantity ? `${sp.quantity} ${sp.unit || ''}`.trim() : '', sp.notes].filter(Boolean).join(' · ') || undefined,
+          date: sp.sprayDate.toISOString(),
+          status: 'COMPLETED',
+        });
+      }
+      for (const fu of fertilizerUsages) {
+        items.push({
+          id: `fert_${fu.id}`,
+          kind: 'FERTILIZER',
+          sourceLabel: 'Fertilizer',
+          title: `Fertilizer: ${fu.fertilizer?.name || 'Nutrition'}`,
+          details: [`${fu.quantity} ${fu.unit}`, fu.applicationMethod, fu.notes].filter(Boolean).join(' · ') || undefined,
+          date: fu.applicationDate.toISOString(),
+          status: 'COMPLETED',
+        });
+      }
+      for (const ir of irrigations) {
+        items.push({
+          id: `irr_${ir.id}`,
+          kind: 'IRRIGATION',
+          sourceLabel: 'Watering',
+          title: `Watering · ${ir.waterSource || ir.method || 'Irrigation'}`,
+          details: [ir.durationMinutes ? `${ir.durationMinutes} min` : '', ir.notes].filter(Boolean).join(' · ') || undefined,
+          date: ir.irrigationDate.toISOString(),
+          status: 'COMPLETED',
+        });
+      }
+    }
+    if (!isDoctorView) {
+      for (const hv of harvests) {
+        items.push({
+          id: `harv_${hv.id}`,
+          kind: 'HARVEST',
+          sourceLabel: 'Harvest',
+          title: `Harvest: ${hv.totalQuantity} ${hv.unit}`,
+          details: hv.notes || undefined,
+          date: hv.harvestDate.toISOString(),
+          status: 'COMPLETED',
+        });
+      }
     }
 
-    // 5. Sale Bills (Mandi / Party / Cash Bills) matching this crop (Privacy-safe: Date & Qty only)
-    const cropNameLower = (cropCycle.cropName || '').trim().toLowerCase();
-    for (const bill of saleBills) {
-      const rawItems = Array.isArray(bill.items) ? (bill.items as any[]) : [];
-      const matchingItems = rawItems.filter(
-        (it) =>
-          it?.cropId === cropCycle.id ||
-          (cropCycle.cropId && it?.cropId === cropCycle.cropId) ||
-          (cropNameLower && String(it?.cropName || '').trim().toLowerCase() === cropNameLower),
-      );
-      if (matchingItems.length === 0) continue;
-
-      const qtyOnly = matchingItems
-        .map((it) => `${it?.qty ?? ''} ${it?.unit || ''}`.trim())
-        .filter(Boolean)
-        .join(' + ');
-      items.push({
-        id: `sb_${bill.id}`,
-        kind: 'SALE',
-        sourceLabel: 'Sale',
-        title: 'Crop Sold',
-        details: qtyOnly || 'Harvest Sold',
-        date: bill.createdAt.toISOString(),
-        status: 'COMPLETED',
-      });
-    }
-
-    // 6. Labour Work Entries linked to this crop (Privacy-safe: Work Type & Qty only, no worker/wage)
-    for (const w of labourWork) {
-      items.push({
-        id: `lab_${w.id}`,
-        kind: 'LABOUR',
-        sourceLabel: 'Labour',
-        title: w.workType,
-        details: `${w.quantity} ${w.unit}`.trim(),
-        date: w.workDate.toISOString(),
-        status: 'COMPLETED',
-      });
-    }
-
-    // 7. Spray Logs, Fertilizer Usage, Irrigation, Harvest
-    for (const sp of sprays) {
-      items.push({
-        id: `sp_${sp.id}`,
-        kind: 'SPRAY',
-        sourceLabel: 'Spray Log',
-        title: `Spray: ${sp.productName}`,
-        details: [sp.quantity ? `${sp.quantity} ${sp.unit || ''}`.trim() : '', sp.notes].filter(Boolean).join(' · ') || undefined,
-        date: sp.sprayDate.toISOString(),
-        status: 'COMPLETED',
-      });
-    }
-    for (const fu of fertilizerUsages) {
-      items.push({
-        id: `fert_${fu.id}`,
-        kind: 'FERTILIZER',
-        sourceLabel: 'Fertilizer',
-        title: `Fertilizer: ${fu.fertilizer?.name || 'Nutrition'}`,
-        details: [`${fu.quantity} ${fu.unit}`, fu.applicationMethod, fu.notes].filter(Boolean).join(' · ') || undefined,
-        date: fu.applicationDate.toISOString(),
-        status: 'COMPLETED',
-      });
-    }
-    for (const ir of irrigations) {
-      items.push({
-        id: `irr_${ir.id}`,
-        kind: 'IRRIGATION',
-        sourceLabel: 'Watering',
-        title: `Watering · ${ir.waterSource || ir.method || 'Irrigation'}`,
-        details: [ir.durationMinutes ? `${ir.durationMinutes} min` : '', ir.notes].filter(Boolean).join(' · ') || undefined,
-        date: ir.irrigationDate.toISOString(),
-        status: 'COMPLETED',
-      });
-    }
-    for (const hv of harvests) {
-      items.push({
-        id: `harv_${hv.id}`,
-        kind: 'HARVEST',
-        sourceLabel: 'Harvest',
-        title: `Harvest: ${hv.totalQuantity} ${hv.unit}`,
-        details: hv.notes || undefined,
-        date: hv.harvestDate.toISOString(),
-        status: 'COMPLETED',
-      });
-    }
-
-    // 7b. Crop SOS & Quick Consultation Requests
+    // 7b. Crop SOS & Quick Consultation Requests (for doctors, only show SOS assigned to this doctor)
     for (const prob of cropProblems) {
       if (prob.title === 'Doctor Consultation Review') continue;
+      if (isDoctorView) {
+        const belongsToThisDoctor =
+          prob.assignedAdvisorId === user.id || (!prob.assignedAdvisorId && isCropAssignedToThisDoctor);
+        if (!belongsToThisDoctor) continue;
+      }
       const isPending = prob.status === CropProblemStatus.REPORTED || prob.status === CropProblemStatus.UNDER_REVIEW;
       items.push({
         id: `sos_${prob.id}`,
@@ -1770,6 +1786,7 @@ export class CropsService {
       if (createdByAdvisorRole) {
         // Hide unapplied / pending doctor entries! Only show once Farmer marks Done / applies it.
         if (sched.status !== 'COMPLETED') continue;
+        if (isDoctorView && sched.createdByAdvisorId !== user.id) continue;
         items.push({
           id: `doc_sched_${sched.id}`,
           kind: 'DOCTOR_DOSE_APPLIED',
@@ -1780,6 +1797,7 @@ export class CropsService {
           status: 'COMPLETED',
         });
       } else {
+        if (isDoctorView && !isCropAssignedToThisDoctor) continue;
         let estExpense: number | undefined;
         let cleanNote: string | undefined;
         if (sched.notes && sched.notes.trim().startsWith('EST_RS:')) {
@@ -1806,6 +1824,7 @@ export class CropsService {
     // 9. Doctor Spray Schedules — ONLY show once Farmer marks Done / applied!
     for (const spSched of spraySchedules) {
       if (spSched.status !== 'COMPLETED') continue;
+      if (isDoctorView && spSched.createdByAdvisorId !== user.id) continue;
       items.push({
         id: `doc_sp_${spSched.id}`,
         kind: 'DOCTOR_DOSE_APPLIED',

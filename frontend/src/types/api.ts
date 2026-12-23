@@ -82,6 +82,9 @@ export interface User {
   farmName?: string | null;
   farmAddress?: string | null;
   farmMobile?: string | null;
+  nurseryPlanTier?: 'BASIC' | 'PRO' | string | null;
+  nurseryPlanActivatedAt?: string | null;
+  nurseryPlanExpiresAt?: string | null;
   specialization?: string | null;
   bio?: string | null;
   yearsExperience?: number | null;
@@ -209,6 +212,9 @@ export interface AdminUser {
   farmName?: string | null;
   farmAddress?: string | null;
   farmMobile?: string | null;
+  nurseryPlanTier?: 'BASIC' | 'PRO' | string | null;
+  nurseryPlanActivatedAt?: string | null;
+  nurseryPlanExpiresAt?: string | null;
   bankAccountNumber?: string | null;
   bankIfsc?: string | null;
   bankAccountHolderName?: string | null;

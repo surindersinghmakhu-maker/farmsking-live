@@ -17,6 +17,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { FONT, RADIUS } from '@/constants/theme';
 import { resolveMediaUrl } from '@/src/api/client';
 import { lookupPincode } from '@/src/api/pincode.api';
+import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { useAuth } from '@/src/store/auth-context';
 import { LegalPoliciesModal } from './LegalPoliciesModal';
 import {
@@ -188,8 +189,16 @@ export function PartnerSignupModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Profile fields
+  const { data: appSettings } = useAppSettings();
+  const nurseryPlanCfg = ((appSettings as any)?.featureFlags as any)?.nurseryPlans || {};
+  const basicPlanPrice = Number(nurseryPlanCfg.basicPrice ?? 299);
+  const basicPlanDays = Number(nurseryPlanCfg.basicValidityDays ?? 30);
+  const proPlanPrice = Number(nurseryPlanCfg.proPrice ?? 1999);
+  const proPlanDays = Number(nurseryPlanCfg.proValidityDays ?? 365);
+
   const [selectedRoleCardId, setSelectedRoleCardId] = useState<PartnerRoleKey>('NURSERY_OWNER');
   const [requestedRole, setRequestedRole] = useState<'AGENT' | 'ADVISOR' | 'SELLER' | 'NURSERY_OWNER'>('NURSERY_OWNER');
+  const [nurseryPlanTier, setNurseryPlanTier] = useState<'BASIC' | 'PRO'>('BASIC');
   const [advisorType, setAdvisorType] = useState<'FARM' | 'GARDEN'>('FARM');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -344,6 +353,7 @@ export function PartnerSignupModal({
       setErrorMsg(null);
       setSelectedRoleCardId('NURSERY_OWNER');
       setRequestedRole('NURSERY_OWNER');
+      setNurseryPlanTier('BASIC');
       setAdvisorType('FARM');
       setName('');
       setEmail('');
@@ -687,6 +697,7 @@ export function PartnerSignupModal({
         mobile: cleanMob,
         requestedRole,
         advisorType: requestedRole === 'ADVISOR' ? advisorType : undefined,
+        nurseryPlanTier: requestedRole === 'NURSERY_OWNER' ? nurseryPlanTier : undefined,
         name: name.trim(),
         email: cleanEmailString(email) || undefined,
         password: password.trim() || undefined,
@@ -1238,6 +1249,56 @@ export function PartnerSignupModal({
                       <Text style={styles.sectionLabel}>Nursery & Greenhouse Dispatch Hub</Text>
                       <View style={[styles.miniBadge, { borderColor: '#10b981' }]}>
                         <Text style={[styles.miniBadgeText, { color: '#10b981' }]}>HSN 0602 GST-Exempt</Text>
+                      </View>
+                    </View>
+                    <View style={styles.fieldCol}>
+                      <Text style={styles.label}>Select Nursery Partner Plan *</Text>
+                      <View style={styles.gridTwo}>
+                        <TouchableOpacity
+                          onPress={() => setNurseryPlanTier('BASIC')}
+                          style={{
+                            flex: 1,
+                            minWidth: 130,
+                            padding: 10,
+                            borderRadius: 10,
+                            borderWidth: 1.5,
+                            borderColor: nurseryPlanTier === 'BASIC' ? '#10b981' : '#334155',
+                            backgroundColor: nurseryPlanTier === 'BASIC' ? 'rgba(16, 185, 129, 0.14)' : '#0f172a',
+                          }}
+                        >
+                          <Text style={{ color: '#f8fafc', fontFamily: FONT.extraBold, fontSize: 13 }}>
+                            Basic Plan
+                          </Text>
+                          <Text style={{ color: '#10b981', fontFamily: FONT.bold, fontSize: 12, marginTop: 2 }}>
+                            ₹{basicPlanPrice} · {basicPlanDays} Days
+                          </Text>
+                          <Text style={{ color: '#94a3b8', fontSize: 10.5, marginTop: 3 }}>
+                            Plots, Beds, Stock & Farmer Hisab
+                          </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                          onPress={() => setNurseryPlanTier('PRO')}
+                          style={{
+                            flex: 1,
+                            minWidth: 130,
+                            padding: 10,
+                            borderRadius: 10,
+                            borderWidth: 1.5,
+                            borderColor: nurseryPlanTier === 'PRO' ? '#f59e0b' : '#334155',
+                            backgroundColor: nurseryPlanTier === 'PRO' ? 'rgba(245, 158, 11, 0.14)' : '#0f172a',
+                          }}
+                        >
+                          <Text style={{ color: '#f8fafc', fontFamily: FONT.extraBold, fontSize: 13 }}>
+                            Pro Partner ⭐
+                          </Text>
+                          <Text style={{ color: '#f59e0b', fontFamily: FONT.bold, fontSize: 12, marginTop: 2 }}>
+                            ₹{proPlanPrice} · {proPlanDays} Days
+                          </Text>
+                          <Text style={{ color: '#94a3b8', fontSize: 10.5, marginTop: 3 }}>
+                            Full Suite + Agent Orders & Priority
+                          </Text>
+                        </TouchableOpacity>
                       </View>
                     </View>
                     <View style={styles.fieldCol}>

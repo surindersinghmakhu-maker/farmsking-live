@@ -152,7 +152,7 @@ export function isUsablePersistedMediaUri(uri?: string | null, allowEphemeralBlo
 export function isLocalPendingMediaUri(uri?: string | null): boolean {
   if (!uri) return false;
   const trimmed = uri.trim();
-  return /^(data:|blob:|file:|content:|ph:)/i.test(trimmed);
+  return /^(data:|blob:|file:|content:|ph:|idb:\/\/)/i.test(trimmed);
 }
 
 /**
@@ -622,15 +622,24 @@ export async function uploadSingleCropMedia(
     return resolveCropMediaDisplayUri(fileUrl) || fileUrl;
   }
 
-  // Multipart binary upload for blob:, file:, content:, ph: URIs
+  // Multipart binary upload for idb://, blob:, file:, content:, ph: URIs
   const formData = new FormData();
 
   if (Platform.OS === 'web') {
-    const response = await fetch(trimmed);
-    if (!response.ok) {
-      throw new Error('Selected local media file could not be read. Please capture or record it again.');
+    let blob: Blob | null = null;
+    if (trimmed.startsWith('idb://')) {
+      const { getBlobFromIdb } = require('./offlineQueue');
+      blob = await getBlobFromIdb(trimmed);
+      if (!blob) {
+        throw new Error('Offline media blob could not be restored from browser storage.');
+      }
+    } else {
+      const response = await fetch(trimmed);
+      if (!response.ok) {
+        throw new Error('Selected local media file could not be read. Please capture or record it again.');
+      }
+      blob = await response.blob();
     }
-    const blob = await response.blob();
     if (!blob || blob.size === 0) {
       throw new Error('Recorded media file is empty.');
     }
@@ -640,7 +649,7 @@ export async function uploadSingleCropMedia(
         : options.mediaType === 'VIDEO'
           ? 'video/webm'
           : 'image/jpeg';
-    const mimeType = blob.type || defaultMime;
+    const mimeType = (blob.type || defaultMime).split(';')[0].trim() || defaultMime;
     const filename = inferFilenameFromMime(`${taggedPrefix}_${Date.now()}`, mimeType);
     formData.append('file', blob, filename);
   } else {
@@ -667,6 +676,15 @@ export async function uploadSingleCropMedia(
     } else if (lower.endsWith('.mov')) {
       mimeType = 'video/quicktime';
       ext = 'mov';
+    } else if (lower.endsWith('.mkv')) {
+      mimeType = 'video/x-matroska';
+      ext = 'mkv';
+    } else if (lower.endsWith('.m4v')) {
+      mimeType = 'video/x-m4v';
+      ext = 'm4v';
+    } else if (lower.endsWith('.3gp')) {
+      mimeType = 'video/3gpp';
+      ext = '3gp';
     } else if (lower.endsWith('.png')) {
       mimeType = 'image/png';
       ext = 'png';
@@ -687,17 +705,57 @@ export async function uploadSingleCropMedia(
   formData.append('mediaType', options.mediaType);
 
   try {
-    const uploadHeaders: Record<string, string> = {
-      ...(Platform.OS === 'web' ? {} : { 'Content-Type': 'multipart/form-data' }),
+    // Use native fetch() for multipart upload so React Native (OkHttp/NSURLSession) and Web
+    // stream large video files reliably and automatically set the exact multipart boundary.
+    const Storage = require('../lib/storage');
+    const { TOKEN_KEY } = require('../api/client');
+    const { API_BASE_URL } = require('../constants/config');
+    const baseUrl = String(apiClient.defaults.baseURL || API_BASE_URL).replace(/\/+$/, '');
+    const uploadUrl = `${baseUrl}/crop-gallery/upload`;
+    const token = await Storage.getItemAsync(TOKEN_KEY);
+
+    const headers: Record<string, string> = {
+      'Bypass-Tunnel-Reminder': 'true',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options.skipOfflineQueue ? { 'x-skip-offline-queue': '1' } : {}),
     };
 
-    const uploadRes = await apiClient.post('/crop-gallery/upload', formData, {
-      timeout: 180000,
-      headers: Object.keys(uploadHeaders).length > 0 ? uploadHeaders : undefined,
-    });
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 180000) : null;
 
-    const savedUrl = uploadRes.data?.fileUrl;
+    let res: Response;
+    try {
+      res = await fetch(uploadUrl, {
+        method: 'POST',
+        headers,
+        body: formData,
+        ...(controller ? { signal: controller.signal } : {}),
+      });
+    } catch (fetchErr: any) {
+      const netErr: any = new Error(fetchErr?.message || 'Network request failed');
+      netErr.code = fetchErr?.name === 'AbortError' ? 'ECONNABORTED' : 'ERR_NETWORK';
+      throw netErr;
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+    }
+
+    if (!res.ok) {
+      let serverMsg = `Upload failed (${res.status})`;
+      try {
+        const errBody = await res.json();
+        if (errBody?.message) {
+          serverMsg = Array.isArray(errBody.message) ? errBody.message.join(', ') : String(errBody.message);
+        }
+      } catch {
+        // ignore non-JSON error body
+      }
+      const httpErr: any = new Error(serverMsg);
+      httpErr.response = { status: res.status, data: { message: serverMsg } };
+      throw httpErr;
+    }
+
+    const data = await res.json();
+    const savedUrl = data?.fileUrl;
     if (!savedUrl) {
       throw new Error('Server did not return a file URL after upload.');
     }

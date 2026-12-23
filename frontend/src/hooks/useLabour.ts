@@ -157,3 +157,53 @@ export function useSearchWorkersByMobile(mobile: string) {
   });
 }
 
+export function useMyWorkerTasks() {
+  return useQuery({
+    queryKey: ['labour-tasks-my'],
+    queryFn: labourApi.getMyWorkerTasks,
+  });
+}
+
+export function useFarmerWorkerTasks(workerId?: string, enabled = true) {
+  return useQuery({
+    queryKey: ['labour-tasks-farmer', workerId || 'all'],
+    queryFn: () => labourApi.getFarmerWorkerTasks(workerId),
+    enabled,
+  });
+}
+
+export function useCreateLabourTask() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: labourApi.createLabourTask,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['labour-tasks-my'] });
+      qc.invalidateQueries({ queryKey: ['labour-tasks-farmer'] });
+    },
+  });
+}
+
+export function useUpdateLabourTaskStatus() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ taskId, status }: { taskId: string; status: 'DONE' | 'DELAYED' | 'CANCELLED' }) =>
+      labourApi.updateLabourTaskStatus(taskId, status),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['labour-tasks-my'] });
+      qc.invalidateQueries({ queryKey: ['labour-tasks-farmer'] });
+    },
+  });
+}
+
+export function useUpdateLabourTaskPhoto() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ taskId, photoUrl }: { taskId: string; photoUrl: string }) =>
+      labourApi.updateLabourTaskPhoto(taskId, photoUrl),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['labour-tasks-my'] });
+      qc.invalidateQueries({ queryKey: ['labour-tasks-farmer'] });
+    },
+  });
+}
+

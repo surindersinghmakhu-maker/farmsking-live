@@ -50,7 +50,7 @@ export declare class FarmerPlansController {
     getUpgradeQuote(user: AuthUser, targetPlan: FarmerSubscriptionPlan, billingPeriodDays?: number): Promise<{
         isAllowed: boolean;
         isDowngrade: boolean;
-        currentPlan: "SUPER" | "PRO" | "SMART" | "VIP" | "BASIC" | "SILVER" | "GOLD" | "PLATINUM" | "DIAMOND" | "ROYAL";
+        currentPlan: "SUPER" | "BASIC" | "PRO" | "SMART" | "VIP" | "SILVER" | "GOLD" | "PLATINUM" | "DIAMOND" | "ROYAL";
         targetPlan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
         reason: string;
         targetPlanPrice: number;
@@ -66,7 +66,7 @@ export declare class FarmerPlansController {
         isAllowed: boolean;
         isDowngrade: boolean;
         isSameTierRenewal: boolean;
-        currentPlan: "SUPER" | "PRO" | "SMART" | "VIP" | "BASIC" | "SILVER" | "GOLD" | "PLATINUM" | "DIAMOND" | "ROYAL";
+        currentPlan: "SUPER" | "BASIC" | "PRO" | "SMART" | "VIP" | "SILVER" | "GOLD" | "PLATINUM" | "DIAMOND" | "ROYAL";
         targetPlan: import(".prisma/client").$Enums.FarmerSubscriptionPlan;
         targetPlanPrice: number;
         unusedCreditAmount: number;

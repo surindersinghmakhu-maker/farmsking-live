@@ -129,6 +129,39 @@ export default function SuperSettingsScreen() {
   const { data: appSettings } = useAppSettings();
   const updateAppSettingsMutation = useUpdateAppSettings();
   const isStoreCodEnabled = ((appSettings as any)?.featureFlags as any)?.storeCodEnabled ?? true;
+  const remoteNurseryPlans = ((appSettings as any)?.featureFlags as any)?.nurseryPlans;
+
+  const [nurseryBasicPrice, setNurseryBasicPrice] = useState('299');
+  const [nurseryBasicDays, setNurseryBasicDays] = useState('30');
+  const [nurseryProPrice, setNurseryProPrice] = useState('1999');
+  const [nurseryProDays, setNurseryProDays] = useState('365');
+
+  useEffect(() => {
+    if (remoteNurseryPlans) {
+      setNurseryBasicPrice(String(remoteNurseryPlans.basicPrice ?? 299));
+      setNurseryBasicDays(String(remoteNurseryPlans.basicValidityDays ?? 30));
+      setNurseryProPrice(String(remoteNurseryPlans.proPrice ?? 1999));
+      setNurseryProDays(String(remoteNurseryPlans.proValidityDays ?? 365));
+    }
+  }, [remoteNurseryPlans]);
+
+  const handleSaveNurseryPlans = async () => {
+    const basicPrice = Math.max(0, Number(nurseryBasicPrice) || 0);
+    const basicValidityDays = Math.max(1, Number(nurseryBasicDays) || 30);
+    const proPrice = Math.max(0, Number(nurseryProPrice) || 0);
+    const proValidityDays = Math.max(1, Number(nurseryProDays) || 365);
+    try {
+      await updateAppSettingsMutation.mutateAsync({
+        featureFlags: {
+          ...(((appSettings as any)?.featureFlags as Record<string, any>) || {}),
+          nurseryPlans: { basicPrice, basicValidityDays, proPrice, proValidityDays },
+        },
+      });
+      showToast('🌱 Nursery Partner Basic & Pro plans updated!');
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Failed to save Nursery plans');
+    }
+  };
 
   const handleToggleStoreCod = async (nextVal: boolean) => {
     try {
@@ -780,6 +813,97 @@ export default function SuperSettingsScreen() {
                       </TouchableOpacity>
                     );
                   })}
+                </View>
+              </View>
+
+              {/* Nursery Partner Plans (Basic & Pro) */}
+              <View
+                style={{
+                  padding: 12,
+                  borderRadius: RADIUS.md,
+                  backgroundColor: innerBg,
+                  borderWidth: 1,
+                  borderColor: 'rgba(16, 185, 129, 0.35)',
+                  marginBottom: 12,
+                  gap: 10,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 13, fontFamily: FONT.bold, color: textColor }}>
+                      🌱 Nursery Partner Plans (Basic & Pro)
+                    </Text>
+                    <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: subTextColor, marginTop: 2 }}>
+                      Configure subscription price & validity days shown during Nursery Partner registration.
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    style={{ backgroundColor: '#10b981', paddingHorizontal: 12, paddingVertical: 7, borderRadius: RADIUS.md }}
+                    onPress={handleSaveNurseryPlans}
+                    disabled={updateAppSettingsMutation.isPending}
+                  >
+                    <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#ffffff' }}>
+                      {updateAppSettingsMutation.isPending ? 'Saving...' : 'Save Plans'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                <View style={styles.twoCol}>
+                  <View style={styles.col}>
+                    <Text style={[styles.inputLabel, { color: subTextColor }]}>Basic Plan Price (₹)</Text>
+                    <View style={[styles.inputBox, { backgroundColor: cardBg, borderColor: cardBorder }]}>
+                      <TextInput
+                        style={[styles.input, { color: textColor }]}
+                        keyboardType="numeric"
+                        value={nurseryBasicPrice}
+                        onChangeText={setNurseryBasicPrice}
+                        placeholder="299"
+                        placeholderTextColor={subTextColor}
+                      />
+                    </View>
+                  </View>
+                  <View style={styles.col}>
+                    <Text style={[styles.inputLabel, { color: subTextColor }]}>Basic Validity (Days)</Text>
+                    <View style={[styles.inputBox, { backgroundColor: cardBg, borderColor: cardBorder }]}>
+                      <TextInput
+                        style={[styles.input, { color: textColor }]}
+                        keyboardType="numeric"
+                        value={nurseryBasicDays}
+                        onChangeText={setNurseryBasicDays}
+                        placeholder="30"
+                        placeholderTextColor={subTextColor}
+                      />
+                    </View>
+                  </View>
+                </View>
+
+                <View style={styles.twoCol}>
+                  <View style={styles.col}>
+                    <Text style={[styles.inputLabel, { color: subTextColor }]}>Pro Partner Price (₹)</Text>
+                    <View style={[styles.inputBox, { backgroundColor: cardBg, borderColor: cardBorder }]}>
+                      <TextInput
+                        style={[styles.input, { color: textColor }]}
+                        keyboardType="numeric"
+                        value={nurseryProPrice}
+                        onChangeText={setNurseryProPrice}
+                        placeholder="1999"
+                        placeholderTextColor={subTextColor}
+                      />
+                    </View>
+                  </View>
+                  <View style={styles.col}>
+                    <Text style={[styles.inputLabel, { color: subTextColor }]}>Pro Validity (Days)</Text>
+                    <View style={[styles.inputBox, { backgroundColor: cardBg, borderColor: cardBorder }]}>
+                      <TextInput
+                        style={[styles.input, { color: textColor }]}
+                        keyboardType="numeric"
+                        value={nurseryProDays}
+                        onChangeText={setNurseryProDays}
+                        placeholder="365"
+                        placeholderTextColor={subTextColor}
+                      />
+                    </View>
+                  </View>
                 </View>
               </View>
 

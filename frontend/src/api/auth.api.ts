@@ -300,6 +300,7 @@ export interface PartnerApplicationDto {
   legalName?: string | null;
   sellerType?: 'FARMER' | 'COMMERCIAL' | null;
   pickupAddress?: string | null;
+  nurseryPlanTier?: 'BASIC' | 'PRO' | null;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   rejectionReason?: string | null;
   resubmissionCount: number;
@@ -312,6 +313,7 @@ export interface PartnerApplyPayload {
   mobile: string;
   requestedRole: 'AGENT' | 'ADVISOR' | 'SELLER' | 'NURSERY_OWNER';
   advisorType?: 'FARM' | 'GARDEN';
+  nurseryPlanTier?: 'BASIC' | 'PRO';
   name: string;
   email?: string;
   password?: string;

@@ -4,6 +4,58 @@ import { showAppToast } from '../components/GlobalToastHost';
 
 const QUEUE_STORAGE_KEY = 'farmsking_offline_sync_queue_v1';
 const URL_MAP_STORAGE_KEY = 'farmsking_offline_url_map_v1';
+const IDB_NAME = 'farmsking_offline_media_db';
+const IDB_STORE = 'media_blobs';
+
+function openMediaIdb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('IndexedDB unavailable'));
+      return;
+    }
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        db.createObjectStore(IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('IndexedDB open failed'));
+  });
+}
+
+export async function getBlobFromIdb(idbUri: string): Promise<Blob | null> {
+  if (Platform.OS !== 'web' || !idbUri.startsWith('idb://')) return null;
+  const key = idbUri.slice(6);
+  try {
+    const db = await openMediaIdb();
+    return await new Promise<Blob | null>((resolve) => {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).get(key);
+      req.onsuccess = () => resolve((req.result as Blob) || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function deleteBlobFromIdb(idbUri: string): Promise<void> {
+  if (Platform.OS !== 'web' || !idbUri.startsWith('idb://')) return;
+  const key = idbUri.slice(6);
+  try {
+    const db = await openMediaIdb();
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch {
+    // ignore
+  }
+}
 
 export type OfflineQueueItem =
   | {
@@ -174,6 +226,22 @@ async function persistWebBlobIfNeeded(uri: string): Promise<string> {
   try {
     const res = await fetch(uri);
     const blob = await res.blob();
+    // Store large blobs (e.g. 10-50MB videos) in IndexedDB so localStorage quota is never exceeded
+    if (typeof indexedDB !== 'undefined') {
+      try {
+        const key = `media_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        const db = await openMediaIdb();
+        await new Promise<void>((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(blob, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        return `idb://${key}`;
+      } catch {
+        // Fallback to FileReader for small blobs if IndexedDB fails
+      }
+    }
     return await new Promise<string>((resolve) => {
       const reader = new FileReader();
       reader.onloadend = () => {
@@ -314,6 +382,7 @@ export async function flushOfflineQueue(options?: {
           if (serverUrl) {
             urlMap[item.localUri] = serverUrl;
           }
+          await deleteBlobFromIdb(item.localUri);
           syncedCount++;
         } else if (item.type === 'API_MUTATION') {
           const resolvedData = replacePendingUrlsDeep(item.data, urlMap);

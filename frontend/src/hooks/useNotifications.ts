@@ -233,6 +233,103 @@ export async function ensureNotificationPermissionAndRegister(options?: {
   return activePermissionRequest;
 }
 
+export function navigateToNotificationTarget(
+  input: { type?: string; title?: string; data?: Record<string, any> | null },
+  options?: { role?: string | null; fallbackToList?: boolean },
+) {
+  const data = (input?.data || {}) as Record<string, any>;
+  const notifType = String(input?.type || data.kind || data.type || '').toUpperCase();
+  const roleUpper = String(options?.role || '').toUpperCase();
+  const isAdvisor = roleUpper === 'ADVISOR' || roleUpper === 'FARM_ADVISOR' || roleUpper === 'GARDEN_ADVISOR';
+  const isPartner = isAdvisor || roleUpper === 'AGENT' || roleUpper === 'NURSERY_OWNER';
+
+  try {
+    // 1. Direct Chat thread navigation
+    const isChatNotif =
+      notifType === 'ADVISOR_MESSAGE' ||
+      data.kind === 'WHATSAPP_CHAT' ||
+      Boolean(data.senderId) ||
+      (typeof data.route === 'string' && data.route.startsWith('/chat-thread/'));
+    if (isChatNotif) {
+      const targetUserId =
+        typeof data.senderId === 'string' && data.senderId
+          ? data.senderId
+          : typeof data.route === 'string'
+            ? data.route.replace('/chat-thread/', '').split('?')[0]
+            : '';
+      if (targetUserId) {
+        router.push({
+          pathname: '/chat-thread/[userId]',
+          params: { userId: targetUserId, name: data.senderName || input.title || 'Chat' },
+        } as any);
+        return;
+      }
+    }
+
+    // 2. Product / Store item
+    if (typeof data.productId === 'string' && data.productId) {
+      router.push(`/(user)/(tabs)/shop?productId=${encodeURIComponent(data.productId)}` as any);
+      return;
+    }
+
+    // 3. Explicit deep-link route
+    if (typeof data.route === 'string' && data.route.startsWith('/')) {
+      router.push(data.route as any);
+      return;
+    }
+
+    // 4. Orders
+    if (data.orderId || notifType.includes('ORDER')) {
+      router.push('/(user)/orders' as any);
+      return;
+    }
+
+    // 5. Nursery bookings / batches
+    if (data.bookingId || data.nurseryOwnerId || data.batchId || notifType.includes('NURSERY')) {
+      router.push((roleUpper === 'NURSERY_OWNER' ? '/(partner)/(tabs)/nursery' : '/(user)/(tabs)/nursery') as any);
+      return;
+    }
+
+    // 6. Crop Problems / SOS
+    if (notifType.includes('CROP_PROBLEM') || data.cropProblemId) {
+      router.push((isAdvisor ? '/(partner)/(tabs)' : '/(user)/(tabs)/farm') as any);
+      return;
+    }
+
+    // 7. Spray / Schedule reminders
+    if (notifType.includes('SPRAY') || data.sprayScheduleId || data.cropCycleId) {
+      router.push((isAdvisor ? '/(partner)/(tabs)/schedule' : '/(user)/(tabs)/farm') as any);
+      return;
+    }
+
+    // 8. Payments / Wallet
+    if (notifType.includes('PAYMENT') || data.walletId || data.payoutId) {
+      router.push((isPartner ? '/(partner)/(tabs)/wallet' : '/(user)/(tabs)/records') as any);
+      return;
+    }
+
+    // 9. Market rates
+    if (notifType.includes('MARKET') || notifType.includes('MANDI')) {
+      router.push('/(user)/(tabs)/market' as any);
+      return;
+    }
+
+    // 10. Advisor / Doctor general
+    if (notifType.includes('ADVISOR') || notifType.includes('DOCTOR')) {
+      router.push((isAdvisor ? '/(partner)/(tabs)' : '/(user)/(tabs)/care') as any);
+      return;
+    }
+
+    if (options?.fallbackToList) {
+      router.push('/notifications' as any);
+    } else {
+      router.push((isPartner ? '/(partner)/(tabs)' : '/(user)/(tabs)') as any);
+    }
+  } catch {
+    // Ignore navigation failures during early mount
+  }
+}
+
 export function usePushNotifications(enabled: boolean) {
   const { data: notifications } = useMyNotifications(enabled);
   const { language } = useLanguage();
@@ -242,32 +339,7 @@ export function usePushNotifications(enabled: boolean) {
 
   // Centralized deep-link router used by foreground/background taps, cold-start taps, and web clicks
   const navigateFromNotificationData = (data: Record<string, any>) => {
-    try {
-      if (typeof data.productId === 'string' && data.productId) {
-        router.push(`/(user)/(tabs)/shop?productId=${encodeURIComponent(data.productId)}` as any);
-        return;
-      }
-      if (typeof data.route === 'string' && data.route.startsWith('/')) {
-        router.push(data.route as any);
-        return;
-      }
-      const kind = String(data.kind || data.type || '').toUpperCase();
-      if (kind.includes('SPRAY') || data.sprayScheduleId || data.cropCycleId) {
-        router.push('/(user)/(tabs)/farm' as any);
-        return;
-      }
-      if (kind.includes('ADVISOR') || kind.includes('DOCTOR')) {
-        router.push('/(user)/(tabs)/care' as any);
-        return;
-      }
-      if (kind.includes('MARKET') || kind.includes('MANDI')) {
-        router.push('/(user)/(tabs)' as any);
-        return;
-      }
-      router.push('/notifications' as any);
-    } catch {
-      // Ignore navigation failures during early mount
-    }
+    navigateToNotificationTarget({ type: data?.type, title: data?.title, data }, { fallbackToList: true });
   };
 
   useEffect(() => {

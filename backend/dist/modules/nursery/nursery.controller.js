@@ -30,6 +30,9 @@ let NurseryController = class NurseryController {
     lookupKingId(q) {
         return this.nurseryService.lookupKingIdUser(q);
     }
+    getMarketplace(q) {
+        return this.nurseryService.getNurseryMarketplace(q);
+    }
     createPlot(user, body) {
         return this.nurseryService.createPlot(user, body);
     }
@@ -48,11 +51,23 @@ let NurseryController = class NurseryController {
     completeBatch(user, id, body) {
         return this.nurseryService.completeBatch(user, id, body);
     }
+    updateBatchEstimatedQty(user, id, estimatedReadyQty) {
+        return this.nurseryService.updateBatchEstimatedQty(user, id, estimatedReadyQty);
+    }
+    createInputCategory(user, name) {
+        return this.nurseryService.createInputCategory(user, name);
+    }
+    recordPurchaseEntry(user, body) {
+        return this.nurseryService.recordPurchaseEntry(user, body);
+    }
+    recordMultiItemSale(user, body) {
+        return this.nurseryService.recordMultiItemSale(user, body);
+    }
     createDose(user, body) {
         return this.nurseryService.createDoseSchedule(user, body);
     }
-    updateDoseStatus(user, id, status) {
-        return this.nurseryService.updateDoseStatus(user, id, status);
+    updateDoseStatus(user, id, status, cost) {
+        return this.nurseryService.updateDoseStatus(user, id, status, cost);
     }
     createLabourTask(user, body) {
         return this.nurseryService.createLabourTask(user, body);
@@ -74,6 +89,12 @@ let NurseryController = class NurseryController {
     }
     completeBooking(user, id, body) {
         return this.nurseryService.completeBookingOrder(user, id, body);
+    }
+    extendBookingValidDate(user, id, orderValidDate) {
+        return this.nurseryService.extendBookingValidDate(user, id, orderValidDate);
+    }
+    cancelBookingOrder(user, id, body) {
+        return this.nurseryService.cancelBookingOrder(user, id, body);
     }
     getMyCommissions(user) {
         return this.nurseryService.getMyCommissions(user);
@@ -98,6 +119,13 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", void 0)
 ], NurseryController.prototype, "lookupKingId", null);
+__decorate([
+    (0, common_1.Get)('marketplace'),
+    __param(0, (0, common_1.Query)('q')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], NurseryController.prototype, "getMarketplace", null);
 __decorate([
     (0, common_1.Post)('plots'),
     (0, roles_decorator_1.Roles)(client_1.Role.NURSERY_OWNER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
@@ -156,6 +184,43 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], NurseryController.prototype, "completeBatch", null);
 __decorate([
+    (0, common_1.Patch)('batches/:id/estimated-qty'),
+    (0, roles_decorator_1.Roles)(client_1.Role.NURSERY_OWNER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)('estimatedReadyQty')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Number]),
+    __metadata("design:returntype", void 0)
+], NurseryController.prototype, "updateBatchEstimatedQty", null);
+__decorate([
+    (0, common_1.Post)('input-categories'),
+    (0, roles_decorator_1.Roles)(client_1.Role.NURSERY_OWNER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Body)('name')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", void 0)
+], NurseryController.prototype, "createInputCategory", null);
+__decorate([
+    (0, common_1.Post)('purchases'),
+    (0, roles_decorator_1.Roles)(client_1.Role.NURSERY_OWNER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", void 0)
+], NurseryController.prototype, "recordPurchaseEntry", null);
+__decorate([
+    (0, common_1.Post)('sales'),
+    (0, roles_decorator_1.Roles)(client_1.Role.NURSERY_OWNER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", void 0)
+], NurseryController.prototype, "recordMultiItemSale", null);
+__decorate([
     (0, common_1.Post)('doses'),
     (0, roles_decorator_1.Roles)(client_1.Role.NURSERY_OWNER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
@@ -170,8 +235,9 @@ __decorate([
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Param)('id')),
     __param(2, (0, common_1.Body)('status')),
+    __param(3, (0, common_1.Body)('cost')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, String]),
+    __metadata("design:paramtypes", [Object, String, String, Number]),
     __metadata("design:returntype", void 0)
 ], NurseryController.prototype, "updateDoseStatus", null);
 __decorate([
@@ -238,6 +304,26 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, Object]),
     __metadata("design:returntype", void 0)
 ], NurseryController.prototype, "completeBooking", null);
+__decorate([
+    (0, common_1.Patch)('bookings/:id/extend'),
+    (0, roles_decorator_1.Roles)(client_1.Role.NURSERY_OWNER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)('orderValidDate')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String]),
+    __metadata("design:returntype", void 0)
+], NurseryController.prototype, "extendBookingValidDate", null);
+__decorate([
+    (0, common_1.Post)('bookings/:id/cancel'),
+    (0, roles_decorator_1.Roles)(client_1.Role.NURSERY_OWNER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:returntype", void 0)
+], NurseryController.prototype, "cancelBookingOrder", null);
 __decorate([
     (0, common_1.Get)('my-commissions'),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),

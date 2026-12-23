@@ -118,13 +118,6 @@ export function SprayDetailCard({ item }: { item: SprayScheduleItem }) {
           <Text style={[styles.missingText, { color: '#b91c1c' }]}>No alternative spray has been set either. Please contact your advisor.</Text>
         </View>
       ) : null}
-
-      {item.notes ? (
-        <View style={[styles.notesCard, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc', borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#cbd5e1' }]}>
-          <Text style={styles.notesEyebrow}>Advisor Notes</Text>
-          <Text style={[styles.notesText, { color: isDark ? '#cbd5e1' : '#334155' }]}>{item.notes}</Text>
-        </View>
-      ) : null}
     </View>
   );
 }

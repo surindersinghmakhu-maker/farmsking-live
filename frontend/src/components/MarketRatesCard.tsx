@@ -1334,22 +1334,19 @@ export function MarketRatesCard() {
               });
 
               return (
-                <View style={styles.posterVoucherHeader}>
-                  <View style={{ flex: 1.3 }}>
+                <View style={[styles.posterVoucherHeader, { gap: 8 }]}>
+                  <View style={{ flexShrink: 1, minWidth: 0, alignItems: 'flex-start' }}>
                     <View style={styles.posterDateTimePill}>
                       <Ionicons name="time-outline" size={11} color="#15803d" />
-                      <Text style={styles.posterDateTimePillText}>
+                      <Text style={styles.posterDateTimePillText} numberOfLines={1}>
                         {pDateStr}  {pTimeStr}
                       </Text>
                     </View>
                   </View>
 
-                  <View style={{ flex: 1.7, alignItems: 'flex-end' }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <BrandLogo size={32} useGoldRing useHdQuality />
-                      <Text style={styles.posterVchBrandTitle}>FarmsKing</Text>
-                    </View>
-                    <Text style={styles.posterVchBrandSub}>Smart Farming, Live Mandi Rates</Text>
+                  <View style={{ flexShrink: 0, alignItems: 'flex-end' }}>
+                    <BrandLogo height={26} useHdQuality useFastBundledOnly dark={false} />
+                    <Text style={styles.posterVchBrandSub} numberOfLines={1}>Smart Farming</Text>
                   </View>
                 </View>
               );
@@ -1435,42 +1432,15 @@ export function MarketRatesCard() {
               </View>
             </View>
 
-            {/* App CTA Text Banner (English ONLY) */}
-            <View style={styles.posterAppCtaBox}>
-              <Text style={styles.posterAppCtaText}>
-                🌟 NEW FARMER FEATURES: Live Mandi Rates • Farm Accounts & Ledger • Crop Doctor Advisory
-              </Text>
-            </View>
-
-            {/* OFFICIAL WELCOME BONUS VOUCHER CARD */}
-            <View style={styles.posterVoucherCardBox}>
-              <View style={styles.posterVoucherTopHeader}>
-                <Text style={styles.posterVoucherTitle}>🎟️ OFFICIAL WELCOME BONUS VOUCHER 🎟️</Text>
-              </View>
-              <View style={styles.posterVoucherBodyContainer}>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 3 }}>
-                    <Text style={styles.posterVoucherMainText}>Register on Web/App & Get</Text>
-                    <Text style={styles.posterVoucherBenefitHighlight}>Rs. {bonusAmount} FREE BONUS!</Text>
-                  </View>
-                  <Text style={styles.posterVoucherSubtext}>Enter referral code during signup on web/app to claim reward</Text>
-                </View>
-                <View style={styles.posterVoucherCodeBadgeBox}>
-                  <Text style={styles.posterVoucherCodeLabel}>REFERRAL CODE</Text>
-                  <Text style={styles.posterVoucherCodeText}>{userRefCode}</Text>
-                </View>
-              </View>
-            </View>
-
-            {/* Bottom Footer Note with VERIFIED Badge */}
-            <View style={styles.posterFooterVoucherNote}>
-              <Text style={styles.posterFooterVoucherText}>
-                Computer Generated Official Rate Card • FarmsKing Platform
-              </Text>
+            {/* Bottom Footer with VERIFIED Badge & Website */}
+            <View style={[styles.posterFooterVoucherNote, { alignItems: 'center', gap: 4 }]}>
               <View style={styles.posterOfficialPillBottom}>
                 <BrandLogo size={14} useGoldRing useHdQuality />
                 <Text style={styles.posterOfficialText}>✓ VERIFIED DIGITAL RECORD</Text>
               </View>
+              <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#15803d', letterSpacing: 0.2 }}>
+                Visit: www.farmsking.in
+              </Text>
             </View>
 
             {/* Top-Layer Overlay Watermark Grid across Rates & Card Content */}

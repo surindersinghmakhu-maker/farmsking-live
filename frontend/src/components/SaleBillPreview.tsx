@@ -82,7 +82,7 @@ export function BillLogo({ size = 28 }: { size?: number }) {
 }
 
 /** Mask buyer mobile showing first 2 and last 3 digits with X in between (e.g. 98XXXXX210). */
-function maskBuyerMobile(mobile?: string): string {
+function maskBuyerMobile(mobile?: string | null): string {
   if (!mobile) return '';
   const digits = mobile.replace(/\D/g, '');
   if (digits.length <= 5) return mobile;
@@ -144,8 +144,12 @@ export interface SavedSaleInvoice {
 export interface PaymentReceiptData {
   receiptNo: string;
   receiverName: string;
+  farmerMobile?: string | null;
   partyName: string;
+  partyMobile?: string | null;
+  partyAddress?: string | null;
   isReceived: boolean;
+  paymentMode?: string;
   previousBalance: number;
   paymentAmount: number;
   netBalance: number;
@@ -495,14 +499,34 @@ export function BillPreview({ inv }: { inv: SavedSaleInvoice }) {
 
 export function PaymentReceiptPreview({ inv }: { inv: PaymentReceiptData }) {
   const { user } = useAuth();
+  const displayReceiptNo = inv.receiptNo && inv.receiptNo.trim() && inv.receiptNo.trim() !== '—'
+    ? inv.receiptNo.trim()
+    : 'RCT-0001';
+  const displayDate = formatDateDDMMYYYY(inv.date || new Date());
+  const farmerDisplayMobile = maskBuyerMobile(inv.farmerMobile || user?.farmMobile || user?.mobile);
+  const partyDisplayMobile = maskBuyerMobile(inv.partyMobile);
+
+  const prevBal = Number(inv.previousBalance) || 0;
+  const paidAmt = Number(inv.paymentAmount) || 0;
+  const netBal = Number(inv.netBalance) || 0;
+  const isSettled = Math.abs(netBal) < 0.01;
+  const isNetPayable = netBal < -0.01;
+  const accentColor = inv.isReceived ? '#16a34a' : '#dc2626';
 
   return (
     <View style={billStyles.billCard} collapsable={false}>
+      {/* Top Metallic Line Accent */}
+      <View style={[billStyles.cardTopAccent, { backgroundColor: accentColor }]} />
+
       {/* Unified Single Header Row: Receipt No (Left) | Centered Logo + Tagline | Date (Right) */}
       <View style={billStyles.billHeaderRowUnified}>
         <View style={billStyles.headerMetaLeft}>
-          <Text style={billStyles.billMetaLabel}>REF. NO.</Text>
-          <Text style={billStyles.billMetaValue}>{inv.receiptNo}</Text>
+          <View style={billStyles.metaBadgePill}>
+            <Text style={billStyles.billMetaLabel}>REF. NO.</Text>
+            <Text style={billStyles.billMetaValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+              {displayReceiptNo}
+            </Text>
+          </View>
         </View>
 
         <View style={billStyles.headerCenterBrand}>
@@ -510,45 +534,160 @@ export function PaymentReceiptPreview({ inv }: { inv: PaymentReceiptData }) {
         </View>
 
         <View style={billStyles.headerMetaRight}>
-          <Text style={billStyles.billMetaLabel}>DATE</Text>
-          <Text style={billStyles.billMetaValue}>{formatDateDDMMYYYY(inv.date || new Date())}</Text>
+          <View style={[billStyles.metaBadgePill, { alignItems: 'flex-end' }]}>
+            <Text style={billStyles.billMetaLabel}>DATE</Text>
+            <Text style={billStyles.billMetaValue} numberOfLines={1}>
+              {displayDate}
+            </Text>
+          </View>
         </View>
       </View>
 
-      <View style={[billStyles.billTitleBanner, { backgroundColor: inv.isReceived ? '#16a34a' : '#dc2626' }]}>
-        <Text style={billStyles.billTitleBannerText}>{inv.isReceived ? '💰 PAYMENT RECEIPT' : '💸 PAYMENT RECEIPT'}</Text>
+      {/* Official Title Banner */}
+      <View style={[billStyles.billTitleBanner, { backgroundColor: inv.isReceived ? '#15803d' : '#dc2626' }]}>
+        <Text style={billStyles.billTitleBannerText}>
+          {inv.isReceived ? '💰 OFFICIAL PAYMENT RECEIPT' : '💸 OFFICIAL PAYMENT VOUCHER'}
+        </Text>
       </View>
 
-      <View style={billStyles.billSummaryBox}>
+      {/* Farmer & Party Information Cards */}
+      <View style={billStyles.billPartyRow}>
+        <View style={[billStyles.billPartyBox, { borderColor: '#16a34a' }]}>
+          <View style={[billStyles.billPartyHeader, { backgroundColor: '#16a34a' }]}>
+            <Text style={billStyles.billPartyHeaderText}>
+              {inv.isReceived ? 'RECEIVED BY (FARMER)' : 'PAID BY (FARMER)'}
+            </Text>
+          </View>
+          <View style={billStyles.billPartyBody}>
+            <Text style={billStyles.billPartyLine}>
+              Name: <Text style={billStyles.billPartyLineBold}>{user?.farmName || inv.receiverName || user?.name || 'Farmer'}</Text>
+            </Text>
+            {farmerDisplayMobile ? (
+              <Text style={billStyles.billPartyLine}>
+                Mobile: <Text style={billStyles.billPartyLineBold}>{farmerDisplayMobile}</Text>
+              </Text>
+            ) : null}
+            {user?.farmAddress ? (
+              <Text style={billStyles.billPartyLine}>
+                Address: <Text style={billStyles.billPartyLineBold}>{user.farmAddress}</Text>
+              </Text>
+            ) : user?.village || user?.district ? (
+              <Text style={billStyles.billPartyLine}>
+                Loc: <Text style={billStyles.billPartyLineBold}>{[user?.village, user?.district].filter(Boolean).join(', ')}</Text>
+              </Text>
+            ) : null}
+          </View>
+        </View>
+
+        <View style={[billStyles.billPartyBox, { borderColor: '#1e40af' }]}>
+          <View style={[billStyles.billPartyHeader, { backgroundColor: '#1e40af' }]}>
+            <Text style={billStyles.billPartyHeaderText}>
+              {inv.isReceived ? 'RECEIVED FROM (PARTY)' : 'PAID TO (PARTY)'}
+            </Text>
+          </View>
+          <View style={billStyles.billPartyBody}>
+            <Text style={billStyles.billPartyLine}>
+              Name: <Text style={billStyles.billPartyLineBold}>{inv.partyName || '-'}</Text>
+            </Text>
+            {partyDisplayMobile ? (
+              <Text style={billStyles.billPartyLine}>
+                Mobile: <Text style={billStyles.billPartyLineBold}>{partyDisplayMobile}</Text>
+              </Text>
+            ) : null}
+            {inv.partyAddress ? (
+              <Text style={billStyles.billPartyLine}>
+                Address: <Text style={billStyles.billPartyLineBold}>{inv.partyAddress}</Text>
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      </View>
+
+      {/* Premium Account & Payment Summary */}
+      <View style={[billStyles.billSummaryBox, { marginBottom: 8 }]}>
+        <View style={billStyles.billSummaryHeaderRow}>
+          <Text style={billStyles.billSummaryTitle}>📊 PAYMENT & BALANCE SUMMARY</Text>
+        </View>
+
         <View style={billStyles.billSummaryLine}>
-          <Text style={billStyles.billSummaryLabel}>Farmer Name</Text>
-          <Text style={billStyles.billSummaryValue}>
-            {inv.receiverName} {user?.mobile ? `(📱 ${user.mobile})` : ''}
+          <Text style={billStyles.billSummaryLabel}>
+            {prevBal < 0
+              ? 'Previous Balance (Payable)'
+              : prevBal > 0
+                ? 'Previous Balance (Receivable)'
+                : 'Previous Balance'}
+          </Text>
+          <Text style={[billStyles.billSummaryValue, prevBal < 0 && { color: '#dc2626' }]}>
+            {prevBal < 0 ? `- ${formatInr(Math.abs(prevBal))}` : formatInr(prevBal)}
           </Text>
         </View>
+
         <View style={billStyles.billSummaryLine}>
-          <Text style={billStyles.billSummaryLabel}>Party Name</Text>
-          <Text style={billStyles.billSummaryValue}>{inv.partyName}</Text>
-        </View>
-        <View style={billStyles.billSummaryLine}>
-          <Text style={billStyles.billSummaryLabel}>Previous Balance</Text>
-          <Text style={billStyles.billSummaryValue}>{formatInr(Math.abs(inv.previousBalance))}</Text>
-        </View>
-        <View style={billStyles.billSummaryLine}>
-          <Text style={billStyles.billSummaryLabel}>{inv.isReceived ? 'Payment Received' : 'Payment Made'}</Text>
+          <Text style={billStyles.billSummaryLabel}>
+            {inv.isReceived ? '(-) Payment Received' : '(+) Payment Paid'}
+            {inv.paymentMode ? ` (${inv.paymentMode})` : ''}
+          </Text>
           <Text style={[billStyles.billSummaryValue, { color: inv.isReceived ? '#16a34a' : '#dc2626' }]}>
-            {formatInr(inv.paymentAmount)}
+            {inv.isReceived ? `- ${formatInr(paidAmt)}` : `+ ${formatInr(paidAmt)}`}
           </Text>
         </View>
-        <View style={[billStyles.billSummaryLine, billStyles.billSummaryNetLine]}>
-          <Text style={billStyles.billSummaryNetLabel}>Net Balance</Text>
-          <Text style={billStyles.billSummaryNetValue}>{formatInr(Math.abs(inv.netBalance))}</Text>
+
+        <View
+          style={[
+            billStyles.billSummaryLine,
+            billStyles.billSummaryNetLine,
+            isSettled && { borderTopColor: '#bbf7d0', backgroundColor: '#f0fdf4' },
+            isNetPayable && { borderTopColor: '#fecaca', backgroundColor: '#fef2f2' },
+          ]}
+        >
+          <Text
+            style={[
+              billStyles.billSummaryNetLabel,
+              isSettled && { color: '#15803d' },
+              isNetPayable && { color: '#dc2626' },
+            ]}
+          >
+            {isSettled
+              ? 'CURRENT BALANCE (SETTLED)'
+              : isNetPayable
+                ? 'CURRENT PAYABLE BALANCE'
+                : 'CURRENT RECEIVABLE BALANCE'}
+          </Text>
+          <Text
+            style={[
+              billStyles.billSummaryNetValue,
+              isSettled && { color: '#15803d' },
+              isNetPayable && { color: '#dc2626' },
+            ]}
+          >
+            {isSettled ? '₹0' : isNetPayable ? `- ${formatInr(Math.abs(netBal))}` : formatInr(netBal)}
+          </Text>
         </View>
       </View>
 
+      {/* Amount in Words */}
+      <View style={[billStyles.billWordsBoxRight, { flex: undefined, marginBottom: 8 }]}>
+        <Text style={billStyles.billWordsLabel}>
+          {inv.isReceived ? 'AMOUNT RECEIVED IN WORDS' : 'AMOUNT PAID IN WORDS'}
+        </Text>
+        <Text style={billStyles.billWordsValue}>{amountToWords(paidAmt)}</Text>
+      </View>
+
+      {/* Professional Footer & Signatory */}
       <View style={billStyles.billFooterRow}>
-        <Text style={billStyles.billFooterThanks}>🌾 Thank you 🌾</Text>
-        <Text style={billStyles.billFooterTerms}>System-generated receipt from the FarmsKing app.</Text>
+        <View style={{ flex: 1.5, gap: 2 }}>
+          <Text style={billStyles.billFooterThanks}>🌾 Thank you! 🌾</Text>
+          <Text style={billStyles.billFooterTerms}>
+            System-generated verified receipt · FarmsKing Platform.{inv.time ? ` (${inv.time})` : ''}
+          </Text>
+        </View>
+        <View style={billStyles.signatoryBox}>
+          <Text style={billStyles.signatorySignature} numberOfLines={1}>
+            {inv.receiverName || user?.name || 'Farmer'}
+          </Text>
+          <View style={billStyles.signatoryLine} />
+          <Text style={billStyles.signatoryText}>Farmer</Text>
+        </View>
       </View>
     </View>
   );
@@ -1001,7 +1140,7 @@ export async function exportBillAsPdf(inv: SavedSaleInvoice, fileName?: string, 
           <div class="footer" style="display: flex; justify-content: space-between; align-items: flex-end; text-align: left;">
             <div>
               🌾 Thank you for your business! 🌾<br/>
-              Computer Generated Bill · FarmsKing Application
+              <span style="font-size: 9px; color: #94a3b8;">Computer Generated Bill · FarmsKing Application</span>
             </div>
             <div style="text-align: center; min-width: 130px;">
               <div style="font-family: 'Georgia', 'Times New Roman', serif; font-style: italic; font-weight: 700; font-size: 14px; color: #0f172a; margin-bottom: 2px;">${inv.farmerName || user?.name || 'Farmer'}</div>
@@ -1173,7 +1312,7 @@ export const billStyles = StyleSheet.create({
   billQrImage: { width: 38, height: 38 },
   billFooterRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingTop: 2 },
   billFooterThanks: { fontSize: 10.5, fontFamily: FONT.bold, color: '#15803d' },
-  billFooterTerms: { fontSize: 8, fontFamily: FONT.medium, color: '#94a3b8', lineHeight: 11 },
+  billFooterTerms: { fontSize: 6.5, fontFamily: FONT.medium, color: '#94a3b8', lineHeight: 9 },
   signatoryBox: { alignItems: 'center', minWidth: 115, maxWidth: 145 },
   signatorySignature: {
     fontSize: 12.5,

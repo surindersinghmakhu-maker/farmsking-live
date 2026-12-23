@@ -5,7 +5,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
 import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
-import { useMarkAllNotificationsRead, useMarkNotificationRead, useMyNotifications } from '@/src/hooks/useNotifications';
+import { navigateToNotificationTarget, useMarkAllNotificationsRead, useMarkNotificationRead, useMyNotifications } from '@/src/hooks/useNotifications';
+import { useRole } from '@/src/store/role-context';
 import { AppNotification, NotificationType } from '@/src/types/api';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { useLanguage } from '@/src/store/language-context';
@@ -35,6 +36,7 @@ function timeAgo(iso: string): string {
 export default function NotificationsScreen() {
   const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
+  const { role } = useRole();
   const { t } = useLanguage();
   const { data: notifications, isLoading } = useMyNotifications();
   const markRead = useMarkNotificationRead();
@@ -42,18 +44,19 @@ export default function NotificationsScreen() {
   const [showPrefsModal, setShowPrefsModal] = useState(false);
 
   const notifList = Array.isArray(notifications) ? notifications : (notifications as any)?.items || (notifications as any)?.notifications || [];
-  // Hide notifications that have already been read
-  const visibleNotifList = notifList.filter((n: any) => !n.isRead);
-  const hasUnread = visibleNotifList.length > 0;
+  // Keep unread notifications until read; keep read notifications for 24h after read (max 48h from creation)
+  const nowMs = Date.now();
+  const visibleNotifList = notifList.filter((n: any) => {
+    if (!n.isRead) return true;
+    const createdMs = n.createdAt ? new Date(n.createdAt).getTime() : 0;
+    const readMs = n.readAt ? new Date(n.readAt).getTime() : createdMs;
+    return nowMs - createdMs <= 48 * 3600 * 1000 && nowMs - readMs <= 24 * 3600 * 1000;
+  });
+  const hasUnread = visibleNotifList.some((n: any) => !n.isRead);
 
   const renderItem = ({ item }: { item: AppNotification }) => {
     const data = (item.data || {}) as Record<string, any>;
     const cropName = typeof data.cropName === 'string' && data.cropName.trim() ? data.cropName.trim() : null;
-    const isChatNotif =
-      item.type === 'ADVISOR_MESSAGE' ||
-      data.kind === 'WHATSAPP_CHAT' ||
-      Boolean(data.senderId) ||
-      (typeof data.route === 'string' && data.route.startsWith('/chat-thread/'));
 
     return (
       <TouchableOpacity
@@ -61,23 +64,7 @@ export default function NotificationsScreen() {
         activeOpacity={0.8}
         onPress={() => {
           if (!item.isRead) markRead.mutate(item.id);
-          if (isChatNotif) {
-            const targetUserId = typeof data.senderId === 'string' && data.senderId
-              ? data.senderId
-              : (typeof data.route === 'string' ? data.route.replace('/chat-thread/', '').split('?')[0] : '');
-            if (targetUserId) {
-              router.push({
-                pathname: '/chat-thread/[userId]',
-                params: { userId: targetUserId, name: data.senderName || item.title },
-              } as any);
-              return;
-            }
-          }
-          if (typeof data.productId === 'string' && data.productId) {
-            router.push(`/(user)/(tabs)/shop?productId=${encodeURIComponent(data.productId)}` as any);
-          } else if (typeof data.route === 'string' && data.route.startsWith('/')) {
-            router.push(data.route as any);
-          }
+          navigateToNotificationTarget(item, { role });
         }}
       >
         <View style={[styles.iconBg, !item.isRead && { backgroundColor: theme.primary }]}>

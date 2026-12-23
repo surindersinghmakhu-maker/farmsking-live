@@ -973,7 +973,10 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
             setPreviewReceipt({
               receiptNo: receipt.receiptNo,
               receiverName: user?.name || farmerName,
+              farmerMobile: user?.farmMobile || user?.mobile,
               partyName: receipt.partyName || partyName,
+              partyMobile: party?.mobile,
+              partyAddress: party?.address,
               isReceived: receipt.isReceived,
               previousBalance: statementPrevBal,
               paymentAmount: Number(receipt.paymentAmount),
@@ -995,11 +998,14 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
       setPreviewReceipt({
         receiptNo: row.billNo && row.billNo !== '—' ? row.billNo : `RCT-${row.id.slice(0, 6).toUpperCase()}`,
         receiverName: farmerName,
+        farmerMobile: user?.farmMobile || user?.mobile,
         partyName: party?.name || partyName,
+        partyMobile: party?.mobile,
+        partyAddress: party?.address,
         isReceived: isPaymentReceived,
-        previousBalance: row.runningBalance + crAmt,
+        previousBalance: statementPrevBal,
         paymentAmount: crAmt,
-        netBalance: row.runningBalance,
+        netBalance: statementClosingBal,
         date: formatDateDDMMYYYY(row.date),
         time: '',
       });

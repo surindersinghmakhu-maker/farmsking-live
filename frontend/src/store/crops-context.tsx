@@ -423,7 +423,8 @@ function toRegisteredCropField(
     }
   }
   const areaText = crop.plot?.area != null ? `${crop.plot.area} ${displayUnit}` : (crop.area != null ? `${crop.area} ${displayUnit}` : '');
-  const sowingDateDisplay = (crop.notes ? crop.notes.replace(/\s*\[UNIT:.*?\]/g, '').replace(/\s*\([^)]*\)/g, '').trim() : '') || (crop.sowingDate ? formatDateDisplay(crop.sowingDate) : '');
+  // Strip all internal bracketed metadata tags (e.g. [UNIT:...], [FARMER_CONFIRMED_REVIEW:...]) from notes
+  const sowingDateDisplay = (crop.notes ? crop.notes.replace(/\s*\[[^\]]*\]/g, '').replace(/\s*\([^)]*\)/g, '').trim() : '') || (crop.sowingDate ? formatDateDisplay(crop.sowingDate) : '');
 
   let formattedCropId = crop.cropId || crop.id;
   if (formattedCropId && formattedCropId.startsWith('C-')) {

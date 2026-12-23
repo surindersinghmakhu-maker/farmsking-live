@@ -3831,7 +3831,7 @@ export default function AgriStoreScreen({
                 </View>
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Text style={styles.cartFooterAction}>Proceed to Checkout</Text>
+                <Text style={styles.cartFooterAction}>Place Order</Text>
                 <Ionicons name="arrow-forward" size={16} color="#ffffff" />
               </View>
             </TouchableOpacity>

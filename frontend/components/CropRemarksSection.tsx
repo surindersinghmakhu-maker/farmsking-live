@@ -35,6 +35,9 @@ interface CropRemarksSectionProps {
   fieldName?: string;
   cropName?: string;
   readOnly?: boolean;
+  maxAudioSeconds?: number;
+  audioOnly?: boolean;
+  headingLabel?: string;
 }
 
 /**
@@ -53,7 +56,11 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
   fieldName = 'Field Plot',
   cropName = 'Field Crop',
   readOnly = false,
+  maxAudioSeconds = MAX_AUDIO_SECONDS,
+  audioOnly = false,
+  headingLabel,
 }) => {
+  const effectiveMaxAudioSeconds = Math.max(15, maxAudioSeconds);
   const [activeTab, setActiveTab] = useState<'VOICE' | 'TEXT'>(audioUri ? 'VOICE' : 'TEXT');
   const [isRecording, setIsRecording] = useState(false);
   const [secondsElapsed, setSecondsElapsed] = useState(0);
@@ -71,17 +78,33 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
 
   // Native Audio Recorder & Player (Android / iOS)
   const nativeRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
-  const nativePlayer = useAudioPlayer(Platform.OS !== 'web' && resolvedAudioUrl ? resolvedAudioUrl : null);
+  const nativePlayer = useAudioPlayer(
+    Platform.OS !== 'web' && resolvedAudioUrl ? { uri: resolvedAudioUrl } : null,
+  );
   const nativePlayerStatus = useAudioPlayerStatus(nativePlayer);
+  const lastLoadedAudioUrlRef = useRef<string | null>(
+    Platform.OS !== 'web' ? resolvedAudioUrl : null,
+  );
 
   useEffect(() => {
-    if (Platform.OS !== 'web' && resolvedAudioUrl) {
+    if (Platform.OS === 'web' || !resolvedAudioUrl) return;
+    // Ensure playback routes to main speaker even when Doctor opens read-only gallery
+    setAudioModeAsync({
+      allowsRecording: false,
+      playsInSilentMode: true,
+      shouldRouteThroughEarpiece: false,
+      interruptionMode: 'doNotMix',
+    }).catch(() => {});
+
+    // Only call replace when the URL actually changes after initial mount
+    if (lastLoadedAudioUrlRef.current !== resolvedAudioUrl) {
+      lastLoadedAudioUrlRef.current = resolvedAudioUrl;
       try {
-        nativePlayer.replace(resolvedAudioUrl);
+        nativePlayer.replace({ uri: resolvedAudioUrl });
         nativePlayer.muted = false;
         nativePlayer.volume = 1.0;
       } catch {
-        // ignore replace failure on initial mount
+        // ignore replace failure
       }
     }
   }, [resolvedAudioUrl]);
@@ -130,12 +153,14 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
     if (Platform.OS !== 'web') {
       try {
         await nativeRecorder.stop();
-        const uri = nativeRecorder.uri;
+        const uri = nativeRecorder.uri || (nativeRecorder as any).getStatus?.()?.url || null;
         if (uri && onChangeAudioUri) {
           onChangeAudioUri(uri);
+        } else if (!uri) {
+          setAudioError('Recording finished but no audio file was created. Please try again.');
         }
-      } catch {
-        // ignore stop failure
+      } catch (err: any) {
+        setAudioError(err?.message || 'Could not save voice recording.');
       } finally {
         await setAudioModeAsync({
           allowsRecording: false,
@@ -149,6 +174,9 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
     }
     if (recorderRef.current && recorderRef.current.state !== 'inactive') {
       try {
+        if (typeof recorderRef.current.requestData === 'function') {
+          recorderRef.current.requestData();
+        }
         recorderRef.current.stop();
       } catch {
         // ignore stop failure
@@ -166,11 +194,18 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
           setAudioError('Microphone permission denied. Allow mic access in Settings to record voice notes.');
           return;
         }
-        await setAudioModeAsync({
-          allowsRecording: true,
-          playsInSilentMode: true,
-          shouldRouteThroughEarpiece: false,
-        });
+        try {
+          await setAudioModeAsync({
+            allowsRecording: true,
+            playsInSilentMode: true,
+            shouldRouteThroughEarpiece: false,
+          });
+        } catch {
+          await setAudioModeAsync({
+            allowsRecording: true,
+            playsInSilentMode: true,
+          }).catch(() => {});
+        }
         await nativeRecorder.prepareToRecordAsync();
         nativeRecorder.record();
         setSecondsElapsed(0);
@@ -178,9 +213,9 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
 
         timerRef.current = setInterval(() => {
           setSecondsElapsed((prev) => {
-            if (prev + 1 >= MAX_AUDIO_SECONDS) {
+            if (prev + 1 >= effectiveMaxAudioSeconds) {
               stopRecording();
-              return MAX_AUDIO_SECONDS;
+              return effectiveMaxAudioSeconds;
             }
             return prev + 1;
           });
@@ -224,9 +259,12 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
       recorder.onstop = () => {
         stopTracksAndTimer();
         if (chunksRef.current.length > 0 && onChangeAudioUri) {
-          const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+          const cleanMime = (recorder.mimeType || 'audio/webm').split(';')[0].trim() || 'audio/webm';
+          const blob = new Blob(chunksRef.current, { type: cleanMime });
           const blobUrl = URL.createObjectURL(blob);
           onChangeAudioUri(blobUrl);
+        } else {
+          setAudioError('No audio captured. Please check your microphone and try again.');
         }
       };
 
@@ -237,9 +275,9 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
 
       timerRef.current = setInterval(() => {
         setSecondsElapsed((prev) => {
-          if (prev + 1 >= MAX_AUDIO_SECONDS) {
+          if (prev + 1 >= effectiveMaxAudioSeconds) {
             stopRecording();
-            return MAX_AUDIO_SECONDS;
+            return effectiveMaxAudioSeconds;
           }
           return prev + 1;
         });
@@ -255,13 +293,18 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
   };
 
   const toggleInlinePlay = async () => {
+    setAudioError(null);
     if (Platform.OS === 'web' && audioElRef.current) {
       if (isPlayingAudio) {
         audioElRef.current.pause();
       } else {
         audioElRef.current.muted = false;
         audioElRef.current.volume = 1.0;
-        audioElRef.current.play().catch(() => {});
+        audioElRef.current.play().catch(() => {
+          if (resolvedAudioUrl) {
+            setAudioError('Could not play audio inline. Tap to open in browser.');
+          }
+        });
       }
       return;
     }
@@ -277,6 +320,9 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
             shouldRouteThroughEarpiece: false,
             interruptionMode: 'doNotMix',
           }).catch(() => {});
+          if (!nativePlayerStatus?.isLoaded) {
+            nativePlayer.replace({ uri: resolvedAudioUrl });
+          }
           nativePlayer.muted = false;
           nativePlayer.volume = 1.0;
           if (nativePlayerStatus?.didJustFinish) {
@@ -285,7 +331,9 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
           nativePlayer.play();
         }
       } catch {
-        Linking.openURL(resolvedAudioUrl).catch(() => {});
+        Linking.openURL(resolvedAudioUrl).catch(() => {
+          setAudioError('Unable to play this voice note on this device.');
+        });
       }
       return;
     }
@@ -303,7 +351,7 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
       <View style={styles.headerRow}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
           <Ionicons name="chatbox-ellipses" size={17} color="#7c3aed" />
-          <Text style={styles.sectionHeading}>Remarks & Voice Note</Text>
+          <Text style={styles.sectionHeading}>{headingLabel || 'Remarks & Voice Note'}</Text>
         </View>
         <View style={styles.statusBadgesRow}>
           {audioUri ? (
@@ -311,7 +359,7 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
               <Text style={styles.badgeActiveText}>Voice ✓</Text>
             </View>
           ) : null}
-          {remarksText.trim().length > 0 ? (
+          {!audioOnly && remarksText.trim().length > 0 ? (
             <View style={styles.badgeActive}>
               <Text style={styles.badgeActiveText}>Text ✓</Text>
             </View>
@@ -324,13 +372,13 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
         <View style={styles.subHeaderRow}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             <Ionicons name="mic" size={13} color="#7c3aed" />
-            <Text style={styles.subLabel}>Voice Note (Max 60s)</Text>
+            <Text style={styles.subLabel}>Voice Note (Max {effectiveMaxAudioSeconds}s)</Text>
           </View>
           {isRecording ? (
             <View style={styles.recPill}>
               <View style={styles.recDot} />
               <Text style={styles.recTimeText}>
-                {formatTimer(secondsElapsed)} / 01:00
+                {formatTimer(secondsElapsed)} / {formatTimer(effectiveMaxAudioSeconds)}
               </Text>
             </View>
           ) : null}
@@ -341,14 +389,14 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
             <View
               style={[
                 styles.progressFill,
-                { width: `${Math.min(100, (secondsElapsed / MAX_AUDIO_SECONDS) * 100)}%` },
+                { width: `${Math.min(100, (secondsElapsed / effectiveMaxAudioSeconds) * 100)}%` },
               ]}
             />
           </View>
         )}
 
-        {/* IF NOT RECORDED YET (OR CURRENTLY RECORDING): SHOW SINGLE COMPACT RECORD BUTTON */}
-        {!readOnly && !resolvedAudioUrl ? (
+        {/* SHOW RECORD / STOP BUTTON WHEN NOT RECORDED YET OR CURRENTLY RECORDING */}
+        {!readOnly && (!resolvedAudioUrl || isRecording) ? (
           <TouchableOpacity
             style={[styles.compactRecordBtn, isRecording && { backgroundColor: '#dc2626' }]}
             activeOpacity={0.85}
@@ -356,13 +404,13 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
           >
             <Ionicons name={isRecording ? 'stop-circle' : 'mic'} size={15} color="#ffffff" />
             <Text style={styles.compactRecordBtnText}>
-              {isRecording ? 'Stop Recording' : 'Record Voice Note (Max 60s)'}
+              {isRecording ? 'Stop Recording' : `Record Voice Note (Max ${effectiveMaxAudioSeconds}s)`}
             </Text>
           </TouchableOpacity>
         ) : null}
 
-        {/* IF RECORDED: RECORD BUTTON IS REMOVED! SHOW ONLY COMPACT SLEEK AUDIO PLAYER ROW */}
-        {resolvedAudioUrl ? (
+        {/* IF RECORDED (AND NOT CURRENTLY RE-RECORDING): SHOW COMPACT SLEEK AUDIO PLAYER ROW */}
+        {resolvedAudioUrl && !isRecording ? (
           <View style={styles.compactAudioBar}>
             <TouchableOpacity style={styles.compactPlayBtn} onPress={toggleInlinePlay}>
               <Ionicons name={isPlayingAudio ? 'pause' : 'play'} size={13} color="#ffffff" />
@@ -382,6 +430,7 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
                   onPlay: () => setIsPlayingAudio(true),
                   onPause: () => setIsPlayingAudio(false),
                   onEnded: () => setIsPlayingAudio(false),
+                  onError: () => setAudioError('Unable to load voice note.'),
                   style: {
                     width: '100%',
                     height: '28px',
@@ -434,6 +483,7 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
       </View>
 
       {/* ── 2. WRITTEN REMARKS SECTION (LOWER, COMPACT) ── */}
+      {!audioOnly && (
       <View style={styles.compactBlock}>
         <View style={styles.subHeaderRow}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
@@ -474,6 +524,7 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
           />
         )}
       </View>
+      )}
     </View>
   );
 };

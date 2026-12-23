@@ -68,6 +68,8 @@ model NurseryBatch {
   soldQty             Int          @default(0)
   keptInStockQty      Int          @default(0)
   reservedQty         Int          @default(0)
+  estimatedReadyQty   Int          @default(0)
+  bedMaterialsJson    Json?
   revenueEarned       Decimal      @default(0) @db.Decimal(12, 2)
   status              String       @default("GROWING") // GROWING | READY | COMPLETED
   notes               String?
@@ -236,6 +238,18 @@ model NurseryBookingOrder {
   commissionAmount            Decimal   @default(0) @db.Decimal(12, 2)
   commissionAddedToOutstanding Boolean  @default(false)
   expectedDeliveryDate        DateTime?
+  bookingDate                 DateTime  @default(now())
+  orderValidDate              DateTime?
+  perPlantDiscount            Decimal   @default(0) @db.Decimal(12, 2)
+  deliveryMethod              String    @default("SELF_PICKUP") // SELF_PICKUP | NURSERY_DELIVERY | TRANSPORT
+  isReferred                  Boolean   @default(false)
+  referrerPartyId             String?
+  referrerName                String?
+  itemsJson                   Json?
+  cancelReason                String?
+  cancelledBy                 String?   // NURSERY_EXPIRED | FARMER
+  forfeitedToIncome           Boolean   @default(false)
+  refundablePayable           Decimal   @default(0) @db.Decimal(12, 2)
   status                      String    @default("PENDING") // PENDING | CONFIRMED | READY | COMPLETED | CANCELLED
   completedAt                 DateTime?
   notes                       String?
@@ -280,4 +294,38 @@ model NurseryTransaction {
   @@index([ownerId])
   @@index([flowType])
   @@map("nursery_transactions")
+}
+
+model NurseryInputCategory {
+  id        String   @id @default(uuid())
+  ownerId   String
+  name      String
+  createdAt DateTime @default(now())
+
+  @@unique([ownerId, name])
+  @@index([ownerId])
+  @@map("nursery_input_categories")
+}
+
+model NurseryInputItem {
+  id              String   @id @default(uuid())
+  ownerId         String
+  name            String
+  category        String   @default("SEEDS") // SEEDS | PLANTS | CUTTINGS | VERMICOMPOST | FERTILIZER | OTHER | Custom
+  unit            String   @default("PCS")   // KG | PACKET | PCS | BAG | TRAY | PLANT | LITRE
+  purchasedQty    Float    @default(0)
+  soldQty         Float    @default(0)
+  usedInBedQty    Float    @default(0)
+  availableQty    Float    @default(0)
+  avgBuyRate      Decimal  @default(0) @db.Decimal(12, 2)
+  defaultSellRate Decimal  @default(0) @db.Decimal(12, 2)
+  supplierPartyId String?
+  supplierName    String?
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([ownerId])
+  @@index([category])
+  @@map("nursery_input_items")
 }

@@ -148,4 +148,52 @@ export class LabourController {
     const farmerId = getEffectiveFarmerId(user);
     return this.labourService.getWorkerStatement(farmerId, workerId);
   }
+
+  @Get('tasks/my')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.CUSTOMER, Role.LABOUR, Role.FARMER, Role.ADMIN, Role.SUPER_ADMIN)
+  getMyWorkerTasks(@CurrentUser() user: AuthUser) {
+    return this.labourService.getMyWorkerTasks(user.id);
+  }
+
+  @Get('tasks')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.FARMER, Role.SUPERVISOR, Role.ADMIN, Role.SUPER_ADMIN)
+  async getFarmerWorkerTasks(@CurrentUser() user: AuthUser, @Query('workerId') workerId?: string) {
+    await this.labourService.assertSupervisorLabourAccess(user, 'view');
+    const farmerId = getEffectiveFarmerId(user);
+    return this.labourService.getFarmerWorkerTasks(farmerId, workerId);
+  }
+
+  @Post('tasks')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.CUSTOMER, Role.LABOUR, Role.FARMER, Role.SUPERVISOR, Role.ADMIN, Role.SUPER_ADMIN)
+  createLabourTask(
+    @CurrentUser() user: AuthUser,
+    @Body() body: { workerId?: string; title: string; notes?: string; dueDate?: string; photoUrl?: string; asRole?: 'FARMER' | 'LABOUR' },
+  ) {
+    return this.labourService.createLabourTask(user, body);
+  }
+
+  @Patch('tasks/:id/status')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.CUSTOMER, Role.LABOUR, Role.FARMER, Role.SUPERVISOR, Role.ADMIN, Role.SUPER_ADMIN)
+  updateLabourTaskStatus(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: { status: 'DONE' | 'DELAYED' | 'CANCELLED' },
+  ) {
+    return this.labourService.updateLabourTaskStatus(user, id, body.status);
+  }
+
+  @Patch('tasks/:id/photo')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.CUSTOMER, Role.LABOUR, Role.FARMER, Role.SUPERVISOR, Role.ADMIN, Role.SUPER_ADMIN)
+  updateLabourTaskPhoto(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: { photoUrl: string },
+  ) {
+    return this.labourService.updateLabourTaskPhoto(user, id, body.photoUrl);
+  }
 }

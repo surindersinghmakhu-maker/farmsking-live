@@ -25,11 +25,37 @@ model LabourWorker {
   workEntries     LabourWorkEntry[]
   payments        LabourPayment[]
   spraysPerformed Spray[]
+  tasks           LabourTask[]
 
   @@index([farmerId])
   @@index([farmId])
   @@index([mobile])
   @@map("labour_workers")
+}
+
+model LabourTask {
+  id              String       @id @default(uuid())
+  farmerId        String
+  workerId        String
+  worker          LabourWorker @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  title           String
+  notes           String?
+  dueDate         DateTime
+  status          String       @default("PENDING") // PENDING | DONE | DELAYED | CANCELLED
+  photoUrl        String?
+  createdByRole   String       @default("LABOUR")  // FARMER | LABOUR | SUPERVISOR
+  createdByUserId String
+  completedAt     DateTime?
+  delayedAt       DateTime?
+  cancelledAt     DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  deletedAt       DateTime?
+
+  @@index([workerId])
+  @@index([farmerId])
+  @@index([dueDate])
+  @@map("labour_tasks")
 }
 
 model LabourEntry {

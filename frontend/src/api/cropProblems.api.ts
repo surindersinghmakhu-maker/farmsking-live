@@ -17,6 +17,7 @@ export interface CreateCropProblemPayload {
 export interface RespondCropProblemPayload {
   advisorResponse?: string;
   recommendedProduct?: string;
+  advisorAudioUrl?: string;
   followUpDate?: string;
   status?: CropProblemStatus;
 }

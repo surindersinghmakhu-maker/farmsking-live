@@ -717,7 +717,7 @@ export default function MoreScreen() {
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      style={[styles.row, { borderBottomWidth: 0 }]}
+                      style={[styles.row, { borderBottomColor: colors.cardBorder }]}
                       activeOpacity={0.7}
                       onPress={() => router.push('/advisor-profile' as any)}
                     >
@@ -732,6 +732,23 @@ export default function MoreScreen() {
                           {isActiveGardenAdvisor
                             ? 'Garden Specialization, Working Hours & Consultation Rate'
                             : 'Specialization, Working Hours & Consultation Rate'}
+                        </Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={18} color="#64748b" />
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[styles.row, { borderBottomWidth: 0 }]}
+                      activeOpacity={0.7}
+                      onPress={() => router.push('/my-commission' as any)}
+                    >
+                      <View style={[styles.rowIconBg, { backgroundColor: '#f3e8ff' }]}>
+                        <Ionicons name="ribbon-outline" size={18} color="#7c3aed" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.rowLabel, { color: colors.text }]}>{t('myCommission', 'My Commission')}</Text>
+                        <Text style={[styles.rowSubLabel, { color: colors.textMuted }]}>
+                          {t('myCommissionSub', 'Referrals, linked hisab & commission earnings')}
                         </Text>
                       </View>
                       <Ionicons name="chevron-forward" size={18} color="#64748b" />

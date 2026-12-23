@@ -86,6 +86,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -206,6 +209,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -288,6 +294,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -370,6 +379,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -462,6 +474,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -561,6 +576,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -664,6 +682,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -767,6 +788,9 @@ export declare class UsersController {
             profileRejectionReason: string | null;
             createdAt: Date;
             deletedAt: Date | null;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -872,6 +896,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -964,6 +991,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -1049,6 +1079,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -1187,6 +1220,9 @@ export declare class UsersController {
             deletedAt: Date | null;
             lastSeenAt: Date | null;
             totalOnlineSeconds: number;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -1272,6 +1308,9 @@ export declare class UsersController {
             deletedAt: Date | null;
             lastSeenAt: Date | null;
             totalOnlineSeconds: number;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -1356,6 +1395,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -1439,6 +1481,9 @@ export declare class UsersController {
             deletedAt: Date | null;
             lastSeenAt: Date | null;
             totalOnlineSeconds: number;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -1524,6 +1569,9 @@ export declare class UsersController {
             deletedAt: Date | null;
             lastSeenAt: Date | null;
             totalOnlineSeconds: number;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -1609,6 +1657,9 @@ export declare class UsersController {
             deletedAt: Date | null;
             lastSeenAt: Date | null;
             totalOnlineSeconds: number;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -1694,6 +1745,9 @@ export declare class UsersController {
             deletedAt: Date | null;
             lastSeenAt: Date | null;
             totalOnlineSeconds: number;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -1779,6 +1833,9 @@ export declare class UsersController {
             deletedAt: Date | null;
             lastSeenAt: Date | null;
             totalOnlineSeconds: number;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -1863,6 +1920,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -1946,6 +2006,9 @@ export declare class UsersController {
             deletedAt: Date | null;
             lastSeenAt: Date | null;
             totalOnlineSeconds: number;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -2085,6 +2148,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -2173,6 +2239,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -2258,6 +2327,9 @@ export declare class UsersController {
             deletedAt: Date | null;
             lastSeenAt: Date | null;
             totalOnlineSeconds: number;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -2341,6 +2413,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -2411,6 +2486,7 @@ export declare class UsersController {
         isPhoneVerified: boolean;
         createdAt: Date;
         updatedAt: Date;
+        nurseryPlanTier: string | null;
         status: import(".prisma/client").$Enums.PartnerApplicationStatus;
         storeName: string | null;
         sellerType: import(".prisma/client").$Enums.SellerType | null;
@@ -2459,6 +2535,7 @@ export declare class UsersController {
             isPhoneVerified: boolean;
             createdAt: Date;
             updatedAt: Date;
+            nurseryPlanTier: string | null;
             status: import(".prisma/client").$Enums.PartnerApplicationStatus;
             storeName: string | null;
             sellerType: import(".prisma/client").$Enums.SellerType | null;
@@ -2508,6 +2585,7 @@ export declare class UsersController {
             isPhoneVerified: boolean;
             createdAt: Date;
             updatedAt: Date;
+            nurseryPlanTier: string | null;
             status: import(".prisma/client").$Enums.PartnerApplicationStatus;
             storeName: string | null;
             sellerType: import(".prisma/client").$Enums.SellerType | null;
@@ -2681,6 +2759,9 @@ export declare class UsersController {
             deletedAt: Date | null;
             lastSeenAt: Date | null;
             totalOnlineSeconds: number;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
             employerFarmer: {
                 id: string;
                 kingId: string | null;
@@ -2856,6 +2937,9 @@ export declare class UsersController {
             createdAt: Date;
             updatedAt: Date;
             deletedAt: Date | null;
+            nurseryPlanTier: string | null;
+            nurseryPlanActivatedAt: Date | null;
+            nurseryPlanExpiresAt: Date | null;
         };
         farmCount: number;
         walletBalance: number;
@@ -2954,6 +3038,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -3036,6 +3123,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -3169,6 +3259,9 @@ export declare class UsersController {
         updatedAt: Date;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
     } | {
         wasHardDeleted: boolean;
         message: string;
@@ -3233,6 +3326,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -3318,6 +3414,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -3403,6 +3502,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -3496,6 +3598,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -3578,6 +3683,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -3660,6 +3768,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -3742,6 +3853,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;
@@ -3824,6 +3938,9 @@ export declare class UsersController {
         deletedAt: Date | null;
         lastSeenAt: Date | null;
         totalOnlineSeconds: number;
+        nurseryPlanTier: string | null;
+        nurseryPlanActivatedAt: Date | null;
+        nurseryPlanExpiresAt: Date | null;
         employerFarmer: {
             id: string;
             kingId: string | null;

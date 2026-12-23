@@ -44,6 +44,16 @@ export interface NurseryBatch {
   soldQty: number;
   keptInStockQty: number;
   reservedQty: number;
+  estimatedReadyQty?: number;
+  bedMaterialsJson?: Array<{
+    inputItemId: string;
+    itemName: string;
+    category: string;
+    qty: number;
+    unit: string;
+    rate: number;
+    totalCost: number;
+  }> | null;
   revenueEarned: number | string;
   status: 'GROWING' | 'READY' | 'COMPLETED' | string;
   notes?: string | null;
@@ -153,8 +163,40 @@ export interface NurseryBookingOrder {
   commissionAmount: number | string;
   commissionAddedToOutstanding: boolean;
   expectedDeliveryDate?: string | null;
+  bookingDate?: string | null;
+  orderValidDate?: string | null;
+  perPlantDiscount?: number | string;
+  deliveryMethod?: string | null;
+  isReferred?: boolean;
+  referrerPartyId?: string | null;
+  referrerName?: string | null;
+  cancelReason?: string | null;
+  cancelledBy?: string | null;
+  forfeitedToIncome?: boolean;
+  refundablePayable?: number | string;
   status: string;
   createdAt: string;
+}
+
+export interface NurseryInputCategory {
+  id: string;
+  name: string;
+}
+
+export interface NurseryInputItem {
+  id: string;
+  name: string;
+  category: string;
+  unit: string;
+  purchasedQty: number;
+  soldQty: number;
+  usedInBedQty: number;
+  availableQty: number;
+  avgBuyRate: number | string;
+  defaultSellRate: number | string;
+  supplierPartyId?: string | null;
+  supplierName?: string | null;
+  notes?: string | null;
 }
 
 export interface NurseryTransaction {
@@ -171,6 +213,7 @@ export interface NurseryTransaction {
   netProfit: number | string;
   paymentMode: string;
   txDate: string;
+  notes?: string | null;
 }
 
 export interface NurseryDashboardData {
@@ -201,6 +244,9 @@ export interface NurseryDashboardData {
   seedLots: SeedProductionLot[];
   bookings: NurseryBookingOrder[];
   transactions: NurseryTransaction[];
+  inputCategories?: NurseryInputCategory[];
+  inputItems?: NurseryInputItem[];
+  saleBills?: any[];
   farmPlots?: { id: string; name: string; area: number; cropCycles: { id: string; cropName: string; variety?: string | null; status: string }[] }[];
 }
 
@@ -221,7 +267,7 @@ export const updateBatchGermination = async (id: string, payload: any) => (await
 export const logBatchGrafting = async (id: string, payload: any) => (await apiClient.patch(`/nursery/batches/${id}/grafting`, payload)).data;
 export const completeNurseryBatch = async (id: string, payload: any) => (await apiClient.post(`/nursery/batches/${id}/complete`, payload)).data;
 export const createNurseryDose = async (payload: any) => (await apiClient.post('/nursery/doses', payload)).data;
-export const updateNurseryDoseStatus = async (id: string, status: string) => (await apiClient.patch(`/nursery/doses/${id}/status`, { status })).data;
+export const updateNurseryDoseStatus = async (id: string, status: string, cost?: number) => (await apiClient.patch(`/nursery/doses/${id}/status`, { status, cost })).data;
 export const createNurseryLabourTask = async (payload: any) => (await apiClient.post('/nursery/labour-tasks', payload)).data;
 export const completeNurseryLabourTask = async (id: string) => (await apiClient.post(`/nursery/labour-tasks/${id}/complete`)).data;
 export const logNurseryStockLoss = async (id: string, payload: any) => (await apiClient.post(`/nursery/stock/${id}/loss`, payload)).data;
@@ -229,6 +275,33 @@ export const createSeedProductionLot = async (payload: any) => (await apiClient.
 export const recordNurseryTransaction = async (payload: any) => (await apiClient.post('/nursery/transactions', payload)).data;
 export const createNurseryBooking = async (payload: any) => (await apiClient.post('/nursery/bookings', payload)).data;
 export const completeNurseryBooking = async (id: string, payload: any) => (await apiClient.post(`/nursery/bookings/${id}/complete`, payload)).data;
+export const extendBookingValidDate = async (id: string, orderValidDate: string) => (await apiClient.patch(`/nursery/bookings/${id}/extend`, { orderValidDate })).data;
+export const cancelNurseryBooking = async (id: string, payload: { cancelledBy: 'NURSERY_EXPIRED' | 'FARMER'; cancelReason?: string }) => (await apiClient.post(`/nursery/bookings/${id}/cancel`, payload)).data;
+export const createNurseryInputCategory = async (name: string) => (await apiClient.post('/nursery/input-categories', { name })).data;
+export const recordNurseryPurchase = async (payload: any) => (await apiClient.post('/nursery/purchases', payload)).data;
+export const recordNurseryMultiItemSale = async (payload: any) => (await apiClient.post('/nursery/sales', payload)).data;
+export const updateBatchEstimatedQty = async (id: string, estimatedReadyQty: number) => (await apiClient.patch(`/nursery/batches/${id}/estimated-qty`, { estimatedReadyQty })).data;
+export interface NurseryMarketplaceItem {
+  id: string;
+  nurseryOwnerId: string;
+  nurseryName: string;
+  nurseryKingId?: string | null;
+  nurseryMobile?: string | null;
+  location: string;
+  plantName: string;
+  variety?: string | null;
+  plantType: string;
+  isGrafted: boolean;
+  availableQty: number;
+  sellingPricePerPlant: number;
+  locationTag?: string | null;
+}
+
+export const getNurseryMarketplace = async (q?: string): Promise<NurseryMarketplaceItem[]> => {
+  const { data } = await apiClient.get<NurseryMarketplaceItem[]>('/nursery/marketplace', { params: q ? { q } : undefined });
+  return data;
+};
+
 export const transferNurseryToOwnFarm = async (payload: any) => (await apiClient.post('/nursery/transfer-to-farm', payload)).data;
 export const getMyNurseryCommissions = async (): Promise<{
   totalCommission: number;

@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
@@ -88,44 +88,54 @@ export function SprayScheduleCards({
   }, [itemsRaw, activitySchedulesRaw]);
   const [isAltRevealed, setIsAltRevealed] = useState(false);
 
+  const autoSkippedIdsRef = useRef<Set<string>>(new Set());
+
   const today = useMemo(() => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
     return d;
   }, []);
 
-  // Process items: Auto-skip any pending item that is > 5 days late (6th day or later)
-  const processedItems = useMemo(() => {
-    return items.map((item) => {
-      if (item.status === 'PENDING' || item.status === 'OVERDUE') {
-        const scheduled = toLocalCalendarDate(item.scheduledDate);
-        const daysLate = Math.round((today.getTime() - scheduled.getTime()) / (1000 * 60 * 60 * 24));
-        if (daysLate >= 6) {
-          return { ...item, status: 'SKIPPED' as const };
-        }
-      }
-      return item;
+  // Keep delayed task pending for up to 3 days (hiding upcoming), UNLESS an upcoming task is < 3 days away (<= 2 days),
+  // in which case auto-skip the delayed task so the upcoming task is shown immediately.
+  const shouldAutoSkipDelayed = useMemo(() => {
+    const DAY_MS = 1000 * 60 * 60 * 24;
+    const nextFutureTask = items.find((i) => {
+      if (i.status !== 'PENDING' && i.status !== 'OVERDUE') return false;
+      const diffDays = Math.round((toLocalCalendarDate(i.scheduledDate).getTime() - today.getTime()) / DAY_MS);
+      return diffDays >= 0;
     });
+    const daysUntilNext = nextFutureTask
+      ? Math.round((toLocalCalendarDate(nextFutureTask.scheduledDate).getTime() - today.getTime()) / DAY_MS)
+      : Infinity;
+
+    return (item: (typeof items)[number]) => {
+      if (item.status !== 'PENDING' && item.status !== 'OVERDUE') return false;
+      const daysLate = Math.round((today.getTime() - toLocalCalendarDate(item.scheduledDate).getTime()) / DAY_MS);
+      if (daysLate <= 0) return false;
+      if (daysLate > 3) return true;
+      return daysUntilNext <= 2;
+    };
   }, [items, today]);
 
-  // Persist auto-skipped items (>= 6 days late) to backend DB
+  const processedItems = useMemo(() => {
+    return items.map((item) => (shouldAutoSkipDelayed(item) ? { ...item, status: 'SKIPPED' as const } : item));
+  }, [items, shouldAutoSkipDelayed]);
+
+  // Persist auto-skipped items to backend DB once per item
   useEffect(() => {
     if (!items.length) return;
-    const todayMs = new Date().setHours(0, 0, 0, 0);
     items.forEach((item: any) => {
-      if (item.status === 'PENDING' || item.status === 'OVERDUE') {
-        const schedMs = toLocalCalendarDate(item.scheduledDate).getTime();
-        const daysLate = Math.round((todayMs - schedMs) / (1000 * 60 * 60 * 24));
-        if (daysLate >= 6) {
-          if (item._source === 'ACTIVITY_SCHEDULE') {
-            updateActivityMutation.mutate({ id: item.id, payload: { status: 'SKIPPED' } });
-          } else {
-            updateItemMutation.mutate({ id: item.id, payload: { status: 'SKIPPED' } });
-          }
+      if (shouldAutoSkipDelayed(item) && !autoSkippedIdsRef.current.has(item.id)) {
+        autoSkippedIdsRef.current.add(item.id);
+        if (item._source === 'ACTIVITY_SCHEDULE') {
+          updateActivityMutation.mutate({ id: item.id, payload: { status: 'SKIPPED' } });
+        } else {
+          updateItemMutation.mutate({ id: item.id, payload: { status: 'SKIPPED' } });
         }
       }
     });
-  }, [itemsRaw, activitySchedulesRaw]);
+  }, [items, shouldAutoSkipDelayed]);
 
   if (items.length === 0) {
     return (
@@ -153,7 +163,7 @@ export function SprayScheduleCards({
     : '';
   const upcomingPendingLabel =
     upcoming?.status === 'OVERDUE' || upcomingDaysLate > 0
-      ? `${upcomingDaysLate} Days Overdue`
+      ? `Pending · ${upcomingDaysLate}d Late`
       : upcomingDiffDays === 0
         ? 'Today'
         : `${upcomingDiffDays} Days Left`;
@@ -223,7 +233,9 @@ export function SprayScheduleCards({
               onPress={() => setIsAltRevealed((v) => !v)}
               {...webHoverProps}
             >
-              <Text style={[styles.sprayCardEyebrow, { color: '#ffffff' }]}>Upcoming Schedule:</Text>
+              <Text style={[styles.sprayCardEyebrow, { color: '#ffffff' }]}>
+                {upcomingDaysLate > 0 ? 'Pending Crop Task:' : 'Upcoming Crop Task:'}
+              </Text>
               <Text style={[styles.sprayCardProductInline, { color: '#ffffff' }]} numberOfLines={1}>
                 {upcoming.recommendedProduct || 'Spray Item'}
               </Text>

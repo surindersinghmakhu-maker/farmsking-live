@@ -970,7 +970,18 @@ export const AdvisorDashboardView: React.FC = () => {
                         },
                       ]}
                     >
-                      {meta.label}
+                      {t(
+                        key === 'SUBMISSIONS'
+                          ? 'advisorRequestsTab'
+                          : key === 'TODAY'
+                            ? 'advisorTodayTab'
+                            : key === 'WEATHER'
+                              ? 'advisorWeatherTab'
+                              : key === 'NO_SCHEDULE'
+                                ? 'advisorUnscheduledTab'
+                                : 'advisorRenewalTab',
+                        meta.label,
+                      )}
                     </Text>
                     {count > 0 ? (
                       <View

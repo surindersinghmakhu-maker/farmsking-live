@@ -1551,7 +1551,7 @@ export const GardenerDashboardView: React.FC = () => {
                     style={styles.rolePill}
                   >
                     <Ionicons name="leaf" size={11} color="#ffffff" />
-                    <Text style={styles.rolePillText}>Gardener</Text>
+                    <Text style={styles.rolePillText}>{t('gardenerRole', 'Gardener')}</Text>
                   </LinearGradient>
                 </View>
               </LinearGradient>
@@ -1689,7 +1689,7 @@ export const GardenerDashboardView: React.FC = () => {
           <View style={styles.sectionHeaderRow}>
             <View style={styles.sectionTitleWithIcon}>
               <Ionicons name="leaf" size={19} color="#16a34a" />
-              <Text style={[styles.sectionTitle, { color: titleColor }]}>My Plantings</Text>
+              <Text style={[styles.sectionTitle, { color: titleColor }]}>{t('myPlantings', 'My Plantings')}</Text>
             </View>
             {visiblePlants.length > (isDesktop ? 4 : 3) ? (
               <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: mutedColor }}>
@@ -2647,7 +2647,7 @@ export const GardenerDashboardView: React.FC = () => {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalSheet, cardSurface]}>
             <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: titleColor }]}>Add New Planting</Text>
+              <Text style={[styles.modalTitle, { color: titleColor }]}>{t('addPlanting', 'Add New Planting')}</Text>
               <TouchableOpacity onPress={() => setShowAddModal(false)}>
                 <Ionicons name="close-circle" size={26} color={mutedColor} />
               </TouchableOpacity>
@@ -3679,7 +3679,7 @@ export const GardenerDashboardView: React.FC = () => {
           <View style={[styles.modalSheet, cardSurface]}>
             <View style={styles.modalHeader}>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={[styles.modalTitle, { color: titleColor }]}>Finish Plant</Text>
+                <Text style={[styles.modalTitle, { color: titleColor }]}>{t('finishPlant', 'Finish Plant')}</Text>
                 <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: mutedColor }} numberOfLines={1}>
                   Why are you finishing "{finishTarget?.name}"?
                 </Text>

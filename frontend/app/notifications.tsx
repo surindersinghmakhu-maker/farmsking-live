@@ -10,6 +10,7 @@ import { useRole } from '@/src/store/role-context';
 import { AppNotification, NotificationType } from '@/src/types/api';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { useLanguage } from '@/src/store/language-context';
+import { translateNotificationTitle, translateRelativeTime } from '@/src/utils/farmerI18n';
 
 const theme = RoleThemes.FARMER;
 
@@ -37,7 +38,7 @@ export default function NotificationsScreen() {
   const { refreshing, onRefresh } = usePullToRefresh();
   const router = useRouter();
   const { role } = useRole();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { data: notifications, isLoading } = useMyNotifications();
   const markRead = useMarkNotificationRead();
   const markAllRead = useMarkAllNotificationsRead();
@@ -72,7 +73,7 @@ export default function NotificationsScreen() {
         </View>
         <View style={{ flex: 1 }}>
           <View style={styles.titleRow}>
-            <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
+            <Text style={styles.title} numberOfLines={1}>{translateNotificationTitle(item.type, item.title, language)}</Text>
             {cropName ? (
               <View style={{ backgroundColor: '#dcfce7', borderColor: '#86efac', borderWidth: 1, paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 6 }}>
                 <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#15803d' }} numberOfLines={1}>
@@ -83,7 +84,7 @@ export default function NotificationsScreen() {
             {!item.isRead ? <View style={styles.unreadDot} /> : null}
           </View>
           <Text style={styles.body}>{item.body}</Text>
-          <Text style={styles.time}>{timeAgo(item.createdAt)}</Text>
+          <Text style={styles.time}>{translateRelativeTime(item.createdAt, language)}</Text>
         </View>
       </TouchableOpacity>
     );

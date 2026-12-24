@@ -13,6 +13,7 @@ import { openPaymentGateway } from '@/src/utils/openPaymentGateway';
 import { CustomerOrder, OrderStatus } from '@/src/types/api';
 import { showAppToast } from '@/src/components/GlobalToastHost';
 import { useLanguage } from '@/src/store/language-context';
+import { translateOrderStatus } from '@/src/utils/farmerI18n';
 
 const theme = RoleThemes.CUSTOMER;
 
@@ -187,7 +188,9 @@ function OrderCard({ order }: { order: CustomerOrder }) {
   const initiateCashfree = useInitiateCashfreePayment();
   const [expanded, setExpanded] = useState(false);
 
-  const meta = STATUS_META[order.status] || { label: order.status, bg: '#f1f5f9', color: '#334155' };
+  const { language } = useLanguage();
+  const rawMeta = STATUS_META[order.status] || { label: order.status, bg: '#f1f5f9', color: '#334155' };
+  const meta = { ...rawMeta, label: translateOrderStatus(order.status, language) || rawMeta.label };
   const canCancel = order.status === 'PLACED';
   const canPayOnline = order.paymentMode === 'ONLINE' && order.paymentStatus !== 'PAID' && order.status !== 'CANCELLED';
   const totalQty = order.items.reduce((sum, i) => sum + Number(i.quantity || 1), 0);

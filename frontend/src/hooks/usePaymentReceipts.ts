@@ -13,3 +13,11 @@ export function useMyPaymentReceiptCount() {
     queryFn: paymentReceiptsApi.getMyPaymentReceiptCount,
   });
 }
+
+export function usePaymentHistory(params?: { fromDate?: string; toDate?: string }, enabled = true) {
+  return useQuery({
+    queryKey: ['payment-receipts', 'history', params?.fromDate || '', params?.toDate || ''],
+    queryFn: () => paymentReceiptsApi.getPaymentHistory(params),
+    enabled,
+  });
+}

@@ -23,6 +23,7 @@ import { Party } from '@/src/types/api';
 import { FONT, RADIUS, SPACING } from '@/constants/theme';
 import { formatInr } from '@/src/utils/formatInr';
 import { useExecutiveTheme } from '@/src/store/theme-context';
+import { useLanguage } from '@/src/store/language-context';
 
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -55,6 +56,7 @@ export function PaymentVoucherModal({
 }: PaymentVoucherModalProps) {
   const queryClient = useQueryClient();
   const { colors, isDark } = useExecutiveTheme();
+  const { t, tBill } = useLanguage();
   const [voucherType, setVoucherType] = useState<VoucherType>(initialType);
 
   // Selected Parties
@@ -281,7 +283,7 @@ export function PaymentVoucherModal({
 
       const slipData: UniversalVoucherData = {
         voucherType: voucherType === 'RECEIPT_IN' ? 'PAYMENT_IN' : voucherType === 'PAYMENT_OUT' ? 'PAYMENT_OUT' : 'PARTY_STATEMENT',
-        title: voucherType === 'RECEIPT_IN' ? '💰 PAYMENT RECEIPT' : voucherType === 'PAYMENT_OUT' ? '💸 PAYMENT OUT VOUCHER' : '🧾 ACCOUNT TRANSFER VOUCHER',
+        title: voucherType === 'RECEIPT_IN' ? `💰 ${tBill('receiptTitle', 'PAYMENT RECEIPT')}` : voucherType === 'PAYMENT_OUT' ? `💸 ${tBill('voucherTitle', 'PAYMENT VOUCHER')}` : `🧾 ${tBill('transferVoucherTitle', 'TRANSFER VOUCHER')}`,
         voucherNo: formattedVoucherNo,
         date: voucherDate,
         farmerName: user?.farmName || user?.name || 'Farmer',
@@ -296,7 +298,7 @@ export function PaymentVoucherModal({
         newBalance: calculatedSourceNet,
       };
 
-      setSuccessMsg('✅ Voucher posted successfully!');
+      setSuccessMsg(`✅ ${t('voucherPostedOk', 'Voucher saved!')}`);
       setActiveVoucherData(slipData);
       setShowVoucherSlipModal(true);
       onSuccess?.({
@@ -317,26 +319,26 @@ export function PaymentVoucherModal({
   const getHeaderInfo = () => {
     if (voucherType === 'RECEIPT_IN') {
       return {
-        title: '💰 Payment In (Receipt Voucher)',
-        subtitle: 'Record payment received from party, trader or worker',
-        badgeLabel: 'Payment In (Receipt)',
+        title: `💰 ${t('paymentInTab', 'Payment In')}`,
+        subtitle: t('receivedFrom', 'Received from party'),
+        badgeLabel: t('paymentInTab', 'Payment In'),
         badgeColor: '#16a34a',
         badgeIcon: 'arrow-down-circle' as const,
       };
     }
     if (voucherType === 'PAYMENT_OUT') {
       return {
-        title: '💸 Payment Out (Payment Voucher)',
-        subtitle: 'Record payment made to party, trader or worker',
-        badgeLabel: 'Payment Out (Payment)',
+        title: `💸 ${t('paymentOutTab', 'Payment Out')}`,
+        subtitle: t('paidTo', 'Paid to party'),
+        badgeLabel: t('paymentOutTab', 'Payment Out'),
         badgeColor: '#dc2626',
         badgeIcon: 'arrow-up-circle' as const,
       };
     }
     return {
-      title: '🧾 Voucher & General Journal (JV)',
-      subtitle: 'Record payments, transfers & direct party entries',
-      badgeLabel: 'General Voucher',
+      title: `🧾 ${t('acctTransferTab', 'Transfer')}`,
+      subtitle: t('partyStatementTitle', 'Account Entry'),
+      badgeLabel: t('acctTransferTab', 'Transfer'),
       badgeColor: '#2563eb',
       badgeIcon: 'receipt-outline' as const,
     };
@@ -367,7 +369,7 @@ export function PaymentVoucherModal({
                 onPress={() => handleVoucherTypeChange('RECEIPT_IN')}
               >
                 <Ionicons name="arrow-down-circle" size={14} color={voucherType === 'RECEIPT_IN' ? '#fff' : '#16a34a'} />
-                <Text style={[styles.tabText, { color: isDark ? colors.text : '#475569' }, voucherType === 'RECEIPT_IN' && styles.tabTextActive]}>Payment In</Text>
+                <Text style={[styles.tabText, { color: isDark ? colors.text : '#475569' }, voucherType === 'RECEIPT_IN' && styles.tabTextActive]}>{t('paymentInTab', 'Payment In')}</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -375,7 +377,7 @@ export function PaymentVoucherModal({
                 onPress={() => handleVoucherTypeChange('PAYMENT_OUT')}
               >
                 <Ionicons name="arrow-up-circle" size={14} color={voucherType === 'PAYMENT_OUT' ? '#fff' : '#dc2626'} />
-                <Text style={[styles.tabText, { color: isDark ? colors.text : '#475569' }, voucherType === 'PAYMENT_OUT' && styles.tabTextActive]}>Payment Out</Text>
+                <Text style={[styles.tabText, { color: isDark ? colors.text : '#475569' }, voucherType === 'PAYMENT_OUT' && styles.tabTextActive]}>{t('paymentOutTab', 'Payment Out')}</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -383,7 +385,7 @@ export function PaymentVoucherModal({
                 onPress={() => handleVoucherTypeChange('ACCOUNT_TRANSFER')}
               >
                 <Ionicons name="swap-horizontal" size={14} color={voucherType === 'ACCOUNT_TRANSFER' ? '#fff' : '#2563eb'} />
-                <Text style={[styles.tabText, { color: isDark ? colors.text : '#475569' }, voucherType === 'ACCOUNT_TRANSFER' && styles.tabTextActive]}>Account Transfer</Text>
+                <Text style={[styles.tabText, { color: isDark ? colors.text : '#475569' }, voucherType === 'ACCOUNT_TRANSFER' && styles.tabTextActive]}>{t('acctTransferTab', 'Transfer')}</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -391,7 +393,7 @@ export function PaymentVoucherModal({
                 onPress={() => handleVoucherTypeChange('DIRECT_INCOME')}
               >
                 <Ionicons name="trending-up" size={14} color={voucherType === 'DIRECT_INCOME' ? '#fff' : '#059669'} />
-                <Text style={[styles.tabText, { color: isDark ? colors.text : '#475569' }, voucherType === 'DIRECT_INCOME' && styles.tabTextActive]}>Party Income</Text>
+                <Text style={[styles.tabText, { color: isDark ? colors.text : '#475569' }, voucherType === 'DIRECT_INCOME' && styles.tabTextActive]}>{t('partyIncomeTab', 'Income')}</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -399,7 +401,7 @@ export function PaymentVoucherModal({
                 onPress={() => handleVoucherTypeChange('DIRECT_EXPENSE')}
               >
                 <Ionicons name="trending-down" size={14} color={voucherType === 'DIRECT_EXPENSE' ? '#fff' : '#c2410c'} />
-                <Text style={[styles.tabText, { color: isDark ? colors.text : '#475569' }, voucherType === 'DIRECT_EXPENSE' && styles.tabTextActive]}>Party Expense</Text>
+                <Text style={[styles.tabText, { color: isDark ? colors.text : '#475569' }, voucherType === 'DIRECT_EXPENSE' && styles.tabTextActive]}>{t('partyExpenseTab', 'Expense')}</Text>
               </TouchableOpacity>
             </ScrollView>
           )}
@@ -408,7 +410,7 @@ export function PaymentVoucherModal({
             {/* Source Party Picker / Locked Read-Only Party Box */}
             {lockParty && sourceParty ? (
               <View style={{ marginTop: 12 }}>
-                <Text style={[styles.label, { color: isDark ? colors.text : '#334155' }]}>Party / Account Name *</Text>
+                <Text style={[styles.label, { color: isDark ? colors.text : '#334155' }]}>{t('partyAcctName', 'Party / Account *')}</Text>
                 <View
                   style={{
                     flexDirection: 'row',

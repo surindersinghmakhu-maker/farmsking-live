@@ -598,7 +598,7 @@ export function NurseryOwnerDashboardView({
                 <View style={styles.heroIconWrap}>
                   <Ionicons name="leaf" size={16} color="#ecfdf5" />
                 </View>
-                <Text style={styles.heroTitle} numberOfLines={1}>Overview</Text>
+                <Text style={styles.heroTitle} numberOfLines={1}>{t('nurseryOverview', 'Overview')}</Text>
               </View>
               <Text style={styles.heroSub} numberOfLines={1}>
                 {summary?.totalPlots ?? 0} Fields · {summary?.activeBeds ?? 0} Active Beds · {summary?.freeBeds ?? 0} Free Beds
@@ -611,14 +611,14 @@ export function NurseryOwnerDashboardView({
               onPress={() => { tap(); setShowPlotModal(true); }}
             >
               <Ionicons name="add-circle" size={16} color="#065f46" />
-              <Text style={styles.heroAddBtnText}>Add Field</Text>
+              <Text style={styles.heroAddBtnText}>{t('addField', 'Add Field')}</Text>
             </TouchableOpacity>
           </View>
 
           <View style={styles.kpiRow}>
             <View style={styles.kpiBox}>
               <View style={styles.kpiTopRow}>
-                <Text style={styles.kpiLabel}>Ready Plants</Text>
+                <Text style={styles.kpiLabel}>{t('readyPlants', 'Ready Plants')}</Text>
                 <Ionicons name="flower-outline" size={13} color="#a7f3d0" />
               </View>
               <Text style={styles.kpiVal}>{(summary?.totalReadyPlants ?? 0).toLocaleString('en-IN')}</Text>
@@ -627,7 +627,7 @@ export function NurseryOwnerDashboardView({
 
             <View style={styles.kpiBox}>
               <View style={styles.kpiTopRow}>
-                <Text style={styles.kpiLabel}>Pending Orders</Text>
+                <Text style={styles.kpiLabel}>{t('pendingOrders', 'Pending Orders')}</Text>
                 <Ionicons name="receipt-outline" size={13} color="#a7f3d0" />
               </View>
               <Text style={styles.kpiVal}>{summary?.pendingBookings ?? 0}</Text>
@@ -636,7 +636,7 @@ export function NurseryOwnerDashboardView({
 
             <View style={styles.kpiBox}>
               <View style={styles.kpiTopRow}>
-                <Text style={styles.kpiLabel}>Net Profit</Text>
+                <Text style={styles.kpiLabel}>{t('netProfit', 'Net Profit')}</Text>
                 <Ionicons name="trending-up-outline" size={13} color="#a7f3d0" />
               </View>
               <Text style={[styles.kpiVal, { color: (summary?.netProfit ?? 0) >= 0 ? '#86efac' : '#fca5a5' }]}>
@@ -653,7 +653,7 @@ export function NurseryOwnerDashboardView({
           <View style={styles.rowBetween}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Ionicons name="flash" size={15} color="#16a34a" />
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>Quick Actions</Text>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('quickActions', 'Quick Actions')}</Text>
             </View>
             <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: colors.textMuted }}>1-Tap Nursery Entry</Text>
           </View>
@@ -784,7 +784,7 @@ export function NurseryOwnerDashboardView({
                           setActualReadyOnComplete(String(estQty));
                         }}
                       >
-                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#fff' }}>Manage Bed</Text>
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#fff' }}>{t('manageBed', 'Manage Bed')}</Text>
                       </TouchableOpacity>
                     </View>
                   ))}
@@ -937,7 +937,7 @@ export function NurseryOwnerDashboardView({
           <View style={{ gap: 10 }}>
             {/* Bed / Plot Grouping Switcher */}
             <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>Beds & Plots</Text>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('bedsAndPlots', 'Beds & Plots')}</Text>
               <View style={{ flexDirection: 'row', gap: 6 }}>
                 <TouchableOpacity
                   style={[styles.smallPillBtn, { backgroundColor: bedGroupMode === 'PLOT' ? '#16a34a' : (isDark ? '#1e293b' : '#e2e8f0') }]}
@@ -1165,15 +1165,15 @@ export function NurseryOwnerDashboardView({
 
                     <View style={[styles.miniStatStrip, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : '#f8fafc', borderColor: isDark ? colors.cardBorder : '#e2e8f0' }]}>
                       <View style={styles.miniStatCol}>
-                        <Text style={[styles.miniStatLabel, { color: colors.textMuted }]}>Available</Text>
+                        <Text style={[styles.miniStatLabel, { color: colors.textMuted }]}>{t('availableLabel', 'Available')}</Text>
                         <Text style={[styles.miniStatVal, { color: '#16a34a' }]}>{item.availableQty}</Text>
                       </View>
                       <View style={styles.miniStatCol}>
-                        <Text style={[styles.miniStatLabel, { color: colors.textMuted }]}>Booked</Text>
+                        <Text style={[styles.miniStatLabel, { color: colors.textMuted }]}>{t('bookedLabel', 'Booked')}</Text>
                         <Text style={[styles.miniStatVal, { color: '#d97706' }]}>{item.reservedQty}</Text>
                       </View>
                       <View style={styles.miniStatCol}>
-                        <Text style={[styles.miniStatLabel, { color: colors.textMuted }]}>Sold</Text>
+                        <Text style={[styles.miniStatLabel, { color: colors.textMuted }]}>{t('soldLabel', 'Sold')}</Text>
                         <Text style={[styles.miniStatVal, { color: colors.text }]}>{item.soldQty}</Text>
                       </View>
                       <View style={styles.miniStatCol}>
@@ -1187,7 +1187,7 @@ export function NurseryOwnerDashboardView({
                         style={[styles.secondaryBtn, { flex: 1, borderColor: '#fecaca', backgroundColor: isDark ? 'rgba(220,38,38,0.08)' : '#fef2f2' }]}
                         onPress={() => { tap(); setLossTarget(item); setLossForm({ qty: '', reason: 'Weather / Heat Stress' }); }}
                       >
-                        <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#dc2626' }}>Dead / Loss</Text>
+                        <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#dc2626' }}>{t('deadLoss', 'Dead / Loss')}</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
                         style={[styles.secondaryBtn, { flex: 1, borderColor: '#bae6fd', backgroundColor: isDark ? 'rgba(2,132,199,0.08)' : '#f0f9ff' }]}
@@ -1214,7 +1214,7 @@ export function NurseryOwnerDashboardView({
                           setTradeModalFlow('OWN_SALE');
                         }}
                       >
-                        <Text style={styles.primaryBtnText}>Sell Now</Text>
+                        <Text style={styles.primaryBtnText}>{t('sellNow', 'Sell Now')}</Text>
                       </TouchableOpacity>
                     </View>
                   </View>

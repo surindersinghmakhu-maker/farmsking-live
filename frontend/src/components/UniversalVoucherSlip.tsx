@@ -23,6 +23,7 @@ import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { formatInr } from '@/src/utils/formatInr';
 import { FONT, RADIUS } from '@/constants/theme';
 import { useExecutiveTheme } from '@/src/store/theme-context';
+import { useLanguage } from '@/src/store/language-context';
 
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -70,6 +71,7 @@ export function UniversalVoucherSlipModal({ visible, data, onClose }: UniversalV
   const shotRef = useRef<any>(null);
   const { user } = useAuth();
   const { colors, isDark } = useExecutiveTheme();
+  const { tBill: t } = useLanguage();
   const { data: settings } = useAppSettings();
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -98,14 +100,14 @@ export function UniversalVoucherSlipModal({ visible, data, onClose }: UniversalV
     : '#0284c7';
 
   const defaultTitle = isReceipt
-    ? '📑 PAYMENT RECEIPT'
+    ? `📑 ${t('receiptTitle', 'PAYMENT RECEIPT')}`
     : isPaymentOut
-    ? '💸 PAYMENT VOUCHER'
+    ? `💸 ${t('voucherTitle', 'PAYMENT VOUCHER')}`
     : isExpense
-    ? '🔴 FARM EXPENSE VOUCHER'
+    ? `🔴 ${t('expenseVoucherTitle', 'EXPENSE VOUCHER')}`
     : isSale
-    ? '🌾 SALE INVOICE / CROP BILL'
-    : '📜 ACCOUNT STATEMENT SLIP';
+    ? `🌾 ${t('billTitle', 'CROP SALE BILL')}`
+    : `📜 ${t('partyStatementTitle', 'ACCOUNT STATEMENT')}`;
 
   const titleText = data.title || defaultTitle;
   const now = new Date();

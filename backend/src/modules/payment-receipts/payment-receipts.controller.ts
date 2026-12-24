@@ -1,4 +1,4 @@
-import { Controller, Get, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -16,6 +16,15 @@ export class PaymentReceiptsController {
   @Get('count/mine')
   countMine(@CurrentUser() user: AuthUser) {
     return this.paymentReceiptsService.countMine(user);
+  }
+
+  @Get('history')
+  getHistory(
+    @CurrentUser() user: AuthUser,
+    @Query('fromDate') fromDate?: string,
+    @Query('toDate') toDate?: string,
+  ) {
+    return this.paymentReceiptsService.getPaymentHistory(user, fromDate, toDate);
   }
 
   @Get(':id')

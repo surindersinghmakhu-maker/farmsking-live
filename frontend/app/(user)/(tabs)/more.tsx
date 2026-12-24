@@ -89,7 +89,7 @@ export default function MoreScreen() {
   const isActiveGardenAdvisor = role === 'GARDEN_ADVISOR';
   const isActiveGardenMode = isActiveGardener || isActiveGardenAdvisor;
   const brandLogoUri = appSettings?.logoUrl ?? null;
-  const { language, setLanguage, t } = useLanguage();
+  const { language, setLanguage, billsInSelectedLanguage, setBillsInSelectedLanguage, t } = useLanguage();
   const router = useRouter();
 
   // Self-Service Role Upgrade State ("I am also")
@@ -491,6 +491,44 @@ export default function MoreScreen() {
                         </Text>
                       </TouchableOpacity>
                     </View>
+
+                    {language !== 'en' && (
+                      <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.cardBorder, gap: 6 }}>
+                        <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: colors.textMuted }}>
+                          {t('billsInSelectedLangLabel', 'Bills & Receipts Language')}
+                        </Text>
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          <TouchableOpacity
+                            style={[
+                              styles.langOptionPill,
+                              billsInSelectedLanguage
+                                ? (colors.isDark ? styles.langOptionPillActiveDark : styles.langOptionPillActiveLight)
+                                : (colors.isDark ? styles.langOptionPillInactiveDark : styles.langOptionPillInactiveLight),
+                            ]}
+                            activeOpacity={0.8}
+                            onPress={() => setBillsInSelectedLanguage(true)}
+                          >
+                            <Text style={[styles.langOptionPillText, billsInSelectedLanguage ? styles.langOptionPillTextActive : { color: colors.text }]} numberOfLines={1}>
+                              {t('billsLangOn', 'Selected Language')}
+                            </Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            style={[
+                              styles.langOptionPill,
+                              !billsInSelectedLanguage
+                                ? (colors.isDark ? styles.langOptionPillActiveDark : styles.langOptionPillActiveLight)
+                                : (colors.isDark ? styles.langOptionPillInactiveDark : styles.langOptionPillInactiveLight),
+                            ]}
+                            activeOpacity={0.8}
+                            onPress={() => setBillsInSelectedLanguage(false)}
+                          >
+                            <Text style={[styles.langOptionPillText, !billsInSelectedLanguage ? styles.langOptionPillTextActive : { color: colors.text }]} numberOfLines={1}>
+                              {t('billsLangOff', 'English Only')}
+                            </Text>
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    )}
                   </View>
 
                   {/* 🛡️ Farm Supervisors Sub-Accounts (VIP Feature — Farmers only, hidden in Garden mode) */}

@@ -454,26 +454,6 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                   style={{ flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '48.6%', minWidth: 0 }}
                   onPress={() => {
                     tap();
-                    setShowNurseryMarket(true);
-                  }}
-                >
-                  <LinearGradient
-                    colors={['#10b981', '#059669', '#047857']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 0, y: 1 }}
-                    style={[styles.freshQuickBtn, isDesktop && styles.freshQuickBtnDesktop]}
-                  >
-                    <Text style={styles.freshQuickEmoji}>🌱</Text>
-                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>Nearby Nurseries</Text>
-                    {!isDesktop && <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />}
-                  </LinearGradient>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  activeOpacity={0.88}
-                  style={{ flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '48.6%', minWidth: 0 }}
-                  onPress={() => {
-                    tap();
                     setVoucherInitialType('RECEIPT_IN');
                     setShowPaymentVoucherModal(true);
                   }}
@@ -513,7 +493,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
 
                 <TouchableOpacity
                   activeOpacity={0.88}
-                  style={{ flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '100%', minWidth: 0 }}
+                  style={{ flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '48.6%', minWidth: 0 }}
                   onPress={() => {
                     tap();
                     router.push({ pathname: '/(user)/(tabs)/records' as any, params: { action: 'BULK_LABOUR', t: Date.now() } });
@@ -527,6 +507,26 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                   >
                     <Text style={styles.freshQuickEmoji}>👷</Text>
                     <Text style={[styles.freshQuickBtnText, isDesktop && { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>{t('quickDailyLabour', '+ Daily Labour')}</Text>
+                    {!isDesktop && <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />}
+                  </LinearGradient>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  activeOpacity={0.88}
+                  style={{ flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '48.6%', minWidth: 0 }}
+                  onPress={() => {
+                    tap();
+                    setShowNurseryMarket(true);
+                  }}
+                >
+                  <LinearGradient
+                    colors={['#10b981', '#059669', '#047857']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 0, y: 1 }}
+                    style={[styles.freshQuickBtn, isDesktop && styles.freshQuickBtnDesktop]}
+                  >
+                    <Text style={styles.freshQuickEmoji}>🌱</Text>
+                    <Text style={[styles.freshQuickBtnText, isDesktop && { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>{t('nearbyNurseries', 'Nearby Nurseries')}</Text>
                     {!isDesktop && <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />}
                   </LinearGradient>
                 </TouchableOpacity>
@@ -599,7 +599,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
 
                 {/* Button 5: + Daily Labour */}
                 <TouchableOpacity
-                  style={[styles.quickAccountsBtn, { flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '100%', backgroundColor: '#0d9488' }]}
+                  style={[styles.quickAccountsBtn, { flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '48.5%', backgroundColor: '#0d9488' }]}
                   activeOpacity={0.85}
                   onPress={() => {
                     tap();
@@ -608,6 +608,19 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                 >
                   <Ionicons name="people" size={15} color="#ffffff" />
                   <Text style={styles.quickAccountsBtnText} numberOfLines={1}>{t('quickDailyLabour', '+ Daily Labour')}</Text>
+                </TouchableOpacity>
+
+                {/* Button 6: Nearby Nurseries */}
+                <TouchableOpacity
+                  style={[styles.quickAccountsBtn, { flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '48.5%', backgroundColor: '#059669' }]}
+                  activeOpacity={0.85}
+                  onPress={() => {
+                    tap();
+                    setShowNurseryMarket(true);
+                  }}
+                >
+                  <Ionicons name="leaf" size={15} color="#ffffff" />
+                  <Text style={styles.quickAccountsBtnText} numberOfLines={1}>{t('nearbyNurseries', 'Nearby Nurseries')}</Text>
                 </TouchableOpacity>
               </>
             )}
@@ -629,7 +642,7 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
               <Text style={[styles.toolsSectionTitle, { color: colors.text }]}>{t('cropIntelligence', 'App Tools')}</Text>
             </View>
             <View style={[styles.toolsSectionCountBadge, { backgroundColor: colors.primaryLight }]}>
-              <Text style={[styles.toolsSectionCountText, { color: colors.primary }]}>{SMART_AGRONOMY_TOOLS.length} Tools</Text>
+              <Text style={[styles.toolsSectionCountText, { color: colors.primary }]}>{SMART_AGRONOMY_TOOLS.length} {t('toolsCount', 'Tools')}</Text>
             </View>
           </View>
 

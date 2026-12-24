@@ -7,7 +7,7 @@ import { LANGUAGE_OPTIONS } from '@/src/constants/translations';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 
 export function LanguagePickerModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { language, setLanguage, t } = useLanguage();
+  const { language, setLanguage, billsInSelectedLanguage, setBillsInSelectedLanguage, t } = useLanguage();
   const { colors } = useExecutiveTheme();
 
   return (
@@ -49,6 +49,50 @@ export function LanguagePickerModal({ visible, onClose }: { visible: boolean; on
               );
             })}
           </ScrollView>
+
+          {language !== 'en' && (
+            <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.cardBorder, gap: 6 }}>
+              <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: colors.textMuted }}>
+                {t('billsInSelectedLangLabel', 'Bills & Receipts Language')}
+              </Text>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <TouchableOpacity
+                  style={{
+                    flex: 1,
+                    paddingVertical: 8,
+                    borderRadius: RADIUS.md,
+                    borderWidth: 1,
+                    alignItems: 'center',
+                    backgroundColor: billsInSelectedLanguage ? colors.primary : colors.bg,
+                    borderColor: billsInSelectedLanguage ? colors.primary : colors.cardBorder,
+                  }}
+                  activeOpacity={0.8}
+                  onPress={() => setBillsInSelectedLanguage(true)}
+                >
+                  <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: billsInSelectedLanguage ? '#ffffff' : colors.text }} numberOfLines={1}>
+                    {t('billsLangOn', 'Selected Language')}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={{
+                    flex: 1,
+                    paddingVertical: 8,
+                    borderRadius: RADIUS.md,
+                    borderWidth: 1,
+                    alignItems: 'center',
+                    backgroundColor: !billsInSelectedLanguage ? colors.primary : colors.bg,
+                    borderColor: !billsInSelectedLanguage ? colors.primary : colors.cardBorder,
+                  }}
+                  activeOpacity={0.8}
+                  onPress={() => setBillsInSelectedLanguage(false)}
+                >
+                  <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: !billsInSelectedLanguage ? '#ffffff' : colors.text }} numberOfLines={1}>
+                    {t('billsLangOff', 'English Only')}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
         </View>
       </View>
     </Modal>

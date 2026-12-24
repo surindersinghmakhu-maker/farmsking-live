@@ -938,14 +938,14 @@ export function MarketRatesCard() {
           <Text style={[styles.title, { color: colors.text }]}>{t('cropPricesLive', 'Crops Price')}</Text>
           <View style={styles.liveBadge}>
             <View style={styles.redDot} />
-            <Text style={styles.liveText}>Live</Text>
+            <Text style={styles.liveText}>{t('live', 'Live')}</Text>
           </View>
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <View style={[styles.pill, !colors.isDark && { backgroundColor: '#f0fdf4', borderColor: '#bbf7d0', borderWidth: 1 }]}>
             <Ionicons name="time-outline" size={10} color={colors.isDark ? theme.primary : '#15803d'} />
-            <Text style={[styles.pillText, !colors.isDark && { color: '#15803d', fontFamily: FONT.bold }]}>Previous 24 hrs</Text>
+            <Text style={[styles.pillText, !colors.isDark && { color: '#15803d', fontFamily: FONT.bold }]}>{t('previous24Hrs', 'Previous 24 hrs')}</Text>
           </View>
         </View>
       </View>
@@ -959,15 +959,15 @@ export function MarketRatesCard() {
           {/* Table Header */}
           <View style={[styles.columnHeaderRow, { borderBottomColor: colors.isDark ? 'rgba(255, 255, 255, 0.08)' : '#cbd5e1' }]}>
             <Text style={[styles.columnHeader, styles.cropColumn, { color: colors.isDark ? '#cbd5e1' : '#0f172a' }]}>{t('tabCrops', 'CROP')}</Text>
-            <Text style={[styles.columnHeader, styles.rateColumn, { color: colors.isDark ? '#cbd5e1' : '#0f172a' }]} numberOfLines={1}>STATE</Text>
-            <Text style={[styles.columnHeader, styles.rateColumn, { color: colors.isDark ? '#cbd5e1' : '#0f172a' }]} numberOfLines={1}>NATIONAL</Text>
+            <Text style={[styles.columnHeader, styles.rateColumn, { color: colors.isDark ? '#cbd5e1' : '#0f172a' }]} numberOfLines={1}>{t('stateCol', 'STATE')}</Text>
+            <Text style={[styles.columnHeader, styles.rateColumn, { color: colors.isDark ? '#cbd5e1' : '#0f172a' }]} numberOfLines={1}>{t('nationalCol', 'NATIONAL')}</Text>
             <View style={styles.shareColumn} />
           </View>
 
           {/* Subcategory Rates List */}
           {subcategoryRates.length === 0 ? (
             <Text style={[styles.emptyText, { textAlign: 'center', marginVertical: 8, color: colors.isDark ? '#94a3b8' : '#334155' }]}>
-              No crops in Flowering or Harvesting stage to show live prices.
+              {t('noLiveCropPrices', 'No crops in Flowering or Harvesting stage to show live prices.')}
             </Text>
           ) : (
             subcategoryRates.map((rate, idx) => {

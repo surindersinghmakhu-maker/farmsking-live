@@ -20,6 +20,7 @@ import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { useAuth } from '@/src/store/auth-context';
 import { resolveMediaUrl } from '@/src/api/client';
 import { BrandLogo } from '@/src/components/BrandLogo';
+import { useLanguage } from '@/src/store/language-context';
 
 const DEFAULT_LOGO = require('@/assets/images/farmsking_logo_hd.png');
 
@@ -190,6 +191,7 @@ export function amountToWords(amount: number): string {
 
 export function BillPreview({ inv }: { inv: SavedSaleInvoice }) {
   const { user } = useAuth();
+  const { tBill: t } = useLanguage();
   const { data: settings } = useAppSettings();
   const prevBal = Number(inv.previousBalance) || 0;
   const totalAmt = Number(inv.totalAmount) || 0;
@@ -237,7 +239,7 @@ export function BillPreview({ inv }: { inv: SavedSaleInvoice }) {
       <View style={billStyles.billHeaderRowUnified}>
         <View style={billStyles.headerMetaLeft}>
           <View style={billStyles.metaBadgePill}>
-            <Text style={billStyles.billMetaLabel}>REF. NO.</Text>
+            <Text style={billStyles.billMetaLabel}>{t('refNoLabel', 'REF. NO.')}</Text>
             <Text style={billStyles.billMetaValue}>{inv.billNo}</Text>
           </View>
         </View>
@@ -248,7 +250,7 @@ export function BillPreview({ inv }: { inv: SavedSaleInvoice }) {
 
         <View style={billStyles.headerMetaRight}>
           <View style={[billStyles.metaBadgePill, { alignItems: 'flex-end' }]}>
-            <Text style={billStyles.billMetaLabel}>DATE</Text>
+            <Text style={billStyles.billMetaLabel}>{t('dateLabelCaps', 'DATE')}</Text>
             <Text style={billStyles.billMetaValue}>{formatDateDDMMYYYY(inv.date || new Date())}</Text>
           </View>
         </View>
@@ -256,31 +258,31 @@ export function BillPreview({ inv }: { inv: SavedSaleInvoice }) {
 
       {/* Official Title Banner */}
       <View style={billStyles.billTitleBanner}>
-        <Text style={billStyles.billTitleBannerText}>🌾 OFFICIAL CROP SALE RECEIPT / BILL 🌾</Text>
+        <Text style={billStyles.billTitleBannerText}>🌾 {t('billTitle', 'CROP SALE BILL')} 🌾</Text>
       </View>
 
       {/* Farmer & Buyer Information Cards */}
       <View style={billStyles.billPartyRow}>
         <View style={[billStyles.billPartyBox, { borderColor: '#16a34a' }]}>
           <View style={[billStyles.billPartyHeader, { backgroundColor: '#16a34a' }]}>
-            <Text style={billStyles.billPartyHeaderText}>FROM (FARMER / SELLER)</Text>
+            <Text style={billStyles.billPartyHeaderText}>{t('fromSeller', 'FROM (SELLER)')}</Text>
           </View>
           <View style={billStyles.billPartyBody}>
             <Text style={billStyles.billPartyLine}>
-              Name: <Text style={billStyles.billPartyLineBold}>{user?.farmName || inv.farmerName || user?.name}</Text>
+              {t('nameLabel', 'Name')}: <Text style={billStyles.billPartyLineBold}>{user?.farmName || inv.farmerName || user?.name}</Text>
             </Text>
             {(user?.farmMobile || user?.mobile) ? (
               <Text style={billStyles.billPartyLine}>
-                Mobile: <Text style={billStyles.billPartyLineBold}>{user?.farmMobile || user?.mobile}</Text>
+                {t('mobLabel', 'Mob')}: <Text style={billStyles.billPartyLineBold}>{user?.farmMobile || user?.mobile}</Text>
               </Text>
             ) : null}
             {user?.farmAddress ? (
               <Text style={billStyles.billPartyLine}>
-                Address: <Text style={billStyles.billPartyLineBold}>{user.farmAddress}</Text>
+                {t('addrLabel', 'Addr')}: <Text style={billStyles.billPartyLineBold}>{user.farmAddress}</Text>
               </Text>
             ) : user?.village || user?.district ? (
               <Text style={billStyles.billPartyLine}>
-                Loc: <Text style={billStyles.billPartyLineBold}>{[user?.village, user?.district].filter(Boolean).join(', ')}</Text>
+                {t('addrLabel', 'Addr')}: <Text style={billStyles.billPartyLineBold}>{[user?.village, user?.district].filter(Boolean).join(', ')}</Text>
               </Text>
             ) : null}
           </View>
@@ -288,20 +290,20 @@ export function BillPreview({ inv }: { inv: SavedSaleInvoice }) {
 
         <View style={[billStyles.billPartyBox, { borderColor: '#1e40af' }]}>
           <View style={[billStyles.billPartyHeader, { backgroundColor: '#1e40af' }]}>
-            <Text style={billStyles.billPartyHeaderText}>TO (BUYER)</Text>
+            <Text style={billStyles.billPartyHeaderText}>{t('toBuyer', 'TO (BUYER)')}</Text>
           </View>
           <View style={billStyles.billPartyBody}>
             {inv.partyName ? (
               <Text style={billStyles.billPartyLine}>
-                Name: <Text style={billStyles.billPartyLineBold}>{inv.partyName}</Text>
+                {t('nameLabel', 'Name')}: <Text style={billStyles.billPartyLineBold}>{inv.partyName}</Text>
               </Text>
             ) : null}
             <Text style={billStyles.billPartyLine}>
-              Address: <Text style={billStyles.billPartyLineBold}>{inv.partyAddress || '-'}</Text>
+              {t('addrLabel', 'Addr')}: <Text style={billStyles.billPartyLineBold}>{String(inv.partyAddress || '').replace(/\[(BUYER|SUPPLIER|SERVICE|WORKER|OTHER)\]/gi, '').replace(/^\s*buyer\s*[:-]?\s*/i, '').trim() || '-'}</Text>
             </Text>
             {inv.partyMobile ? (
               <Text style={billStyles.billPartyLine}>
-                Mobile: <Text style={billStyles.billPartyLineBold}>{maskBuyerMobile(inv.partyMobile)}</Text>
+                {t('mobLabel', 'Mob')}: <Text style={billStyles.billPartyLineBold}>{maskBuyerMobile(inv.partyMobile)}</Text>
               </Text>
             ) : null}
           </View>
@@ -311,11 +313,11 @@ export function BillPreview({ inv }: { inv: SavedSaleInvoice }) {
       {/* Itemized Sale Table */}
       <View style={billStyles.billTable}>
         <View style={[billStyles.billTableRow, billStyles.billTableHeaderRow]}>
-          <Text style={[billStyles.billTableCell, billStyles.billTableHeaderCell, { flex: 0.4 }]}>SR</Text>
-          <Text style={[billStyles.billTableCell, billStyles.billTableHeaderCell, { flex: 1.8 }]}>CROP / PRODUCT</Text>
-          <Text style={[billStyles.billTableCell, billStyles.billTableHeaderCell, { flex: 1, textAlign: 'right' }]}>QTY</Text>
-          <Text style={[billStyles.billTableCell, billStyles.billTableHeaderCell, { flex: 1, textAlign: 'right' }]}>RATE (₹)</Text>
-          <Text style={[billStyles.billTableCell, billStyles.billTableHeaderCell, { flex: 1.3, textAlign: 'right' }]}>AMOUNT (₹)</Text>
+          <Text style={[billStyles.billTableCell, billStyles.billTableHeaderCell, { flex: 0.4 }]}>{t('srCol', 'SR')}</Text>
+          <Text style={[billStyles.billTableCell, billStyles.billTableHeaderCell, { flex: 1.8 }]}>{t('itemCol', 'ITEM')}</Text>
+          <Text style={[billStyles.billTableCell, billStyles.billTableHeaderCell, { flex: 1, textAlign: 'right' }]}>{t('qtyCol', 'QTY')}</Text>
+          <Text style={[billStyles.billTableCell, billStyles.billTableHeaderCell, { flex: 1, textAlign: 'right' }]}>{t('rateCol', 'RATE')}</Text>
+          <Text style={[billStyles.billTableCell, billStyles.billTableHeaderCell, { flex: 1.3, textAlign: 'right' }]}>{t('amtCol', 'AMOUNT')}</Text>
         </View>
         {inv.items.map((item, idx) => (
           <View key={item.id || idx} style={[billStyles.billTableRow, idx % 2 === 1 && { backgroundColor: '#f8fafc' }]}>
@@ -390,49 +392,49 @@ export function BillPreview({ inv }: { inv: SavedSaleInvoice }) {
         {inv.isCash ? (
           <View style={[billStyles.billSummaryBox, { borderColor: '#bbf7d0', backgroundColor: '#f0fdf4' }]}>
             <View style={[billStyles.billSummaryHeaderRow, { borderBottomColor: '#bbf7d0' }]}>
-              <Text style={[billStyles.billSummaryTitle, { color: '#15803d' }]}>💵 CASH PAYMENT SUMMARY</Text>
+              <Text style={[billStyles.billSummaryTitle, { color: '#15803d' }]}>💵 {t('cashSummary', 'CASH SUMMARY')}</Text>
             </View>
             <View style={billStyles.billSummaryLine}>
-              <Text style={billStyles.billSummaryLabel}>Total Bill Amount</Text>
+              <Text style={billStyles.billSummaryLabel}>{t('totalBillAmt', 'Bill Total')}</Text>
               <Text style={billStyles.billSummaryValue}>{formatInr(totalAmt)}</Text>
             </View>
             <View style={billStyles.billSummaryLine}>
               <Text style={billStyles.billSummaryLabel}>
-                Cash Received {inv.amountReceivedMode ? `(${inv.amountReceivedMode})` : '(Cash)'}
+                {t('cashReceivedLabel', 'Cash Received')} {inv.amountReceivedMode ? `(${inv.amountReceivedMode})` : '(Cash)'}
               </Text>
               <Text style={[billStyles.billSummaryValue, { color: '#16a34a', fontFamily: FONT.bold }]}>{formatInr(totalAmt)}</Text>
             </View>
             <View style={[billStyles.billSummaryLine, billStyles.billSummaryNetLine, { borderTopColor: '#bbf7d0' }]}>
-              <Text style={[billStyles.billSummaryNetLabel, { color: '#15803d' }]}>REMAINING BALANCE</Text>
+              <Text style={[billStyles.billSummaryNetLabel, { color: '#15803d' }]}>{t('remainingBalance', 'BALANCE')}</Text>
               <Text style={[billStyles.billSummaryNetValue, { color: '#16a34a' }]}>₹0</Text>
             </View>
           </View>
         ) : (
           <View style={billStyles.billSummaryBox}>
             <View style={billStyles.billSummaryHeaderRow}>
-              <Text style={billStyles.billSummaryTitle}>📊 PARTY ACCOUNT STATEMENT</Text>
+              <Text style={billStyles.billSummaryTitle}>📊 {t('partyStatementTitle', 'ACCOUNT STATEMENT')}</Text>
             </View>
             <View style={billStyles.billSummaryLine}>
-              <Text style={billStyles.billSummaryLabel}>Previous Balance</Text>
+              <Text style={billStyles.billSummaryLabel}>{t('prevBalance', 'Prev. Balance')}</Text>
               <Text style={billStyles.billSummaryValue}>{formatInr(prevBal)}</Text>
             </View>
             <View style={billStyles.billSummaryLine}>
-              <Text style={billStyles.billSummaryLabel}>+ Current Bill Total</Text>
+              <Text style={billStyles.billSummaryLabel}>{t('currBillTotal', '+ Current Bill')}</Text>
               <Text style={billStyles.billSummaryValue}>{formatInr(totalAmt)}</Text>
             </View>
             <View style={billStyles.billSummaryLine}>
-              <Text style={billStyles.billSummaryLabel}>Gross Account Balance</Text>
+              <Text style={billStyles.billSummaryLabel}>{t('grossBal', 'Gross Balance')}</Text>
               <Text style={billStyles.billSummaryValue}>{formatInr(grossBal)}</Text>
             </View>
             <View style={billStyles.billSummaryLine}>
               <Text style={billStyles.billSummaryLabel}>
-                (-) Payment Received {rcvd > 0 ? `(${inv.amountReceivedMode || 'Cash'})` : ''}
+                (-) {t('receivedOnly', 'Received')} {rcvd > 0 ? `(${inv.amountReceivedMode || 'Cash'})` : ''}
               </Text>
               <Text style={[billStyles.billSummaryValue, { color: '#dc2626' }]}>{formatInr(rcvd)}</Text>
             </View>
             <View style={[billStyles.billSummaryLine, billStyles.billSummaryNetLine, isNetPayable && { borderTopColor: '#fecaca', backgroundColor: '#fef2f2' }]}>
               <Text style={[billStyles.billSummaryNetLabel, isNetPayable && { color: '#dc2626' }]}>
-                {isNetPayable ? 'NET PAYABLE BALANCE' : 'NET RECEIVABLE BALANCE'}
+                {isNetPayable ? t('netPayableBal', 'PAYABLE BALANCE') : t('netDueBal', 'DUE BALANCE')}
               </Text>
               <Text style={[billStyles.billSummaryNetValue, isNetPayable && { color: '#dc2626' }]}>
                 {isNetPayable ? `- ${formatInr(Math.abs(netBal))}` : formatInr(netBal)}
@@ -499,12 +501,17 @@ export function BillPreview({ inv }: { inv: SavedSaleInvoice }) {
 
 export function PaymentReceiptPreview({ inv }: { inv: PaymentReceiptData }) {
   const { user } = useAuth();
+  const { tBill: t } = useLanguage();
   const displayReceiptNo = inv.receiptNo && inv.receiptNo.trim() && inv.receiptNo.trim() !== '—'
     ? inv.receiptNo.trim()
     : 'RCT-0001';
   const displayDate = formatDateDDMMYYYY(inv.date || new Date());
   const farmerDisplayMobile = maskBuyerMobile(inv.farmerMobile || user?.farmMobile || user?.mobile);
   const partyDisplayMobile = maskBuyerMobile(inv.partyMobile);
+  const cleanPartyAddr = String(inv.partyAddress || '')
+    .replace(/\[(BUYER|SUPPLIER|SERVICE|WORKER|OTHER)\]/gi, '')
+    .replace(/^\s*buyer\s*[:-]?\s*/i, '')
+    .trim();
 
   const prevBal = Number(inv.previousBalance) || 0;
   const paidAmt = Number(inv.paymentAmount) || 0;
@@ -522,7 +529,7 @@ export function PaymentReceiptPreview({ inv }: { inv: PaymentReceiptData }) {
       <View style={billStyles.billHeaderRowUnified}>
         <View style={billStyles.headerMetaLeft}>
           <View style={billStyles.metaBadgePill}>
-            <Text style={billStyles.billMetaLabel}>REF. NO.</Text>
+            <Text style={billStyles.billMetaLabel}>{t('refNoLabel', 'REF. NO.')}</Text>
             <Text style={billStyles.billMetaValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
               {displayReceiptNo}
             </Text>
@@ -535,7 +542,7 @@ export function PaymentReceiptPreview({ inv }: { inv: PaymentReceiptData }) {
 
         <View style={billStyles.headerMetaRight}>
           <View style={[billStyles.metaBadgePill, { alignItems: 'flex-end' }]}>
-            <Text style={billStyles.billMetaLabel}>DATE</Text>
+            <Text style={billStyles.billMetaLabel}>{t('dateLabelCaps', 'DATE')}</Text>
             <Text style={billStyles.billMetaValue} numberOfLines={1}>
               {displayDate}
             </Text>
@@ -543,88 +550,88 @@ export function PaymentReceiptPreview({ inv }: { inv: PaymentReceiptData }) {
         </View>
       </View>
 
-      {/* Official Title Banner */}
-      <View style={[billStyles.billTitleBanner, { backgroundColor: inv.isReceived ? '#15803d' : '#dc2626' }]}>
+      {/* Compact Title Banner */}
+      <View style={[billStyles.billTitleBanner, { backgroundColor: inv.isReceived ? '#15803d' : '#dc2626', paddingVertical: 5, marginBottom: 6 }]}>
         <Text style={billStyles.billTitleBannerText}>
-          {inv.isReceived ? '💰 OFFICIAL PAYMENT RECEIPT' : '💸 OFFICIAL PAYMENT VOUCHER'}
+          {inv.isReceived ? `💰 ${t('receiptTitle', 'PAYMENT RECEIPT')}` : `💸 ${t('voucherTitle', 'PAYMENT VOUCHER')}`}
         </Text>
       </View>
 
       {/* Farmer & Party Information Cards */}
-      <View style={billStyles.billPartyRow}>
+      <View style={[billStyles.billPartyRow, { marginBottom: 6 }]}>
         <View style={[billStyles.billPartyBox, { borderColor: '#16a34a' }]}>
-          <View style={[billStyles.billPartyHeader, { backgroundColor: '#16a34a' }]}>
+          <View style={[billStyles.billPartyHeader, { backgroundColor: '#16a34a', paddingVertical: 4 }]}>
             <Text style={billStyles.billPartyHeaderText}>
-              {inv.isReceived ? 'RECEIVED BY (FARMER)' : 'PAID BY (FARMER)'}
+              {inv.isReceived ? t('receivedBy', 'RECEIVED BY') : t('paidBy', 'PAID BY')}
             </Text>
           </View>
-          <View style={billStyles.billPartyBody}>
-            <Text style={billStyles.billPartyLine}>
-              Name: <Text style={billStyles.billPartyLineBold}>{user?.farmName || inv.receiverName || user?.name || 'Farmer'}</Text>
+          <View style={[billStyles.billPartyBody, { padding: 6, gap: 2 }]}>
+            <Text style={billStyles.billPartyLine} numberOfLines={1}>
+              <Text style={billStyles.billPartyLineBold}>{user?.farmName || inv.receiverName || user?.name || 'Farmer'}</Text>
             </Text>
             {farmerDisplayMobile ? (
               <Text style={billStyles.billPartyLine}>
-                Mobile: <Text style={billStyles.billPartyLineBold}>{farmerDisplayMobile}</Text>
+                {t('mobLabel', 'Mob')}: <Text style={billStyles.billPartyLineBold}>{farmerDisplayMobile}</Text>
               </Text>
             ) : null}
             {user?.farmAddress ? (
-              <Text style={billStyles.billPartyLine}>
-                Address: <Text style={billStyles.billPartyLineBold}>{user.farmAddress}</Text>
+              <Text style={billStyles.billPartyLine} numberOfLines={2}>
+                {t('addrLabel', 'Addr')}: <Text style={billStyles.billPartyLineBold}>{user.farmAddress}</Text>
               </Text>
             ) : user?.village || user?.district ? (
-              <Text style={billStyles.billPartyLine}>
-                Loc: <Text style={billStyles.billPartyLineBold}>{[user?.village, user?.district].filter(Boolean).join(', ')}</Text>
+              <Text style={billStyles.billPartyLine} numberOfLines={1}>
+                {t('addrLabel', 'Addr')}: <Text style={billStyles.billPartyLineBold}>{[user?.village, user?.district].filter(Boolean).join(', ')}</Text>
               </Text>
             ) : null}
           </View>
         </View>
 
         <View style={[billStyles.billPartyBox, { borderColor: '#1e40af' }]}>
-          <View style={[billStyles.billPartyHeader, { backgroundColor: '#1e40af' }]}>
+          <View style={[billStyles.billPartyHeader, { backgroundColor: '#1e40af', paddingVertical: 4 }]}>
             <Text style={billStyles.billPartyHeaderText}>
-              {inv.isReceived ? 'RECEIVED FROM (PARTY)' : 'PAID TO (PARTY)'}
+              {inv.isReceived ? t('receivedFrom', 'RECEIVED FROM') : t('paidTo', 'PAID TO')}
             </Text>
           </View>
-          <View style={billStyles.billPartyBody}>
-            <Text style={billStyles.billPartyLine}>
-              Name: <Text style={billStyles.billPartyLineBold}>{inv.partyName || '-'}</Text>
+          <View style={[billStyles.billPartyBody, { padding: 6, gap: 2 }]}>
+            <Text style={billStyles.billPartyLine} numberOfLines={1}>
+              <Text style={billStyles.billPartyLineBold}>{inv.partyName || '-'}</Text>
             </Text>
             {partyDisplayMobile ? (
               <Text style={billStyles.billPartyLine}>
-                Mobile: <Text style={billStyles.billPartyLineBold}>{partyDisplayMobile}</Text>
+                {t('mobLabel', 'Mob')}: <Text style={billStyles.billPartyLineBold}>{partyDisplayMobile}</Text>
               </Text>
             ) : null}
-            {inv.partyAddress ? (
-              <Text style={billStyles.billPartyLine}>
-                Address: <Text style={billStyles.billPartyLineBold}>{inv.partyAddress}</Text>
+            {cleanPartyAddr ? (
+              <Text style={billStyles.billPartyLine} numberOfLines={2}>
+                {t('addrLabel', 'Addr')}: <Text style={billStyles.billPartyLineBold}>{cleanPartyAddr}</Text>
               </Text>
             ) : null}
           </View>
         </View>
       </View>
 
-      {/* Premium Account & Payment Summary */}
-      <View style={[billStyles.billSummaryBox, { marginBottom: 8 }]}>
-        <View style={billStyles.billSummaryHeaderRow}>
-          <Text style={billStyles.billSummaryTitle}>📊 PAYMENT & BALANCE SUMMARY</Text>
+      {/* Compact Account & Payment Summary */}
+      <View style={[billStyles.billSummaryBox, { marginBottom: 6 }]}>
+        <View style={[billStyles.billSummaryHeaderRow, { paddingVertical: 4 }]}>
+          <Text style={billStyles.billSummaryTitle}>{t('paymentSummaryTitle', 'PAYMENT SUMMARY')}</Text>
         </View>
 
-        <View style={billStyles.billSummaryLine}>
+        <View style={[billStyles.billSummaryLine, { paddingVertical: 5 }]}>
           <Text style={billStyles.billSummaryLabel}>
             {prevBal < 0
-              ? 'Previous Balance (Payable)'
+              ? t('prevBalPayable', 'Prev. Bal (Payable)')
               : prevBal > 0
-                ? 'Previous Balance (Receivable)'
-                : 'Previous Balance'}
+                ? t('prevBalDue', 'Prev. Bal (Due)')
+                : t('prevBalance', 'Prev. Balance')}
           </Text>
           <Text style={[billStyles.billSummaryValue, prevBal < 0 && { color: '#dc2626' }]}>
             {prevBal < 0 ? `- ${formatInr(Math.abs(prevBal))}` : formatInr(prevBal)}
           </Text>
         </View>
 
-        <View style={billStyles.billSummaryLine}>
+        <View style={[billStyles.billSummaryLine, { paddingVertical: 5 }]}>
           <Text style={billStyles.billSummaryLabel}>
-            {inv.isReceived ? '(-) Payment Received' : '(+) Payment Paid'}
+            {inv.isReceived ? `(-) ${t('receivedOnly', 'Received')}` : `(+) ${t('paidOnly', 'Paid')}`}
             {inv.paymentMode ? ` (${inv.paymentMode})` : ''}
           </Text>
           <Text style={[billStyles.billSummaryValue, { color: inv.isReceived ? '#16a34a' : '#dc2626' }]}>
@@ -648,10 +655,10 @@ export function PaymentReceiptPreview({ inv }: { inv: PaymentReceiptData }) {
             ]}
           >
             {isSettled
-              ? 'CURRENT BALANCE (SETTLED)'
+              ? t('balanceSettled', 'SETTLED')
               : isNetPayable
-                ? 'CURRENT PAYABLE BALANCE'
-                : 'CURRENT RECEIVABLE BALANCE'}
+                ? t('netPayableBal', 'PAYABLE BALANCE')
+                : t('netDueBal', 'DUE BALANCE')}
           </Text>
           <Text
             style={[
@@ -666,19 +673,17 @@ export function PaymentReceiptPreview({ inv }: { inv: PaymentReceiptData }) {
       </View>
 
       {/* Amount in Words */}
-      <View style={[billStyles.billWordsBoxRight, { flex: undefined, marginBottom: 8 }]}>
-        <Text style={billStyles.billWordsLabel}>
-          {inv.isReceived ? 'AMOUNT RECEIVED IN WORDS' : 'AMOUNT PAID IN WORDS'}
-        </Text>
+      <View style={[billStyles.billWordsBoxRight, { flex: undefined, marginBottom: 6, padding: 6 }]}>
+        <Text style={billStyles.billWordsLabel}>{t('inWords', 'IN WORDS')}</Text>
         <Text style={billStyles.billWordsValue}>{amountToWords(paidAmt)}</Text>
       </View>
 
       {/* Professional Footer & Signatory */}
       <View style={billStyles.billFooterRow}>
-        <View style={{ flex: 1.5, gap: 2 }}>
-          <Text style={billStyles.billFooterThanks}>🌾 Thank you! 🌾</Text>
+        <View style={{ flex: 1.5, gap: 1 }}>
+          <Text style={billStyles.billFooterThanks}>🌾 {t('thankYouShort', 'Thank you!')}</Text>
           <Text style={billStyles.billFooterTerms}>
-            System-generated verified receipt · FarmsKing Platform.{inv.time ? ` (${inv.time})` : ''}
+            {t('verifiedReceiptFooter', 'Verified receipt · FarmsKing')}{inv.time ? ` · ${inv.time}` : ''}
           </Text>
         </View>
         <View style={billStyles.signatoryBox}>

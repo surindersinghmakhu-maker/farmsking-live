@@ -306,8 +306,16 @@ export class PartiesService {
       validEntries.map((e) => e.saleBillId).filter((id): id is string => Boolean(id))
     );
 
-    // Auto-link unlinked ledger entries to sale bills if matching
+    // Auto-link unlinked ledger entries to sale bills ONLY when they are genuine bill entries
+    // (never link standalone Payment Receipts or Old/Opening Balance entries to a SaleBill)
     for (const entry of entries) {
+      const reasonLower = String(entry.reason || '').toLowerCase();
+      const isOpeningOrOldBalance =
+        reasonLower.includes('old balance') ||
+        reasonLower.includes('opening balance') ||
+        reasonLower.includes('previous balance');
+      if (entry.paymentReceiptId || isOpeningOrOldBalance) continue;
+
       if (!entry.saleBillId && entry.type === PartyLedgerEntryType.SALE_CREDIT) {
         const match = saleBills.find((b) => {
           if (entry.reason && entry.reason.includes(b.billNo)) return true;
@@ -323,7 +331,11 @@ export class PartiesService {
         const match = saleBills.find((b) => {
           if (entry.reason && entry.reason.includes(b.billNo)) return true;
           const timeDiff = Math.abs(new Date(b.createdAt).getTime() - new Date(entry.createdAt).getTime());
-          return timeDiff < 5 * 60 * 1000 && Number(b.amountReceived) === Number(entry.amount);
+          return (
+            timeDiff < 5 * 60 * 1000 &&
+            Number(b.amountReceived) > 0 &&
+            Number(b.amountReceived) === Number(entry.amount)
+          );
         });
         if (match) {
           (entry as any).saleBillId = match.id;

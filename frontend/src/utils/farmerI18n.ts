@@ -115,3 +115,72 @@ export function getExpenseCategoryLabel(
   }
   return cat.labelEn || cat.labelPa || cat.labelHi || cat.key || '';
 }
+
+const ORDER_STATUS_MAP: Record<string, { en: string; pa: string; hi: string }> = {
+  PLACED: { en: 'Placed', pa: 'ਦਰਜ', hi: 'दर्ज' },
+  PENDING: { en: 'Pending', pa: 'ਬਕਾਇਆ', hi: 'लंबित' },
+  CONFIRMED: { en: 'Confirmed', pa: 'ਪੱਕਾ', hi: 'पुष्ट' },
+  PACKING: { en: 'Packing', pa: 'ਪੈਕਿੰਗ', hi: 'पैकिंग' },
+  PACKED: { en: 'Packed', pa: 'ਪੈਕ', hi: 'पैक' },
+  DISPATCHED: { en: 'Dispatched', pa: 'ਭੇਜਿਆ', hi: 'रवाना' },
+  PROCESSING: { en: 'Processing', pa: 'ਪ੍ਰਕਿਰਿਆ', hi: 'प्रक्रियाधीन' },
+  SHIPPED: { en: 'Shipped', pa: 'ਭੇਜਿਆ ਗਿਆ', hi: 'भेजा गया' },
+  DELIVERED: { en: 'Delivered', pa: 'ਪਹੁੰਚਿਆ', hi: 'पहुँचाया गया' },
+  CANCELLED: { en: 'Cancelled', pa: 'ਰੱਦ', hi: 'रद्द' },
+  COMPLETED: { en: 'Completed', pa: 'ਪੂਰਾ', hi: 'पूर्ण' },
+  ACTIVE: { en: 'Active', pa: 'ਸਰਗਰਮ', hi: 'सक्रिय' },
+  READY_TO_SALE: { en: 'Ready', pa: 'ਤਿਆਰ', hi: 'तैयार' },
+  BOOKED: { en: 'Booked', pa: 'ਬੁੱਕ', hi: 'बुक' },
+  REJECTED: { en: 'Rejected', pa: 'ਨਾਮਨਜ਼ੂਰ', hi: 'अस्वीकृत' },
+  PAID: { en: 'Paid', pa: 'ਭੁਗਤਾਨ', hi: 'भुगतान' },
+  UNPAID: { en: 'Unpaid', pa: 'ਬਕਾਇਆ', hi: 'बकाया' },
+};
+
+export function translateOrderStatus(status: string | undefined | null, lang: Language): string {
+  const raw = String(status || '').trim();
+  const entry = ORDER_STATUS_MAP[raw.toUpperCase()];
+  return entry ? entry[pickLang(lang)] : raw;
+}
+
+const NOTIF_TYPE_TITLE_MAP: Record<string, { en: string; pa: string; hi: string }> = {
+  SPRAY_REMINDER: { en: 'Spray Reminder', pa: 'ਸਪਰੇਅ ਯਾਦ-ਦਹਾਨੀ', hi: 'स्प्रे रिमाइंडर' },
+  PAYMENT_DUE: { en: 'Payment Due', pa: 'ਭੁਗਤਾਨ ਬਕਾਇਆ', hi: 'भुगतान बकाया' },
+  ADVISOR_MESSAGE: { en: 'Doctor Message', pa: 'ਡਾਕਟਰ ਸੁਨੇਹਾ', hi: 'डॉक्टर संदेश' },
+  CROP_PROBLEM_UPDATE: { en: 'Crop Update', pa: 'ਫ਼ਸਲ ਅੱਪਡੇਟ', hi: 'फसल अपडेट' },
+  MARKET_RATE_ALERT: { en: 'Mandi Rate Alert', pa: 'ਮੰਡੀ ਭਾਅ ਅਲਰਟ', hi: 'मंडी भाव अलर्ट' },
+  SYSTEM: { en: 'System Alert', pa: 'ਸਿਸਟਮ ਸੂਚਨਾ', hi: 'सिस्टम सूचना' },
+};
+
+export function translateNotificationTitle(type: string | undefined | null, rawTitle: string | undefined | null, lang: Language): string {
+  const l = pickLang(lang);
+  if (l === 'en') return String(rawTitle || '').trim();
+  const key = String(type || '').trim().toUpperCase();
+  const titleStr = String(rawTitle || '').trim();
+  if (!titleStr) return NOTIF_TYPE_TITLE_MAP[key]?.[l] || '';
+  // Localize known standard titles; keep custom user-generated titles untouched
+  const lower = titleStr.toLowerCase();
+  if (lower.includes('spray reminder')) return NOTIF_TYPE_TITLE_MAP.SPRAY_REMINDER[l];
+  if (lower.includes('payment due')) return NOTIF_TYPE_TITLE_MAP.PAYMENT_DUE[l];
+  if (lower.includes('new message') || lower.includes('advisor message') || lower.includes('doctor message')) {
+    return NOTIF_TYPE_TITLE_MAP.ADVISOR_MESSAGE[l];
+  }
+  if (lower.includes('crop problem') || lower.includes('prescribed') || lower.includes('solution')) {
+    return NOTIF_TYPE_TITLE_MAP.CROP_PROBLEM_UPDATE[l];
+  }
+  if (lower.includes('mandi') || lower.includes('market rate')) {
+    return NOTIF_TYPE_TITLE_MAP.MARKET_RATE_ALERT[l];
+  }
+  return titleStr;
+}
+
+export function translateRelativeTime(iso: string, lang: Language): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diffMs / 60000);
+  const l = pickLang(lang);
+  if (mins < 1) return l === 'pa' ? 'ਹੁਣੇ' : l === 'hi' ? 'अभी' : 'Just now';
+  if (mins < 60) return l === 'pa' ? `${mins} ਮਿੰਟ ਪਹਿਲਾਂ` : l === 'hi' ? `${mins} मिनट पहले` : `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return l === 'pa' ? `${hours} ਘੰਟੇ ਪਹਿਲਾਂ` : l === 'hi' ? `${hours} घंटे पहले` : `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  return l === 'pa' ? `${days} ਦਿਨ ਪਹਿਲਾਂ` : l === 'hi' ? `${days} दिन पहले` : `${days}d ago`;
+}

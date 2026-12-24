@@ -6,6 +6,24 @@ export declare class PaymentReceiptsController {
     countMine(user: AuthUser): Promise<{
         count: number;
     }>;
+    getHistory(user: AuthUser, fromDate?: string, toDate?: string): Promise<{
+        totalIn: number;
+        totalOut: number;
+        netFlow: number;
+        entries: {
+            id: string;
+            direction: "IN" | "OUT";
+            category: "PARTY_RECEIPT" | "PARTY_PAYMENT" | "LABOUR" | "EXPENSE" | "SALE_RECEIPT";
+            title: string;
+            subtitle: string;
+            refNo?: string;
+            amount: number;
+            date: string;
+            partyId?: string;
+            paymentReceiptId?: string;
+            saleBillId?: string;
+        }[];
+    }>;
     findOne(user: AuthUser, id: string): Promise<{
         id: string;
         createdAt: Date;

@@ -5,6 +5,7 @@ import { Language, TranslationKey, translations, LANGUAGE_OPTIONS } from '@/src/
 import { apiClient } from '@/src/api/client';
 
 const LANGUAGE_STORAGE_KEY = 'farmsking_user_language';
+const BILLS_LANG_STORAGE_KEY = 'farmsking_bills_in_selected_lang';
 const VALID_LANGUAGES = new Set<string>(LANGUAGE_OPTIONS.map((opt) => opt.code));
 
 export function detectDeviceLanguage(): Language {
@@ -34,7 +35,10 @@ export function detectDeviceLanguage(): Language {
 interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => Promise<void>;
+  billsInSelectedLanguage: boolean;
+  setBillsInSelectedLanguage: (enabled: boolean) => Promise<void>;
   t: (key: TranslationKey | string, fallback?: string) => string;
+  tBill: (key: TranslationKey | string, fallback?: string) => string;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
@@ -42,6 +46,8 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 export function LanguageProvider({ children }: { children: ReactNode }) {
   // Default language is English ('en') strictly
   const [language, setLanguageState] = useState<Language>('en');
+  // By default, Bills & Receipts follow the selected language; farmer can opt for English-only when language !== 'en'
+  const [billsInSelectedLanguage, setBillsInSelectedLanguageState] = useState<boolean>(true);
 
   useEffect(() => {
     // Load saved language on startup — English is default unless explicitly chosen
@@ -49,12 +55,20 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       try {
         let savedLang: string | null = null;
         let isExplicit: string | null = null;
+        let savedBillsLang: string | null = null;
         if (Platform.OS === 'web') {
           savedLang = localStorage.getItem(LANGUAGE_STORAGE_KEY);
           isExplicit = localStorage.getItem('farmsking_user_language_explicit');
+          savedBillsLang = localStorage.getItem(BILLS_LANG_STORAGE_KEY);
         } else {
           savedLang = await SecureStore.getItemAsync(LANGUAGE_STORAGE_KEY);
           isExplicit = await SecureStore.getItemAsync('farmsking_user_language_explicit');
+          savedBillsLang = await SecureStore.getItemAsync(BILLS_LANG_STORAGE_KEY);
+        }
+        if (savedBillsLang === 'false') {
+          setBillsInSelectedLanguageState(false);
+        } else {
+          setBillsInSelectedLanguageState(true);
         }
 
         // Only switch to saved choice if explicitly selected; otherwise follow device language (English fallback)
@@ -120,6 +134,20 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const setBillsInSelectedLanguage = async (enabled: boolean) => {
+    setBillsInSelectedLanguageState(enabled);
+    try {
+      const val = enabled ? 'true' : 'false';
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        localStorage.setItem(BILLS_LANG_STORAGE_KEY, val);
+      } else {
+        await SecureStore.setItemAsync(BILLS_LANG_STORAGE_KEY, val);
+      }
+    } catch (err) {
+      console.warn('Failed to save bills language preference:', err);
+    }
+  };
+
   const t = (key: TranslationKey | string, fallback?: string): string => {
     const langDict = (translations as Record<string, Record<string, string>>)[language] || translations.en;
     if (key in langDict) {
@@ -131,11 +159,24 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return fallback || String(key);
   };
 
+  const tBill = (key: TranslationKey | string, fallback?: string): string => {
+    if (language !== 'en' && !billsInSelectedLanguage) {
+      if (key in translations.en) {
+        return (translations.en as Record<string, string>)[key];
+      }
+      return fallback || String(key);
+    }
+    return t(key, fallback);
+  };
+
 
   const value: LanguageContextType = {
     language,
     setLanguage,
+    billsInSelectedLanguage,
+    setBillsInSelectedLanguage,
     t,
+    tBill,
   };
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;

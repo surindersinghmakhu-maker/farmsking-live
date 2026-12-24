@@ -962,8 +962,8 @@ export default function FarmListScreen() {
             [
               {
                 key: 'CROPS' as const,
-                label: 'Active Crops',
-                hint: 'My Fields',
+                label: t('activeCropsTab', 'Active Crops'),
+                hint: t('myFieldsHint', 'My Fields'),
                 icon: 'leaf' as const,
                 accent: '#16a34a',
                 lightBg: '#ecfdf5',
@@ -973,8 +973,8 @@ export default function FarmListScreen() {
               },
               {
                 key: 'CROP_CARE' as const,
-                label: 'Crop Care',
-                hint: 'Schedule & SOS',
+                label: t('cropCareTab', 'Crop Care'),
+                hint: t('scheduleSosHint', 'Schedule & SOS'),
                 icon: 'medical' as const,
                 accent: '#2563eb',
                 lightBg: '#eff6ff',
@@ -984,8 +984,8 @@ export default function FarmListScreen() {
               },
               {
                 key: 'DOCTORS' as const,
-                label: 'Doctors',
-                hint: 'Hire & Chat',
+                label: t('doctorsTab', 'Doctors'),
+                hint: t('hireChatHint', 'Hire & Chat'),
                 icon: 'medkit' as const,
                 accent: '#ea580c',
                 lightBg: '#fff7ed',

@@ -42,7 +42,7 @@ import { useParties, useCreateParty, usePartyStatement, useRecordSaleLedger, use
 import type { LinkedOppositeAccount } from '@/src/api/parties.api';
 import { useCreateSaleBill, useDeleteSaleBill, useFetchSaleBill, useMySaleBillCount, useUpdateSaleBill, useSaleBills } from '@/src/hooks/useSaleBills';
 import * as saleBillsApi from '@/src/api/saleBills.api';
-import { useFetchPaymentReceipt, useMyPaymentReceiptCount } from '@/src/hooks/usePaymentReceipts';
+import { useFetchPaymentReceipt, useMyPaymentReceiptCount, usePaymentHistory } from '@/src/hooks/usePaymentReceipts';
 import { useFarmerPlan } from '@/src/hooks/useFarmerPlan';
 import { useAccountsAccess } from '@/src/hooks/useAccountsAccess';
 import { PartyPicker } from '@/src/components/PartyPicker';
@@ -252,15 +252,61 @@ export default function RecordsScreen() {
     : 'OVERVIEW';
 
   const [recordType, setRecordType] = useState<'OVERVIEW' | 'SALES' | 'EXPENSES' | 'KHATA'>(initialRecordType);
-  const [khataSubView, setKhataSubView] = useState<'PAYMENTS' | 'ALL_PARTIES' | 'WORKERS' | 'LINKED'>(
+  const [khataSubView, setKhataSubView] = useState<'PAYMENTS' | 'ALL_PARTIES' | 'WORKERS' | 'HISTORY'>(
     isSupervisor && user?.employerFarmerId && !canViewSales && !canViewExpenses && canViewLabour ? 'WORKERS' : 'PAYMENTS'
   );
   const [selectedLinkedAccount, setSelectedLinkedAccount] = useState<LinkedOppositeAccount | null>(null);
-  const { data: linkedAccountsData, isLoading: isLoadingLinkedAccounts, refetch: refetchLinkedAccounts } = useLinkedOppositeAccounts(Boolean(user));
+  const { data: linkedAccountsData } = useLinkedOppositeAccounts(Boolean(user));
   const { data: linkedStatementData, isLoading: isLoadingLinkedStatement } = useLinkedOppositeStatement(
     selectedLinkedAccount?.sourceType,
     selectedLinkedAccount?.id,
   );
+
+  // Payment & Receipt History filter state (Current Month MMM-YYYY + Custom Date Range)
+  const historyMonthOptions = useMemo(() => {
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const opts: Array<{ key: string; label: string; fromDate: string; toDate: string }> = [];
+    const now = new Date();
+    for (let i = 0; i < 18; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const yr = d.getFullYear();
+      const mo = d.getMonth();
+      const lastDay = new Date(yr, mo + 1, 0).getDate();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const label = `${MONTHS[mo]}-${yr}`;
+      opts.push({
+        key: label,
+        label,
+        fromDate: `${yr}-${pad(mo + 1)}-01`,
+        toDate: `${yr}-${pad(mo + 1)}-${pad(lastDay)}`,
+      });
+    }
+    return opts;
+  }, []);
+  const [historyFilterKey, setHistoryFilterKey] = useState<string>(() => {
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const now = new Date();
+    return `${MONTHS[now.getMonth()]}-${now.getFullYear()}`;
+  });
+  const [showHistoryFilterPicker, setShowHistoryFilterPicker] = useState(false);
+  const [historyStatementFilter, setHistoryStatementFilter] = useState<'ALL' | 'IN' | 'OUT'>('ALL');
+  const [historyCustomFrom, setHistoryCustomFrom] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10));
+  const [historyCustomTo, setHistoryCustomTo] = useState(() => new Date().toISOString().slice(0, 10));
+
+  const activeHistoryRange = useMemo(() => {
+    if (historyFilterKey === 'CUSTOM') {
+      return { fromDate: historyCustomFrom, toDate: historyCustomTo };
+    }
+    const found = historyMonthOptions.find((m) => m.key === historyFilterKey) || historyMonthOptions[0];
+    return { fromDate: found.fromDate, toDate: found.toDate };
+  }, [historyFilterKey, historyCustomFrom, historyCustomTo, historyMonthOptions]);
+
+  const {
+    data: paymentHistoryData,
+    isLoading: isLoadingHistory,
+    isRefetching: isRefetchingHistory,
+    refetch: refetchHistory,
+  } = usePaymentHistory(activeHistoryRange, Boolean(user) && recordType === 'KHATA' && khataSubView === 'HISTORY');
   const [showSaleMoreDetails, setShowSaleMoreDetails] = useState(false);
   const [showExpenseMoreDetails, setShowExpenseMoreDetails] = useState(false);
   const [autoOpenBulkSheet, setAutoOpenBulkSheet] = useState(false);
@@ -4608,7 +4654,7 @@ export default function RecordsScreen() {
                       adjustsFontSizeToFit
                       minimumFontScale={0.82}
                     >
-                      All Parties
+                      {t('allParties', 'All Parties')}
                     </Text>
                   </TouchableOpacity>
                 )}
@@ -4636,13 +4682,13 @@ export default function RecordsScreen() {
                       adjustsFontSizeToFit
                       minimumFontScale={0.82}
                     >
-                      Workers
+                      {t('workers', 'Workers')}
                     </Text>
                   </TouchableOpacity>
                 )}
                 <TouchableOpacity
                   activeOpacity={0.8}
-                  onPress={() => { tap(); setKhataSubView('LINKED'); refetchLinkedAccounts(); }}
+                  onPress={() => { tap(); setKhataSubView('HISTORY'); refetchHistory(); }}
                   style={{
                     flex: 1,
                     minWidth: 84,
@@ -4652,127 +4698,295 @@ export default function RecordsScreen() {
                     borderRadius: RADIUS.md,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    backgroundColor: khataSubView === 'LINKED' ? theme.primary : (isDark ? colors.cardBg : '#f1f5f9'),
+                    backgroundColor: khataSubView === 'HISTORY' ? theme.primary : (isDark ? colors.cardBg : '#f1f5f9'),
                     borderWidth: 1,
-                    borderColor: khataSubView === 'LINKED' ? theme.primary : (isDark ? colors.cardBorder : '#e2e8f0'),
+                    borderColor: khataSubView === 'HISTORY' ? theme.primary : (isDark ? colors.cardBorder : '#e2e8f0'),
                   }}
                 >
                   <Text
-                    style={{ fontSize: 12, fontFamily: FONT.bold, color: khataSubView === 'LINKED' ? '#ffffff' : (isDark ? colors.textMuted : '#475569') }}
+                    style={{ fontSize: 12, fontFamily: FONT.bold, color: khataSubView === 'HISTORY' ? '#ffffff' : (isDark ? colors.textMuted : '#475569') }}
                     numberOfLines={1}
                     adjustsFontSizeToFit
                     minimumFontScale={0.82}
                   >
-                    Linked{linkedAccountsData?.accounts?.length ? ` (${linkedAccountsData.accounts.length})` : ''}
+                    {t('history', 'Transactions')}
                   </Text>
                 </TouchableOpacity>
               </View>
 
-              {khataSubView === 'LINKED' ? (
+              {khataSubView === 'HISTORY' ? (
                 <ScrollView
-                  contentContainerStyle={{ padding: SPACING.md, paddingBottom: 160, width: '100%', maxWidth: 1200, alignSelf: 'center' }}
+                  contentContainerStyle={{ padding: SPACING.md, paddingBottom: 160, width: '100%', maxWidth: 1200, alignSelf: 'center', gap: 10 }}
                   showsVerticalScrollIndicator={false}
                   refreshControl={
                     <RefreshControl
-                      refreshing={isLoadingLinkedAccounts}
-                      onRefresh={() => { refetchLinkedAccounts(); }}
+                      refreshing={isRefetchingHistory}
+                      onRefresh={() => { refetchHistory(); }}
                       tintColor="#16a34a"
                       colors={['#16a34a', '#10b981']}
                     />
                   }
                 >
-                  <View style={{ backgroundColor: isDark ? colors.cardBg : '#ffffff', borderRadius: RADIUS.lg, borderWidth: 1, borderColor: isDark ? colors.cardBorder : '#e2e8f0', padding: 14, marginBottom: 12 }}>
-                    <Text style={{ fontSize: 15, fontFamily: FONT.extraBold, color: colors.text }}>
-                      Linked Counterparty Accounts
-                    </Text>
-                    <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b', marginTop: 3 }}>
-                      Accounts maintained by other farmers/traders linked to your mobile number. Their Receivable is shown here as your Payable, and their Payable as your Receivable.
-                    </Text>
-                    <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-                      <View style={{ flex: 1, backgroundColor: isDark ? 'rgba(22, 163, 74, 0.14)' : '#f0fdf4', borderRadius: RADIUS.md, padding: 10, borderWidth: 1, borderColor: isDark ? 'rgba(22, 163, 74, 0.35)' : '#bbf7d0' }}>
-                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#16a34a' }}>Your Receivable</Text>
-                        <Text style={{ fontSize: 15, fontFamily: FONT.extraBold, color: '#16a34a', marginTop: 2 }}>
-                          {formatInr(linkedAccountsData?.totalReceivable ?? 0)}
+                  {/* Summary & Month (MMM-YYYY) / Custom Filter Card */}
+                  <View style={{ backgroundColor: isDark ? colors.cardBg : '#ffffff', borderRadius: RADIUS.lg, borderWidth: 1, borderColor: isDark ? colors.cardBorder : '#e2e8f0', padding: 14, gap: 10 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 15, fontFamily: FONT.extraBold, color: colors.text }}>
+                          {t('dayBookStatement', 'Day Book Statement')}
+                        </Text>
+                        <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b' }}>
+                          {t('allMoneyReceivedPaid', 'All money received & paid (Latest on top)')}
                         </Text>
                       </View>
-                      <View style={{ flex: 1, backgroundColor: isDark ? 'rgba(220, 38, 38, 0.14)' : '#fef2f2', borderRadius: RADIUS.md, padding: 10, borderWidth: 1, borderColor: isDark ? 'rgba(220, 38, 38, 0.35)' : '#fecaca' }}>
-                        <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#dc2626' }}>Your Payable</Text>
-                        <Text style={{ fontSize: 15, fontFamily: FONT.extraBold, color: '#dc2626', marginTop: 2 }}>
-                          {formatInr(linkedAccountsData?.totalPayable ?? 0)}
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => { tap(); setShowHistoryFilterPicker((v) => !v); }}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 6,
+                          paddingHorizontal: 12,
+                          paddingVertical: 8,
+                          borderRadius: RADIUS.md,
+                          backgroundColor: isDark ? 'rgba(22,163,74,0.16)' : '#f0fdf4',
+                          borderWidth: 1,
+                          borderColor: '#16a34a',
+                        }}
+                      >
+                        <Ionicons name="calendar-outline" size={14} color="#16a34a" />
+                        <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: '#16a34a' }}>
+                          {historyFilterKey === 'CUSTOM' ? t('custom', 'Custom') : historyFilterKey}
+                        </Text>
+                        <Ionicons name={showHistoryFilterPicker ? 'chevron-up' : 'chevron-down'} size={14} color="#16a34a" />
+                      </TouchableOpacity>
+                    </View>
+
+                    {showHistoryFilterPicker ? (
+                      <View style={{ borderTopWidth: 1, borderTopColor: isDark ? colors.cardBorder : '#e2e8f0', paddingTop: 8, gap: 6 }}>
+                        <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? colors.textMuted : '#64748b' }}>
+                          {t('selectMonthOrCustom', 'Select Month (MMM-YYYY) or Custom Range:')}
+                        </Text>
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                          <TouchableOpacity
+                            onPress={() => { tap(); setHistoryFilterKey('CUSTOM'); setShowHistoryFilterPicker(false); }}
+                            style={{
+                              paddingHorizontal: 10,
+                              paddingVertical: 6,
+                              borderRadius: RADIUS.pill,
+                              backgroundColor: historyFilterKey === 'CUSTOM' ? '#0284c7' : (isDark ? '#1e293b' : '#f1f5f9'),
+                              borderWidth: 1,
+                              borderColor: historyFilterKey === 'CUSTOM' ? '#0284c7' : (isDark ? colors.cardBorder : '#cbd5e1'),
+                            }}
+                          >
+                            <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: historyFilterKey === 'CUSTOM' ? '#fff' : colors.text }}>
+                              {t('customDates', 'Custom Dates')}
+                            </Text>
+                          </TouchableOpacity>
+                          {historyMonthOptions.map((m) => {
+                            const active = historyFilterKey === m.key;
+                            return (
+                              <TouchableOpacity
+                                key={m.key}
+                                onPress={() => { tap(); setHistoryFilterKey(m.key); setShowHistoryFilterPicker(false); }}
+                                style={{
+                                  paddingHorizontal: 10,
+                                  paddingVertical: 6,
+                                  borderRadius: RADIUS.pill,
+                                  backgroundColor: active ? '#16a34a' : (isDark ? '#1e293b' : '#f1f5f9'),
+                                  borderWidth: 1,
+                                  borderColor: active ? '#16a34a' : (isDark ? colors.cardBorder : '#cbd5e1'),
+                                }}
+                              >
+                                <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: active ? '#fff' : colors.text }}>
+                                  {m.label}
+                                </Text>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </ScrollView>
+                      </View>
+                    ) : null}
+
+                    {historyFilterKey === 'CUSTOM' ? (
+                      <View style={{ flexDirection: 'row', gap: 8 }}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? colors.textMuted : '#64748b', marginBottom: 3 }}>{t('fromDate', 'From Date')}</Text>
+                          <TextInput
+                            style={[styles.input, { height: 38, color: colors.text, borderColor: colors.cardBorder, backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : '#f8fafc', marginBottom: 0 }]}
+                            value={historyCustomFrom}
+                            onChangeText={setHistoryCustomFrom}
+                            placeholder="YYYY-MM-DD"
+                            placeholderTextColor={colors.textMuted}
+                          />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? colors.textMuted : '#64748b', marginBottom: 3 }}>{t('toDate', 'To Date')}</Text>
+                          <TextInput
+                            style={[styles.input, { height: 38, color: colors.text, borderColor: colors.cardBorder, backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : '#f8fafc', marginBottom: 0 }]}
+                            value={historyCustomTo}
+                            onChangeText={setHistoryCustomTo}
+                            placeholder="YYYY-MM-DD"
+                            placeholderTextColor={colors.textMuted}
+                          />
+                        </View>
+                      </View>
+                    ) : null}
+
+                    {/* Statement Selection Filter: All / Received / Paid */}
+                    <View style={{ flexDirection: 'row', gap: 6 }}>
+                      {([
+                        { key: 'ALL', label: t('allEntries', 'All'), activeBg: theme.primary },
+                        { key: 'IN', label: t('receivedOnly', 'Received'), activeBg: '#16a34a' },
+                        { key: 'OUT', label: t('paidOnly', 'Paid'), activeBg: '#dc2626' },
+                      ] as const).map((opt) => {
+                        const isActive = historyStatementFilter === opt.key;
+                        return (
+                          <TouchableOpacity
+                            key={opt.key}
+                            activeOpacity={0.8}
+                            onPress={() => { tap(); setHistoryStatementFilter(opt.key); }}
+                            style={{
+                              flex: 1,
+                              paddingVertical: 7,
+                              borderRadius: RADIUS.md,
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              backgroundColor: isActive ? opt.activeBg : (isDark ? '#1e293b' : '#f1f5f9'),
+                              borderWidth: 1,
+                              borderColor: isActive ? opt.activeBg : (isDark ? colors.cardBorder : '#e2e8f0'),
+                            }}
+                          >
+                            <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: isActive ? '#ffffff' : colors.text }} numberOfLines={1}>
+                              {opt.label}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      <View style={{ flex: 1, backgroundColor: isDark ? 'rgba(22, 163, 74, 0.14)' : '#f0fdf4', borderRadius: RADIUS.md, padding: 9, borderWidth: 1, borderColor: isDark ? 'rgba(22, 163, 74, 0.35)' : '#bbf7d0' }}>
+                        <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#16a34a' }} numberOfLines={1}>{t('receivedIn', 'Received (In)')}</Text>
+                        <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: '#16a34a', marginTop: 2 }} numberOfLines={1} adjustsFontSizeToFit>
+                          +{formatInr(paymentHistoryData?.totalIn ?? 0)}
+                        </Text>
+                      </View>
+                      <View style={{ flex: 1, backgroundColor: isDark ? 'rgba(220, 38, 38, 0.14)' : '#fef2f2', borderRadius: RADIUS.md, padding: 9, borderWidth: 1, borderColor: isDark ? 'rgba(220, 38, 38, 0.35)' : '#fecaca' }}>
+                        <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#dc2626' }} numberOfLines={1}>{t('paidOut', 'Paid (Out)')}</Text>
+                        <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: '#dc2626', marginTop: 2 }} numberOfLines={1} adjustsFontSizeToFit>
+                          -{formatInr(paymentHistoryData?.totalOut ?? 0)}
+                        </Text>
+                      </View>
+                      <View style={{ flex: 1, backgroundColor: isDark ? 'rgba(59, 130, 246, 0.14)' : '#eff6ff', borderRadius: RADIUS.md, padding: 9, borderWidth: 1, borderColor: isDark ? 'rgba(59, 130, 246, 0.35)' : '#bfdbfe' }}>
+                        <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#2563eb' }} numberOfLines={1}>{t('netBalance', 'Net Balance')}</Text>
+                        <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: (paymentHistoryData?.netFlow ?? 0) >= 0 ? '#16a34a' : '#dc2626', marginTop: 2 }} numberOfLines={1} adjustsFontSizeToFit>
+                          {formatInr(paymentHistoryData?.netFlow ?? 0)}
                         </Text>
                       </View>
                     </View>
                   </View>
 
-                  {isLoadingLinkedAccounts ? (
+                  {isLoadingHistory ? (
                     <ActivityIndicator color={theme.primary} size="large" style={{ marginVertical: 30 }} />
-                  ) : !linkedAccountsData?.accounts?.length ? (
-                    <View style={{ backgroundColor: isDark ? colors.cardBg : '#ffffff', borderRadius: RADIUS.lg, borderWidth: 1, borderColor: isDark ? colors.cardBorder : '#e2e8f0', padding: 28, alignItems: 'center' }}>
-                      <Ionicons name="link-outline" size={34} color={isDark ? colors.textMuted : '#94a3b8'} />
-                      <Text style={{ fontSize: 14, fontFamily: FONT.bold, color: colors.text, marginTop: 8 }}>No Linked Accounts Found</Text>
-                      <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b', textAlign: 'center', marginTop: 4 }}>
-                        When another farmer or trader adds your mobile number to their Khata, their ledger will mirror here automatically.
-                      </Text>
-                    </View>
-                  ) : (
-                    <View style={{ gap: 10 }}>
-                      {linkedAccountsData.accounts.map((acc) => {
-                        const isRec = acc.balance > 0;
-                        const isPay = acc.balance < 0;
-                        const badgeColor = isRec ? '#16a34a' : isPay ? '#dc2626' : (isDark ? colors.textMuted : '#64748b');
-                        const badgeBg = isRec ? (isDark ? 'rgba(22, 163, 74, 0.16)' : '#dcfce7') : isPay ? (isDark ? 'rgba(220, 38, 38, 0.16)' : '#fee2e2') : (isDark ? '#1e293b' : '#f1f5f9');
-                        return (
-                          <TouchableOpacity
-                            key={`${acc.sourceType}_${acc.id}`}
-                            activeOpacity={0.85}
-                            onPress={() => { tap(); setSelectedLinkedAccount(acc); }}
-                            style={{
-                              backgroundColor: isDark ? colors.cardBg : '#ffffff',
-                              borderRadius: RADIUS.lg,
-                              borderWidth: 1,
-                              borderColor: isDark ? colors.cardBorder : '#e2e8f0',
-                              padding: 14,
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              gap: 10,
-                            }}
-                          >
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-                              {(acc as any).counterpartyPhotoUrl ? (
-                                <Avatar uri={(acc as any).counterpartyPhotoUrl} size={38} />
-                              ) : null}
+                  ) : (() => {
+                    const filteredEntries = (paymentHistoryData?.entries || []).filter((item) =>
+                      historyStatementFilter === 'ALL' ? true : item.direction === historyStatementFilter
+                    );
+                    if (!filteredEntries.length) {
+                      return (
+                        <View style={{ backgroundColor: isDark ? colors.cardBg : '#ffffff', borderRadius: RADIUS.lg, borderWidth: 1, borderColor: isDark ? colors.cardBorder : '#e2e8f0', padding: 28, alignItems: 'center' }}>
+                          <Ionicons name="receipt-outline" size={34} color={isDark ? colors.textMuted : '#94a3b8'} />
+                          <Text style={{ fontSize: 14, fontFamily: FONT.bold, color: colors.text, marginTop: 8 }}>{t('noPaymentsReceiptsFound', 'No Payments or Receipts Found')}</Text>
+                          <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b', textAlign: 'center', marginTop: 4 }}>
+                            {t('tryAnotherMonthOrRange', 'Try choosing another month or custom date range.')}
+                          </Text>
+                        </View>
+                      );
+                    }
+                    const visibleIn = filteredEntries.reduce((s, e) => s + (e.direction === 'IN' ? e.amount : 0), 0);
+                    const visibleOut = filteredEntries.reduce((s, e) => s + (e.direction === 'OUT' ? e.amount : 0), 0);
+                    return (
+                      <View style={{ backgroundColor: isDark ? colors.cardBg : '#ffffff', borderRadius: RADIUS.lg, borderWidth: 1, borderColor: isDark ? colors.cardBorder : '#cbd5e1', overflow: 'hidden' }}>
+                        {/* Day Book Table Header */}
+                        <View style={{ flexDirection: 'row', backgroundColor: isDark ? '#1e293b' : '#f1f5f9', borderBottomWidth: 1, borderBottomColor: isDark ? colors.cardBorder : '#cbd5e1', paddingVertical: 9, paddingHorizontal: 10, gap: 6 }}>
+                          <Text style={{ width: 68, fontSize: 10.5, fontFamily: FONT.extraBold, color: isDark ? '#cbd5e1' : '#334155' }}>{t('dateCol', 'Date')}</Text>
+                          <Text style={{ flex: 1, minWidth: 0, fontSize: 10.5, fontFamily: FONT.extraBold, color: isDark ? '#cbd5e1' : '#334155' }}>{t('particularsCol', 'Particulars')}</Text>
+                          <Text style={{ width: 76, textAlign: 'right', fontSize: 10.5, fontFamily: FONT.extraBold, color: '#16a34a' }}>{t('receivedCol', 'Received')}</Text>
+                          <Text style={{ width: 76, textAlign: 'right', fontSize: 10.5, fontFamily: FONT.extraBold, color: '#dc2626' }}>{t('paidCol', 'Paid')}</Text>
+                        </View>
+
+                        {/* Day Book Statement Rows */}
+                        {filteredEntries.map((item, idx) => {
+                          const isIn = item.direction === 'IN';
+                          const dt = new Date(item.date);
+                          const rowBg = idx % 2 === 1
+                            ? (isDark ? 'rgba(255,255,255,0.02)' : '#f8fafc')
+                            : 'transparent';
+                          return (
+                            <View
+                              key={item.id}
+                              style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                paddingVertical: 9,
+                                paddingHorizontal: 10,
+                                gap: 6,
+                                backgroundColor: rowBg,
+                                borderBottomWidth: 1,
+                                borderBottomColor: isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9',
+                              }}
+                            >
+                              <View style={{ width: 68 }}>
+                                <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: colors.text }}>
+                                  {formatDateDDMMYYYY(dt)}
+                                </Text>
+                                <Text style={{ fontSize: 9, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#94a3b8' }}>
+                                  {dt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                                </Text>
+                              </View>
                               <View style={{ flex: 1, minWidth: 0 }}>
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                                  <Text style={{ fontSize: 14.5, fontFamily: FONT.extraBold, color: colors.text }} numberOfLines={1}>
-                                    {acc.counterpartyName}
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
+                                  <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: colors.text }} numberOfLines={1}>
+                                    {item.title}
                                   </Text>
-                                  <View style={{ backgroundColor: isDark ? '#1e293b' : '#f1f5f9', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 }}>
-                                    <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? colors.textMuted : '#475569' }}>
-                                      {acc.sourceType}
-                                    </Text>
-                                  </View>
+                                  {item.refNo ? (
+                                    <View style={{ backgroundColor: isDark ? '#1e293b' : '#e0f2fe', paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4 }}>
+                                      <Text style={{ fontSize: 9, fontFamily: FONT.bold, color: isDark ? '#93c5fd' : '#0369a1' }}>
+                                        {item.refNo}
+                                      </Text>
+                                    </View>
+                                  ) : null}
                                 </View>
-                                <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b', marginTop: 2 }} numberOfLines={1}>
-                                  {[acc.counterpartyMobile, acc.location, `Saved as: ${acc.partyNameInOwnerBook}`].filter(Boolean).join(' · ')}
+                                <Text style={{ fontSize: 10, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#64748b', marginTop: 1 }} numberOfLines={1}>
+                                  {item.subtitle}
                                 </Text>
                               </View>
-                            </View>
-                            <View style={{ alignItems: 'flex-end' }}>
-                              <View style={{ backgroundColor: badgeBg, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 }}>
-                                <Text style={{ fontSize: 12.5, fontFamily: FONT.extraBold, color: badgeColor }}>
-                                  {isRec ? `↑ ${formatInr(acc.balance)}` : isPay ? `↓ ${formatInr(Math.abs(acc.balance))}` : '₹0'}
-                                </Text>
-                              </View>
-                              <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: badgeColor, marginTop: 3 }}>
-                                {isRec ? 'Receivable' : isPay ? 'Payable' : 'Settled'}
+                              <Text style={{ width: 76, textAlign: 'right', fontSize: 11.5, fontFamily: FONT.extraBold, color: isIn ? '#16a34a' : (isDark ? '#475569' : '#cbd5e1') }}>
+                                {isIn ? `+${formatInr(item.amount)}` : '—'}
+                              </Text>
+                              <Text style={{ width: 76, textAlign: 'right', fontSize: 11.5, fontFamily: FONT.extraBold, color: !isIn ? '#dc2626' : (isDark ? '#475569' : '#cbd5e1') }}>
+                                {!isIn ? `-${formatInr(item.amount)}` : '—'}
                               </Text>
                             </View>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-                  )}
+                          );
+                        })}
+
+                        {/* Day Book Totals Footer */}
+                        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: isDark ? '#1e293b' : '#f1f5f9', paddingVertical: 10, paddingHorizontal: 10, gap: 6 }}>
+                          <Text style={{ width: 68, fontSize: 11, fontFamily: FONT.extraBold, color: colors.text }}>{t('totalRow', 'Total')}</Text>
+                          <Text style={{ flex: 1, minWidth: 0, fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? colors.textMuted : '#475569' }}>
+                            {filteredEntries.length} {t('history', 'Transactions')}
+                          </Text>
+                          <Text style={{ width: 76, textAlign: 'right', fontSize: 11.5, fontFamily: FONT.extraBold, color: '#16a34a' }}>
+                            +{formatInr(visibleIn)}
+                          </Text>
+                          <Text style={{ width: 76, textAlign: 'right', fontSize: 11.5, fontFamily: FONT.extraBold, color: '#dc2626' }}>
+                            -{formatInr(visibleOut)}
+                          </Text>
+                        </View>
+                      </View>
+                    );
+                  })()}
 
                   <View style={{ marginTop: 12 }}>
                     <CommissionHisabSection />
@@ -5354,7 +5568,11 @@ export default function RecordsScreen() {
                                         activeOpacity={0.7}
                                         onPress={() => {
                                           const raw = row.rawEntries?.[0];
-                                          if (row.saleBillId || (raw as any)?.type === 'SALE_CREDIT' || (raw as any)?.type === 'CREDIT' || row.drAmount > 0) {
+                                          const isGenuineSaleBill =
+                                            Boolean(row.saleBillId || (raw as any)?.saleBillId) &&
+                                            !row.paymentReceiptId &&
+                                            !(raw as any)?.paymentReceiptId;
+                                          if (isGenuineSaleBill) {
                                             shareStatementSaleEntry({
                                               id: raw?.id || row.id,
                                               reason: raw?.reason || row.reason,
@@ -5365,7 +5583,7 @@ export default function RecordsScreen() {
                                           } else {
                                             shareStatementPaymentEntry({
                                               id: raw?.id || row.id,
-                                              type: raw?.type || 'PAYMENT',
+                                              type: raw?.type || (row.crAmount > 0 ? 'SALE_PAYMENT' : 'EXPENSE_PAYMENT'),
                                               amount: String(raw?.amount || row.crAmount || row.drAmount),
                                               createdAt: (raw?.createdAt as any) || row.date,
                                               paymentReceiptId: row.paymentReceiptId || (raw as any)?.paymentReceiptId,

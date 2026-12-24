@@ -354,7 +354,7 @@ export function AllPartiesSection({
           <Ionicons name="search-outline" size={16} color="#64748b" />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search party (Buyer, Supplier, Labour)..."
+            placeholder={t('searchPartyPlaceholder', 'Search party...')}
             placeholderTextColor="#94a3b8"
             value={searchText}
             onChangeText={setSearchText}
@@ -379,7 +379,7 @@ export function AllPartiesSection({
           }}
         >
           <Ionicons name="add" size={16} color="#ffffff" />
-          <Text style={styles.addBtnText}>+ New</Text>
+          <Text style={styles.addBtnText}>{t('newBtn', '+ New')}</Text>
         </TouchableOpacity>
       </View>
 
@@ -387,10 +387,10 @@ export function AllPartiesSection({
       {/* 2. Responsive Filter Chips */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
         {[
-          { key: 'ALL', label: `All (${unifiedParties.length})` },
-          { key: 'BUYERS', label: 'Buyers' },
-          { key: 'SUPPLIERS', label: 'Suppliers' },
-          { key: 'LABOUR', label: 'Labour' },
+          { key: 'ALL', label: `${t('allEntries', 'All')} (${unifiedParties.length})` },
+          { key: 'BUYERS', label: t('buyersFilter', 'Buyers') },
+          { key: 'SUPPLIERS', label: t('suppliersFilter', 'Suppliers') },
+          { key: 'LABOUR', label: t('labourFilter', 'Labour') },
         ].map((f) => {
           const isActive = selectedFilter === f.key;
           return (
@@ -417,7 +417,7 @@ export function AllPartiesSection({
       ) : filteredParties.length === 0 ? (
         <View style={styles.emptyCard}>
           <Ionicons name="people-outline" size={36} color="#cbd5e1" />
-          <Text style={styles.emptyTitle}>No Matching Party</Text>
+          <Text style={styles.emptyTitle}>{t('noMatchingParty', 'No matching party')}</Text>
         </View>
       ) : (
         <View style={{ gap: 6 }}>

@@ -121,12 +121,13 @@ export function buildPartyLedgerRows(entries: PopulatedLedgerEntry[]): GroupedLe
     const refNo = extractRefNo(e);
     let key = '';
 
-    if (refNo && refNo !== '—') {
-      key = `ref_${refNo}`;
+    // Keep standalone Payment Receipts as their own separate row even if their reason mentions a bill number
+    if (e.paymentReceiptId) {
+      key = `pr_${e.paymentReceiptId}`;
     } else if (e.saleBillId) {
       key = `sb_${e.saleBillId}`;
-    } else if (e.paymentReceiptId) {
-      key = `pr_${e.paymentReceiptId}`;
+    } else if (refNo && refNo !== '—') {
+      key = `ref_${refNo}`;
     } else {
       key = `single_${e.id || Math.random()}`;
     }

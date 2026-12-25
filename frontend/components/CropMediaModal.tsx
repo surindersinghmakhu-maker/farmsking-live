@@ -372,6 +372,7 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
           farmerName: effectiveFarmerName,
           plotName: fieldName,
           cropName,
+          cropId,
         });
         setPhotos((prev) => placePhotoInSlot(prev, stamped, resolvedTarget, minIdx, maxIdx));
         setPhotoSources((prev) => ({ ...prev, [stamped]: 'LIVE' }));
@@ -404,6 +405,7 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
         farmerName: effectiveFarmerName,
         plotName: fieldName,
         cropName,
+        cropId,
       });
 
     const applyGalleryUris = (stampedList: string[]) => {
@@ -577,8 +579,9 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
       const result = await ImagePicker.launchCameraAsync({
         mediaTypes: ['videos'],
         videoMaxDuration: 60,
-        quality: 0.5,
+        quality: 0.7,
         videoQuality: ImagePicker.UIImagePickerControllerQualityType?.Medium,
+        videoExportPreset: ImagePicker.VideoExportPreset?.MediumQuality,
       });
       if (!result.canceled && result.assets && result.assets[0]) {
         setVideoUri(result.assets[0].uri);
@@ -1533,6 +1536,7 @@ export const CropMediaModal: React.FC<CropMediaModalProps> = ({
         farmerName={effectiveFarmerName}
         plotName={fieldName}
         cropName={cropName}
+        cropId={cropId}
         onClose={() => setShowWebVideoRecorder(false)}
         onRecorded={(blobUrl) => {
           setVideoUri(blobUrl);

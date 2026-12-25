@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -16,6 +16,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import * as AppStorage from '@/src/lib/storage';
+import { DatePickerField } from '@/src/components/DatePickerField';
 import { FONT, RADIUS } from '@/constants/theme';
 import { RoleHeader } from '@/components/dashboards/RoleHeader';
 import { useExecutiveTheme } from '@/src/store/theme-context';
@@ -25,13 +27,13 @@ import {
   useCreateLabourTask,
   useLabourDashboard,
   useMyWorkerTasks,
-  useUpdateLabourTaskPhoto,
   useUpdateLabourTaskStatus,
 } from '@/src/hooks/useLabour';
 import { LabourTask } from '@/src/api/labour.api';
 import { resolveMediaUrl } from '@/src/api/client';
-import { uploadPhoto } from '@/src/api/uploads.api';
 import { showAppToast } from '@/src/components/GlobalToastHost';
+
+const LOCAL_TASK_PHOTOS_KEY = '@farmsking_worker_local_task_photos_v1';
 
 function toLocalYmd(input: Date | string): string {
   const d = typeof input === 'string' ? new Date(input) : input;
@@ -53,7 +55,6 @@ export default function WorkerTasksScreen() {
   const { data: tasks = [], isLoading, refetch, isRefetching } = useMyWorkerTasks();
   const createTask = useCreateLabourTask();
   const updateStatus = useUpdateLabourTaskStatus();
-  const updatePhoto = useUpdateLabourTaskPhoto();
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [title, setTitle] = useState('');
@@ -62,6 +63,26 @@ export default function WorkerTasksScreen() {
   const [draftPhotoUrl, setDraftPhotoUrl] = useState<string | null>(null);
   const [uploadingPhotoForId, setUploadingPhotoForId] = useState<string | null>(null);
   const [previewPhotoUrl, setPreviewPhotoUrl] = useState<string | null>(null);
+  const [localPhotos, setLocalPhotos] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    AppStorage.getItemAsync(LOCAL_TASK_PHOTOS_KEY)
+      .then((raw) => {
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') setLocalPhotos(parsed);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const saveLocalTaskPhoto = async (taskId: string, localUri: string) => {
+    setLocalPhotos((prev) => {
+      const next = { ...prev, [taskId]: localUri };
+      AppStorage.setItemAsync(LOCAL_TASK_PHOTOS_KEY, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  };
 
   const todayYmd = useMemo(() => toLocalYmd(new Date()), []);
   const tomorrowYmd = useMemo(() => {
@@ -92,9 +113,9 @@ export default function WorkerTasksScreen() {
     else Alert.alert(type === 'error' ? 'Notice' : 'Updated', msg);
   };
 
-  const captureAndUploadPhoto = async (): Promise<string | null> => {
+  const pickLocalPhoto = async (source: 'CAMERA' | 'GALLERY'): Promise<string | null> => {
     try {
-      if (Platform.OS !== 'web') {
+      if (Platform.OS !== 'web' && source === 'CAMERA') {
         const perm = await ImagePicker.requestCameraPermissionsAsync();
         if (!perm.granted) {
           notify('Camera permission is required to capture task photos.', 'error');
@@ -102,44 +123,64 @@ export default function WorkerTasksScreen() {
         }
         const res = await ImagePicker.launchCameraAsync({
           mediaTypes: ImagePicker.MediaTypeOptions.Images,
-          quality: 0.75,
+          quality: 0.65,
+          base64: true,
         });
-        if (res.canceled || !res.assets?.[0]?.uri) return null;
-        const uploaded = await uploadPhoto(res.assets[0].uri);
-        return uploaded.fileUrl;
+        if (res.canceled || !res.assets?.[0]) return null;
+        const asset = res.assets[0];
+        return asset.uri;
       } else {
+        if (Platform.OS !== 'web') {
+          const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+          if (!perm.granted) {
+            notify('Photo library permission is required.', 'error');
+            return null;
+          }
+        }
         const res = await ImagePicker.launchImageLibraryAsync({
           mediaTypes: ImagePicker.MediaTypeOptions.Images,
-          quality: 0.75,
+          quality: 0.65,
+          base64: Platform.OS === 'web',
         });
-        if (res.canceled || !res.assets?.[0]?.uri) return null;
-        const uploaded = await uploadPhoto(res.assets[0].uri);
-        return uploaded.fileUrl;
+        if (res.canceled || !res.assets?.[0]) return null;
+        const asset = res.assets[0];
+        if (Platform.OS === 'web' && asset.base64) {
+          return `data:image/jpeg;base64,${asset.base64}`;
+        }
+        return asset.uri;
       }
     } catch (err: any) {
-      notify(err?.message || 'Could not upload photo.', 'error');
+      notify(err?.message || 'Could not select photo.', 'error');
       return null;
     }
   };
 
   const handleTaskCamera = async (taskId: string) => {
-    setUploadingPhotoForId(taskId);
-    const url = await captureAndUploadPhoto();
-    if (url) {
-      try {
-        await updatePhoto.mutateAsync({ taskId, photoUrl: url });
-        notify('Photo saved to task.');
-      } catch (err: any) {
-        notify(err?.response?.data?.message || 'Failed to save photo.', 'error');
+    const runPick = async (source: 'CAMERA' | 'GALLERY') => {
+      setUploadingPhotoForId(taskId);
+      const localUri = await pickLocalPhoto(source);
+      if (localUri) {
+        await saveLocalTaskPhoto(taskId, localUri);
+        notify('Photo saved locally on your device.');
       }
+      setUploadingPhotoForId(null);
+    };
+
+    if (Platform.OS === 'web') {
+      await runPick('GALLERY');
+    } else {
+      Alert.alert('Task Photo (Saved Locally)', 'Choose photo source:', [
+        { text: 'Camera', onPress: () => runPick('CAMERA') },
+        { text: 'Gallery', onPress: () => runPick('GALLERY') },
+        { text: 'Cancel', style: 'cancel' },
+      ]);
     }
-    setUploadingPhotoForId(null);
   };
 
   const handleDraftCamera = async () => {
     setUploadingPhotoForId('NEW');
-    const url = await captureAndUploadPhoto();
-    if (url) setDraftPhotoUrl(url);
+    const localUri = await pickLocalPhoto(Platform.OS === 'web' ? 'GALLERY' : 'CAMERA');
+    if (localUri) setDraftPhotoUrl(localUri);
     setUploadingPhotoForId(null);
   };
 
@@ -149,14 +190,16 @@ export default function WorkerTasksScreen() {
       return;
     }
     try {
-      await createTask.mutateAsync({
+      const created = await createTask.mutateAsync({
         workerId: primaryWorkerId,
         title: title.trim(),
         notes: notes.trim() || undefined,
         dueDate: dueDateStr ? `${dueDateStr}T09:00:00` : undefined,
-        photoUrl: draftPhotoUrl || undefined,
         asRole: 'LABOUR',
       });
+      if (draftPhotoUrl && created?.id) {
+        await saveLocalTaskPhoto(created.id, draftPhotoUrl);
+      }
       setTitle('');
       setNotes('');
       setDraftPhotoUrl(null);
@@ -272,11 +315,26 @@ export default function WorkerTasksScreen() {
             >
               {task.title}
             </Text>
-            {task.notes ? (
-              <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: colors.textMuted, marginTop: 2 }}>
-                {task.notes}
-              </Text>
-            ) : null}
+            {(() => {
+              const rawNotes = String(task.notes || '');
+              const plotMatch = rawNotes.match(/\[PLOT_CTX:[^|\]]*\|[^|\]]*\|([^|\]]*)\|([^\]]*)\]/);
+              const plotLabel = plotMatch ? [plotMatch[1], plotMatch[2]].filter(Boolean).join(' · ') : '';
+              const cleanNotes = rawNotes.replace(/\s*\[PLOT_CTX:[^\]]+\]/g, '').trim();
+              return (
+                <>
+                  {plotLabel ? (
+                    <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#0284c7', marginTop: 2 }}>
+                      📍 {plotLabel}
+                    </Text>
+                  ) : null}
+                  {cleanNotes ? (
+                    <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: colors.textMuted, marginTop: 2 }}>
+                      {cleanNotes}
+                    </Text>
+                  ) : null}
+                </>
+              );
+            })()}
           </View>
 
           {/* Camera button + photo thumbnail */}
@@ -294,73 +352,65 @@ export default function WorkerTasksScreen() {
                 )}
               </TouchableOpacity>
             ) : null}
-            {task.photoUrl ? (
-              <TouchableOpacity onPress={() => setPreviewPhotoUrl(resolveMediaUrl(task.photoUrl!) || task.photoUrl!)}>
-                <Image
-                  source={{ uri: resolveMediaUrl(task.photoUrl) || task.photoUrl }}
-                  style={styles.thumbImg}
-                />
-              </TouchableOpacity>
-            ) : null}
+            {(() => {
+              const displayPhoto = localPhotos[task.id] || (task.photoUrl ? resolveMediaUrl(task.photoUrl) || task.photoUrl : null);
+              return displayPhoto ? (
+                <TouchableOpacity onPress={() => setPreviewPhotoUrl(displayPhoto)}>
+                  <Image source={{ uri: displayPhoto }} style={styles.thumbImg} />
+                </TouchableOpacity>
+              ) : null;
+            })()}
           </View>
         </View>
 
-        {/* Action Icons Row: Hidden/disabled when Done or Cancelled */}
+        {/* Action Icons Row: Done ✅, Delay ⌛, Cancel ❌ */}
         {!isDone && !isCancelled ? (
           <View style={[styles.actionsRow, { borderTopColor: isOverdueCard ? 'rgba(239,68,68,0.2)' : colors.cardBorder }]}>
-            {isToday && task.status === 'PENDING' ? (
+            {taskYmd <= todayYmd ? (
               <>
                 <TouchableOpacity
                   style={[styles.iconActionBtn, { backgroundColor: 'rgba(22, 163, 74, 0.12)' }]}
                   onPress={() => handleStatusChange(task.id, 'DONE')}
                   disabled={updateStatus.isPending}
                 >
-                  <Ionicons name="checkmark-circle" size={28} color="#16a34a" />
+                  <Ionicons name="checkmark-circle" size={26} color="#16a34a" />
                   <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: '#16a34a' }}>
                     {t('workerTaskDone', 'Done')}
                   </Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity
-                  style={[styles.iconActionBtn, { backgroundColor: 'rgba(217, 119, 6, 0.12)' }]}
-                  onPress={() => handleStatusChange(task.id, 'DELAYED')}
-                  disabled={updateStatus.isPending}
-                >
-                  <Ionicons name="timer" size={28} color="#d97706" />
-                  <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: '#d97706' }}>
-                    {t('workerTaskDelayed', 'Delayed')}
-                  </Text>
-                </TouchableOpacity>
+                {task.status === 'PENDING' ? (
+                  <TouchableOpacity
+                    style={[styles.iconActionBtn, { backgroundColor: 'rgba(217, 119, 6, 0.12)' }]}
+                    onPress={() => handleStatusChange(task.id, 'DELAYED')}
+                    disabled={updateStatus.isPending}
+                  >
+                    <Ionicons name="hourglass-outline" size={24} color="#d97706" />
+                    <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: '#d97706' }}>
+                      {t('workerTaskDelayed', 'Delay')}
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
               </>
-            ) : !isToday && task.status === 'PENDING' ? (
+            ) : (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
                 <Ionicons name="calendar-outline" size={18} color={colors.textMuted} />
                 <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: colors.textMuted }}>
-                  Actions unlock on {dueLabel}
-                </Text>
-              </View>
-            ) : (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-                <Ionicons name="timer" size={24} color="#dc2626" />
-                <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#dc2626' }}>
-                  {t('workerTaskDelayed', 'Delayed')}
+                  Done / Delay unlocks on {dueLabel}
                 </Text>
               </View>
             )}
 
-            {/* Cancel allowed for Worker ONLY on self-created notes */}
-            {isSelfTask ? (
-              <TouchableOpacity
-                style={[styles.iconActionBtn, { backgroundColor: 'rgba(220, 38, 38, 0.1)' }]}
-                onPress={() => handleStatusChange(task.id, 'CANCELLED')}
-                disabled={updateStatus.isPending}
-              >
-                <Ionicons name="close-circle" size={28} color="#dc2626" />
-                <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: '#dc2626' }}>
-                  {t('workerTaskCancelled', 'Cancel')}
-                </Text>
-              </TouchableOpacity>
-            ) : null}
+            <TouchableOpacity
+              style={[styles.iconActionBtn, { backgroundColor: 'rgba(220, 38, 38, 0.1)' }]}
+              onPress={() => handleStatusChange(task.id, 'CANCELLED')}
+              disabled={updateStatus.isPending}
+            >
+              <Ionicons name="close-circle" size={26} color="#dc2626" />
+              <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: '#dc2626' }}>
+                {t('workerTaskCancelled', 'Cancel')}
+              </Text>
+            </TouchableOpacity>
           </View>
         ) : null}
       </View>
@@ -458,12 +508,11 @@ export default function WorkerTasksScreen() {
               >
                 <Text style={[styles.dateChipText, dueDateStr === tomorrowYmd && { color: '#ffffff' }]}>Tomorrow</Text>
               </TouchableOpacity>
-              <TextInput
-                style={[styles.input, { flex: 1, color: colors.text, borderColor: colors.cardBorder, paddingVertical: 6 }]}
-                placeholder="YYYY-MM-DD"
-                placeholderTextColor={colors.textMuted}
+              <DatePickerField
                 value={dueDateStr}
-                onChangeText={setDueDateStr}
+                onChange={setDueDateStr}
+                title="Select Task Date"
+                style={{ flex: 1 }}
               />
             </View>
 

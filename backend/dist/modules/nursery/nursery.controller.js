@@ -78,6 +78,9 @@ let NurseryController = class NurseryController {
     logStockLoss(user, id, body) {
         return this.nurseryService.logStockLoss(user, id, body);
     }
+    adjustReadyStockQty(user, id, body) {
+        return this.nurseryService.adjustReadyStockQty(user, id, body);
+    }
     createSeedLot(user, body) {
         return this.nurseryService.createSeedLot(user, body);
     }
@@ -268,6 +271,16 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, Object]),
     __metadata("design:returntype", void 0)
 ], NurseryController.prototype, "logStockLoss", null);
+__decorate([
+    (0, common_1.Patch)('stock/:id/adjust'),
+    (0, roles_decorator_1.Roles)(client_1.Role.NURSERY_OWNER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:returntype", void 0)
+], NurseryController.prototype, "adjustReadyStockQty", null);
 __decorate([
     (0, common_1.Post)('seed-lots'),
     (0, roles_decorator_1.Roles)(client_1.Role.NURSERY_OWNER, client_1.Role.ADMIN, client_1.Role.SUPER_ADMIN),

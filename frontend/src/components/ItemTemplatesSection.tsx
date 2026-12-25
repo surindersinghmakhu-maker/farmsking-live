@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Modal, TextInput, ScrollView,
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from '@/src/utils/haptics';
 import * as ImagePicker from 'expo-image-picker';
-import { uploadPhoto } from '@/src/api/uploads.api';
+import { uploadSingleCropMedia } from '@/src/utils/crop-media';
 import { resolveMediaUrl } from '@/src/api/client';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { SprayItemTemplate, SprayType } from '@/src/types/api';
@@ -26,6 +26,7 @@ const SPRAY_TYPE_OPTIONS: { id: string; key: SprayType; label: string }[] = [
   { id: 'INSECTICIDE', key: 'INSECTICIDE', label: '🦟 Insecticide' },
   { id: 'GROWTH_REGULATOR', key: 'GROWTH_REGULATOR', label: '📈 Growth Regulator' },
   { id: 'FERTILIZER', key: 'OTHER', label: '🌱 Fertilizer' },
+  { id: 'DRENCHING', key: 'OTHER', label: '💧 Drenching' },
   { id: 'OTHER', key: 'OTHER', label: '⚗️ Other' },
 ];
 
@@ -51,12 +52,15 @@ function splitDose(dose: string | undefined | null): { value: string; unit: Dose
   return { value: val, unit: match, mode: isSoil ? 'SOIL' : 'SPRAY' };
 }
 
-function splitAlt(alt: string | undefined | null): { name: string; dose: string; unit: DoseUnit } {
-  if (!alt) return { name: '', dose: '', unit: 'ml/L' };
-  const match = alt.match(/^(.*)\(([^)]+)\)\s*$/);
-  if (!match) return { name: alt, dose: '', unit: 'ml/L' };
+function splitAlt(alt: string | undefined | null): { name: string; dose: string; unit: DoseUnit; photoUrl: string | null } {
+  if (!alt) return { name: '', dose: '', unit: 'ml/L', photoUrl: null };
+  const imgMatch = alt.match(/\[IMG:([^\]]+)\]/);
+  const photoUrl = imgMatch?.[1]?.trim() || null;
+  const cleaned = alt.replace(/\s*\[IMG:[^\]]+\]/g, '').trim();
+  const match = cleaned.match(/^(.*)\(([^)]+)\)\s*$/);
+  if (!match) return { name: cleaned, dose: '', unit: 'ml/L', photoUrl };
   const parsed = splitDose(match[2]);
-  return { name: match[1].trim(), dose: parsed.value, unit: parsed.unit };
+  return { name: match[1].trim(), dose: parsed.value, unit: parsed.unit, photoUrl };
 }
 
 /** Advisor's reusable item/dose/alternatives library — quick reference table, add/edit/delete rows. */
@@ -93,7 +97,9 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
   };
   const [openUnitRow, setOpenUnitRow] = useState<'MAIN' | 'ALT1' | 'ALT2' | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
-  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [alt1PhotoUrl, setAlt1PhotoUrl] = useState<string | null>(null);
+  const [alt2PhotoUrl, setAlt2PhotoUrl] = useState<string | null>(null);
+  const [uploadingRow, setUploadingRow] = useState<'MAIN' | 'ALT1' | 'ALT2' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -114,6 +120,8 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
       setAlt2Dose('');
       setAlt2Unit('ml/L');
       setPhotoUrl(null);
+      setAlt1PhotoUrl(null);
+      setAlt2PhotoUrl(null);
     }
     setError(null);
   }, [isModalOpen, editingId]);
@@ -138,58 +146,75 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
     setAlt1(parsedAlt1.name);
     setAlt1Dose(parsedAlt1.dose);
     setAlt1Unit(parsedAlt1.unit);
+    setAlt1PhotoUrl(parsedAlt1.photoUrl);
     const parsedAlt2 = splitAlt(tpl.alternative2);
     setAlt2(parsedAlt2.name);
     setAlt2Dose(parsedAlt2.dose);
     setAlt2Unit(parsedAlt2.unit);
+    setAlt2PhotoUrl(parsedAlt2.photoUrl);
     setPhotoUrl(tpl.photoUrl ?? null);
     setIsModalOpen(true);
   };
 
-  const handlePickItemPhoto = async () => {
+  const handlePickRowPhoto = async (rowKey: 'MAIN' | 'ALT1' | 'ALT2') => {
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (perm.status !== 'granted') {
-        setError('Media library permission is required to add item photo.');
+        setError('Allow photo access.');
         return;
       }
       const res = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        quality: 0.75,
+        quality: 0.45,
         allowsEditing: true,
+        aspect: [1, 1],
       });
       if (res.canceled || !res.assets?.[0]?.uri) return;
-      setIsUploadingPhoto(true);
-      const uploaded = await uploadPhoto(res.assets[0].uri);
-      const url = uploaded?.fileUrl || (uploaded as any)?.url;
+      setUploadingRow(rowKey);
+      const rawLabel =
+        rowKey === 'MAIN'
+          ? item.trim()
+          : rowKey === 'ALT1'
+            ? alt1.trim() || `${item.trim()}_alt1`
+            : alt2.trim() || `${item.trim()}_alt2`;
+      const safeName = rawLabel.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48) || `dose_${rowKey.toLowerCase()}`;
+      const url = await uploadSingleCropMedia(res.assets[0].uri, {
+        mediaType: 'IMAGE',
+        filenamePrefix: safeName,
+        cropId: 'dose_items',
+        sourceType: 'UPLOADED',
+      });
       if (url) {
-        setPhotoUrl(url);
+        if (rowKey === 'MAIN') setPhotoUrl(url);
+        else if (rowKey === 'ALT1') setAlt1PhotoUrl(url);
+        else setAlt2PhotoUrl(url);
       }
     } catch {
-      setError('Could not upload photo. Please try again.');
+      setError('Photo upload failed.');
     } finally {
-      setIsUploadingPhoto(false);
+      setUploadingRow(null);
     }
   };
 
-  const formatAlt = (name: string, val: string, unit: DoseUnit): string | undefined => {
+  const formatAlt = (name: string, val: string, unit: DoseUnit, imgUrl?: string | null): string | undefined => {
     const cleanName = name.trim();
     if (!cleanName) return undefined;
     const cleanVal = val.trim();
-    return cleanVal ? `${cleanName} (${cleanVal} ${unit})` : cleanName;
+    const base = cleanVal ? `${cleanName} (${cleanVal} ${unit})` : cleanName;
+    return imgUrl ? `${base} [IMG:${imgUrl}]` : base;
   };
 
   const handleSave = async () => {
     if (!item.trim()) {
-      setError('Please enter item name.');
+      setError('Enter product name.');
       return;
     }
     const payload = {
       item: item.trim(),
       sprayType,
       dose: dose.trim() ? `${dose.trim()} ${doseUnit}` : undefined,
-      alternative1: formatAlt(alt1, alt1Dose, alt1Unit),
-      alternative2: formatAlt(alt2, alt2Dose, alt2Unit),
+      alternative1: formatAlt(alt1, alt1Dose, alt1Unit, alt1PhotoUrl),
+      alternative2: formatAlt(alt2, alt2Dose, alt2Unit, alt2PhotoUrl),
       photoUrl: photoUrl ?? undefined,
     };
     try {
@@ -277,7 +302,7 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
         <View style={itemTplStyles.modalOverlay}>
           <View style={[itemTplStyles.modalCard, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder }]}>
             <View style={itemTplStyles.modalHeaderRow}>
-              <Text style={[itemTplStyles.modalTitle, { color: textColor }]}>{editingId ? '✏️ Edit Dose Item' : '🧪 Add Dose Item'}</Text>
+              <Text style={[itemTplStyles.modalTitle, { color: textColor }]}>{editingId ? 'Edit Dose' : 'Add Dose'}</Text>
               <TouchableOpacity style={[itemTplStyles.closeBtn, { backgroundColor: isLight ? '#f1f5f9' : innerBg }]} onPress={() => setIsModalOpen(false)}>
                 <Ionicons name="close" size={20} color={subTextColor} />
               </TouchableOpacity>
@@ -336,78 +361,38 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
                 </View>
               ) : null}
 
-              {/* Application Mode Toggle: Spray (Per Litre) vs Ground / Soil (Per Acre) */}
-              <Text style={[itemTplStyles.modalLabel, { color: textColor, marginTop: 10 }]}>Application Method</Text>
-              <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
-                <TouchableOpacity
-                  activeOpacity={0.85}
-                  onPress={() => { tap(); switchApplicationMode('SPRAY'); }}
-                  style={{
-                    flex: 1,
-                    paddingVertical: 9,
-                    paddingHorizontal: 8,
-                    borderRadius: RADIUS.md,
-                    borderWidth: 1.5,
-                    alignItems: 'center',
-                    backgroundColor: applicationMode === 'SPRAY' ? themeColor : (isLight ? '#f8fafc' : innerBg),
-                    borderColor: applicationMode === 'SPRAY' ? themeColor : (isLight ? '#e2e8f0' : cardBorder),
-                  }}
-                >
-                  <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: applicationMode === 'SPRAY' ? '#ffffff' : textColor }} numberOfLines={1}>
-                    💦 Spray (Per Litre)
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  activeOpacity={0.85}
-                  onPress={() => { tap(); switchApplicationMode('SOIL'); }}
-                  style={{
-                    flex: 1,
-                    paddingVertical: 9,
-                    paddingHorizontal: 8,
-                    borderRadius: RADIUS.md,
-                    borderWidth: 1.5,
-                    alignItems: 'center',
-                    backgroundColor: applicationMode === 'SOIL' ? '#15803d' : (isLight ? '#f8fafc' : innerBg),
-                    borderColor: applicationMode === 'SOIL' ? '#15803d' : (isLight ? '#e2e8f0' : cardBorder),
-                  }}
-                >
-                  <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: applicationMode === 'SOIL' ? '#ffffff' : textColor }} numberOfLines={1}>
-                    🌱 Ground / Soil (Per Acre)
-                  </Text>
-                </TouchableOpacity>
-              </View>
-
-              {Number(dose) > 0 && (
-                <View style={{ marginTop: 8, padding: 8, borderRadius: RADIUS.sm, backgroundColor: isLight ? '#f0fdf4' : 'rgba(22,163,74,0.14)', borderWidth: 1, borderColor: isLight ? '#bbf7d0' : 'rgba(22,163,74,0.35)' }}>
-                  <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#15803d' }}>
-                    {applicationMode === 'SPRAY'
-                      ? `Auto Tank Calc: For a 20L Spray Tank = ${Math.round(Number(dose) * 20 * 100) / 100} ${doseUnit.replace('/L', '')} (scaled by farmer's tank)`
-                      : `Auto Area Calc: For 2 Acres = ${Math.round(Number(dose) * 2 * 100) / 100} ${doseUnit.replace('/Acre', '')} (scaled by plot area)`}
-                  </Text>
-                </View>
-              )}
-
-              {/* 2. Table Header: Product Name | Dose | Unit */}
+              {/* 2. Pure 3-Product + Photo Library Table */}
               <View style={[itemTplStyles.tableHeaderRow, { borderBottomColor: isLight ? '#e2e8f0' : cardBorder }]}>
+                <Text style={[itemTplStyles.tableColHeader, { width: 42, color: subTextColor }]}>Pic</Text>
                 <Text style={[itemTplStyles.tableColHeader, { flex: 1, color: subTextColor }]}>Product Name</Text>
-                <Text style={[itemTplStyles.tableColHeader, { width: 64, textAlign: 'center', color: subTextColor }]}>
-                  {applicationMode === 'SPRAY' ? 'Dose / L' : 'Qty / Acre'}
-                </Text>
-                <Text style={[itemTplStyles.tableColHeader, { width: 82, textAlign: 'center', color: subTextColor }]}>Unit</Text>
               </View>
 
               {(
                 [
-                  { key: 'MAIN', label: 'Item *', name: item, setName: setItem, val: dose, setVal: setDose, unit: doseUnit, setUnit: setDoseUnit, placeholder: 'e.g. Propiconazole 25% EC' },
-                  { key: 'ALT1', label: 'Alternative 1', name: alt1, setName: setAlt1, val: alt1Dose, setVal: setAlt1Dose, unit: alt1Unit, setUnit: setAlt1Unit, placeholder: 'Optional alternative product' },
-                  { key: 'ALT2', label: 'Alternative 2', name: alt2, setName: setAlt2, val: alt2Dose, setVal: setAlt2Dose, unit: alt2Unit, setUnit: setAlt2Unit, placeholder: 'Optional second alternative' },
+                  { key: 'MAIN', label: 'Main *', name: item, setName: setItem, pic: photoUrl, placeholder: 'e.g. NPK 19-19-19' },
+                  { key: 'ALT1', label: 'Alt 1', name: alt1, setName: setAlt1, pic: alt1PhotoUrl, placeholder: 'e.g. NPK 20-20-20' },
+                  { key: 'ALT2', label: 'Alt 2', name: alt2, setName: setAlt2, pic: alt2PhotoUrl, placeholder: 'e.g. NPK BIO' },
                 ] as const
               ).map((row) => {
-                const isUnitOpen = openUnitRow === row.key;
+                const isRowUploading = uploadingRow === row.key;
                 return (
-                  <View key={row.key} style={{ zIndex: isUnitOpen ? 40 : 1 }}>
+                  <View key={row.key}>
                     <Text style={[itemTplStyles.modalLabel, { color: textColor }]}>{row.label}</Text>
                     <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                      <TouchableOpacity
+                        activeOpacity={0.85}
+                        disabled={isRowUploading}
+                        onPress={() => handlePickRowPhoto(row.key)}
+                        style={{ width: 38, height: 38, borderRadius: 8, borderWidth: 1, borderColor: row.pic ? themeColor : (isLight ? '#cbd5e1' : cardBorder), backgroundColor: isLight ? '#f8fafc' : innerBg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
+                      >
+                        {isRowUploading ? (
+                          <ActivityIndicator size="small" color={themeColor} />
+                        ) : row.pic ? (
+                          <Image source={{ uri: resolveMediaUrl(row.pic) || row.pic }} style={{ width: 38, height: 38 }} resizeMode="cover" />
+                        ) : (
+                          <Ionicons name="camera-outline" size={16} color={subTextColor} />
+                        )}
+                      </TouchableOpacity>
                       <TextInput
                         style={[itemTplStyles.modalInput, { flex: 1, backgroundColor: isLight ? '#f8fafc' : innerBg, borderColor: isLight ? '#e2e8f0' : cardBorder, color: textColor }]}
                         value={row.name}
@@ -415,52 +400,6 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
                         placeholder={row.placeholder}
                         placeholderTextColor={subTextColor}
                       />
-                      <TextInput
-                        style={[itemTplStyles.modalInput, { width: 64, textAlign: 'center', backgroundColor: isLight ? '#f8fafc' : innerBg, borderColor: isLight ? '#e2e8f0' : cardBorder, color: textColor }]}
-                        value={row.val}
-                        onChangeText={row.setVal}
-                        placeholder="2"
-                        placeholderTextColor={subTextColor}
-                        keyboardType="numeric"
-                      />
-                      <View style={{ width: 82, position: 'relative' }}>
-                        <TouchableOpacity
-                          style={[
-                            itemTplStyles.modalInput,
-                            {
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              paddingHorizontal: 6,
-                              backgroundColor: isLight ? '#f8fafc' : innerBg,
-                              borderColor: isLight ? '#e2e8f0' : cardBorder,
-                            },
-                          ]}
-                          onPress={() => setOpenUnitRow(isUnitOpen ? null : row.key)}
-                        >
-                          <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: textColor }} numberOfLines={1}>{row.unit}</Text>
-                          <Ionicons name={isUnitOpen ? 'chevron-up' : 'chevron-down'} size={13} color={subTextColor} />
-                        </TouchableOpacity>
-                        {isUnitOpen && (
-                          <View style={[itemTplStyles.unitMenu, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder }]}>
-                            {(applicationMode === 'SOIL' ? SOIL_DOSE_UNITS : SPRAY_DOSE_UNITS).map((u) => (
-                              <TouchableOpacity
-                                key={u}
-                                style={[itemTplStyles.unitMenuItem, u === row.unit && { backgroundColor: themeColor + '18' }]}
-                                onPress={() => {
-                                  tap();
-                                  row.setUnit(u);
-                                  setOpenUnitRow(null);
-                                }}
-                              >
-                                <Text style={{ fontSize: 12.5, fontFamily: u === row.unit ? FONT.bold : FONT.medium, color: u === row.unit ? themeColor : textColor, textAlign: 'center' }}>
-                                  {u}
-                                </Text>
-                              </TouchableOpacity>
-                            ))}
-                          </View>
-                        )}
-                      </View>
                     </View>
                   </View>
                 );
@@ -477,49 +416,10 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
                 {isSaving ? <ActivityIndicator color="#fff" /> : (
                   <>
                     <Ionicons name="checkmark-circle" size={18} color="#fff" />
-                    <Text style={itemTplStyles.saveBtnText}>{editingId ? 'Update Item' : 'Save Item'}</Text>
+                    <Text style={itemTplStyles.saveBtnText}>{editingId ? 'Update' : 'Save'}</Text>
                   </>
                 )}
               </TouchableOpacity>
-              {/* 3. Product Photo (Add / Replace on Edit) */}
-              <Text style={[itemTplStyles.modalLabel, { color: textColor, marginTop: 12 }]}>Product Photo (Optional)</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4, marginBottom: 4 }}>
-                {photoUrl ? (
-                  <Image
-                    source={{ uri: resolveMediaUrl(photoUrl) || photoUrl }}
-                    style={{ width: 52, height: 52, borderRadius: 10, borderWidth: 1, borderColor: isLight ? '#cbd5e1' : cardBorder }}
-                    resizeMode="cover"
-                  />
-                ) : (
-                  <View style={{ width: 52, height: 52, borderRadius: 10, borderWidth: 1, borderColor: isLight ? '#cbd5e1' : cardBorder, backgroundColor: isLight ? '#f8fafc' : innerBg, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name="image-outline" size={22} color={subTextColor} />
-                  </View>
-                )}
-                <TouchableOpacity
-                  activeOpacity={0.85}
-                  disabled={isUploadingPhoto}
-                  onPress={handlePickItemPhoto}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: themeColor + '18', borderWidth: 1, borderColor: themeColor, paddingHorizontal: 12, paddingVertical: 8, borderRadius: RADIUS.md }}
-                >
-                  {isUploadingPhoto ? (
-                    <ActivityIndicator size="small" color={themeColor} />
-                  ) : (
-                    <Ionicons name="camera-outline" size={15} color={themeColor} />
-                  )}
-                  <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: themeColor }}>
-                    {isUploadingPhoto ? 'Uploading...' : photoUrl ? 'Replace Photo' : 'Add Photo'}
-                  </Text>
-                </TouchableOpacity>
-                {photoUrl ? (
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => setPhotoUrl(null)}
-                    style={{ paddingHorizontal: 8, paddingVertical: 8 }}
-                  >
-                    <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#ef4444' }}>Remove</Text>
-                  </TouchableOpacity>
-                ) : null}
-              </View>
             </ScrollView>
           </View>
         </View>

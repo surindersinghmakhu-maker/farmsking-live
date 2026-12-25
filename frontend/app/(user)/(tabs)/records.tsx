@@ -1245,7 +1245,7 @@ export default function RecordsScreen() {
 
       setBillPreviewInvoice({
         billNo: bill.billNo,
-        farmerName: bill.farmerName,
+        farmerName: user?.name || bill.farmerName || 'Farmer',
         partyId: bill.partyId,
         partyName: bill.partyName,
         partyMobile: bill.partyMobile,
@@ -1293,7 +1293,7 @@ export default function RecordsScreen() {
       const resolvedPartyAddr = b.partyAddress || matchedParty?.address || undefined;
       return {
         billNo: b.billNo,
-        farmerName: b.farmerName || user?.name || 'Farmer',
+        farmerName: user?.name || b.farmerName || 'Farmer',
         partyId: b.partyId,
         partyName: b.partyName,
         partyMobile: b.partyMobile,
@@ -2422,7 +2422,7 @@ export default function RecordsScreen() {
             const created = new Date(dbBill.createdAt || now);
             invoice = {
               billNo: dbBill.billNo,
-              farmerName: dbBill.farmerName || billPayload.farmerName,
+              farmerName: user?.name || dbBill.farmerName || billPayload.farmerName,
               partyId: dbBill.partyId || billPayload.partyId,
               partyName: dbBill.partyName || billPayload.partyName,
               partyMobile: dbBill.partyMobile || billPayload.partyMobile,

@@ -286,8 +286,8 @@ let UploadsService = UploadsService_1 = class UploadsService {
         if (baseMime.includes('svg') || baseMime.includes('html') || baseMime.includes('javascript') || ext === '.svg' || ext === '.html' || ext === '.htm' || ext === '.js') {
             throw new common_1.BadRequestException('Executable or SVG file uploads are disabled for security.');
         }
-        const SAFE_MIME_RE = /^(image\/(jpeg|jpg|png|webp|heic|heif)|video\/(mp4|webm|quicktime|x-matroska|x-m4v|3gpp)|audio\/(webm|mp4|mpeg|mp3|ogg|opus|wav|wave|x-wav|aac|m4a|x-m4a))$/;
-        const SAFE_EXTS = ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif', '.mp4', '.webm', '.mov', '.mkv', '.m4v', '.3gp', '.mp3', '.m4a', '.wav', '.ogg', '.aac', '.opus'];
+        const SAFE_MIME_RE = /^(image\/(jpeg|jpg|png|webp|heic|heif)|video\/[a-z0-9.+-]+|audio\/[a-z0-9.+-]+)$/;
+        const SAFE_EXTS = ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif', '.mp4', '.webm', '.mov', '.mkv', '.m4v', '.3gp', '.mpeg', '.mpg', '.avi', '.mp3', '.m4a', '.wav', '.ogg', '.aac', '.opus'];
         if (SAFE_MIME_RE.test(baseMime))
             return baseMime;
         if ((baseMime === 'application/octet-stream' || !baseMime) && SAFE_EXTS.includes(ext)) {

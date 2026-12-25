@@ -1,15 +1,18 @@
-import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Linking, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from '@/src/utils/haptics';
 import { Platform } from 'react-native';
 import { RoleThemes } from '@/constants/Colors';
 import { DatePickerField } from '@/src/components/DatePickerField';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
+import { useAuth } from '@/src/store/auth-context';
 import { useBulkCreateSchedules, useDeleteSchedule, useSchedulesForCropCycle, useUpdateSchedule } from '@/src/hooks/useCropActivitySchedules';
 import { useMySprayItemTemplates } from '@/src/hooks/useSprayItemTemplates';
 import { QuickAddDoseItemModal } from '@/src/components/QuickAddDoseItemModal';
 import { formatPrescribedDoseSummary } from '@/src/utils/doseCalculator';
+import { DEFAULT_TASK_METHODS, findTaskMethod, loadTaskMethods, saveTaskMethods, TaskMethodItem } from '@/src/utils/taskMethods';
+import { AdvisoryTemplate, DEFAULT_ADVISORY_TEMPLATES, loadAdvisoryTemplates } from '@/src/utils/advisoryTemplates';
 import { ActivityType, CropActivitySchedule } from '@/src/types/api';
 
 const theme = RoleThemes.FARM_ADVISOR;
@@ -18,13 +21,13 @@ const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 };
 
-const ACTIVITY_TYPES: { value: ActivityType; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { value: 'SPRAY', label: 'Spray', icon: 'water' },
-  { value: 'FERTILIZER', label: 'Fertilizer', icon: 'leaf' },
-  { value: 'IRRIGATION', label: 'Irrigation', icon: 'rainy' },
-  { value: 'MONITORING', label: 'Monitoring', icon: 'eye' },
-  { value: 'HARVEST', label: 'Harvest', icon: 'basket' },
-  { value: 'OTHER', label: 'Other', icon: 'ellipsis-horizontal' },
+const METHOD_CATEGORY_OPTIONS: { value: ActivityType; label: string }[] = [
+  { value: 'SPRAY', label: 'Spray / Drenching' },
+  { value: 'FERTILIZER', label: 'Fertilizer / Soil' },
+  { value: 'IRRIGATION', label: 'Water / Fertigation' },
+  { value: 'MONITORING', label: 'Monitoring' },
+  { value: 'HARVEST', label: 'Harvest' },
+  { value: 'OTHER', label: 'Other' },
 ];
 
 type RowStatus = 'DONE_ON_TIME' | 'DONE_LATE' | 'SKIPPED' | 'DELAYED' | 'TODAY' | 'UPCOMING';
@@ -86,6 +89,8 @@ export function AdvisorScheduleTimeline({
   cropArea,
   cropAreaUnit,
 }: AdvisorScheduleTimelineProps) {
+  const { user } = useAuth();
+  const doctorKey = user?.kingId || user?.id || null;
   const { data: tasks, isLoading } = useSchedulesForCropCycle(cropCycleId);
   const bulkCreate = useBulkCreateSchedules();
   const updateSchedule = useUpdateSchedule();
@@ -102,33 +107,180 @@ export function AdvisorScheduleTimeline({
   const [description, setDescription] = useState('');
   const [scheduledDate, setScheduledDate] = useState(toLocalDateStr(new Date()));
   const [error, setError] = useState<string | null>(null);
+  const TASK_UNITS = ['ml', 'L', 'gm', 'kg', 'ml/L', 'gm/L', 'kg/Acre'] as const;
+  type TaskUnit = (typeof TASK_UNITS)[number];
+  const [selectedTaskItems, setSelectedTaskItems] = useState<Array<{ id: string; item: string; qty: string; unit: TaskUnit }>>([]);
+  const [itemSearchQuery, setItemSearchQuery] = useState('');
+  const [showItemPicker, setShowItemPicker] = useState(false);
+
+  const [taskMethods, setTaskMethods] = useState<TaskMethodItem[]>(DEFAULT_TASK_METHODS);
+  const [isMethodModalOpen, setIsMethodModalOpen] = useState(false);
+  const [editingMethod, setEditingMethod] = useState<TaskMethodItem | null>(null);
+  const [methodName, setMethodName] = useState('');
+  const [methodActivityType, setMethodActivityType] = useState<ActivityType>('SPRAY');
+  const [methodVideoUrl, setMethodVideoUrl] = useState('');
+  const [methodTips, setMethodTips] = useState('');
+  const [methodError, setMethodError] = useState<string | null>(null);
+  const [isHowToOpen, setIsHowToOpen] = useState(false);
+  const [howToSelectedId, setHowToSelectedId] = useState<string | null>(null);
+  const [isApplyTplOpen, setIsApplyTplOpen] = useState(false);
+  const [advisoryTemplates, setAdvisoryTemplates] = useState<AdvisoryTemplate[]>(DEFAULT_ADVISORY_TEMPLATES);
+  const [selectedTpl, setSelectedTpl] = useState<AdvisoryTemplate | null>(null);
+  const [tplApplyError, setTplApplyError] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadTaskMethods().then(setTaskMethods);
+    loadAdvisoryTemplates(doctorKey).then(setAdvisoryTemplates);
+  }, [doctorKey]);
+
+  const addDaysStr = (dayNum: number): string => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + Math.max(0, dayNum));
+    return toLocalDateStr(d);
+  };
+
+  const handleApplySelectedTemplate = async () => {
+    if (!selectedTpl || selectedTpl.tasks.length === 0) {
+      setTplApplyError('Select a template with at least 1 task.');
+      return;
+    }
+    setTplApplyError(null);
+    const items = selectedTpl.tasks.map((t) => ({
+      activityType: (t.activityType || 'SPRAY') as ActivityType,
+      title: t.taskTitle || t.taskType || 'Task',
+      description: t.description || undefined,
+      scheduledDate: addDaysStr(t.dayNumber),
+    }));
+    try {
+      await bulkCreate.mutateAsync({ cropCycleId, items });
+      setIsApplyTplOpen(false);
+      setSelectedTpl(null);
+    } catch (err: any) {
+      setTplApplyError(err?.response?.data?.message ?? 'Could not apply template.');
+    }
+  };
+
+  const openAddMethod = () => {
+    setEditingMethod(null);
+    setMethodName('');
+    setMethodActivityType('SPRAY');
+    setMethodVideoUrl('');
+    setMethodTips('');
+    setMethodError(null);
+    setIsMethodModalOpen(true);
+  };
+
+  const openEditMethod = (m: TaskMethodItem) => {
+    setEditingMethod(m);
+    setMethodName(m.name);
+    setMethodActivityType(m.activityType);
+    setMethodVideoUrl(m.videoUrl || '');
+    setMethodTips(m.tips || '');
+    setMethodError(null);
+    setIsMethodModalOpen(true);
+  };
+
+  const handleSaveMethod = async () => {
+    const cleanName = methodName.trim();
+    if (!cleanName) {
+      setMethodError('Enter a method name.');
+      return;
+    }
+    const nextItem: TaskMethodItem = {
+      id: editingMethod ? editingMethod.id : `m_${Date.now()}`,
+      name: cleanName,
+      activityType: methodActivityType,
+      videoUrl: methodVideoUrl.trim() || undefined,
+      tips: methodTips.trim() || undefined,
+      isDefault: editingMethod?.isDefault,
+    };
+    const nextList = editingMethod
+      ? taskMethods.map((m) => (m.id === editingMethod.id ? nextItem : m))
+      : [...taskMethods, nextItem];
+    setTaskMethods(nextList);
+    await saveTaskMethods(nextList);
+    setTitle(cleanName);
+    setActivityType(methodActivityType);
+    setIsMethodModalOpen(false);
+  };
+
+  const handleDeleteMethod = async (id: string) => {
+    const nextList = taskMethods.filter((m) => m.id !== id);
+    if (nextList.length === 0) return;
+    setTaskMethods(nextList);
+    await saveTaskMethods(nextList);
+    if (editingMethod?.id === id) setIsMethodModalOpen(false);
+  };
 
   const query = title.trim().toLowerCase();
   const doseSuggestions = query
     ? (itemTemplatesForSearch ?? []).filter((t) => t.item.toLowerCase().includes(query) || (t.dose && t.dose.toLowerCase().includes(query))).slice(0, 5)
     : [];
 
+  const toggleSelectTaskItem = (tpl: { id: string; item: string; dose?: string | null }) => {
+    tap();
+    setSelectedTaskItems((prev) => {
+      const exists = prev.some((p) => p.id === tpl.id);
+      if (exists) return prev.filter((p) => p.id !== tpl.id);
+      const defaultUnit: TaskUnit = activityType === 'FERTILIZER' ? 'kg' : 'ml/L';
+      return [...prev, { id: tpl.id, item: tpl.item, qty: '1', unit: defaultUnit }];
+    });
+  };
+
+  const cycleTaskItemUnit = (id: string) => {
+    tap();
+    setSelectedTaskItems((prev) =>
+      prev.map((row) => {
+        if (row.id !== id) return row;
+        const idx = TASK_UNITS.indexOf(row.unit);
+        return { ...row, unit: TASK_UNITS[(idx + 1) % TASK_UNITS.length] };
+      }),
+    );
+  };
+
   const resetForm = () => {
     setActivityType('SPRAY');
     setTitle('');
     setDescription('');
     setScheduledDate(toLocalDateStr(new Date()));
+    setSelectedTaskItems([]);
+    setItemSearchQuery('');
+    setShowItemPicker(false);
     setError(null);
   };
 
   const handleAddTask = async () => {
-    if (!title.trim()) {
-      setError('Enter a Task / Activity title.');
+    const itemsFormatted = selectedTaskItems
+      .filter((x) => x.item.trim())
+      .map((x) => `${x.item.trim()} (${(x.qty || '1').trim()} ${x.unit})`);
+    const finalTitle =
+      title.trim() ||
+      (itemsFormatted.length > 2
+        ? `${itemsFormatted.slice(0, 2).join(', ')} +${itemsFormatted.length - 2} more`
+        : itemsFormatted.join(', '));
+
+    if (!finalTitle) {
+      setError('Enter a Task title or select Dose items.');
       return;
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(scheduledDate)) {
       setError('Enter the date as YYYY-MM-DD.');
       return;
     }
+    const finalDescParts: string[] = [];
+    if (itemsFormatted.length > 0) {
+      finalDescParts.push(`Items: ${itemsFormatted.join(', ')}`);
+    }
+    if (description.trim()) {
+      finalDescParts.push(description.trim());
+    }
+    const finalDescription = finalDescParts.join('\n') || undefined;
+
     try {
       await bulkCreate.mutateAsync({
         cropCycleId,
-        items: [{ activityType, title: title.trim(), description: description.trim() || undefined, scheduledDate }],
+        items: [{ activityType, title: finalTitle, description: finalDescription, scheduledDate }],
       });
       resetForm();
       setIsAddOpen(false);
@@ -202,7 +354,37 @@ export function AdvisorScheduleTimeline({
           <Ionicons name="search" size={14} color={theme.primary} />
           <Text style={styles.headerTitle}>Full Plot Timeline & Activity Audit</Text>
         </View>
-        <View style={{ flexDirection: 'row', gap: 6 }}>
+        <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+          <TouchableOpacity
+            style={[styles.addBtn, { backgroundColor: '#eff6ff', borderWidth: 1, borderColor: '#bfdbfe' }]}
+            activeOpacity={0.85}
+            onPress={() => {
+              tap();
+              const activeTask = (tasks || []).find((t) => t.status === 'PENDING' || t.status === 'OVERDUE') || tasks?.[0];
+              const matched = findTaskMethod(taskMethods, title || activeTask?.title, activityType || activeTask?.activityType);
+              setHowToSelectedId(matched?.id || taskMethods[0]?.id || null);
+              setIsHowToOpen(true);
+            }}
+          >
+            <Ionicons name="play-circle-outline" size={15} color="#1d4ed8" />
+            <Text style={[styles.addBtnText, { color: '#1d4ed8' }]}>How to Use</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.addBtn, { backgroundColor: '#f0fdf4', borderWidth: 1, borderColor: '#86efac' }]}
+            activeOpacity={0.85}
+            onPress={() => {
+              tap();
+              loadAdvisoryTemplates(doctorKey).then((list) => {
+                setAdvisoryTemplates(list);
+                setSelectedTpl(list[0] || null);
+              });
+              setTplApplyError(null);
+              setIsApplyTplOpen(true);
+            }}
+          >
+            <Ionicons name="copy-outline" size={14} color="#15803d" />
+            <Text style={[styles.addBtnText, { color: '#15803d' }]}>Apply Template</Text>
+          </TouchableOpacity>
           <TouchableOpacity
             style={styles.addBtn}
             activeOpacity={0.85}
@@ -226,7 +408,7 @@ export function AdvisorScheduleTimeline({
         <View style={styles.table}>
           <View style={styles.tableHeaderRow}>
             <Text style={[styles.tableHeaderCell, styles.dateCol]}>Date</Text>
-            <Text style={[styles.tableHeaderCell, styles.taskCol]}>Task / Activity</Text>
+            <Text style={[styles.tableHeaderCell, styles.taskCol]}>Dose Items</Text>
             <Text style={[styles.tableHeaderCell, styles.statusCol]}>Status</Text>
             <Text style={[styles.tableHeaderCell, styles.actionsCol]}>Actions</Text>
           </View>
@@ -296,7 +478,7 @@ export function AdvisorScheduleTimeline({
           <View style={styles.modalCard}>
             <View style={styles.modalHeaderRow}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.modalTitle}>Add Schedule Task</Text>
+                <Text style={styles.modalTitle}>Add Task</Text>
                 <Text style={styles.modalSub}>
                   {cropName ? `🌾 ${cropName}` : ''} {farmerName ? `· 👨‍🌾 ${farmerName}` : ''}
                 </Text>
@@ -308,24 +490,167 @@ export function AdvisorScheduleTimeline({
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 6 }}>
               <View style={styles.labelHeaderRow}>
-                <Text style={styles.label}>Task / Activity</Text>
-                <TouchableOpacity
-                  style={styles.quickAddDoseBtn}
-                  activeOpacity={0.8}
-                  onPress={() => setIsQuickAddDoseOpen(true)}
-                >
-                  <Ionicons name="add-circle" size={13} color={theme.primary} />
-                  <Text style={styles.quickAddDoseBtnText}>+ Add New Dose Item</Text>
-                </TouchableOpacity>
+                <Text style={styles.label}>Dose Item</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <TouchableOpacity
+                    style={styles.quickAddDoseBtn}
+                    activeOpacity={0.8}
+                    onPress={openAddMethod}
+                  >
+                    <Ionicons name="create-outline" size={13} color="#1d4ed8" />
+                    <Text style={[styles.quickAddDoseBtnText, { color: '#1d4ed8' }]}>+ Add Method</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.quickAddDoseBtn}
+                    activeOpacity={0.8}
+                    onPress={() => setIsQuickAddDoseOpen(true)}
+                  >
+                    <Ionicons name="add-circle" size={13} color={theme.primary} />
+                    <Text style={styles.quickAddDoseBtnText}>+ Add Dose Item</Text>
+                  </TouchableOpacity>
+                </View>
               </View>
 
-              <TextInput
-                style={styles.input}
-                placeholder="e.g. Imidacloprid Foliar Spray or Dose Item"
-                placeholderTextColor="#94a3b8"
-                value={title}
-                onChangeText={setTitle}
-              />
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 8, paddingVertical: 4, paddingRight: 12 }}
+              >
+                {taskMethods.map((opt) => {
+                  const selected = title.trim().toLowerCase() === opt.name.toLowerCase();
+                  return (
+                    <TouchableOpacity
+                      key={opt.id}
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        setTitle(opt.name);
+                        setActivityType(opt.activityType);
+                      }}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                        paddingHorizontal: 13,
+                        paddingVertical: 8,
+                        borderRadius: RADIUS.pill,
+                        borderWidth: 1.5,
+                        borderColor: selected ? theme.primary : '#cbd5e1',
+                        backgroundColor: selected ? theme.primary : '#ffffff',
+                        ...(selected ? premiumShadow(theme.primary, 'sm') : {}),
+                      }}
+                    >
+                      <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: selected ? '#ffffff' : '#0f172a' }}>
+                        {opt.name}
+                      </Text>
+                      {selected ? (
+                        <TouchableOpacity
+                          onPress={() => openEditMethod(opt)}
+                          hitSlop={6}
+                          style={{ marginLeft: 2 }}
+                        >
+                          <Ionicons name="pencil" size={11} color="#ffffff" />
+                        </TouchableOpacity>
+                      ) : null}
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+
+              {/* Multi-Select Dose Items Picker (1-20 Items with Qty & Liquid/Weight Unit) */}
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => setShowItemPicker((v) => !v)}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingHorizontal: 10,
+                  paddingVertical: 9,
+                  borderRadius: RADIUS.md,
+                  backgroundColor: '#f0fdf4',
+                  borderWidth: 1,
+                  borderColor: '#86efac',
+                }}
+              >
+                <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#15803d' }}>
+                  🧪 Select Dose Items ({selectedTaskItems.length} selected)
+                </Text>
+                <Ionicons name={showItemPicker ? 'chevron-up' : 'chevron-down'} size={16} color="#15803d" />
+              </TouchableOpacity>
+
+              {showItemPicker ? (
+                <View style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: RADIUS.md, padding: 8, gap: 6, backgroundColor: '#f8fafc', maxHeight: 210 }}>
+                  <TextInput
+                    style={[styles.input, { height: 36, marginBottom: 0, backgroundColor: '#ffffff' }]}
+                    placeholder="Search items (e.g. NPK, Sulphur)..."
+                    placeholderTextColor="#94a3b8"
+                    value={itemSearchQuery}
+                    onChangeText={setItemSearchQuery}
+                  />
+                  <ScrollView nestedScrollEnabled style={{ maxHeight: 150 }} contentContainerStyle={{ gap: 4 }}>
+                    {(itemTemplatesForSearch ?? [])
+                      .filter((t) => !itemSearchQuery.trim() || t.item.toLowerCase().includes(itemSearchQuery.trim().toLowerCase()))
+                      .map((tpl) => {
+                        const checked = selectedTaskItems.some((s) => s.id === tpl.id);
+                        return (
+                          <TouchableOpacity
+                            key={tpl.id}
+                            activeOpacity={0.8}
+                            onPress={() => toggleSelectTaskItem(tpl)}
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              gap: 8,
+                              paddingVertical: 6,
+                              paddingHorizontal: 8,
+                              borderRadius: 6,
+                              backgroundColor: checked ? '#dcfce7' : '#ffffff',
+                              borderWidth: 1,
+                              borderColor: checked ? '#16a34a' : '#e2e8f0',
+                            }}
+                          >
+                            <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={17} color={checked ? '#16a34a' : '#64748b'} />
+                            <Text style={{ flex: 1, fontSize: 12, fontFamily: checked ? FONT.bold : FONT.medium, color: '#0f172a' }} numberOfLines={1}>
+                              {tpl.item}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                  </ScrollView>
+                </View>
+              ) : null}
+
+              {selectedTaskItems.length > 0 ? (
+                <View style={{ gap: 5, borderWidth: 1, borderColor: '#e2e8f0', borderRadius: RADIUS.md, padding: 8, backgroundColor: '#ffffff' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: '#475569' }}>Item</Text>
+                    <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: '#475569' }}>Qty · Tap Unit</Text>
+                  </View>
+                  {selectedTaskItems.map((row) => (
+                    <View key={row.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Text style={{ flex: 1, fontSize: 12, fontFamily: FONT.bold, color: '#0f172a' }} numberOfLines={1}>
+                        {row.item}
+                      </Text>
+                      <TextInput
+                        style={{ width: 54, height: 32, borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 6, textAlign: 'center', fontSize: 12, fontFamily: FONT.bold, color: '#0f172a', backgroundColor: '#f8fafc' }}
+                        keyboardType="numeric"
+                        value={row.qty}
+                        onChangeText={(v) => setSelectedTaskItems((prev) => prev.map((p) => (p.id === row.id ? { ...p, qty: v } : p)))}
+                        placeholder="1"
+                      />
+                      <TouchableOpacity
+                        onPress={() => cycleTaskItemUnit(row.id)}
+                        style={{ minWidth: 62, height: 32, borderRadius: 6, backgroundColor: '#eff6ff', borderWidth: 1, borderColor: '#93c5fd', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}
+                      >
+                        <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#1d4ed8' }}>{row.unit}</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity onPress={() => toggleSelectTaskItem({ id: row.id, item: row.item })}>
+                        <Ionicons name="close-circle" size={18} color="#ef4444" />
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
 
               {doseSuggestions.length > 0 ? (
                 <View style={styles.itemSuggestBox}>
@@ -414,24 +739,167 @@ export function AdvisorScheduleTimeline({
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 6 }}>
               <View style={styles.labelHeaderRow}>
-                <Text style={styles.label}>Task / Activity</Text>
-                <TouchableOpacity
-                  style={styles.quickAddDoseBtn}
-                  activeOpacity={0.8}
-                  onPress={() => setIsQuickAddDoseOpen(true)}
-                >
-                  <Ionicons name="add-circle" size={13} color={theme.primary} />
-                  <Text style={styles.quickAddDoseBtnText}>+ Add New Dose Item</Text>
-                </TouchableOpacity>
+                <Text style={styles.label}>Dose Item</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <TouchableOpacity
+                    style={styles.quickAddDoseBtn}
+                    activeOpacity={0.8}
+                    onPress={openAddMethod}
+                  >
+                    <Ionicons name="create-outline" size={13} color="#1d4ed8" />
+                    <Text style={[styles.quickAddDoseBtnText, { color: '#1d4ed8' }]}>+ Add Method</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.quickAddDoseBtn}
+                    activeOpacity={0.8}
+                    onPress={() => setIsQuickAddDoseOpen(true)}
+                  >
+                    <Ionicons name="add-circle" size={13} color={theme.primary} />
+                    <Text style={styles.quickAddDoseBtnText}>+ Add Dose Item</Text>
+                  </TouchableOpacity>
+                </View>
               </View>
 
-              <TextInput
-                style={styles.input}
-                placeholder="e.g. Imidacloprid Foliar Spray or Dose Item"
-                placeholderTextColor="#94a3b8"
-                value={title}
-                onChangeText={setTitle}
-              />
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 8, paddingVertical: 4, paddingRight: 12 }}
+              >
+                {taskMethods.map((opt) => {
+                  const selected = title.trim().toLowerCase() === opt.name.toLowerCase();
+                  return (
+                    <TouchableOpacity
+                      key={opt.id}
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        setTitle(opt.name);
+                        setActivityType(opt.activityType);
+                      }}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                        paddingHorizontal: 13,
+                        paddingVertical: 8,
+                        borderRadius: RADIUS.pill,
+                        borderWidth: 1.5,
+                        borderColor: selected ? theme.primary : '#cbd5e1',
+                        backgroundColor: selected ? theme.primary : '#ffffff',
+                        ...(selected ? premiumShadow(theme.primary, 'sm') : {}),
+                      }}
+                    >
+                      <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: selected ? '#ffffff' : '#0f172a' }}>
+                        {opt.name}
+                      </Text>
+                      {selected ? (
+                        <TouchableOpacity
+                          onPress={() => openEditMethod(opt)}
+                          hitSlop={6}
+                          style={{ marginLeft: 2 }}
+                        >
+                          <Ionicons name="pencil" size={11} color="#ffffff" />
+                        </TouchableOpacity>
+                      ) : null}
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+
+              {/* Multi-Select Dose Items Picker (1-20 Items with Qty & Liquid/Weight Unit) */}
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => setShowItemPicker((v) => !v)}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingHorizontal: 10,
+                  paddingVertical: 9,
+                  borderRadius: RADIUS.md,
+                  backgroundColor: '#f0fdf4',
+                  borderWidth: 1,
+                  borderColor: '#86efac',
+                }}
+              >
+                <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#15803d' }}>
+                  🧪 Select Dose Items ({selectedTaskItems.length} selected)
+                </Text>
+                <Ionicons name={showItemPicker ? 'chevron-up' : 'chevron-down'} size={16} color="#15803d" />
+              </TouchableOpacity>
+
+              {showItemPicker ? (
+                <View style={{ borderWidth: 1, borderColor: '#cbd5e1', borderRadius: RADIUS.md, padding: 8, gap: 6, backgroundColor: '#f8fafc', maxHeight: 210 }}>
+                  <TextInput
+                    style={[styles.input, { height: 36, marginBottom: 0, backgroundColor: '#ffffff' }]}
+                    placeholder="Search items (e.g. NPK, Sulphur)..."
+                    placeholderTextColor="#94a3b8"
+                    value={itemSearchQuery}
+                    onChangeText={setItemSearchQuery}
+                  />
+                  <ScrollView nestedScrollEnabled style={{ maxHeight: 150 }} contentContainerStyle={{ gap: 4 }}>
+                    {(itemTemplatesForSearch ?? [])
+                      .filter((t) => !itemSearchQuery.trim() || t.item.toLowerCase().includes(itemSearchQuery.trim().toLowerCase()))
+                      .map((tpl) => {
+                        const checked = selectedTaskItems.some((s) => s.id === tpl.id);
+                        return (
+                          <TouchableOpacity
+                            key={tpl.id}
+                            activeOpacity={0.8}
+                            onPress={() => toggleSelectTaskItem(tpl)}
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              gap: 8,
+                              paddingVertical: 6,
+                              paddingHorizontal: 8,
+                              borderRadius: 6,
+                              backgroundColor: checked ? '#dcfce7' : '#ffffff',
+                              borderWidth: 1,
+                              borderColor: checked ? '#16a34a' : '#e2e8f0',
+                            }}
+                          >
+                            <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={17} color={checked ? '#16a34a' : '#64748b'} />
+                            <Text style={{ flex: 1, fontSize: 12, fontFamily: checked ? FONT.bold : FONT.medium, color: '#0f172a' }} numberOfLines={1}>
+                              {tpl.item}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                  </ScrollView>
+                </View>
+              ) : null}
+
+              {selectedTaskItems.length > 0 ? (
+                <View style={{ gap: 5, borderWidth: 1, borderColor: '#e2e8f0', borderRadius: RADIUS.md, padding: 8, backgroundColor: '#ffffff' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: '#475569' }}>Item</Text>
+                    <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: '#475569' }}>Qty · Tap Unit</Text>
+                  </View>
+                  {selectedTaskItems.map((row) => (
+                    <View key={row.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Text style={{ flex: 1, fontSize: 12, fontFamily: FONT.bold, color: '#0f172a' }} numberOfLines={1}>
+                        {row.item}
+                      </Text>
+                      <TextInput
+                        style={{ width: 54, height: 32, borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 6, textAlign: 'center', fontSize: 12, fontFamily: FONT.bold, color: '#0f172a', backgroundColor: '#f8fafc' }}
+                        keyboardType="numeric"
+                        value={row.qty}
+                        onChangeText={(v) => setSelectedTaskItems((prev) => prev.map((p) => (p.id === row.id ? { ...p, qty: v } : p)))}
+                        placeholder="1"
+                      />
+                      <TouchableOpacity
+                        onPress={() => cycleTaskItemUnit(row.id)}
+                        style={{ minWidth: 62, height: 32, borderRadius: 6, backgroundColor: '#eff6ff', borderWidth: 1, borderColor: '#93c5fd', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}
+                      >
+                        <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: '#1d4ed8' }}>{row.unit}</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity onPress={() => toggleSelectTaskItem({ id: row.id, item: row.item })}>
+                        <Ionicons name="close-circle" size={18} color="#ef4444" />
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
 
               {doseSuggestions.length > 0 ? (
                 <View style={styles.itemSuggestBox}>
@@ -530,6 +998,257 @@ export function AdvisorScheduleTimeline({
           setTitle(composed);
         }}
       />
+
+      {/* Add / Edit Task Method Modal */}
+      <Modal visible={isMethodModalOpen} transparent animationType="fade" onRequestClose={() => setIsMethodModalOpen(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeaderRow}>
+              <Text style={[styles.modalTitle, { flex: 1 }]}>{editingMethod ? 'Edit Method' : 'Add Feeding / Task Method'}</Text>
+              <TouchableOpacity onPress={() => setIsMethodModalOpen(false)}>
+                <Ionicons name="close-circle" size={24} color="#64748b" />
+              </TouchableOpacity>
+            </View>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 4 }}>
+              <Text style={styles.label}>Method Name</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="e.g. Drenching, Drip Fertigation..."
+                placeholderTextColor="#94a3b8"
+                value={methodName}
+                onChangeText={setMethodName}
+              />
+
+              <Text style={styles.label}>Category</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {METHOD_CATEGORY_OPTIONS.map((cat) => {
+                  const active = methodActivityType === cat.value;
+                  return (
+                    <TouchableOpacity
+                      key={cat.value}
+                      onPress={() => setMethodActivityType(cat.value)}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                        borderRadius: RADIUS.pill,
+                        borderWidth: 1,
+                        borderColor: active ? theme.primary : '#cbd5e1',
+                        backgroundColor: active ? theme.primary : '#f8fafc',
+                      }}
+                    >
+                      <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: active ? '#ffffff' : '#0f172a' }}>
+                        {cat.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              <Text style={styles.label}>Sample Video URL (Optional)</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="https://youtube.com/... or MP4 link"
+                placeholderTextColor="#94a3b8"
+                value={methodVideoUrl}
+                onChangeText={setMethodVideoUrl}
+                autoCapitalize="none"
+              />
+
+              <Text style={styles.label}>Tips / How to Apply</Text>
+              <TextInput
+                style={[styles.input, { minHeight: 72, textAlignVertical: 'top' }]}
+                placeholder="Step-by-step instructions or safety tips..."
+                placeholderTextColor="#94a3b8"
+                value={methodTips}
+                onChangeText={setMethodTips}
+                multiline
+              />
+
+              {methodError ? <Text style={styles.errorText}>{methodError}</Text> : null}
+
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
+                {editingMethod && taskMethods.length > 1 ? (
+                  <TouchableOpacity
+                    style={[styles.deleteBtn, { flex: 1 }]}
+                    onPress={() => handleDeleteMethod(editingMethod.id)}
+                  >
+                    <Ionicons name="trash-outline" size={15} color="#dc2626" />
+                    <Text style={styles.deleteBtnText}>Delete</Text>
+                  </TouchableOpacity>
+                ) : null}
+                <TouchableOpacity
+                  style={[styles.submitBtn, { flex: 2, marginTop: 0 }]}
+                  onPress={handleSaveMethod}
+                >
+                  <Text style={styles.submitBtnText}>{editingMethod ? 'Save Method' : 'Add Method'}</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* How to Use Modal */}
+      <Modal visible={isHowToOpen} transparent animationType="fade" onRequestClose={() => setIsHowToOpen(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeaderRow}>
+              <Text style={[styles.modalTitle, { flex: 1 }]}>📖 How to Use & Sample Video</Text>
+              <TouchableOpacity onPress={() => setIsHowToOpen(false)}>
+                <Ionicons name="close-circle" size={24} color="#64748b" />
+              </TouchableOpacity>
+            </View>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 4 }}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                {taskMethods.map((m) => {
+                  const active = m.id === howToSelectedId;
+                  return (
+                    <TouchableOpacity
+                      key={m.id}
+                      onPress={() => setHowToSelectedId(m.id)}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                        borderRadius: RADIUS.pill,
+                        borderWidth: 1,
+                        borderColor: active ? '#1d4ed8' : '#cbd5e1',
+                        backgroundColor: active ? '#1d4ed8' : '#f8fafc',
+                      }}
+                    >
+                      <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: active ? '#ffffff' : '#0f172a' }}>
+                        {m.name}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+
+              {(() => {
+                const selectedMethod = taskMethods.find((m) => m.id === howToSelectedId) || taskMethods[0];
+                if (!selectedMethod) return null;
+                return (
+                  <View style={{ backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#e2e8f0', borderRadius: RADIUS.md, padding: 12, gap: 10 }}>
+                    <Text style={{ fontSize: 14, fontFamily: FONT.extraBold, color: '#0f172a' }}>{selectedMethod.name}</Text>
+                    <Text style={{ fontSize: 12.5, fontFamily: FONT.medium, color: '#334155', lineHeight: 19 }}>
+                      {selectedMethod.tips || 'No tips added for this method yet.'}
+                    </Text>
+                    {selectedMethod.videoUrl ? (
+                      <TouchableOpacity
+                        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#1d4ed8', paddingVertical: 10, borderRadius: RADIUS.md }}
+                        onPress={() => Linking.openURL(selectedMethod.videoUrl!)}
+                      >
+                        <Ionicons name="play-circle" size={17} color="#ffffff" />
+                        <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: '#ffffff' }}>Watch Sample Video</Text>
+                      </TouchableOpacity>
+                    ) : (
+                      <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: '#64748b' }}>
+                        No sample video link added yet. Tap the pencil icon on a selected method to add a video link.
+                      </Text>
+                    )}
+                  </View>
+                );
+              })()}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Apply Template Modal (Day 0 = Today) */}
+      <Modal visible={isApplyTplOpen} transparent animationType="slide" onRequestClose={() => setIsApplyTplOpen(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeaderRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.modalTitle}>📋 Apply Schedule Template</Text>
+                <Text style={styles.modalSub}>Day 0 = Today ({toLocalDateStr(new Date())}) · Dates auto-calculated</Text>
+              </View>
+              <TouchableOpacity onPress={() => setIsApplyTplOpen(false)}>
+                <Ionicons name="close-circle" size={24} color="#64748b" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 6 }}>
+              <Text style={styles.label}>Select Template</Text>
+              <View style={{ gap: 6 }}>
+                {advisoryTemplates.map((tpl) => {
+                  const isSel = selectedTpl?.id === tpl.id;
+                  return (
+                    <TouchableOpacity
+                      key={tpl.id}
+                      activeOpacity={0.8}
+                      onPress={() => setSelectedTpl(tpl)}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: 10,
+                        borderRadius: RADIUS.md,
+                        borderWidth: 1.5,
+                        borderColor: isSel ? theme.primary : '#e2e8f0',
+                        backgroundColor: isSel ? '#f0fdf4' : '#f8fafc',
+                      }}
+                    >
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: isSel ? theme.primary : '#0f172a' }} numberOfLines={1}>
+                          {tpl.templateName}
+                        </Text>
+                        <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: '#64748b' }}>
+                          {tpl.targetCrop || 'All Crops'} · {tpl.tasks.length} tasks
+                        </Text>
+                      </View>
+                      <Ionicons name={isSel ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={isSel ? theme.primary : '#94a3b8'} />
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              {selectedTpl ? (
+                <View style={{ gap: 6, marginTop: 4 }}>
+                  <Text style={styles.label}>Tasks Preview (Day 0 = Today)</Text>
+                  {selectedTpl.tasks.map((t, i) => (
+                    <View
+                      key={t.id || i}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#e2e8f0', borderRadius: RADIUS.sm, padding: 8 }}
+                    >
+                      <View style={{ backgroundColor: '#dcfce7', paddingHorizontal: 7, paddingVertical: 3, borderRadius: RADIUS.sm }}>
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: '#15803d' }}>
+                          Day {t.dayNumber}
+                        </Text>
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#0f172a' }} numberOfLines={1}>
+                          {t.taskTitle}
+                        </Text>
+                        <Text style={{ fontSize: 10.5, fontFamily: FONT.medium, color: '#64748b' }}>
+                          📅 {addDaysStr(t.dayNumber)}
+                          {t.description ? ` · ${t.description.replace(/\n/g, ' ')}` : ''}
+                        </Text>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+
+              {tplApplyError ? <Text style={styles.errorText}>{tplApplyError}</Text> : null}
+
+              <TouchableOpacity
+                style={[styles.submitBtn, premiumShadow(theme.primary, 'md')]}
+                activeOpacity={0.85}
+                disabled={bulkCreate.isPending || !selectedTpl}
+                onPress={handleApplySelectedTemplate}
+              >
+                {bulkCreate.isPending ? (
+                  <ActivityIndicator color="#ffffff" />
+                ) : (
+                  <Text style={styles.submitBtnText}>
+                    Apply All {selectedTpl?.tasks.length || 0} Tasks to Crop
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }

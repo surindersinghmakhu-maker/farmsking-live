@@ -16,10 +16,17 @@ import ViewShot, { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import { FONT, RADIUS } from '@/constants/theme';
 import { useExecutiveTheme } from '@/src/store/theme-context';
+import { useAuth } from '@/src/store/auth-context';
+import {
+  BillPreview,
+  useShareBillAsJpg,
+  type SavedSaleInvoice,
+} from '@/src/components/SaleBillPreview';
 import { formatInr } from '@/src/utils/formatInr';
 import { formatDateDDMMYYYY } from '@/src/utils/formatDate';
 import { showAppToast } from '@/src/components/GlobalToastHost';
 import type {
+  NurseryBatch,
   NurseryBookingOrder,
   NurseryInputCategory,
   NurseryInputItem,
@@ -400,7 +407,10 @@ export function NurserySaleModal({
   onBillCreated?: (bill: any) => void;
 }) {
   const { colors, isDark } = useExecutiveTheme();
+  const { user } = useAuth();
   const recordSale = useRecordNurseryMultiItemSale();
+  const { billShotRef, isSharingBill, shareInvoiceAsJpg, shareInvoiceAsPdf } = useShareBillAsJpg();
+  const [savedInvoice, setSavedInvoice] = useState<SavedSaleInvoice | null>(null);
 
   const [buyerPartyId, setBuyerPartyId] = useState('');
   const [buyerName, setBuyerName] = useState('');
@@ -410,8 +420,9 @@ export function NurserySaleModal({
   const [discountAmount, setDiscountAmount] = useState('0');
   const [notes, setNotes] = useState('');
 
+  // Show ONLY Nursery's stocked plant products
   const sellableCatalog = useMemo(() => {
-    const inv = inventoryItems
+    return inventoryItems
       .filter((i) => i.availableQty > 0)
       .map((i) => ({
         key: `INV_${i.id}`,
@@ -422,19 +433,7 @@ export function NurserySaleModal({
         unit: 'Plant',
         defaultRate: Number(i.sellingPricePerPlant || 0),
       }));
-    const inp = inputItems
-      .filter((i) => i.availableQty > 0)
-      .map((i) => ({
-        key: `INP_${i.id}`,
-        sourceType: 'INPUT' as const,
-        itemId: i.id,
-        label: `${i.name} [${i.category}]`,
-        avail: i.availableQty,
-        unit: i.unit,
-        defaultRate: Number(i.defaultSellRate || i.avgBuyRate || 0),
-      }));
-    return [...inv, ...inp];
-  }, [inventoryItems, inputItems]);
+  }, [inventoryItems]);
 
   const [lines, setLines] = useState<Array<{ key: string; qty: string; rate: string }>>([]);
 
@@ -474,40 +473,108 @@ export function NurserySaleModal({
     const resolvedName = selectedParty?.name || buyerName.trim() || 'Walk-in Buyer';
 
     try {
+      const actualPaid = paymentMode === 'CREDIT' ? Number(paidAmount || 0) : Number(paidAmount || netTotal);
+      const discVal = Number(discountAmount || 0);
       const res = await recordSale.mutateAsync({
         buyerPartyId: buyerPartyId || undefined,
         buyerName: resolvedName,
         buyerMobile: selectedParty?.mobile || buyerMobile.trim() || undefined,
         buyerAddress: selectedParty?.address || undefined,
         paymentMode,
-        paidAmount: paymentMode === 'CREDIT' ? Number(paidAmount || 0) : Number(paidAmount || netTotal),
-        discountAmount: Number(discountAmount || 0),
+        paidAmount: actualPaid,
+        discountAmount: discVal,
         notes: notes.trim() || undefined,
         items: payloadItems,
       });
-      showAppToast(`Sale Bill #${res?.bill?.billNo || ''} created!`, 'success');
+      const billNo = res?.bill?.billNo || `N-${Date.now().toString().slice(-4)}`;
+      showAppToast(`Sale Bill #${billNo} created!`, 'success');
+      const invoiceItems = lines
+        .map((l, idx) => {
+          const meta = sellableCatalog.find((c) => c.key === l.key);
+          const q = Number(l.qty) || 0;
+          const r = Number(l.rate) || 0;
+          if (!meta || q <= 0) return null;
+          return {
+            id: String(idx),
+            cropId: meta.itemId,
+            cropName: meta.label,
+            unit: meta.unit,
+            qty: q,
+            rate: r,
+            amount: q * r,
+          };
+        })
+        .filter(Boolean) as SavedSaleInvoice['items'];
+
+      setSavedInvoice({
+        billNo,
+        farmerName: user?.farmName || user?.name || 'Nursery',
+        partyName: resolvedName,
+        partyMobile: selectedParty?.mobile || buyerMobile.trim() || undefined,
+        partyAddress: selectedParty?.address || undefined,
+        isCash: paymentMode !== 'CREDIT',
+        amountReceivedMode: paymentMode === 'UPI' ? 'UPI' : 'CASH',
+        items: invoiceItems,
+        totalItems: invoiceItems.length,
+        discountAmount: discVal,
+        totalAmount: netTotal,
+        previousBalance: 0,
+        amountReceived: actualPaid,
+        thisSaleBalance: Math.max(0, netTotal - actualPaid),
+        netReceivable: Math.max(0, netTotal - actualPaid),
+        date: new Date().toISOString(),
+        time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+        notes: notes.trim() || undefined,
+      });
       setLines([]);
       setPaidAmount('');
       setDiscountAmount('0');
       setNotes('');
-      onClose();
       if (res?.bill && onBillCreated) onBillCreated(res.bill);
     } catch (err: any) {
       showAppToast(err?.response?.data?.message || 'Sale failed.', 'error');
     }
   };
 
+  const handleCloseModal = () => {
+    setSavedInvoice(null);
+    onClose();
+  };
+
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={handleCloseModal}>
       <View style={styles.overlay}>
         <View style={[styles.sheet, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }]}>
           <View style={styles.sheetHeader}>
             <Text style={[styles.sheetTitle, { color: colors.text }]}>🧾 Nursery Sale Bill</Text>
-            <TouchableOpacity onPress={onClose}>
+            <TouchableOpacity onPress={handleCloseModal}>
               <Ionicons name="close" size={22} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
 
+          {savedInvoice ? (
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingBottom: 14 }}>
+              <ViewShot ref={billShotRef} options={{ format: 'jpg', quality: 1.0 }}>
+                <BillPreview inv={savedInvoice} />
+              </ViewShot>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <TouchableOpacity
+                  style={[styles.primaryBtn, { flex: 1, backgroundColor: '#16a34a' }]}
+                  disabled={isSharingBill}
+                  onPress={() => shareInvoiceAsJpg(`Nursery_Bill_${savedInvoice.billNo}.jpg`)}
+                >
+                  <Text style={styles.primaryBtnText}>📸 Share JPG</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.primaryBtn, { flex: 1, backgroundColor: '#0284c7' }]}
+                  disabled={isSharingBill}
+                  onPress={() => shareInvoiceAsPdf(savedInvoice, `Nursery_Bill_${savedInvoice.billNo}.pdf`)}
+                >
+                  <Text style={styles.primaryBtnText}>📄 Print / PDF</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          ) : (
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingBottom: 14 }}>
             <View style={{ gap: 4 }}>
               <View style={styles.rowBetween}>
@@ -677,6 +744,7 @@ export function NurserySaleModal({
               )}
             </TouchableOpacity>
           </ScrollView>
+          )}
         </View>
       </View>
     </Modal>
@@ -690,12 +758,14 @@ export function NurseryOrderBookingModal({
   onClose,
   parties,
   inventoryItems,
+  growingBatches = [],
   onBookingCreated,
 }: {
   visible: boolean;
   onClose: () => void;
   parties: PartyLite[];
   inventoryItems: NurseryInventoryItem[];
+  growingBatches?: NurseryBatch[];
   onBookingCreated?: (booking: NurseryBookingOrder) => void;
 }) {
   const { colors, isDark } = useExecutiveTheme();
@@ -839,24 +909,35 @@ export function NurseryOrderBookingModal({
               </>
             )}
 
-            {inventoryItems.length > 0 && (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-                {inventoryItems.map((inv) => (
-                  <TouchableOpacity
-                    key={inv.id}
-                    onPress={() => {
-                      setInventoryItemId(inv.id);
-                      setPlantName(inv.plantName);
-                      setRatePerPlant(String(inv.sellingPricePerPlant || ''));
-                    }}
-                    style={[styles.chip, inventoryItemId === inv.id && styles.chipActive]}
-                  >
-                    <Text style={[styles.chipText, inventoryItemId === inv.id && styles.chipTextActive]}>
-                      {inv.plantName} ({inv.availableQty})
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
+            {growingBatches.length > 0 ? (
+              <View style={{ gap: 4 }}>
+                <Text style={[styles.label, { color: colors.textMuted }]}>Preparing / Growing Nursery Batches</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                  {growingBatches.map((b) => {
+                    const estQty = b.estimatedReadyQty || b.plantedQty || 0;
+                    const batchLabel = `${b.cropName}${b.variety ? ` (${b.variety})` : ''}`;
+                    const selected = plantName === batchLabel;
+                    return (
+                      <TouchableOpacity
+                        key={b.id}
+                        onPress={() => {
+                          setInventoryItemId('');
+                          setPlantName(batchLabel);
+                        }}
+                        style={[styles.chip, selected && styles.chipActive]}
+                      >
+                        <Text style={[styles.chipText, selected && styles.chipTextActive]}>
+                          🌱 {batchLabel} (Est: {estQty})
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            ) : (
+              <Text style={{ fontSize: 11.5, color: '#d97706' }}>
+                No growing nursery batches found. Type plant name below to book.
+              </Text>
             )}
 
             <TextInput

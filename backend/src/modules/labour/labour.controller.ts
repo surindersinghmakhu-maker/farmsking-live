@@ -170,7 +170,19 @@ export class LabourController {
   @Roles(Role.CUSTOMER, Role.LABOUR, Role.FARMER, Role.SUPERVISOR, Role.ADMIN, Role.SUPER_ADMIN)
   createLabourTask(
     @CurrentUser() user: AuthUser,
-    @Body() body: { workerId?: string; title: string; notes?: string; dueDate?: string; photoUrl?: string; asRole?: 'FARMER' | 'LABOUR' },
+    @Body()
+    body: {
+      workerId?: string;
+      title: string;
+      notes?: string;
+      dueDate?: string;
+      photoUrl?: string;
+      asRole?: 'FARMER' | 'LABOUR';
+      cropCycleId?: string;
+      plotId?: string;
+      plotName?: string;
+      cropName?: string;
+    },
   ) {
     return this.labourService.createLabourTask(user, body);
   }

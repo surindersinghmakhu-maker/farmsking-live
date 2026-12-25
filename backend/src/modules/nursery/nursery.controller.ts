@@ -123,6 +123,16 @@ export class NurseryController {
     return this.nurseryService.logStockLoss(user, id, body);
   }
 
+  @Patch('stock/:id/adjust')
+  @Roles(Role.NURSERY_OWNER, Role.ADMIN, Role.SUPER_ADMIN)
+  adjustReadyStockQty(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: { newAvailableQty: number; reason?: string; notes?: string },
+  ) {
+    return this.nurseryService.adjustReadyStockQty(user, id, body);
+  }
+
   @Post('seed-lots')
   @Roles(Role.NURSERY_OWNER, Role.ADMIN, Role.SUPER_ADMIN)
   createSeedLot(@CurrentUser() user: AuthUser, @Body() body: any) {

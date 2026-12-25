@@ -111,6 +111,7 @@ export function LabourManagementSection({
   const [taskTitle, setTaskTitle] = useState('');
   const [taskNotes, setTaskNotes] = useState('');
   const [taskDueDate, setTaskDueDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [taskCropCycleId, setTaskCropCycleId] = useState<string | null>(null);
   const { data: farmerWorkerTasks = [] } = useFarmerWorkerTasks(taskModalWorker?.id, !!taskModalWorker);
   const createFarmerTask = useCreateLabourTask();
   const updateFarmerTaskStatus = useUpdateLabourTaskStatus();
@@ -2453,6 +2454,47 @@ export function LabourManagementSection({
               value={taskTitle}
               onChangeText={setTaskTitle}
             />
+            {activeCrops.length > 0 ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>
+                <TouchableOpacity
+                  onPress={() => setTaskCropCycleId(null)}
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingVertical: 5,
+                    borderRadius: RADIUS.pill,
+                    borderWidth: 1,
+                    borderColor: !taskCropCycleId ? '#7c3aed' : colors.cardBorder,
+                    backgroundColor: !taskCropCycleId ? 'rgba(124,58,237,0.14)' : 'transparent',
+                  }}
+                >
+                  <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: !taskCropCycleId ? '#7c3aed' : colors.textMuted }}>
+                    General (No Plot)
+                  </Text>
+                </TouchableOpacity>
+                {activeCrops.map((c) => {
+                  const sel = taskCropCycleId === c.id;
+                  const lbl = c.plot?.name ? `${c.plot.name} (${c.cropName})` : c.cropName;
+                  return (
+                    <TouchableOpacity
+                      key={c.id}
+                      onPress={() => setTaskCropCycleId(c.id)}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 5,
+                        borderRadius: RADIUS.pill,
+                        borderWidth: 1,
+                        borderColor: sel ? '#7c3aed' : colors.cardBorder,
+                        backgroundColor: sel ? 'rgba(124,58,237,0.14)' : 'transparent',
+                      }}
+                    >
+                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: sel ? '#7c3aed' : colors.textMuted }}>
+                        📍 {lbl}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <TextInput
                 style={{
@@ -2470,21 +2512,18 @@ export function LabourManagementSection({
                 value={taskNotes}
                 onChangeText={setTaskNotes}
               />
-              <TextInput
+              <DatePickerField
+                value={taskDueDate}
+                onChange={setTaskDueDate}
+                title="Select Task Date"
                 style={{
-                  width: 118,
+                  width: 138,
                   borderWidth: 1,
                   borderColor: colors.cardBorder,
                   borderRadius: RADIUS.md,
                   paddingHorizontal: 10,
                   paddingVertical: 8,
-                  color: colors.text,
-                  fontFamily: FONT.medium,
                 }}
-                placeholder="YYYY-MM-DD"
-                placeholderTextColor={colors.textMuted}
-                value={taskDueDate}
-                onChangeText={setTaskDueDate}
               />
             </View>
             <TouchableOpacity
@@ -2498,12 +2537,17 @@ export function LabourManagementSection({
               disabled={createFarmerTask.isPending}
               onPress={async () => {
                 if (!taskModalWorker || !taskTitle.trim()) return;
+                const linkedCrop = taskCropCycleId ? activeCrops.find((c) => c.id === taskCropCycleId) : undefined;
                 await createFarmerTask.mutateAsync({
                   workerId: taskModalWorker.id,
                   title: taskTitle.trim(),
                   notes: taskNotes.trim() || undefined,
                   dueDate: taskDueDate ? `${taskDueDate}T09:00:00` : undefined,
                   asRole: 'FARMER',
+                  cropCycleId: linkedCrop?.id,
+                  plotId: linkedCrop?.plotId || linkedCrop?.plot?.id,
+                  plotName: linkedCrop?.plot?.name,
+                  cropName: linkedCrop?.cropName,
                 });
                 setTaskTitle('');
                 setTaskNotes('');

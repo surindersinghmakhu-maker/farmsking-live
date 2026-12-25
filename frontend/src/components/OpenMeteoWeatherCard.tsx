@@ -267,19 +267,19 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
           ? 'Nighttime at your location. Weather is clear — plan your spray for Next Morning (6–9 AM) or Evening (4–6 PM).'
           : info.advice;
 
-      const dailyList = (daily.time || []).slice(1, 6).map((timeStr: string, idx: number) => {
+      const dailyList = (daily.time || []).slice(0, 7).map((timeStr: string, idx: number) => {
         const d = new Date(timeStr);
-        const dayLabel = WEEKDAYS[d.getDay()] || timeStr;
-        const dCode = daily.weather_code[idx + 1] ?? 0;
+        const dayLabel = idx === 0 ? 'Today' : (WEEKDAYS[d.getDay()] || timeStr);
+        const dCode = daily.weather_code[idx] ?? 0;
         const dInfo = getWeatherInfo(dCode);
         return {
           dateStr: timeStr,
           day: dayLabel,
-          maxTemp: Math.round(daily.temperature_2m_max[idx + 1] ?? 0),
-          minTemp: Math.round(daily.temperature_2m_min[idx + 1] ?? 0),
+          maxTemp: Math.round(daily.temperature_2m_max[idx] ?? 0),
+          minTemp: Math.round(daily.temperature_2m_min[idx] ?? 0),
           weatherCode: dCode,
           icon: dInfo.icon,
-          rainProb: daily.precipitation_probability_max[idx + 1] ?? 0,
+          rainProb: daily.precipitation_probability_max[idx] ?? 0,
         };
       });
 
@@ -360,7 +360,12 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
     <>
       <TouchableOpacity
         activeOpacity={0.92}
-        onPress={() => setExpanded(!expanded)}
+        onPress={() => {
+          setExpanded((prev) => {
+            if (prev) setSelectedForecastDate(null);
+            return !prev;
+          });
+        }}
         style={[
           styles.card,
           {
@@ -385,9 +390,10 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
             <LinearGradient
               colors={
                 isDark
-                  ? ['rgba(8, 26, 20, 0.45)', 'rgba(10, 34, 26, 0.28)', 'rgba(12, 38, 28, 0.12)']
-                  : ['rgba(235, 248, 255, 0.48)', 'rgba(220, 244, 255, 0.20)', 'rgba(255, 255, 255, 0.0)']
+                  ? ['rgba(6, 18, 14, 0.84)', 'rgba(6, 18, 14, 0.62)', 'rgba(8, 24, 18, 0.28)', 'rgba(8, 24, 18, 0.08)']
+                  : ['rgba(9, 24, 18, 0.76)', 'rgba(9, 24, 18, 0.52)', 'rgba(15, 32, 24, 0.20)', 'rgba(15, 32, 24, 0.04)']
               }
+              locations={[0, 0.42, 0.72, 1]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={StyleSheet.absoluteFill}
@@ -534,11 +540,11 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
                       />
                     </View>
                     <View style={{ minWidth: 0 }}>
-                      <Text style={{ fontSize: 22, fontFamily: FONT.extraBold, color: isDark ? '#ffffff' : '#0f172a', lineHeight: 24 }}>
+                      <Text style={{ fontSize: 22, fontFamily: FONT.extraBold, color: '#ffffff', lineHeight: 24 }}>
                         {data.temp}°C
                       </Text>
                       <Text
-                        style={{ fontSize: 10.5, fontFamily: FONT.bold, color: isDark ? '#bbf7d0' : '#14532d', marginTop: 0 }}
+                        style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#bbf7d0', marginTop: 0 }}
                         numberOfLines={1}
                       >
                         {getLocalizedCondition(data.weatherCode, data.conditionText)}
@@ -770,18 +776,25 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
                 </Text>
               </View>
 
-              {/* 5-Day Compact Forecast */}
+              {/* 7-Day Right-Scrollable Forecast */}
               {data.daily && data.daily.length > 0 && (
                 <View style={styles.forecastBox}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
                     <Text style={[styles.forecastHeaderTitle, { color: colors.isDark ? '#e2e8f0' : '#1e293b', marginBottom: 0 }]}>
-                      📅 5-Day Forecast
+                      📅 7-Day Forecast
                     </Text>
                     <Text style={{ fontSize: 10, fontFamily: FONT.medium, color: colors.isDark ? '#94a3b8' : '#64748b' }}>
                       Tap a day for 24h view
                     </Text>
                   </View>
-                  <View style={styles.forecastGrid}>
+                  <ScrollView
+                    horizontal
+                    nestedScrollEnabled
+                    directionalLockEnabled
+                    showsHorizontalScrollIndicator={Platform.OS === 'web'}
+                    style={{ width: '100%' }}
+                    contentContainerStyle={{ gap: 8, paddingVertical: 4, paddingRight: 8 }}
+                  >
                     {data.daily.map((item, index) => {
                       const isSelected = selectedForecastDate === item.dateStr;
                       return (
@@ -794,6 +807,8 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
                           style={[
                             styles.forecastItemCard,
                             {
+                              minWidth: 74,
+                              flex: undefined,
                               backgroundColor: isSelected
                                 ? (colors.isDark ? 'rgba(16, 185, 129, 0.18)' : '#ecfdf5')
                                 : (colors.isDark ? '#1e293b' : '#ffffff'),
@@ -840,16 +855,17 @@ export function OpenMeteoWeatherCard({ onPressLocation }: { onPressLocation?: ()
                         </TouchableOpacity>
                       );
                     })}
-                  </View>
+                  </ScrollView>
 
-                  {/* Scrollable Hourly Forecast: Past 1 hr + Now + Next 23 hrs (or selected day) */}
+                  {/* Scrollable Hourly Forecast: Shown ONLY when user taps a day */}
                   {(() => {
-                    const isTodayOrDefault = !selectedForecastDate || selectedForecastDate === data.daily[0]?.dateStr;
-                    const hourlyList = isTodayOrDefault
+                    if (!selectedForecastDate) return null;
+                    const isTodaySelected = selectedForecastDate === data.daily[0]?.dateStr;
+                    const hourlyList = isTodaySelected
                       ? data.rolling24h
-                      : data.hourlyByDate?.[selectedForecastDate!] || [];
+                      : data.hourlyByDate?.[selectedForecastDate] || [];
                     if (!hourlyList.length) return null;
-                    const headingText = isTodayOrDefault
+                    const headingText = isTodaySelected
                       ? '🕒 Past 1 hr & Next 23 hrs Forecast'
                       : `🕒 24-Hour Forecast (${data.daily.find((d) => d.dateStr === selectedForecastDate)?.day || selectedForecastDate})`;
                     return (

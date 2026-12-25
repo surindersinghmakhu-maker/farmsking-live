@@ -684,137 +684,111 @@ function CropStatementModal({
   const isProfit = netMargin >= 0;
   const [isProcessing, setIsProcessing] = useState(false);
   const shotRef = React.useRef<any>(null);
-  const jpgTimeline = useMemo(() => timeline.slice(0, A4_JPG_MAX_ROWS), [timeline]);
-  const moreCropEntriesText = formatMoreEntriesIndicator(timeline.length, A4_JPG_MAX_ROWS);
+  const PAGE_SIZE = 15;
+  const [currentPage, setCurrentPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil(timeline.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const pagedTimeline = useMemo(
+    () => timeline.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [timeline, safePage],
+  );
 
-  const handleDownloadJpg = async () => {
-    if (!shotRef.current) return;
-    tap();
-    setIsProcessing(true);
-    try {
-      const uri = await captureRef(shotRef.current, {
-        format: 'jpg',
-        quality: 0.95,
-        result: Platform.OS === 'web' ? 'data-uri' : 'tmpfile',
-      });
-      await downloadFileToDevice(uri, `Crop_Statement_${cropName.replace(/\s+/g, '_')}.jpg`, 'image/jpeg');
-    } catch (err) {
-      console.error('Failed to capture crop JPG:', err);
-    } finally {
-      setIsProcessing(false);
-    }
-  };
+  const buildPdfHtml = () => {
+    const rowsHtml = timeline
+      .map(
+        (row) => `
+      <tr>
+        <td style="padding: 6px; border-bottom: 1px solid #e2e8f0; font-size: 10px; font-weight: bold; color: #475569;">${new Date(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
+        <td style="padding: 6px; border-bottom: 1px solid #e2e8f0; font-size: 10px; font-weight: bold; color: #0f172a;">${row.category}${row.comments ? `<br/><span style="font-size: 9px; color: #64748b;">${row.comments}</span>` : ''}</td>
+        <td style="padding: 6px; border-bottom: 1px solid #e2e8f0; font-size: 10px; text-align: right; color: #16a34a; font-weight: bold;">${row.type === 'INCOME' ? `+₹${row.incomeAmt.toLocaleString('en-IN')}` : '—'}</td>
+        <td style="padding: 6px; border-bottom: 1px solid #e2e8f0; font-size: 10px; text-align: right; color: #dc2626; font-weight: bold;">${row.type === 'EXPENSE' ? (row.expenseAmt === 0 ? '<span style="color:#16a34a; font-weight: 700; background: #dcfce7; padding: 2px 6px; border-radius: 4px;">₹0 (Free / Activity)</span>' : `-₹${row.expenseAmt.toLocaleString('en-IN')}`) : '—'}</td>
+      </tr>`
+      )
+      .join('');
 
-  const handleShareStatement = async () => {
-    if (!shotRef.current) return;
-    tap();
-    setIsProcessing(true);
-    try {
-      const uri = await captureRef(shotRef.current, {
-        format: 'jpg',
-        quality: 0.95,
-        result: Platform.OS === 'web' ? 'data-uri' : 'tmpfile',
-      });
-      await shareFileToApps(uri, `Crop_Statement_${cropName.replace(/\s+/g, '_')}.jpg`, 'image/jpeg', `${cropName} Statement`, 'Share Statement');
-    } catch (err) {
-      console.error('Failed to share crop JPG:', err);
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handleExportPdf = async () => {
-    tap();
-    setIsProcessing(true);
-    try {
-      const rowsHtml = timeline
-        .map(
-          (row) => `
-        <tr>
-          <td style="padding: 6px; border-bottom: 1px solid #e2e8f0; font-size: 10px; font-weight: bold; color: #475569;">${new Date(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
-          <td style="padding: 6px; border-bottom: 1px solid #e2e8f0; font-size: 10px; font-weight: bold; color: #0f172a;">${row.category}${row.comments ? `<br/><span style="font-size: 9px; color: #64748b;">${row.comments}</span>` : ''}</td>
-          <td style="padding: 6px; border-bottom: 1px solid #e2e8f0; font-size: 10px; text-align: right; color: #16a34a; font-weight: bold;">${row.type === 'INCOME' ? `+₹${row.incomeAmt.toLocaleString('en-IN')}` : '—'}</td>
-          <td style="padding: 6px; border-bottom: 1px solid #e2e8f0; font-size: 10px; text-align: right; color: #dc2626; font-weight: bold;">${row.type === 'EXPENSE' ? (row.expenseAmt === 0 ? '<span style="color:#16a34a; font-weight: 700; background: #dcfce7; padding: 2px 6px; border-radius: 4px;">₹0 (Free / Activity)</span>' : `-₹${row.expenseAmt.toLocaleString('en-IN')}`) : '—'}</td>
-        </tr>`
-        )
-        .join('');
-
-      const html = `
-        <!DOCTYPE html>
-        <html>
-          <head>
-            <meta charset="utf-8" />
-            <title>${cropName} Performance Statement Audit</title>
-            <style>
-              @page { size: A4 portrait; margin: 12mm 15mm; }
-              * { box-sizing: border-box; }
-              body { font-family: 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 12px; background: #ffffff; color: #0f172a; font-size: 11px; }
-              .card { max-width: 100%; margin: 0 auto; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 14px; }
-              .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #16a34a; padding-bottom: 8px; margin-bottom: 8px; }
-              .brand { font-size: 20px; font-weight: 800; color: #15803d; letter-spacing: -0.5px; }
-              .tagline { font-size: 9.5px; color: #64748b; font-weight: 600; }
-              .grid { display: flex; gap: 8px; margin-bottom: 10px; }
-              .box { flex: 1; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; font-size: 10.5px; background: #f8fafc; }
-              .box-title { font-weight: 800; color: #15803d; font-size: 9px; border-bottom: 1px solid #e2e8f0; padding-bottom: 2px; margin-bottom: 4px; }
-              .summary-box { background: ${isProfit ? '#f0fdf4' : '#fef2f2'}; border: 1.5px solid ${isProfit ? '#16a34a' : '#dc2626'}; border-radius: 6px; padding: 8px 12px; display: flex; justify-content: space-between; font-size: 11px; font-weight: bold; margin-bottom: 10px; }
-              .table { width: 100%; border-collapse: collapse; margin-bottom: 10px; border: 1px solid #cbd5e1; }
-              .table th { background: #1e293b; color: #ffffff; font-size: 9.5px; padding: 6px; text-align: left; font-weight: 700; text-transform: uppercase; }
-              .table td { padding: 5px 6px; border-bottom: 1px solid #e2e8f0; font-size: 10px; }
-              .footer { text-align: center; font-size: 8.5px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 6px; margin-top: 10px; }
-            </style>
-          </head>
-          <body>
-            <div class="card">
-              <div class="header">
-                <div>
-                  <div class="brand">👑 FarmsKing</div>
-                  <div class="tagline">Smart Farming</div>
-                </div>
-                <div style="text-align: right; font-size: 10.5px;">
-                  <strong>Date: ${new Date().toLocaleDateString('en-IN')}</strong><br/>
-                  <span style="color:#16a34a; font-weight: bold;">Verified Digital Audit</span>
-                </div>
+    return `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8" />
+          <title>${cropName} Performance Statement Audit</title>
+          <style>
+            @page { size: A4 portrait; margin: 12mm 15mm; }
+            * { box-sizing: border-box; }
+            body { font-family: 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 12px; background: #ffffff; color: #0f172a; font-size: 11px; }
+            .card { max-width: 100%; margin: 0 auto; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 14px; }
+            .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #16a34a; padding-bottom: 8px; margin-bottom: 8px; }
+            .brand { font-size: 20px; font-weight: 800; color: #15803d; letter-spacing: -0.5px; }
+            .tagline { font-size: 9.5px; color: #64748b; font-weight: 600; }
+            .grid { display: flex; gap: 8px; margin-bottom: 10px; }
+            .box { flex: 1; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; font-size: 10.5px; background: #f8fafc; }
+            .box-title { font-weight: 800; color: #15803d; font-size: 9px; border-bottom: 1px solid #e2e8f0; padding-bottom: 2px; margin-bottom: 4px; }
+            .summary-box { background: ${isProfit ? '#f0fdf4' : '#fef2f2'}; border: 1.5px solid ${isProfit ? '#16a34a' : '#dc2626'}; border-radius: 6px; padding: 8px 12px; display: flex; justify-content: space-between; font-size: 11px; font-weight: bold; margin-bottom: 10px; }
+            .table { width: 100%; border-collapse: collapse; margin-bottom: 10px; border: 1px solid #cbd5e1; }
+            .table th { background: #1e293b; color: #ffffff; font-size: 9.5px; padding: 6px; text-align: left; font-weight: 700; text-transform: uppercase; }
+            .table td { padding: 5px 6px; border-bottom: 1px solid #e2e8f0; font-size: 10px; }
+            .footer { text-align: center; font-size: 8.5px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 6px; margin-top: 10px; }
+          </style>
+        </head>
+        <body>
+          <div class="card">
+            <div class="header">
+              <div>
+                <div class="brand">👑 FarmsKing</div>
+                <div class="tagline">Smart Farming</div>
               </div>
-              <div class="grid">
-                <div class="box">
-                  <div class="box-title">👨‍🌾 FARMER DETAILS</div>
-                  <strong>${farmerName}</strong><br/>
-                  ${farmerMobile ? `Mobile: ${farmerMobile}<br/>` : ''}
-                  ${farmerVillage ? `Location: ${farmerVillage}` : ''}
-                </div>
-                <div class="box">
-                  <div class="box-title">🌱 CROP DETAILS</div>
-                  <strong style="color: #15803d; font-size: 12px;">${foundCrop?.cropName || cropName}</strong><br/>
-                  Variety: ${foundCrop?.variety || 'Pusa Narangi / Standard'}<br/>
-                  Area: ${foundCrop?.area ? `${foundCrop.area} ${foundCrop.plot?.areaUnit || 'Killa (Acre)'}` : '1 Killa (Acre)'}<br/>
-                  No. of Plants: ${foundCrop?.plantCount ? foundCrop.plantCount.toLocaleString('en-IN') : '12,000'}
-                </div>
-              </div>
-              <div class="summary-box">
-                <span>Total Income: +₹${totalIncome.toLocaleString('en-IN')} | Expense: -₹${totalExpense.toLocaleString('en-IN')}</span>
-                <span style="color: ${isProfit ? '#16a34a' : '#dc2626'};">${isProfit ? `▲ Profit: +₹${netMargin.toLocaleString('en-IN')}` : `▼ Loss: -₹${Math.abs(netMargin).toLocaleString('en-IN')}`}</span>
-              </div>
-              <table class="table">
-                <thead>
-                  <tr>
-                    <th style="width: 16%;">Date</th>
-                    <th style="width: 50%;">Particulars / Comments</th>
-                    <th style="text-align:right; color:#86efac; width: 17%;">Income (₹)</th>
-                    <th style="text-align:right; color:#fca5a5; width: 17%;">Expense (₹)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${rowsHtml}
-                </tbody>
-              </table>
-              <div class="footer">
-                Computer Generated Official Crop Performance Audit Statement · FarmsKing Platform
+              <div style="text-align: right; font-size: 10.5px;">
+                <strong>Date: ${new Date().toLocaleDateString('en-IN')}</strong><br/>
+                <span style="color:#16a34a; font-weight: bold;">Verified Digital Audit</span>
               </div>
             </div>
-          </body>
-        </html>
-      `;
+            <div class="grid">
+              <div class="box">
+                <div class="box-title">👨‍🌾 FARMER DETAILS</div>
+                <strong>${farmerName}</strong><br/>
+                ${farmerMobile ? `Mobile: ${farmerMobile}<br/>` : ''}
+                ${farmerVillage ? `Location: ${farmerVillage}` : ''}
+              </div>
+              <div class="box">
+                <div class="box-title">🌱 CROP DETAILS</div>
+                <strong style="color: #15803d; font-size: 12px;">${foundCrop?.cropName || cropName}</strong><br/>
+                Variety: ${foundCrop?.variety || 'Pusa Narangi / Standard'}<br/>
+                Area: ${foundCrop?.area ? `${foundCrop.area} ${foundCrop.plot?.areaUnit || 'Killa (Acre)'}` : '1 Killa (Acre)'}<br/>
+                No. of Plants: ${foundCrop?.plantCount ? foundCrop.plantCount.toLocaleString('en-IN') : '12,000'}
+              </div>
+            </div>
+            <div class="summary-box">
+              <span>Total Income: +₹${totalIncome.toLocaleString('en-IN')} | Expense: -₹${totalExpense.toLocaleString('en-IN')}</span>
+              <span style="color: ${isProfit ? '#16a34a' : '#dc2626'};">${isProfit ? `▲ Profit: +₹${netMargin.toLocaleString('en-IN')}` : `▼ Loss: -₹${Math.abs(netMargin).toLocaleString('en-IN')}`}</span>
+            </div>
+            <table class="table">
+              <thead>
+                <tr>
+                  <th style="width: 16%;">Date</th>
+                  <th style="width: 50%;">Particulars / Comments</th>
+                  <th style="text-align:right; color:#86efac; width: 17%;">Income (₹)</th>
+                  <th style="text-align:right; color:#fca5a5; width: 17%;">Expense (₹)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+              </tbody>
+            </table>
+            <div class="footer">
+              Computer Generated Official Crop Performance Audit Statement · FarmsKing Platform
+            </div>
+          </div>
+        </body>
+      </html>
+    `;
+  };
 
+  const handleSharePdfStatement = async () => {
+    tap();
+    setIsProcessing(true);
+    try {
+      const html = buildPdfHtml();
+      const fileName = `Crop_Statement_${cropName.replace(/\s+/g, '_')}.pdf`;
       if (Platform.OS === 'web') {
         const printWindow = window.open('', '_blank');
         if (printWindow) {
@@ -824,7 +798,31 @@ function CropStatementModal({
         }
       } else {
         const { uri } = await Print.printToFileAsync({ html });
-        await downloadFileToDevice(uri, `Crop_Statement_${cropName.replace(/\s+/g, '_')}.pdf`, 'application/pdf');
+        await shareFileToApps(uri, fileName, 'application/pdf', `${cropName} Statement (PDF)`, 'Share PDF Statement');
+      }
+    } catch (err) {
+      console.error('Failed to share crop PDF:', err);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleExportPdf = async () => {
+    tap();
+    setIsProcessing(true);
+    try {
+      const html = buildPdfHtml();
+      const fileName = `Crop_Statement_${cropName.replace(/\s+/g, '_')}.pdf`;
+      if (Platform.OS === 'web') {
+        const printWindow = window.open('', '_blank');
+        if (printWindow) {
+          printWindow.document.write(html);
+          printWindow.document.close();
+          printWindow.print();
+        }
+      } else {
+        const { uri } = await Print.printToFileAsync({ html });
+        await downloadFileToDevice(uri, fileName, 'application/pdf');
       }
     } catch (err) {
       console.error('Failed to export PDF statement:', err);
@@ -846,14 +844,10 @@ function CropStatementModal({
           </View>
 
           <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
-            <ViewShot
-              ref={shotRef}
-              options={{ format: 'jpg', quality: 0.95 }}
+            <View
               style={{
                 backgroundColor: isDark ? colors.cardBg : '#ffffff',
                 padding: 8,
-                aspectRatio: A4_ASPECT_RATIO,
-                justifyContent: 'space-between',
               }}
             >
             <View>
@@ -954,7 +948,7 @@ function CropStatementModal({
                     <Text style={{ width: 34, fontSize: 9.5, fontFamily: FONT.bold, color: '#fde68a', textAlign: 'center' }}>Edit</Text>
                   ) : null}
                 </View>
-                {jpgTimeline.map((row, idx) => (
+                {pagedTimeline.map((row, idx) => (
                   <View key={row.id || idx} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 6, backgroundColor: isDark ? (idx % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.05)') : (idx % 2 === 0 ? '#fff' : '#f8fafc'), borderBottomWidth: 1, borderBottomColor: isDark ? colors.cardBorder : '#f1f5f9' }}>
                     <Text style={{ width: 54, fontSize: 9.5, fontFamily: FONT.medium, color: isDark ? colors.textMuted : '#475569' }}>
                       {new Date(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
@@ -1018,36 +1012,44 @@ function CropStatementModal({
                     ) : null}
                   </View>
                 ))}
-                {moreCropEntriesText ? (
-                  <View style={{ backgroundColor: '#eff6ff', borderTopWidth: 1, borderTopColor: '#bfdbfe', paddingVertical: 5, paddingHorizontal: 8, alignItems: 'center' }}>
-                    <Text style={{ fontSize: 9, fontFamily: FONT.bold, color: '#1d4ed8', textAlign: 'center' }}>
-                      {moreCropEntriesText}
-                    </Text>
-                  </View>
-                ) : null}
               </View>
             )}
+            {totalPages > 1 ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8, paddingVertical: 6, paddingHorizontal: 8, borderRadius: RADIUS.sm, backgroundColor: isDark ? '#0f172a' : '#f1f5f9', borderWidth: 1, borderColor: isDark ? colors.cardBorder : '#cbd5e1' }}>
+                <TouchableOpacity
+                  onPress={() => { tap(); setCurrentPage((p) => Math.max(1, p - 1)); }}
+                  disabled={safePage <= 1}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6, backgroundColor: safePage <= 1 ? 'transparent' : '#0284c7', opacity: safePage <= 1 ? 0.4 : 1 }}
+                >
+                  <Ionicons name="chevron-back" size={14} color={safePage <= 1 ? colors.textMuted : '#ffffff'} />
+                  <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: safePage <= 1 ? colors.textMuted : '#ffffff' }}>Prev</Text>
+                </TouchableOpacity>
+
+                <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: isDark ? colors.text : '#0f172a' }}>
+                  Page {safePage} / {totalPages} ({timeline.length} entries)
+                </Text>
+
+                <TouchableOpacity
+                  onPress={() => { tap(); setCurrentPage((p) => Math.min(totalPages, p + 1)); }}
+                  disabled={safePage >= totalPages}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6, backgroundColor: safePage >= totalPages ? 'transparent' : '#0284c7', opacity: safePage >= totalPages ? 0.4 : 1 }}
+                >
+                  <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: safePage >= totalPages ? colors.textMuted : '#ffffff' }}>Next</Text>
+                  <Ionicons name="chevron-forward" size={14} color={safePage >= totalPages ? colors.textMuted : '#ffffff'} />
+                </TouchableOpacity>
+              </View>
+            ) : null}
             </View>
-            <View style={{ borderTopWidth: 1, borderTopColor: '#e2e8f0', paddingTop: 5, alignItems: 'center' }}>
+            <View style={{ borderTopWidth: 1, borderTopColor: '#e2e8f0', paddingTop: 5, marginTop: 8, alignItems: 'center' }}>
               <Text style={{ fontSize: 8.5, fontFamily: FONT.medium, color: '#94a3b8' }}>
                 A4 Official Crop Statement · FarmsKing Platform
               </Text>
             </View>
-            </ViewShot>
+            </View>
           </ScrollView>
 
-          {/* Action Buttons: Download JPG, Download PDF, Share & Close */}
+          {/* Action Buttons: Download PDF, Share PDF & Close */}
           <View style={{ flexDirection: 'row', gap: 6, marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#f1f5f9' }}>
-            <TouchableOpacity
-              style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: '#16a34a', paddingVertical: 10, borderRadius: RADIUS.md }}
-              onPress={handleDownloadJpg}
-              disabled={isProcessing}
-              activeOpacity={0.85}
-            >
-              <Ionicons name="download-outline" size={15} color="#ffffff" />
-              <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#ffffff' }}>Download JPG</Text>
-            </TouchableOpacity>
-
             <TouchableOpacity
               style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: '#0284c7', paddingVertical: 10, borderRadius: RADIUS.md }}
               onPress={handleExportPdf}
@@ -1065,17 +1067,17 @@ function CropStatementModal({
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={{ flex: 0.7, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: '#7c3aed', paddingVertical: 10, borderRadius: RADIUS.md }}
-              onPress={handleShareStatement}
+              style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: '#7c3aed', paddingVertical: 10, borderRadius: RADIUS.md }}
+              onPress={handleSharePdfStatement}
               disabled={isProcessing}
               activeOpacity={0.85}
             >
               <Ionicons name="share-social-outline" size={15} color="#ffffff" />
-              <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#ffffff' }}>Share</Text>
+              <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#ffffff' }}>Share PDF</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={{ paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f1f5f9', borderWidth: 1, borderColor: '#cbd5e1', borderRadius: RADIUS.md }}
+              style={{ paddingHorizontal: 14, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f1f5f9', borderWidth: 1, borderColor: '#cbd5e1', borderRadius: RADIUS.md }}
               onPress={onClose}
               activeOpacity={0.85}
             >

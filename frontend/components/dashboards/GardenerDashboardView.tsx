@@ -1548,7 +1548,7 @@ export const GardenerDashboardView: React.FC = () => {
                     colors={['#22c55e', '#15803d']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 0 }}
-                    style={styles.rolePill}
+                    style={[styles.rolePill, { opacity: 0.5 }]}
                   >
                     <Ionicons name="leaf" size={11} color="#ffffff" />
                     <Text style={styles.rolePillText}>{t('gardenerRole', 'Gardener')}</Text>

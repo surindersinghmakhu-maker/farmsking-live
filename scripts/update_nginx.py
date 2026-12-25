@@ -3,7 +3,7 @@ import os
 nginx_conf = """server {
     listen 443 ssl;
     server_name admin.farmsking.in;
-    client_max_body_size 50M;
+    client_max_body_size 150M;
 
     root /var/www/farmsking-live/admin/dist;
     index index.html;
@@ -63,7 +63,7 @@ nginx_conf = """server {
 server {
     listen 443 ssl;
     server_name farmsking.in www.farmsking.in farmsking.tech www.farmsking.tech 187.127.101.183;
-    client_max_body_size 50M;
+    client_max_body_size 150M;
 
     root /var/www/farmsking-live/frontend/dist;
     index index.html;

@@ -8,7 +8,7 @@ interface ThemeSwitcherControlProps {
 }
 
 export function ThemeSwitcherControl({ compact = false }: ThemeSwitcherControlProps) {
-  const { toggleDesignStyle, isFreshNature, setThemeMode, isDark } = useExecutiveTheme();
+  const { setThemeMode, isDark } = useExecutiveTheme();
 
   return (
     <View style={styles.wrapper}>
@@ -31,40 +31,6 @@ export function ThemeSwitcherControl({ compact = false }: ThemeSwitcherControlPr
           name={isDark ? 'sunny' : 'moon'}
           size={16}
           color={isDark ? '#facc15' : '#0f172a'}
-        />
-      </TouchableOpacity>
-
-      {/* Button 2: Design Switch (Fresh Nature / Classic) */}
-      <TouchableOpacity
-        activeOpacity={0.8}
-        onPress={toggleDesignStyle}
-        accessibilityRole="button"
-        accessibilityLabel={`Switch design style (Current: ${isFreshNature ? 'Fresh Nature' : 'Classic'})`}
-        style={[
-          styles.iconBtn,
-          compact && styles.iconBtnCompact,
-          {
-            backgroundColor: isFreshNature
-              ? isDark
-                ? 'rgba(74,222,128,0.22)'
-                : '#e6f7ea'
-              : isDark
-              ? 'rgba(255,255,255,0.10)'
-              : '#ffffff',
-            borderColor: isFreshNature
-              ? isDark
-                ? '#4ade80'
-                : '#16a34a'
-              : isDark
-              ? 'rgba(148,163,184,0.30)'
-              : '#cbd5e1',
-          },
-        ]}
-      >
-        <Ionicons
-          name={isFreshNature ? 'leaf' : 'grid-outline'}
-          size={15}
-          color={isFreshNature ? (isDark ? '#4ade80' : '#15803d') : isDark ? '#cbd5e1' : '#334155'}
         />
       </TouchableOpacity>
     </View>

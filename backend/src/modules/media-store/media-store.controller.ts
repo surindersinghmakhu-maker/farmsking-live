@@ -47,10 +47,10 @@ const ALLOWED_MIME_TYPES = [
   'audio/m4a',
   'audio/x-m4a',
 ];
-const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB for 1-minute field videos & audio
+const MAX_FILE_SIZE = 150 * 1024 * 1024; // 150MB for 1-minute field videos & audio
 const VALID_EXTENSIONS = [
   '.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif',
-  '.mp4', '.webm', '.mov', '.mkv', '.m4v', '.3gp',
+  '.mp4', '.webm', '.mov', '.mkv', '.m4v', '.3gp', '.mpeg', '.mpg', '.avi',
   '.mp3', '.m4a', '.wav', '.ogg', '.aac', '.opus',
 ];
 
@@ -111,7 +111,8 @@ export class MediaStoreController {
           return;
         }
         const isSafeOctet = baseMime === 'application/octet-stream' && VALID_EXTENSIONS.includes(rawExt);
-        if (!isSafeOctet && !ALLOWED_MIME_TYPES.includes(baseMime)) {
+        const isMediaPrefix = baseMime.startsWith('video/') || baseMime.startsWith('audio/') || baseMime.startsWith('image/');
+        if (!isSafeOctet && !isMediaPrefix && !ALLOWED_MIME_TYPES.includes(baseMime)) {
           callback(new BadRequestException('Only image, video, and audio files are supported.'), false);
           return;
         }

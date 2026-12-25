@@ -1361,7 +1361,7 @@ export default function AdvisorFarmsScreen() {
           <View style={[styles.modalCard, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder }]}>
             <View style={styles.modalHeaderRow}>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.modalTitle, { color: textColor }]}>🧪 Schedule Detail</Text>
+                <Text style={[styles.modalTitle, { color: textColor }]}>🧪 Task Detail</Text>
                 <Text style={styles.modalSub}>{sprayDetailTitle}</Text>
               </View>
               <TouchableOpacity style={[styles.closeBtn, { backgroundColor: isLight ? '#f1f5f9' : innerBg }]} onPress={() => setSprayDetailItem(null)}>

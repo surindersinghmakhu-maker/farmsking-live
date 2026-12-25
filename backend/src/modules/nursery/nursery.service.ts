@@ -1009,7 +1009,7 @@ export class NurseryService {
         const varietyName = batch.graftedVariety || batch.variety || null;
         const existingItem = await tx.nurseryInventoryItem.findFirst({
           where: {
-            ownerId: user.id,
+            ownerId,
             plantName: displayName,
             variety: varietyName,
             isGrafted: batch.isGrafted,
@@ -1245,6 +1245,64 @@ export class NurseryService {
         data: {
           availableQty: { decrement: qty },
           deadQty: { increment: qty },
+          totalMortalityLoss: { increment: new Prisma.Decimal(lossValue) },
+        },
+      });
+    });
+  }
+
+  /** Round off or dispose off Ready Stock (handles both higher germination e.g. 15000 -> 20000 and lower/dispose e.g. 15000 -> 12000 or 0). */
+  async adjustReadyStockQty(
+    user: AuthUser,
+    itemId: string,
+    dto: { newAvailableQty: number; reason?: string; notes?: string },
+  ) {
+    const ownerId = getEffectiveFarmerId(user);
+    const item = await this.prisma.nurseryInventoryItem.findFirst({ where: { id: itemId, ownerId } });
+    if (!item) throw new NotFoundException('Stock item not found');
+
+    const targetQty = Math.max(0, Math.round(Number(dto.newAvailableQty ?? item.availableQty)));
+    const diff = targetQty - item.availableQty;
+    if (diff === 0) return item;
+
+    return this.prisma.$transaction(async (tx) => {
+      if (diff > 0) {
+        await tx.nurseryStockLossLog.create({
+          data: {
+            ownerId,
+            inventoryItemId: item.id,
+            qty: diff,
+            lossValue: new Prisma.Decimal(0),
+            reason: dto.reason?.trim() || 'Round Off (+Actual Germination)',
+            notes: dto.notes?.trim() || `Adjusted ${item.availableQty} -> ${targetQty}`,
+          },
+        });
+        return tx.nurseryInventoryItem.update({
+          where: { id: item.id },
+          data: {
+            availableQty: targetQty,
+            totalAddedQty: { increment: diff },
+          },
+        });
+      }
+
+      const dropQty = Math.abs(diff);
+      const lossValue = Math.round(dropQty * this.num(item.avgCostPerPlant) * 100) / 100;
+      await tx.nurseryStockLossLog.create({
+        data: {
+          ownerId,
+          inventoryItemId: item.id,
+          qty: dropQty,
+          lossValue: new Prisma.Decimal(lossValue),
+          reason: dto.reason?.trim() || (targetQty === 0 ? 'Disposed Off' : 'Round Off (-Actual Germination)'),
+          notes: dto.notes?.trim() || `Adjusted ${item.availableQty} -> ${targetQty}`,
+        },
+      });
+      return tx.nurseryInventoryItem.update({
+        where: { id: item.id },
+        data: {
+          availableQty: targetQty,
+          deadQty: { increment: dropQty },
           totalMortalityLoss: { increment: new Prisma.Decimal(lossValue) },
         },
       });
@@ -1789,6 +1847,22 @@ export class NurseryService {
             revenueEarned: { increment: new Prisma.Decimal(finalTotal) },
           },
         });
+        // Also deduct from Ready Stock if this batch was already shifted to Ready Stock
+        const linkedStock = await tx.nurseryInventoryItem.findFirst({
+          where: { ownerId, batchId: order.batchId },
+        });
+        if (linkedStock) {
+          costPerPlant = this.num(linkedStock.avgCostPerPlant);
+          await tx.nurseryInventoryItem.update({
+            where: { id: linkedStock.id },
+            data: {
+              availableQty: { decrement: Math.min(linkedStock.availableQty, finalQty) },
+              reservedQty: { decrement: Math.min(linkedStock.reservedQty, order.qty) },
+              soldQty: { increment: finalQty },
+              totalRevenue: { increment: new Prisma.Decimal(finalTotal) },
+            },
+          });
+        }
       }
 
       const finalPay = this.num(dto.finalPaymentReceived);

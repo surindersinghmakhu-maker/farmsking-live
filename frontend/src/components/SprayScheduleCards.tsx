@@ -173,6 +173,25 @@ export function SprayScheduleCards({
 
   const hasAlt = !!(upcoming?.alternativeOption || upcoming?.alternativeOption2);
   const altText = upcoming ? [upcoming.alternativeOption, upcoming.alternativeOption2].filter(Boolean).join(', ') : '';
+  const upcomingItemsCount = (() => {
+    if (!upcoming) return 0;
+    const desc = String(upcoming.dosageInstructions || '');
+    const itemsLineMatch = desc.match(/Items:\s*([^\n]+)/i);
+    const sourceText = itemsLineMatch?.[1]?.trim() || '';
+    if (!sourceText) return 0;
+    return sourceText
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s && !/^\+\d+\s+more$/i.test(s)).length;
+  })();
+  const upcomingSummaryTitle = (() => {
+    if (!upcoming) return 'Spray Item';
+    if (upcomingItemsCount > 0) {
+      const taskLabel = upcoming.sprayType && String(upcoming.sprayType) !== 'TASK' ? String(upcoming.sprayType) : 'Task';
+      return `${taskLabel} · ${upcomingItemsCount} ${upcomingItemsCount === 1 ? 'Item' : 'Items'}`;
+    }
+    return upcoming.recommendedProduct || 'Spray Item';
+  })();
   const webHoverProps =
     Platform.OS === 'web'
       ? { onMouseEnter: () => setIsAltRevealed(true), onMouseLeave: () => setIsAltRevealed(false) }
@@ -237,13 +256,13 @@ export function SprayScheduleCards({
                 {upcomingDaysLate > 0 ? 'Pending Crop Task:' : 'Upcoming Crop Task:'}
               </Text>
               <Text style={[styles.sprayCardProductInline, { color: '#ffffff' }]} numberOfLines={1}>
-                {upcoming.recommendedProduct || 'Spray Item'}
+                {upcomingSummaryTitle}
               </Text>
               {hasAlt ? <Ionicons name="information-circle-outline" size={13} color="rgba(255,255,255,0.9)" /> : null}
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.detailBtn} activeOpacity={0.8} onPress={() => onViewDetail(upcoming)}>
-              <Text style={styles.detailBtnText}>Detail</Text>
+              <Text style={styles.detailBtnText}>{upcomingItemsCount > 0 ? 'View Items & Photos' : 'Detail'}</Text>
               <Ionicons name="chevron-forward" size={12} color="#ffffff" />
             </TouchableOpacity>
           </View>

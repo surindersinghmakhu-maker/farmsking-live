@@ -1225,8 +1225,9 @@ export default function FarmListScreen() {
             const isHarvestingReady = item.stage === 'HARVESTING';
             const daysRemaining = getDaysRemainingForDeletion(item);
             const isWithin7DayWindow = daysRemaining > 0;
-            const canEditOrDelete = isWithin7DayWindow || isAdminOrSuperAdmin;
             const isAdvisorHired = item.advisorStatus === 'ACCEPTED' || (activeAdvisor && item.advisorStatus !== 'NONE');
+            const isLinkedToDoctor = Boolean(isAdvisorHired || item.advisorStatus === 'PENDING');
+            const canEditOrDelete = !isLinkedToDoctor || isAdminOrSuperAdmin;
             const advisorName = (item.advisorStatus === 'ACCEPTED' ? activeAdvisor?.name : null) || (isAdvisorHired ? activeAdvisor?.name || 'Assigned Doctor' : null);
 
             const stageAccent = item.stage === 'PLANTATION' || item.stage === 'SOWING' ? '#64748b'
@@ -1329,32 +1330,36 @@ export default function FarmListScreen() {
                   </TouchableOpacity>
 
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                    {canEditOrDelete ? (
-                      <TouchableOpacity
-                        style={{
-                          width: 30,
-                          height: 30,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: 'rgba(255, 255, 255, 0.22)',
-                          borderRadius: 8,
-                          borderWidth: 1,
-                          borderColor: 'rgba(255, 255, 255, 0.4)',
-                          flexShrink: 0,
-                        }}
-                        hitSlop={6}
-                        activeOpacity={0.8}
-                        accessibilityRole="button"
-                        accessibilityLabel={isWithin7DayWindow ? `Edit crop (${daysRemaining} days left)` : 'Edit crop'}
-                        onPress={() => {
-                          tap();
-                          setEditingCrop(item);
-                          setIsCropModalOpen(true);
-                        }}
-                      >
-                        <Ionicons name="pencil" size={14} color="#ffffff" />
-                      </TouchableOpacity>
-                    ) : null}
+                    <TouchableOpacity
+                      style={{
+                        width: 30,
+                        height: 30,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: canEditOrDelete ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.12)',
+                        borderRadius: 8,
+                        borderWidth: 1,
+                        borderColor: canEditOrDelete ? 'rgba(255, 255, 255, 0.4)' : 'rgba(255, 255, 255, 0.22)',
+                        flexShrink: 0,
+                      }}
+                      hitSlop={6}
+                      activeOpacity={0.8}
+                      accessibilityRole="button"
+                      accessibilityLabel={canEditOrDelete ? 'Edit crop' : 'Crop editing locked (linked to Crop Doctor)'}
+                      onPress={() => {
+                        tap();
+                        if (!canEditOrDelete) {
+                          const msg = 'Editing is locked because this crop is linked to a Crop Doctor.';
+                          if (Platform.OS === 'web') showAppToast(msg, 'error');
+                          else showAlert('Editing Locked', msg);
+                          return;
+                        }
+                        setEditingCrop(item);
+                        setIsCropModalOpen(true);
+                      }}
+                    >
+                      <Ionicons name={canEditOrDelete ? 'pencil' : 'lock-closed'} size={14} color="#ffffff" />
+                    </TouchableOpacity>
 
                     <TouchableOpacity
                       style={{

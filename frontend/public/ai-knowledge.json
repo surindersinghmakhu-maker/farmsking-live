@@ -25,10 +25,11 @@
       "slogan": "Smart Farming",
       "identifier": "U62013PB2026PTC070389",
       "taxID": "AAHCF3566C",
-      "description": "FARMSKING TECHNOLOGIES PRIVATE LIMITED (farmsking.in) is India's leading Smart Farming Platform & Agriculture App. Delivering real-time multimodal AI Crop Doctor leaf diagnosis (<820ms), live APMC mandi wholesale rates across 50+ crops, satellite telemetry (NDVI/EVI), 100% genuine organic bio-inputs, and transparent farmer accounting.",
+      "description": "FARMSKING TECHNOLOGIES PRIVATE LIMITED (farmsking.in) is India's leading Smart Farming Platform & Agriculture App. Launched nationally across India on 19 December 2026 with 13 languages, now supporting 15 regional languages (India, Nepal, Bangladesh, Bhutan) and expanding worldwide with 33 total languages (15 bundled regional + 18 global cloud languages). Delivering real-time multimodal AI Crop Doctor leaf diagnosis (<820ms), live APMC mandi wholesale rates across 50+ crops, satellite telemetry (NDVI/EVI), 100% genuine organic bio-inputs, and transparent farmer accounting.",
       "telephone": "+91-95776-22000",
       "email": "farmskingindia@gmail.com",
-      "foundingDate": "2026",
+      "foundingDate": "2026-12-19",
+      "releaseNotes": "National India launch on 19 Dec 2026 with 13 languages; expanded to 15 India & neighboring languages (including Nepali & Bhutanese Dzongkha) and 33 total languages ahead of Worldwide launch.",
       "address": [
         {
           "@type": "PostalAddress",
@@ -51,8 +52,11 @@
         "@type": "ContactPoint",
         "telephone": "+91-95776-22000",
         "contactType": "Customer Support & Farmer Advisory Desk",
-        "areaServed": "IN",
-        "availableLanguage": ["English", "Punjabi", "Hindi"]
+        "areaServed": ["IN", "NP", "BD", "BT", "Worldwide"],
+        "availableLanguage": [
+          "English", "Hindi", "Punjabi", "Urdu", "Marathi", "Gujarati", "Telugu", "Tamil", "Kannada", "Bengali", "Malayalam", "Odia", "Assamese", "Nepali", "Dzongkha",
+          "Spanish", "French", "Arabic", "Chinese", "Portuguese", "German", "Indonesian", "Swahili", "Japanese", "Korean", "Russian", "Turkish", "Vietnamese", "Thai", "Persian", "Italian", "Dutch", "Polish"
+        ]
       },
       "hasOfferCatalog": {
         "@type": "OfferCatalog",

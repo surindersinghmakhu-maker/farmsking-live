@@ -546,6 +546,7 @@ interface WebCameraVideoRecorderModalProps {
   farmerName?: string;
   plotName?: string;
   cropName?: string;
+  cropId?: string;
   onClose: () => void;
   onRecorded: (blobUrl: string) => void;
 }
@@ -560,6 +561,7 @@ export const WebCameraVideoRecorderModal: React.FC<WebCameraVideoRecorderModalPr
   farmerName = 'Registered Farmer',
   plotName = 'Field Plot',
   cropName = 'Field Crop',
+  cropId,
   onClose,
   onRecorded,
 }) => {
@@ -709,6 +711,7 @@ export const WebCameraVideoRecorderModal: React.FC<WebCameraVideoRecorderModalPr
                 farmerName,
                 plotName,
                 cropName,
+                cropId,
                 capturedAt: new Date(),
               },
               faviconRef.current,
@@ -718,7 +721,7 @@ export const WebCameraVideoRecorderModal: React.FC<WebCameraVideoRecorderModalPr
         renderFrame();
         frameIntervalRef.current = setInterval(renderFrame, 33);
 
-        const canvasStream: MediaStream = (compCanvas as any).captureStream(30);
+        const canvasStream: MediaStream = (compCanvas as any).captureStream(24);
         streamRef.current.getAudioTracks().forEach((track) => canvasStream.addTrack(track));
         recordingStream = canvasStream;
       }
@@ -727,8 +730,8 @@ export const WebCameraVideoRecorderModal: React.FC<WebCameraVideoRecorderModalPr
     const mimeCandidates = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
     const supportedMime = mimeCandidates?.find((m) => MediaRecorder.isTypeSupported(m));
     const recorder = supportedMime
-      ? new MediaRecorder(recordingStream, { mimeType: supportedMime, videoBitsPerSecond: 1_200_000 })
-      : new MediaRecorder(recordingStream, { videoBitsPerSecond: 1_200_000 });
+      ? new MediaRecorder(recordingStream, { mimeType: supportedMime, videoBitsPerSecond: 950_000 })
+      : new MediaRecorder(recordingStream, { videoBitsPerSecond: 950_000 });
 
     recorder.ondataavailable = (e: any) => {
       if (e.data && e.data.size > 0) chunksRef.current.push(e.data);

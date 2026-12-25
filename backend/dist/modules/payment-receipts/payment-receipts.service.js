@@ -77,6 +77,7 @@ let PaymentReceiptsService = class PaymentReceiptsService {
             this.prisma.saleBill.findMany({
                 where: {
                     farmerId,
+                    isCash: true,
                     amountReceived: { gt: 0 },
                     createdAt: { gte: start, lte: end },
                 },

@@ -5,6 +5,7 @@ import * as Sharing from 'expo-sharing';
 import ViewShot, { captureRef } from 'react-native-view-shot';
 import { BrandLogo } from './BrandLogo';
 import { useMyCropRates } from '../hooks/useMarketRates';
+import { PriceTrendChart } from './PriceTrendChart';
 import { useAuth } from '../store/auth-context';
 import { useCrops } from '../store/crops-context';
 import { useAppSettings } from '../hooks/useAppSettings';
@@ -1027,9 +1028,9 @@ export function MarketRatesCard() {
                     {hasLocal ? (
                       <View style={styles.rateDetailBox}>
                         <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 2, minWidth: 0 }}>
-                          <Text style={[styles.rateLabelPrefix, { color: colors.isDark ? '#94a3b8' : '#334155' }]}>Avg:</Text>
+                          <Text style={[styles.rateLabelPrefix, { color: colors.isDark ? '#93c5fd' : '#1d4ed8' }]}>Avg:</Text>
                           <Text
-                            style={[styles.rateValueAvg, { color: colors.isDark ? colors.primary : '#15803d', flexShrink: 1 }]}
+                            style={[styles.rateValueAvg, { color: colors.isDark ? '#60a5fa' : '#2563eb', flexShrink: 1 }]}
                             numberOfLines={1}
                             adjustsFontSizeToFit
                             minimumFontScale={0.8}
@@ -1038,11 +1039,11 @@ export function MarketRatesCard() {
                           </Text>
                         </View>
                         <View style={styles.minMaxRow}>
-                          <Text style={styles.minText} numberOfLines={1}>
-                            Min: <Text style={{ fontFamily: FONT.bold, color: '#15803d' }}>{formatInr(rate.localMinRate!)}</Text>
+                          <Text style={[styles.minText, { color: colors.isDark ? '#fca5a5' : '#dc2626' }]} numberOfLines={1}>
+                            Min: <Text style={{ fontFamily: FONT.bold, color: colors.isDark ? '#f87171' : '#dc2626' }}>{formatInr(rate.localMinRate!)}</Text>
                           </Text>
-                          <Text style={styles.maxText} numberOfLines={1}>
-                            Max: <Text style={{ fontFamily: FONT.bold, color: '#dc2626' }}>{formatInr(rate.localMaxRate!)}</Text>
+                          <Text style={[styles.maxText, { color: colors.isDark ? '#86efac' : '#15803d' }]} numberOfLines={1}>
+                            Max: <Text style={{ fontFamily: FONT.bold, color: colors.isDark ? '#4ade80' : '#16a34a' }}>{formatInr(rate.localMaxRate!)}</Text>
                           </Text>
                         </View>
                       </View>
@@ -1056,9 +1057,9 @@ export function MarketRatesCard() {
                     {hasNational ? (
                       <View style={styles.rateDetailBox}>
                         <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 2, minWidth: 0 }}>
-                          <Text style={[styles.rateLabelPrefix, { color: colors.isDark ? '#94a3b8' : '#334155' }]}>Avg:</Text>
+                          <Text style={[styles.rateLabelPrefix, { color: colors.isDark ? '#93c5fd' : '#1d4ed8' }]}>Avg:</Text>
                           <Text
-                            style={[styles.rateValueAvg, { color: colors.isDark ? '#ffffff' : '#0f172a', flexShrink: 1 }]}
+                            style={[styles.rateValueAvg, { color: colors.isDark ? '#60a5fa' : '#2563eb', flexShrink: 1 }]}
                             numberOfLines={1}
                             adjustsFontSizeToFit
                             minimumFontScale={0.8}
@@ -1067,11 +1068,11 @@ export function MarketRatesCard() {
                           </Text>
                         </View>
                         <View style={styles.minMaxRow}>
-                          <Text style={styles.minText} numberOfLines={1}>
-                            Min: <Text style={{ fontFamily: FONT.bold, color: '#15803d' }}>{formatInr(rate.nationalMinRate!)}</Text>
+                          <Text style={[styles.minText, { color: colors.isDark ? '#fca5a5' : '#dc2626' }]} numberOfLines={1}>
+                            Min: <Text style={{ fontFamily: FONT.bold, color: colors.isDark ? '#f87171' : '#dc2626' }}>{formatInr(rate.nationalMinRate!)}</Text>
                           </Text>
-                          <Text style={styles.maxText} numberOfLines={1}>
-                            Max: <Text style={{ fontFamily: FONT.bold, color: '#dc2626' }}>{formatInr(rate.nationalMaxRate!)}</Text>
+                          <Text style={[styles.maxText, { color: colors.isDark ? '#86efac' : '#15803d' }]} numberOfLines={1}>
+                            Max: <Text style={{ fontFamily: FONT.bold, color: colors.isDark ? '#4ade80' : '#16a34a' }}>{formatInr(rate.nationalMaxRate!)}</Text>
                           </Text>
                         </View>
                       </View>
@@ -1210,10 +1211,22 @@ export function MarketRatesCard() {
               </TouchableOpacity>
             </View>
 
+            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 520 }}>
             {(() => {
               const data = getStateWiseRatesForCrop(selectedMultiMandiCrop);
+              const matchedRate = (subcategoryRates || []).find(
+                (r) => r.displayTitle?.toLowerCase() === selectedMultiMandiCrop.toLowerCase(),
+              );
               return (
                 <>
+                  <PriceTrendChart
+                    cropName={selectedMultiMandiCrop}
+                    state={userState}
+                    fallbackAvgRate={matchedRate?.localAvgRate ?? matchedRate?.nationalAvgRate}
+                    fallbackMinRate={matchedRate?.localMinRate ?? matchedRate?.nationalMinRate}
+                    fallbackMaxRate={matchedRate?.localMaxRate ?? matchedRate?.nationalMaxRate}
+                    unit={data.unitStr}
+                  />
                   {/* High vs Low Summary Box */}
                   <View style={styles.stateSummaryBox}>
                     <View style={styles.summaryItemCardGreen}>
@@ -1302,6 +1315,7 @@ export function MarketRatesCard() {
                 </>
               );
             })()}
+            </ScrollView>
 
             <TouchableOpacity
               style={styles.mandiModalCloseBtn}

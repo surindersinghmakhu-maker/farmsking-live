@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Modal, TextInput, ScrollView, ActivityIndicator, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { uploadPhoto } from '@/src/api/uploads.api';
+import { uploadSingleCropMedia } from '@/src/utils/crop-media';
 import { resolveMediaUrl } from '@/src/api/client';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { SprayType } from '@/src/types/api';
@@ -15,6 +15,7 @@ const SPRAY_TYPE_OPTIONS: { id: string; key: SprayType; label: string }[] = [
   { id: 'INSECTICIDE', key: 'INSECTICIDE', label: 'Insecticide' },
   { id: 'GROWTH_REGULATOR', key: 'GROWTH_REGULATOR', label: 'Growth Regulator' },
   { id: 'FERTILIZER', key: 'OTHER', label: 'Fertilizer' },
+  { id: 'DRENCHING', key: 'OTHER', label: 'Drenching' },
   { id: 'OTHER', key: 'OTHER', label: 'Other' },
 ];
 
@@ -67,7 +68,9 @@ export function QuickAddDoseItemModal({
 
   const [openUnitRow, setOpenUnitRow] = useState<'MAIN' | 'ALT1' | 'ALT2' | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
-  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [alt1PhotoUrl, setAlt1PhotoUrl] = useState<string | null>(null);
+  const [alt2PhotoUrl, setAlt2PhotoUrl] = useState<string | null>(null);
+  const [uploadingRow, setUploadingRow] = useState<'MAIN' | 'ALT1' | 'ALT2' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -86,20 +89,63 @@ export function QuickAddDoseItemModal({
     setAlt2Dose('');
     setAlt2Unit('ml/L');
     setPhotoUrl(null);
+    setAlt1PhotoUrl(null);
+    setAlt2PhotoUrl(null);
     setOpenUnitRow(null);
     setError(null);
   }, [visible]);
 
-  const formatAlt = (name: string, val: string, unit: DoseUnit): string | undefined => {
+  const handlePickRowPhoto = async (rowKey: 'MAIN' | 'ALT1' | 'ALT2') => {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (perm.status !== 'granted') {
+        setError('Allow photo access.');
+        return;
+      }
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        quality: 0.45,
+        allowsEditing: true,
+        aspect: [1, 1],
+      });
+      if (res.canceled || !res.assets?.[0]?.uri) return;
+      setUploadingRow(rowKey);
+      const rawLabel =
+        rowKey === 'MAIN'
+          ? item.trim()
+          : rowKey === 'ALT1'
+            ? alt1.trim() || `${item.trim()}_alt1`
+            : alt2.trim() || `${item.trim()}_alt2`;
+      const safeName = rawLabel.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48) || `dose_${rowKey.toLowerCase()}`;
+      const url = await uploadSingleCropMedia(res.assets[0].uri, {
+        mediaType: 'IMAGE',
+        filenamePrefix: safeName,
+        cropId: 'dose_items',
+        sourceType: 'UPLOADED',
+      });
+      if (url) {
+        if (rowKey === 'MAIN') setPhotoUrl(url);
+        else if (rowKey === 'ALT1') setAlt1PhotoUrl(url);
+        else setAlt2PhotoUrl(url);
+      }
+    } catch {
+      setError('Photo upload failed.');
+    } finally {
+      setUploadingRow(null);
+    }
+  };
+
+  const formatAlt = (name: string, val: string, unit: DoseUnit, imgUrl?: string | null): string | undefined => {
     const cleanName = name.trim();
     if (!cleanName) return undefined;
     const cleanVal = val.trim();
-    return cleanVal ? `${cleanName} (${cleanVal} ${unit})` : cleanName;
+    const base = cleanVal ? `${cleanName} (${cleanVal} ${unit})` : cleanName;
+    return imgUrl ? `${base} [IMG:${imgUrl}]` : base;
   };
 
   const handleSave = async () => {
     if (!item.trim()) {
-      setError('Please enter primary item name.');
+      setError('Enter product name.');
       return;
     }
     const doseStr = dose.trim() ? `${dose.trim()} ${doseUnit}` : undefined;
@@ -108,8 +154,8 @@ export function QuickAddDoseItemModal({
         item: item.trim(),
         sprayType,
         dose: doseStr,
-        alternative1: formatAlt(alt1, alt1Dose, alt1Unit),
-        alternative2: formatAlt(alt2, alt2Dose, alt2Unit),
+        alternative1: formatAlt(alt1, alt1Dose, alt1Unit, alt1PhotoUrl),
+        alternative2: formatAlt(alt2, alt2Dose, alt2Unit, alt2PhotoUrl),
         photoUrl: photoUrl ?? undefined,
       });
       onCreated?.({ item: item.trim(), dose: doseStr });
@@ -162,7 +208,7 @@ export function QuickAddDoseItemModal({
       <View style={styles.modalOverlay}>
         <View style={styles.modalCard}>
           <View style={styles.modalHeaderRow}>
-            <Text style={styles.modalTitle}>Add Dose Item</Text>
+            <Text style={styles.modalTitle}>Add Dose</Text>
             <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
               <Ionicons name="close" size={20} color="#475569" />
             </TouchableOpacity>
@@ -211,134 +257,70 @@ export function QuickAddDoseItemModal({
               </View>
             ) : null}
 
-            {/* Application Method Toggle: Spray (Per Litre) vs Ground / Soil (Per Acre) */}
-            <Text style={[styles.modalLabel, { marginTop: 10 }]}>Application Method</Text>
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={() => switchApplicationMode('SPRAY')}
-                style={{
-                  flex: 1,
-                  paddingVertical: 9,
-                  paddingHorizontal: 8,
-                  borderRadius: RADIUS.md,
-                  borderWidth: 1.5,
-                  alignItems: 'center',
-                  backgroundColor: applicationMode === 'SPRAY' ? themeColor : '#f8fafc',
-                  borderColor: applicationMode === 'SPRAY' ? themeColor : '#e2e8f0',
-                }}
-              >
-                <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: applicationMode === 'SPRAY' ? '#ffffff' : '#0f172a' }} numberOfLines={1}>
-                  💦 Spray (Per Litre)
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={() => switchApplicationMode('SOIL')}
-                style={{
-                  flex: 1,
-                  paddingVertical: 9,
-                  paddingHorizontal: 8,
-                  borderRadius: RADIUS.md,
-                  borderWidth: 1.5,
-                  alignItems: 'center',
-                  backgroundColor: applicationMode === 'SOIL' ? '#15803d' : '#f8fafc',
-                  borderColor: applicationMode === 'SOIL' ? '#15803d' : '#e2e8f0',
-                }}
-              >
-                <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: applicationMode === 'SOIL' ? '#ffffff' : '#0f172a' }} numberOfLines={1}>
-                  🌱 Ground / Soil (Per Acre)
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            {Number(dose) > 0 && (
-              <View style={{ marginTop: 8, padding: 8, borderRadius: RADIUS.sm, backgroundColor: '#f0fdf4', borderWidth: 1, borderColor: '#bbf7d0' }}>
-                <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#15803d' }}>
-                  {applicationMode === 'SPRAY'
-                    ? `Auto Tank Calc: For 20L Tank = ${Math.round(Number(dose) * 20 * 100) / 100} ${doseUnit.replace('/L', '')} (auto-scaled by farmer's tank)`
-                    : `Auto Area Calc: For 2 Acres = ${Math.round(Number(dose) * 2 * 100) / 100} ${doseUnit.replace('/Acre', '')} (auto-scaled by plot area)`}
-                </Text>
-              </View>
-            )}
-
-            {/* 2. Table Header: Product Name | Dose | Unit */}
+            {/* 2. Pure 3-Product + Photo Library */}
             <View style={styles.tableHeaderRow}>
+              <Text style={[styles.tableColHeader, { width: 42 }]}>Pic</Text>
               <Text style={[styles.tableColHeader, { flex: 1 }]}>Product Name</Text>
-              <Text style={[styles.tableColHeader, { width: 68, textAlign: 'center' }]}>
-                {applicationMode === 'SPRAY' ? 'Dose / L' : 'Qty / Acre'}
-              </Text>
-              <Text style={[styles.tableColHeader, { width: 82, textAlign: 'center' }]}>Unit</Text>
             </View>
 
-            {/* Primary Item Row */}
-            <Text style={styles.rowTag}>Item *</Text>
-            <View style={[styles.tableRow, { zIndex: openUnitRow === 'MAIN' ? 30 : 1 }]}>
+            {/* Main Product Row */}
+            <Text style={styles.rowTag}>Main *</Text>
+            <View style={styles.tableRow}>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                disabled={uploadingRow === 'MAIN'}
+                onPress={() => handlePickRowPhoto('MAIN')}
+                style={{ width: 38, height: 38, borderRadius: 8, borderWidth: 1, borderColor: photoUrl ? themeColor : '#cbd5e1', backgroundColor: '#f8fafc', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
+              >
+                {uploadingRow === 'MAIN' ? <ActivityIndicator size="small" color={themeColor} /> : photoUrl ? <Image source={{ uri: resolveMediaUrl(photoUrl) || photoUrl }} style={{ width: 38, height: 38 }} resizeMode="cover" /> : <Ionicons name="camera-outline" size={16} color="#64748b" />}
+              </TouchableOpacity>
               <TextInput
                 style={[styles.tableNameInput, { flex: 1 }]}
                 value={item}
                 onChangeText={setItem}
-                placeholder="e.g. Propiconazole 25% EC"
+                placeholder="e.g. NPK 19-19-19"
                 placeholderTextColor="#94a3b8"
               />
-              <TextInput
-                style={styles.tableDoseInput}
-                value={dose}
-                onChangeText={setDose}
-                placeholder="2"
-                placeholderTextColor="#94a3b8"
-                keyboardType="numeric"
-              />
-              {renderUnitDropdown('MAIN', doseUnit, setDoseUnit)}
             </View>
 
-            {/* Alternative 1 Row */}
-            <Text style={styles.rowTag}>Alternative 1 (Optional)</Text>
-            <View style={[styles.tableRow, { zIndex: openUnitRow === 'ALT1' ? 30 : 1 }]}>
+            {/* Alt 1 Row */}
+            <Text style={styles.rowTag}>Alt 1</Text>
+            <View style={styles.tableRow}>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                disabled={uploadingRow === 'ALT1'}
+                onPress={() => handlePickRowPhoto('ALT1')}
+                style={{ width: 38, height: 38, borderRadius: 8, borderWidth: 1, borderColor: alt1PhotoUrl ? themeColor : '#cbd5e1', backgroundColor: '#f8fafc', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
+              >
+                {uploadingRow === 'ALT1' ? <ActivityIndicator size="small" color={themeColor} /> : alt1PhotoUrl ? <Image source={{ uri: resolveMediaUrl(alt1PhotoUrl) || alt1PhotoUrl }} style={{ width: 38, height: 38 }} resizeMode="cover" /> : <Ionicons name="camera-outline" size={16} color="#64748b" />}
+              </TouchableOpacity>
               <TextInput
                 style={[styles.tableNameInput, { flex: 1 }]}
                 value={alt1}
                 onChangeText={setAlt1}
-                placeholder="Alternative product 1"
+                placeholder="e.g. NPK 20-20-20"
                 placeholderTextColor="#94a3b8"
               />
-              <TextInput
-                style={styles.tableDoseInput}
-                value={alt1Dose}
-                onChangeText={setAlt1Dose}
-                placeholder="2"
-                placeholderTextColor="#94a3b8"
-                keyboardType="numeric"
-              />
-              {renderUnitDropdown('ALT1', alt1Unit, setAlt1Unit)}
             </View>
 
-            {/* Alternative 2 Row */}
-            <Text style={styles.rowTag}>Alternative 2 (Optional)</Text>
-            <View style={[styles.tableRow, { zIndex: openUnitRow === 'ALT2' ? 30 : 1 }]}>
+            {/* Alt 2 Row */}
+            <Text style={styles.rowTag}>Alt 2</Text>
+            <View style={styles.tableRow}>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                disabled={uploadingRow === 'ALT2'}
+                onPress={() => handlePickRowPhoto('ALT2')}
+                style={{ width: 38, height: 38, borderRadius: 8, borderWidth: 1, borderColor: alt2PhotoUrl ? themeColor : '#cbd5e1', backgroundColor: '#f8fafc', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
+              >
+                {uploadingRow === 'ALT2' ? <ActivityIndicator size="small" color={themeColor} /> : alt2PhotoUrl ? <Image source={{ uri: resolveMediaUrl(alt2PhotoUrl) || alt2PhotoUrl }} style={{ width: 38, height: 38 }} resizeMode="cover" /> : <Ionicons name="camera-outline" size={16} color="#64748b" />}
+              </TouchableOpacity>
               <TextInput
                 style={[styles.tableNameInput, { flex: 1 }]}
                 value={alt2}
                 onChangeText={setAlt2}
-                placeholder="Alternative product 2"
+                placeholder="e.g. NPK BIO"
                 placeholderTextColor="#94a3b8"
               />
-              <TextInput
-                style={styles.tableDoseInput}
-                value={alt2Dose}
-                onChangeText={setAlt2Dose}
-                placeholder="2"
-                placeholderTextColor="#94a3b8"
-                keyboardType="numeric"
-              />
-              {renderUnitDropdown('ALT2', alt2Unit, setAlt2Unit)}
-            </View>
-
-            <View style={styles.helperBanner}>
-              <Ionicons name="swap-horizontal" size={14} color="#0284c7" />
-              <Text style={styles.helperBannerText}>
-                Selecting any of these 3 products automatically shows the other 2 as alternatives to the farmer if one is unavailable.
-              </Text>
             </View>
 
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -354,67 +336,10 @@ export function QuickAddDoseItemModal({
               ) : (
                 <>
                   <Ionicons name="checkmark-circle" size={18} color="#fff" />
-                  <Text style={styles.saveBtnText}>Save Item</Text>
+                  <Text style={styles.saveBtnText}>Save</Text>
                 </>
               )}
             </TouchableOpacity>
-            {/* Product Photo (Optional) */}
-            <Text style={[styles.modalLabel, { marginTop: 12 }]}>Product Photo (Optional)</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4, marginBottom: 8 }}>
-              {photoUrl ? (
-                <Image
-                  source={{ uri: resolveMediaUrl(photoUrl) || photoUrl }}
-                  style={{ width: 48, height: 48, borderRadius: 10, borderWidth: 1, borderColor: '#cbd5e1' }}
-                  resizeMode="cover"
-                />
-              ) : (
-                <View style={{ width: 48, height: 48, borderRadius: 10, borderWidth: 1, borderColor: '#cbd5e1', backgroundColor: '#f8fafc', alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons name="image-outline" size={20} color="#64748b" />
-                </View>
-              )}
-              <TouchableOpacity
-                activeOpacity={0.85}
-                disabled={isUploadingPhoto}
-                onPress={async () => {
-                  try {
-                    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-                    if (perm.status !== 'granted') {
-                      setError('Media library permission is required to add photo.');
-                      return;
-                    }
-                    const res = await ImagePicker.launchImageLibraryAsync({
-                      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-                      quality: 0.75,
-                      allowsEditing: true,
-                    });
-                    if (res.canceled || !res.assets?.[0]?.uri) return;
-                    setIsUploadingPhoto(true);
-                    const uploaded = await uploadPhoto(res.assets[0].uri);
-                    const url = uploaded?.fileUrl || (uploaded as any)?.url;
-                    if (url) setPhotoUrl(url);
-                  } catch {
-                    setError('Could not upload photo. Please try again.');
-                  } finally {
-                    setIsUploadingPhoto(false);
-                  }
-                }}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: themeColor + '18', borderWidth: 1, borderColor: themeColor, paddingHorizontal: 12, paddingVertical: 8, borderRadius: RADIUS.md }}
-              >
-                {isUploadingPhoto ? (
-                  <ActivityIndicator size="small" color={themeColor} />
-                ) : (
-                  <Ionicons name="camera-outline" size={15} color={themeColor} />
-                )}
-                <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: themeColor }}>
-                  {isUploadingPhoto ? 'Uploading...' : photoUrl ? 'Replace Photo' : 'Add Photo'}
-                </Text>
-              </TouchableOpacity>
-              {photoUrl ? (
-                <TouchableOpacity onPress={() => setPhotoUrl(null)} style={{ paddingHorizontal: 6, paddingVertical: 8 }}>
-                  <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#ef4444' }}>Remove</Text>
-                </TouchableOpacity>
-              ) : null}
-            </View>
           </ScrollView>
         </View>
       </View>

@@ -31,5 +31,15 @@ export class MarketRatesController {
   ) {
     return this.marketRatesService.getCropWidgetSummary(cropName || 'Wheat', state || 'Punjab', unit || 'QUINTAL');
   }
+
+  @Get('history')
+  getHistory(
+    @Query('cropName') cropName?: string,
+    @Query('days') days?: string,
+    @Query('state') state?: string,
+  ) {
+    const parsedDays = Math.min(90, Math.max(7, parseInt(days || '30', 10) || 30));
+    return this.marketRatesService.getCropPriceHistory(cropName || 'Wheat', parsedDays, state);
+  }
 }
 

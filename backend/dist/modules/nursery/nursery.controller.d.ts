@@ -747,6 +747,32 @@ export declare class NurseryController {
         totalRevenue: import("@prisma/client/runtime/library").Decimal;
         locationTag: string | null;
     }>;
+    adjustReadyStockQty(user: AuthUser, id: string, body: {
+        newAvailableQty: number;
+        reason?: string;
+        notes?: string;
+    }): Promise<{
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        variety: string | null;
+        notes: string | null;
+        ownerId: string;
+        isGrafted: boolean;
+        soldQty: number;
+        reservedQty: number;
+        batchId: string | null;
+        plantName: string;
+        plantType: string;
+        totalAddedQty: number;
+        deadQty: number;
+        availableQty: number;
+        avgCostPerPlant: import("@prisma/client/runtime/library").Decimal;
+        sellingPricePerPlant: import("@prisma/client/runtime/library").Decimal;
+        totalMortalityLoss: import("@prisma/client/runtime/library").Decimal;
+        totalRevenue: import("@prisma/client/runtime/library").Decimal;
+        locationTag: string | null;
+    }>;
     createSeedLot(user: AuthUser, body: any): Promise<{
         id: string;
         createdAt: Date;

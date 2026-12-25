@@ -75,6 +75,14 @@ export function useLogNurseryStockLoss() {
     onSuccess: inv,
   });
 }
+export function useAdjustNurseryStockQty() {
+  const inv = useNurseryInvalidate();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: { newAvailableQty: number; reason?: string; notes?: string } }) =>
+      nurseryApi.adjustNurseryStockQty(id, payload),
+    onSuccess: inv,
+  });
+}
 export function useCreateSeedProductionLot() {
   const inv = useNurseryInvalidate();
   return useMutation({ mutationFn: nurseryApi.createSeedProductionLot, onSuccess: inv });

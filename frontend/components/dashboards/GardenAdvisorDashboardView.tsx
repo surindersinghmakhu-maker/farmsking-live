@@ -307,7 +307,7 @@ export const GardenAdvisorDashboardView: React.FC = () => {
                   colors={['#7c3aed', '#0284c7']}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
-                  style={styles.rolePill}
+                  style={[styles.rolePill, { opacity: 0.5 }]}
                 >
                   <Ionicons name="shield-checkmark" size={11} color="#ffffff" />
                   <Text style={styles.rolePillText}>Consultant</Text>

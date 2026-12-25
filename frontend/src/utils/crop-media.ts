@@ -78,6 +78,7 @@ export interface WatermarkOptions {
   farmerName?: string;
   plotName?: string;
   cropName?: string;
+  cropId?: string;
   capturedAt?: Date;
 }
 
@@ -721,7 +722,7 @@ export async function uploadSingleCropMedia(
     };
 
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timeoutId = controller ? setTimeout(() => controller.abort(), 180000) : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 300000) : null;
 
     let res: Response;
     try {
@@ -740,7 +741,10 @@ export async function uploadSingleCropMedia(
     }
 
     if (!res.ok) {
-      let serverMsg = `Upload failed (${res.status})`;
+      let serverMsg =
+        res.status === 413
+          ? 'Video file is too large for the server limit. Please record a shorter video (30–45 seconds).'
+          : `Upload failed (${res.status})`;
       try {
         const errBody = await res.json();
         if (errBody?.message) {
@@ -839,6 +843,7 @@ export function drawWatermarkOnCanvas(
     sourceType,
     farmerName = 'Registered Farmer',
     plotName = 'Field Plot',
+    cropId,
     capturedAt,
   } = options;
 
@@ -886,7 +891,28 @@ export function drawWatermarkOnCanvas(
   ctx.textAlign = 'left';
   ctx.fillText(labelText, textStartX, pad + badgeH / 2 + 1);
 
-  // 3. Top-Right: FarmsKing Favicon
+  // 2b. Top-Left FarmsKing Brand Logo Pill next to LIVE/UPLOADED
+  const brandX = pad + badgeW + Math.max(8, Math.round(badgeFontSize * 0.6));
+  const brandText = 'FARMSKING';
+  ctx.font = `800 ${badgeFontSize}px sans-serif`;
+  const brandW = Math.round(ctx.measureText(brandText).width + badgeFontSize * 1.2);
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+  ctx.beginPath();
+  if (typeof (ctx as any).roundRect === 'function') {
+    (ctx as any).roundRect(brandX, pad, brandW, badgeH, Math.round(badgeH / 2));
+  } else {
+    ctx.rect(brandX, pad, brandW, badgeH);
+  }
+  ctx.fill();
+  ctx.strokeStyle = '#22c55e';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#4ade80';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillText(brandText, brandX + Math.round(badgeFontSize * 0.6), pad + badgeH / 2 + 1);
+
+  // 3. Top-Right: K / FarmsKing Logo Emblem
   const favBoxSize = Math.max(38, Math.round(minDim * 0.085));
   const favX = width - pad - favBoxSize;
   const favY = pad;
@@ -939,8 +965,9 @@ export function drawWatermarkOnCanvas(
 
   const cleanFarmer = (farmerName || 'Farmer').trim();
   const cleanPlot = (plotName || 'Field Plot').trim();
-  const rawLine1 = `Date: ${dateStr}   ·   Time: ${timeStr}`;
-  const rawLine2 = `Farmer: ${cleanFarmer}   |   Plot: ${cleanPlot}`;
+  const cleanCropId = (cropId || '').trim();
+  const rawLine1 = `www.farmsking.in   ·   ${dateStr}   ·   ${timeStr}`;
+  const rawLine2 = `${cleanCropId ? `Crop ID: ${cleanCropId}   |   ` : ''}Farmer: ${cleanFarmer}   |   ${cleanPlot}`;
 
   const fontLine1 = `700 ${baseFontSize}px sans-serif`;
   const fontLine2 = `600 ${baseFontSize}px sans-serif`;

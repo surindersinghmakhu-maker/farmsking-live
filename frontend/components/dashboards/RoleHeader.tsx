@@ -312,6 +312,7 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
                       borderColor: isDark ? 'rgba(74,222,128,0.35)' : '#86efac',
                       maxWidth: '100%',
                       flexShrink: 1,
+                      opacity: 0.5,
                     },
                   ]}
                 >
@@ -331,9 +332,8 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
             </View>
           </TouchableOpacity>
 
-          {/* Right Block: Messenger / Secondary Avatar / Plan Card (collapsed when empty so profile card expands) */}
-          {hasRightActions ? (
-            <View style={[styles.headerRightActions, !isDesktop && { maxWidth: '44%' }]}>
+          {/* Right Block: Messenger / Secondary Avatar / Plan Card */}
+          <View style={[styles.headerRightActions, !isDesktop && { maxWidth: '48%' }]}>
             {isDoctorRole && (
               <TouchableOpacity
                 style={[styles.headerMessengerBtn, premiumShadow('#10b981', 'sm')]}
@@ -397,7 +397,6 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
               <View style={styles.planRightBlock}>{planBadge}</View>
             ) : null}
             </View>
-          ) : null}
         </View>
       ) : (
         <View style={styles.mainUserRow}>
@@ -421,6 +420,7 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
                   {
                     backgroundColor: colors.isDark ? 'rgba(255, 255, 255, 0.22)' : '#dcfce7',
                     borderColor: colors.isDark ? 'rgba(255, 255, 255, 0.35)' : '#86efac',
+                    opacity: 0.5,
                   }
                 ]}>
                   <Text style={[styles.roleTagText, { color: colors.isDark ? '#ffffff' : '#14532d' }]} numberOfLines={1}>{roleMeta.icon} {getRoleLabel(currentRole)}</Text>

@@ -487,6 +487,105 @@ let MarketRatesService = class MarketRatesService {
             serverTimestamp: new Date().toISOString(),
         };
     }
+    async getCropPriceHistory(cropName, days = 30, state) {
+        const cleanCrop = String(cropName || 'Wheat').trim();
+        const safeDays = Math.min(90, Math.max(7, Number(days) || 30));
+        const since = new Date();
+        since.setHours(0, 0, 0, 0);
+        since.setDate(since.getDate() - safeDays);
+        const rows = await this.prisma.marketRate.findMany({
+            where: {
+                cropName: { contains: cleanCrop, mode: 'insensitive' },
+                rateDate: { gte: since },
+                ...(state && state.trim() ? { state: { contains: state.trim(), mode: 'insensitive' } } : {}),
+            },
+            orderBy: { rateDate: 'asc' },
+            select: {
+                rateDate: true,
+                minPrice: true,
+                maxPrice: true,
+                modalPrice: true,
+            },
+        });
+        const effectiveRows = rows.length >= 2 || !state?.trim()
+            ? rows
+            : await this.prisma.marketRate.findMany({
+                where: {
+                    cropName: { contains: cleanCrop, mode: 'insensitive' },
+                    rateDate: { gte: since },
+                },
+                orderBy: { rateDate: 'asc' },
+                select: {
+                    rateDate: true,
+                    minPrice: true,
+                    maxPrice: true,
+                    modalPrice: true,
+                },
+            });
+        const byDay = new Map();
+        for (const r of effectiveRows) {
+            const ymd = r.rateDate.toISOString().slice(0, 10);
+            const minV = Number(r.minPrice ?? r.modalPrice ?? 0);
+            const maxV = Number(r.maxPrice ?? r.modalPrice ?? 0);
+            const avgV = Number(r.modalPrice ?? ((minV + maxV) / 2 || 0));
+            if (avgV <= 0 && minV <= 0 && maxV <= 0)
+                continue;
+            if (!byDay.has(ymd))
+                byDay.set(ymd, { mins: [], maxs: [], avgs: [] });
+            const bucket = byDay.get(ymd);
+            if (minV > 0)
+                bucket.mins.push(minV);
+            if (maxV > 0)
+                bucket.maxs.push(maxV);
+            if (avgV > 0)
+                bucket.avgs.push(avgV);
+        }
+        const points = Array.from(byDay.entries())
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([date, b]) => {
+            const minPrice = b.mins.length ? Math.round(Math.min(...b.mins)) : 0;
+            const maxPrice = b.maxs.length ? Math.round(Math.max(...b.maxs)) : 0;
+            const avgPrice = b.avgs.length
+                ? Math.round(b.avgs.reduce((s, v) => s + v, 0) / b.avgs.length)
+                : Math.round((minPrice + maxPrice) / 2);
+            return { date, minPrice, avgPrice, maxPrice };
+        });
+        let estimate7d = null;
+        if (points.length >= 2) {
+            const recent7 = points.slice(-7);
+            const older = points.slice(0, Math.max(1, points.length - 7));
+            const ma7 = recent7.reduce((s, p) => s + p.avgPrice, 0) / recent7.length;
+            const maPrev = older.reduce((s, p) => s + p.avgPrice, 0) / older.length;
+            const rawPct = maPrev > 0 ? ((ma7 - maPrev) / maPrev) * 100 : 0;
+            const clampedPct = Math.max(-8, Math.min(8, Math.round(rawPct * 10) / 10));
+            const projectedMid = Math.round(ma7 * (1 + clampedPct / 200));
+            const spread = Math.max(Math.round(projectedMid * 0.035), 20);
+            estimate7d = {
+                minEst: Math.max(0, projectedMid - spread),
+                midEst: projectedMid,
+                maxEst: projectedMid + spread,
+                trend: clampedPct > 1.2 ? 'UP' : clampedPct < -1.2 ? 'DOWN' : 'STABLE',
+                changePct: clampedPct,
+            };
+        }
+        else if (points.length === 1) {
+            const base = points[0].avgPrice;
+            const spread = Math.max(Math.round(base * 0.035), 20);
+            estimate7d = {
+                minEst: Math.max(0, base - spread),
+                midEst: base,
+                maxEst: base + spread,
+                trend: 'STABLE',
+                changePct: 0,
+            };
+        }
+        return {
+            cropName: cleanCrop,
+            days: safeDays,
+            points,
+            estimate7d,
+        };
+    }
 };
 exports.MarketRatesService = MarketRatesService;
 exports.MarketRatesService = MarketRatesService = __decorate([

@@ -831,7 +831,7 @@ let NurseryService = class NurseryService {
                 const varietyName = batch.graftedVariety || batch.variety || null;
                 const existingItem = await tx.nurseryInventoryItem.findFirst({
                     where: {
-                        ownerId: user.id,
+                        ownerId,
                         plantName: displayName,
                         variety: varietyName,
                         isGrafted: batch.isGrafted,
@@ -1049,6 +1049,57 @@ let NurseryService = class NurseryService {
                 data: {
                     availableQty: { decrement: qty },
                     deadQty: { increment: qty },
+                    totalMortalityLoss: { increment: new client_1.Prisma.Decimal(lossValue) },
+                },
+            });
+        });
+    }
+    async adjustReadyStockQty(user, itemId, dto) {
+        const ownerId = (0, effective_farmer_util_1.getEffectiveFarmerId)(user);
+        const item = await this.prisma.nurseryInventoryItem.findFirst({ where: { id: itemId, ownerId } });
+        if (!item)
+            throw new common_1.NotFoundException('Stock item not found');
+        const targetQty = Math.max(0, Math.round(Number(dto.newAvailableQty ?? item.availableQty)));
+        const diff = targetQty - item.availableQty;
+        if (diff === 0)
+            return item;
+        return this.prisma.$transaction(async (tx) => {
+            if (diff > 0) {
+                await tx.nurseryStockLossLog.create({
+                    data: {
+                        ownerId,
+                        inventoryItemId: item.id,
+                        qty: diff,
+                        lossValue: new client_1.Prisma.Decimal(0),
+                        reason: dto.reason?.trim() || 'Round Off (+Actual Germination)',
+                        notes: dto.notes?.trim() || `Adjusted ${item.availableQty} -> ${targetQty}`,
+                    },
+                });
+                return tx.nurseryInventoryItem.update({
+                    where: { id: item.id },
+                    data: {
+                        availableQty: targetQty,
+                        totalAddedQty: { increment: diff },
+                    },
+                });
+            }
+            const dropQty = Math.abs(diff);
+            const lossValue = Math.round(dropQty * this.num(item.avgCostPerPlant) * 100) / 100;
+            await tx.nurseryStockLossLog.create({
+                data: {
+                    ownerId,
+                    inventoryItemId: item.id,
+                    qty: dropQty,
+                    lossValue: new client_1.Prisma.Decimal(lossValue),
+                    reason: dto.reason?.trim() || (targetQty === 0 ? 'Disposed Off' : 'Round Off (-Actual Germination)'),
+                    notes: dto.notes?.trim() || `Adjusted ${item.availableQty} -> ${targetQty}`,
+                },
+            });
+            return tx.nurseryInventoryItem.update({
+                where: { id: item.id },
+                data: {
+                    availableQty: targetQty,
+                    deadQty: { increment: dropQty },
                     totalMortalityLoss: { increment: new client_1.Prisma.Decimal(lossValue) },
                 },
             });
@@ -1492,6 +1543,21 @@ let NurseryService = class NurseryService {
                         revenueEarned: { increment: new client_1.Prisma.Decimal(finalTotal) },
                     },
                 });
+                const linkedStock = await tx.nurseryInventoryItem.findFirst({
+                    where: { ownerId, batchId: order.batchId },
+                });
+                if (linkedStock) {
+                    costPerPlant = this.num(linkedStock.avgCostPerPlant);
+                    await tx.nurseryInventoryItem.update({
+                        where: { id: linkedStock.id },
+                        data: {
+                            availableQty: { decrement: Math.min(linkedStock.availableQty, finalQty) },
+                            reservedQty: { decrement: Math.min(linkedStock.reservedQty, order.qty) },
+                            soldQty: { increment: finalQty },
+                            totalRevenue: { increment: new client_1.Prisma.Decimal(finalTotal) },
+                        },
+                    });
+                }
             }
             const finalPay = this.num(dto.finalPaymentReceived);
             const totalPaid = Math.min(finalTotal, this.num(order.advancePaid) + finalPay);

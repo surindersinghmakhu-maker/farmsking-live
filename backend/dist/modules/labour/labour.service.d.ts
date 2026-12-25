@@ -526,6 +526,7 @@ export declare class LabourService {
         createdByUserId: string;
         delayedAt: Date | null;
     })[]>;
+    private parsePlotContext;
     createLabourTask(user: AuthUser, dto: {
         workerId?: string;
         title: string;
@@ -533,6 +534,10 @@ export declare class LabourService {
         dueDate?: string;
         photoUrl?: string;
         asRole?: 'FARMER' | 'LABOUR';
+        cropCycleId?: string;
+        plotId?: string;
+        plotName?: string;
+        cropName?: string;
     }): Promise<{
         worker: {
             id: string;

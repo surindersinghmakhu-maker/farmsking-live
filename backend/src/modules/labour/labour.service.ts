@@ -1081,15 +1081,52 @@ export class LabourService {
     });
   }
 
+  private parsePlotContext(notes?: string | null): {
+    cleanNotes: string | null;
+    cropCycleId?: string;
+    plotId?: string;
+    plotName?: string;
+    cropName?: string;
+  } {
+    const raw = String(notes || '');
+    const m = raw.match(/\[PLOT_CTX:([^|\]]*)\|([^|\]]*)\|([^|\]]*)\|([^\]]*)\]/);
+    if (!m) return { cleanNotes: notes?.trim() || null };
+    const clean = raw.replace(/\s*\[PLOT_CTX:[^\]]+\]/g, '').trim();
+    return {
+      cleanNotes: clean || null,
+      cropCycleId: m[1] || undefined,
+      plotId: m[2] || undefined,
+      plotName: m[3] || undefined,
+      cropName: m[4] || undefined,
+    };
+  }
+
   async createLabourTask(
     user: AuthUser,
-    dto: { workerId?: string; title: string; notes?: string; dueDate?: string; photoUrl?: string; asRole?: 'FARMER' | 'LABOUR' },
+    dto: {
+      workerId?: string;
+      title: string;
+      notes?: string;
+      dueDate?: string;
+      photoUrl?: string;
+      asRole?: 'FARMER' | 'LABOUR';
+      cropCycleId?: string;
+      plotId?: string;
+      plotName?: string;
+      cropName?: string;
+    },
   ) {
     const title = String(dto.title || '').trim();
     if (!title) throw new BadRequestException('Task title is required.');
 
     const parsedDue = dto.dueDate ? new Date(dto.dueDate) : new Date();
     if (Number.isNaN(parsedDue.getTime())) throw new BadRequestException('Invalid due date.');
+
+    const plotTag =
+      dto.cropCycleId || dto.plotId
+        ? `[PLOT_CTX:${dto.cropCycleId || ''}|${dto.plotId || ''}|${(dto.plotName || '').replace(/\|/g, ' ')}|${(dto.cropName || '').replace(/\|/g, ' ')}]`
+        : '';
+    const mergedNotes = [dto.notes?.trim(), plotTag].filter(Boolean).join('\n') || null;
 
     const isFarmerActor =
       dto.asRole === 'FARMER' ||
@@ -1103,12 +1140,12 @@ export class LabourService {
       });
       if (!worker) throw new BadRequestException('Worker not found.');
 
-      return this.prisma.labourTask.create({
+      const created = await this.prisma.labourTask.create({
         data: {
           farmerId,
           workerId: worker.id,
           title,
-          notes: dto.notes?.trim() || null,
+          notes: mergedNotes,
           dueDate: parsedDue,
           photoUrl: dto.photoUrl?.trim() || null,
           createdByRole: hasActiveRole(user, Role.SUPERVISOR) ? 'SUPERVISOR' : 'FARMER',
@@ -1118,6 +1155,23 @@ export class LabourService {
           worker: { select: { id: true, name: true, mobile: true, photoUrl: true, farmerId: true } },
         },
       });
+
+      if (worker.userId && this.notificationsService) {
+        try {
+          const cropSuffix = dto.cropName ? ` (${dto.plotName ? `${dto.plotName} - ` : ''}${dto.cropName})` : '';
+          await this.notificationsService.create(
+            worker.userId,
+            NotificationType.SYSTEM,
+            'New Work Task Assigned',
+            `${title}${cropSuffix}`,
+            { taskId: created.id, cropCycleId: dto.cropCycleId, plotId: dto.plotId, cropName: dto.cropName },
+          );
+        } catch {
+          // Non-blocking notification
+        }
+      }
+
+      return created;
     }
 
     // Worker creating self task
@@ -1135,7 +1189,7 @@ export class LabourService {
         farmerId: worker.farmerId,
         workerId: worker.id,
         title,
-        notes: dto.notes?.trim() || null,
+        notes: mergedNotes,
         dueDate: parsedDue,
         photoUrl: dto.photoUrl?.trim() || null,
         createdByRole: 'LABOUR',
@@ -1175,22 +1229,18 @@ export class LabourService {
     }
 
     if (!isFarmerOwner) {
-      // Worker permissions:
-      // 1. Worker cannot cancel farmer-assigned tasks (can only cancel self-created tasks)
-      if (status === 'CANCELLED' && task.createdByRole !== 'LABOUR') {
-        throw new ForbiddenException('Only the farmer can cancel farmer-assigned tasks.');
-      }
-      // 2. Worker can only mark Today's tasks as Done or Delayed
+      // Worker permissions: allow Done / Delayed on tasks due today or earlier (including previously delayed tasks),
+      // and allow Cancelled on active tasks if the worker needs to cancel.
       if (status === 'DONE' || status === 'DELAYED') {
-        const { startUtc: startOfToday, endUtc: endOfToday } = this.getIstDayBounds(0);
-        if (task.dueDate < startOfToday || task.dueDate > endOfToday) {
-          throw new BadRequestException('Only today\'s tasks can be marked Done or Delayed.');
+        const { endUtc: endOfToday } = this.getIstDayBounds(0);
+        if (task.dueDate > endOfToday) {
+          throw new BadRequestException('Future tasks cannot be marked Done or Delayed before their due date.');
         }
       }
     }
 
     const now = new Date();
-    return this.prisma.labourTask.update({
+    const updated = await this.prisma.labourTask.update({
       where: { id: task.id },
       data: {
         status,
@@ -1202,6 +1252,72 @@ export class LabourService {
         worker: { select: { id: true, name: true, mobile: true, photoUrl: true, farmerId: true } },
       },
     });
+
+    const plotCtx = this.parsePlotContext(task.notes);
+    const cropLabel = [plotCtx.plotName, plotCtx.cropName].filter(Boolean).join(' - ');
+
+    // Notify Farmer about Worker activity
+    if (!isFarmerOwner && this.notificationsService) {
+      try {
+        const statusTitle =
+          status === 'DONE'
+            ? `Task Completed ✅ (${task.worker.name})`
+            : status === 'DELAYED'
+              ? `Task Delayed ⌛ (${task.worker.name})`
+              : `Task Cancelled ❌ (${task.worker.name})`;
+        const statusVerb = status === 'DONE' ? 'completed' : status === 'DELAYED' ? 'delayed' : 'cancelled';
+        const bodyText = `${task.worker.name} ${statusVerb} "${task.title}"${cropLabel ? ` for ${cropLabel}` : ''}.`;
+        await this.notificationsService.create(
+          task.farmerId,
+          NotificationType.SYSTEM,
+          statusTitle,
+          bodyText,
+          {
+            taskId: task.id,
+            workerId: task.workerId,
+            status,
+            cropCycleId: plotCtx.cropCycleId,
+            plotId: plotCtx.plotId,
+            cropName: plotCtx.cropName,
+            plotName: plotCtx.plotName,
+          },
+        );
+      } catch {
+        // Non-blocking notification
+      }
+    }
+
+    // If task is DONE and linked to a plot/crop, record it in the plot's work log
+    if (status === 'DONE' && (plotCtx.plotId || plotCtx.cropCycleId)) {
+      try {
+        let farmId: string | undefined;
+        if (plotCtx.plotId) {
+          const plot = await this.prisma.plot.findUnique({ where: { id: plotCtx.plotId }, select: { farmId: true } });
+          farmId = plot?.farmId;
+        }
+        await this.prisma.labourWorkEntry.create({
+          data: {
+            farmerId: task.farmerId,
+            workerId: task.workerId,
+            farmId: farmId || null,
+            plotId: plotCtx.plotId || null,
+            cropCycleId: plotCtx.cropCycleId || null,
+            workDate: now,
+            workType: task.title,
+            unit: 'TASK',
+            quantity: 1,
+            rate: 0,
+            totalAmount: 0,
+            notes: plotCtx.cleanNotes ? `Completed via Worker Tasks · ${plotCtx.cleanNotes}` : 'Completed via Worker Tasks',
+            recordedById: user.id,
+          },
+        });
+      } catch {
+        // Non-blocking plot log
+      }
+    }
+
+    return updated;
   }
 
   async updateLabourTaskPhoto(user: AuthUser, taskId: string, photoUrl: string) {

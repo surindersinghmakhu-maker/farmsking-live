@@ -512,22 +512,19 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  activeOpacity={0.88}
-                  style={{ flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '48.6%', minWidth: 0 }}
-                  onPress={() => {
-                    tap();
-                    setShowNurseryMarket(true);
-                  }}
+                  activeOpacity={1}
+                  disabled
+                  style={{ flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '48.6%', minWidth: 0, opacity: 0.45 }}
                 >
                   <LinearGradient
-                    colors={['#10b981', '#059669', '#047857']}
+                    colors={['#64748b', '#475569', '#334155']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 0, y: 1 }}
                     style={[styles.freshQuickBtn, isDesktop && styles.freshQuickBtnDesktop]}
                   >
                     <Text style={styles.freshQuickEmoji}>🌱</Text>
                     <Text style={[styles.freshQuickBtnText, isDesktop && { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>{t('nearbyNurseries', 'Nearby Nurseries')}</Text>
-                    {!isDesktop && <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.9)" />}
+                    {!isDesktop && <Ionicons name="lock-closed" size={13} color="rgba(255,255,255,0.85)" />}
                   </LinearGradient>
                 </TouchableOpacity>
               </>
@@ -610,14 +607,11 @@ export const FarmerDashboardView: React.FC<FarmerDashboardViewProps> = ({ onOpen
                   <Text style={styles.quickAccountsBtnText} numberOfLines={1}>{t('quickDailyLabour', '+ Daily Labour')}</Text>
                 </TouchableOpacity>
 
-                {/* Button 6: Nearby Nurseries */}
+                {/* Button 6: Nearby Nurseries (Disabled) */}
                 <TouchableOpacity
-                  style={[styles.quickAccountsBtn, { flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '48.5%', backgroundColor: '#059669' }]}
-                  activeOpacity={0.85}
-                  onPress={() => {
-                    tap();
-                    setShowNurseryMarket(true);
-                  }}
+                  style={[styles.quickAccountsBtn, { flex: isDesktop ? 1 : undefined, width: isDesktop ? undefined : '48.5%', backgroundColor: '#64748b', opacity: 0.45 }]}
+                  activeOpacity={1}
+                  disabled
                 >
                   <Ionicons name="leaf" size={15} color="#ffffff" />
                   <Text style={styles.quickAccountsBtnText} numberOfLines={1}>{t('nearbyNurseries', 'Nearby Nurseries')}</Text>

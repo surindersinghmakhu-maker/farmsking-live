@@ -200,6 +200,10 @@ export async function createLabourTask(payload: {
   dueDate?: string;
   photoUrl?: string;
   asRole?: 'FARMER' | 'LABOUR';
+  cropCycleId?: string;
+  plotId?: string;
+  plotName?: string;
+  cropName?: string;
 }): Promise<LabourTask> {
   const { data } = await apiClient.post<LabourTask>('/labour/tasks', payload);
   return data;

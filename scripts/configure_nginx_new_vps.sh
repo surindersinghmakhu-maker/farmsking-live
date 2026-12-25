@@ -6,7 +6,7 @@ cat << 'EOF' > /etc/nginx/sites-available/farmsking
 server {
     listen 443 ssl;
     server_name admin.farmsking.in;
-    client_max_body_size 50M;
+    client_max_body_size 150M;
 
     root /var/www/farmsking-live/admin/dist;
     index index.html;
@@ -66,7 +66,7 @@ server {
 server {
     listen 443 ssl;
     server_name farmsking.in www.farmsking.in farmsking.tech www.farmsking.tech 187.127.98.38 187.127.101.183;
-    client_max_body_size 50M;
+    client_max_body_size 150M;
 
     root /var/www/farmsking-live/frontend/dist;
     index index.html;

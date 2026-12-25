@@ -527,6 +527,10 @@ export declare class LabourController {
         dueDate?: string;
         photoUrl?: string;
         asRole?: 'FARMER' | 'LABOUR';
+        cropCycleId?: string;
+        plotId?: string;
+        plotName?: string;
+        cropName?: string;
     }): Promise<{
         worker: {
             id: string;

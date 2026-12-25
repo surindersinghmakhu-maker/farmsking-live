@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { AppState, Platform, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { AppState, Platform, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
@@ -11,12 +11,14 @@ import {
 
 /**
  * Watches connectivity, app foregrounding, and a lightweight retry timer
- * whenever offline entries/media are waiting, automatically syncing them to the cloud.
+ * whenever offline entries/media are waiting, automatically syncing them silently
+ * and showing one brief confirmation pill once all offline data is uploaded.
  */
 export function OfflineSyncGlobalizer() {
   const queryClient = useQueryClient();
   const [pendingCount, setPendingCount] = useState(0);
-  const [isSyncing, setIsSyncing] = useState(false);
+  const [showUploadedMsg, setShowUploadedMsg] = useState(false);
+  const prevPendingRef = useRef(0);
 
   const triggerSync = async () => {
     await flushOfflineQueue({
@@ -28,15 +30,19 @@ export function OfflineSyncGlobalizer() {
 
   useEffect(() => {
     getOfflineQueue().then((items) => {
+      prevPendingRef.current = items.length;
       setPendingCount(items.length);
       if (items.length > 0) {
         void triggerSync();
       }
     });
 
-    const unsub = subscribeOfflineQueue((count, syncing) => {
+    const unsub = subscribeOfflineQueue((count) => {
+      if (prevPendingRef.current > 0 && count === 0) {
+        setShowUploadedMsg(true);
+      }
+      prevPendingRef.current = count;
       setPendingCount(count);
-      setIsSyncing(syncing);
     });
 
     const appSub = AppState.addEventListener('change', (nextState) => {
@@ -53,14 +59,14 @@ export function OfflineSyncGlobalizer() {
     }
 
     // Background retry timer so Native & Web auto-upload offline videos/photos/entries
-    // as soon as network returns, even while the app stays open in the field.
+    // silently as soon as network returns.
     const retryInterval = setInterval(() => {
       void getOfflineQueue().then((items) => {
         if (items.length > 0) {
           void triggerSync();
         }
       });
-    }, 15000);
+    }, 8000);
 
     return () => {
       clearInterval(retryInterval);
@@ -72,20 +78,26 @@ export function OfflineSyncGlobalizer() {
     };
   }, []);
 
-  // Poll every 15s ONLY while items are waiting in the offline queue
+  // Poll every 8s ONLY while items are waiting in the offline queue
   useEffect(() => {
     if (pendingCount === 0) return;
     const timer = setInterval(() => {
       void triggerSync();
-    }, 15000);
+    }, 8000);
     return () => clearInterval(timer);
   }, [pendingCount]);
 
-  if (pendingCount === 0) return null;
+  useEffect(() => {
+    if (!showUploadedMsg) return;
+    const t = setTimeout(() => setShowUploadedMsg(false), 4000);
+    return () => clearTimeout(t);
+  }, [showUploadedMsg]);
+
+  if (!showUploadedMsg) return null;
 
   return (
     <View
-      pointerEvents="box-none"
+      pointerEvents="none"
       style={{
         position: 'absolute',
         bottom: Platform.OS === 'web' ? 18 : 74,
@@ -95,33 +107,25 @@ export function OfflineSyncGlobalizer() {
         zIndex: 9998,
       }}
     >
-      <TouchableOpacity
-        activeOpacity={0.85}
-        onPress={() => void triggerSync()}
+      <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 8,
-          backgroundColor: '#0f172a',
+          gap: 7,
+          backgroundColor: '#052e16',
           borderWidth: 1,
-          borderColor: '#f59e0b',
+          borderColor: '#22c55e',
           paddingHorizontal: 14,
           paddingVertical: 8,
           borderRadius: RADIUS.pill,
           ...premiumShadow('#000000', 'md'),
         }}
       >
-        <Ionicons
-          name={isSyncing ? 'cloud-upload' : 'cloud-offline-outline'}
-          size={15}
-          color="#fbbf24"
-        />
-        <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#ffffff' }}>
-          {isSyncing
-            ? `Syncing ${pendingCount} saved item(s) to cloud...`
-            : `${pendingCount} item(s) saved offline · Tap to sync`}
+        <Ionicons name="checkmark-circle" size={16} color="#4ade80" />
+        <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#ffffff' }}>
+          Offline data uploaded successfully
         </Text>
-      </TouchableOpacity>
+      </View>
     </View>
   );
 }

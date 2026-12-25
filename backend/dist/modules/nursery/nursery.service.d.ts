@@ -847,6 +847,32 @@ export declare class NurseryService {
         totalRevenue: Prisma.Decimal;
         locationTag: string | null;
     }>;
+    adjustReadyStockQty(user: AuthUser, itemId: string, dto: {
+        newAvailableQty: number;
+        reason?: string;
+        notes?: string;
+    }): Promise<{
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        variety: string | null;
+        notes: string | null;
+        ownerId: string;
+        isGrafted: boolean;
+        soldQty: number;
+        reservedQty: number;
+        batchId: string | null;
+        plantName: string;
+        plantType: string;
+        totalAddedQty: number;
+        deadQty: number;
+        availableQty: number;
+        avgCostPerPlant: Prisma.Decimal;
+        sellingPricePerPlant: Prisma.Decimal;
+        totalMortalityLoss: Prisma.Decimal;
+        totalRevenue: Prisma.Decimal;
+        locationTag: string | null;
+    }>;
     createSeedLot(user: AuthUser, dto: {
         plotId?: string;
         cropName: string;

@@ -37,3 +37,40 @@ export async function getMyCropRates(): Promise<MyCropRatesResponse> {
   }
 }
 
+export interface PriceHistoryPoint {
+  date: string;
+  minPrice: number;
+  avgPrice: number;
+  maxPrice: number;
+}
+
+export interface PriceEstimate7d {
+  minEst: number;
+  midEst: number;
+  maxEst: number;
+  trend: 'UP' | 'STABLE' | 'DOWN';
+  changePct: number;
+}
+
+export interface CropPriceHistoryResponse {
+  cropName: string;
+  days: number;
+  points: PriceHistoryPoint[];
+  estimate7d: PriceEstimate7d | null;
+}
+
+export async function getCropPriceHistory(
+  cropName: string,
+  days: 7 | 30 | 90 = 30,
+  state?: string | null,
+): Promise<CropPriceHistoryResponse> {
+  try {
+    const { data } = await apiClient.get<CropPriceHistoryResponse>('/market-rates/history', {
+      params: { cropName, days, ...(state ? { state } : {}) },
+    });
+    return data || { cropName, days, points: [], estimate7d: null };
+  } catch {
+    return { cropName, days, points: [], estimate7d: null };
+  }
+}
+

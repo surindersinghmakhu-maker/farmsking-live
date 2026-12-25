@@ -79,4 +79,21 @@ export declare class MarketRatesService {
         updatedAt: string;
         serverTimestamp: string;
     }>;
+    getCropPriceHistory(cropName: string, days?: number, state?: string): Promise<{
+        cropName: string;
+        days: number;
+        points: {
+            date: string;
+            minPrice: number;
+            avgPrice: number;
+            maxPrice: number;
+        }[];
+        estimate7d: {
+            minEst: number;
+            midEst: number;
+            maxEst: number;
+            trend: "UP" | "STABLE" | "DOWN";
+            changePct: number;
+        } | null;
+    }>;
 }

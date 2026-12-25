@@ -131,8 +131,8 @@ export function PaymentVoucherModal({
     if (voucherType === 'RECEIPT_IN') return sourceBalance - numAmount;
     if (voucherType === 'PAYMENT_OUT') return sourceBalance + numAmount;
     if (voucherType === 'ACCOUNT_TRANSFER') return sourceBalance - numAmount;
-    if (voucherType === 'DIRECT_INCOME') return sourceBalance - numAmount;
-    if (voucherType === 'DIRECT_EXPENSE') return sourceBalance + numAmount;
+    if (voucherType === 'DIRECT_INCOME') return sourceBalance + numAmount;
+    if (voucherType === 'DIRECT_EXPENSE') return sourceBalance - numAmount;
     return sourceBalance;
   }, [voucherType, sourceBalance, numAmount]);
 

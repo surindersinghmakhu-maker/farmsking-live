@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as api from '../api/sprayItemTemplates.api';
 
-export function useMySprayItemTemplates() {
+export function useMySprayItemTemplates(enabled: boolean = true) {
   return useQuery({
     queryKey: ['spray-item-templates', 'mine'],
     queryFn: api.listMySprayItemTemplates,
+    enabled,
   });
 }
 

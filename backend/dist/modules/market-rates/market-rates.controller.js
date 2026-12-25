@@ -30,6 +30,10 @@ let MarketRatesController = class MarketRatesController {
     getSummary(cropName, state, unit) {
         return this.marketRatesService.getCropWidgetSummary(cropName || 'Wheat', state || 'Punjab', unit || 'QUINTAL');
     }
+    getHistory(cropName, days, state) {
+        const parsedDays = Math.min(90, Math.max(7, parseInt(days || '30', 10) || 30));
+        return this.marketRatesService.getCropPriceHistory(cropName || 'Wheat', parsedDays, state);
+    }
 };
 exports.MarketRatesController = MarketRatesController;
 __decorate([
@@ -57,6 +61,15 @@ __decorate([
     __metadata("design:paramtypes", [String, String, String]),
     __metadata("design:returntype", void 0)
 ], MarketRatesController.prototype, "getSummary", null);
+__decorate([
+    (0, common_1.Get)('history'),
+    __param(0, (0, common_1.Query)('cropName')),
+    __param(1, (0, common_1.Query)('days')),
+    __param(2, (0, common_1.Query)('state')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String, String]),
+    __metadata("design:returntype", void 0)
+], MarketRatesController.prototype, "getHistory", null);
 exports.MarketRatesController = MarketRatesController = __decorate([
     (0, common_1.UseGuards)(optional_jwt_auth_guard_1.OptionalJwtAuthGuard),
     (0, common_1.Controller)('market-rates'),

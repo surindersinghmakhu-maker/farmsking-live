@@ -41,6 +41,7 @@ import {
   useCreateSeedProductionLot,
   useLogBatchGrafting,
   useLogNurseryStockLoss,
+  useAdjustNurseryStockQty,
   useNurseryDashboard,
   useRecordNurseryTransaction,
   useStartNurseryBatch,
@@ -210,6 +211,9 @@ export function NurseryOwnerDashboardView({
   const createLabourTask = useCreateNurseryLabourTask();
   const completeLabourTask = useCompleteNurseryLabourTask();
   const logStockLoss = useLogNurseryStockLoss();
+  const adjustStockQty = useAdjustNurseryStockQty();
+  const [adjustTarget, setAdjustTarget] = useState<any | null>(null);
+  const [adjustForm, setAdjustForm] = useState({ newAvailableQty: '', reason: 'Germination Round Off' });
   const createSeedLot = useCreateSeedProductionLot();
   const recordTx = useRecordNurseryTransaction();
   const createBooking = useCreateNurseryBooking();
@@ -648,7 +652,8 @@ export function NurseryOwnerDashboardView({
         </LinearGradient>
         )}
 
-        {/* Farmer-Style Quick Actions Section */}
+        {/* Farmer-Style Quick Actions Section — Home Tab Only */}
+        {!hideOverviewCard && activeTab !== 'STOCK' && activeTab !== 'ACCOUNTS' && (
         <View style={[styles.quickSectionCard, { backgroundColor: isDark ? colors.cardBg : '#ffffff', borderColor: isDark ? colors.cardBorder : '#e2e8f0' }]}>
           <View style={styles.rowBetween}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -734,6 +739,7 @@ export function NurseryOwnerDashboardView({
             ))}
           </View>
         </View>
+        )}
 
         {/* Home At-a-Glance: Ready Soon / Ready Today Beds Alert, Ready Stock & Booked Orders */}
         {activeTab !== 'STOCK' && activeTab !== 'ACCOUNTS' && (
@@ -1182,9 +1188,19 @@ export function NurseryOwnerDashboardView({
                       </View>
                     </View>
 
-                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                       <TouchableOpacity
-                        style={[styles.secondaryBtn, { flex: 1, borderColor: '#fecaca', backgroundColor: isDark ? 'rgba(220,38,38,0.08)' : '#fef2f2' }]}
+                        style={[styles.secondaryBtn, { flex: 1, minWidth: 95, borderColor: '#fde68a', backgroundColor: isDark ? 'rgba(217,119,6,0.12)' : '#fffbeb' }]}
+                        onPress={() => {
+                          tap();
+                          setAdjustTarget(item);
+                          setAdjustForm({ newAvailableQty: String(item.availableQty ?? 0), reason: 'Germination Round Off' });
+                        }}
+                      >
+                        <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#d97706' }}>Round Off / Dispose</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[styles.secondaryBtn, { flex: 1, minWidth: 85, borderColor: '#fecaca', backgroundColor: isDark ? 'rgba(220,38,38,0.08)' : '#fef2f2' }]}
                         onPress={() => { tap(); setLossTarget(item); setLossForm({ qty: '', reason: 'Weather / Heat Stress' }); }}
                       >
                         <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#dc2626' }}>{t('deadLoss', 'Dead / Loss')}</Text>
@@ -2191,6 +2207,62 @@ export function NurseryOwnerDashboardView({
         </View>
       </Modal>
 
+      {/* Modal 4B: Round Off / Dispose Ready Stock */}
+      <Modal visible={!!adjustTarget} transparent animationType="slide" onRequestClose={() => setAdjustTarget(null)}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: colors.cardBg }]}>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>Round Off / Dispose Ready Stock</Text>
+            <Text style={{ fontSize: 12, color: colors.textMuted, marginBottom: 6 }}>
+              {adjustTarget?.plantName} · Current Estimate: {adjustTarget?.availableQty ?? 0} plants
+            </Text>
+            <TextInput
+              style={[styles.input, { color: colors.text, borderColor: colors.cardBorder }]}
+              placeholder="Actual Ready Plants (0 to Dispose Off)"
+              placeholderTextColor={colors.textMuted}
+              keyboardType="numeric"
+              value={adjustForm.newAvailableQty}
+              onChangeText={(v) => setAdjustForm((f) => ({ ...f, newAvailableQty: v }))}
+            />
+            {adjustTarget && adjustForm.newAvailableQty !== '' ? (() => {
+              const diff = Math.round(Number(adjustForm.newAvailableQty || 0)) - Number(adjustTarget.availableQty || 0);
+              return (
+                <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: diff >= 0 ? '#16a34a' : '#dc2626', marginBottom: 4 }}>
+                  {diff >= 0 ? `+${diff} plants (Higher Germination)` : `${diff} plants (Lower / Dispose Off)`}
+                </Text>
+              );
+            })() : null}
+            <TextInput
+              style={[styles.input, { color: colors.text, borderColor: colors.cardBorder }]}
+              placeholder="Reason (e.g. Germination variance, Weather, Disposed)"
+              placeholderTextColor={colors.textMuted}
+              value={adjustForm.reason}
+              onChangeText={(v) => setAdjustForm((f) => ({ ...f, reason: v }))}
+            />
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+              <TouchableOpacity style={[styles.secondaryBtn, { flex: 1, borderColor: colors.cardBorder }]} onPress={() => setAdjustTarget(null)}>
+                <Text style={{ color: colors.text, fontFamily: FONT.bold }}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.primaryBtn, { flex: 1, backgroundColor: '#d97706' }]}
+                onPress={async () => {
+                  if (!adjustTarget) return;
+                  await adjustStockQty.mutateAsync({
+                    id: adjustTarget.id,
+                    payload: {
+                      newAvailableQty: Math.max(0, Math.round(Number(adjustForm.newAvailableQty || 0))),
+                      reason: adjustForm.reason,
+                    },
+                  });
+                  setAdjustTarget(null);
+                }}
+              >
+                <Text style={styles.primaryBtnText}>Update Stock</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       {/* Modal 5: Seed Production Lot */}
       <Modal visible={showSeedModal} transparent animationType="slide" onRequestClose={() => setShowSeedModal(false)}>
         <View style={styles.modalOverlay}>
@@ -2653,6 +2725,7 @@ export function NurseryOwnerDashboardView({
         onClose={() => setShowOrderBookingModal(false)}
         parties={parties}
         inventoryItems={data?.inventoryItems ?? []}
+        growingBatches={(data?.batches ?? []).filter((b) => b.status === 'GROWING')}
         onBookingCreated={(b) => setPreviewBookingSlip(b)}
       />
       <NurseryBookingSlipModal

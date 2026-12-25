@@ -271,6 +271,8 @@ export const updateNurseryDoseStatus = async (id: string, status: string, cost?:
 export const createNurseryLabourTask = async (payload: any) => (await apiClient.post('/nursery/labour-tasks', payload)).data;
 export const completeNurseryLabourTask = async (id: string) => (await apiClient.post(`/nursery/labour-tasks/${id}/complete`)).data;
 export const logNurseryStockLoss = async (id: string, payload: any) => (await apiClient.post(`/nursery/stock/${id}/loss`, payload)).data;
+export const adjustNurseryStockQty = async (id: string, payload: { newAvailableQty: number; reason?: string; notes?: string }) =>
+  (await apiClient.patch(`/nursery/stock/${id}/adjust`, payload)).data;
 export const createSeedProductionLot = async (payload: any) => (await apiClient.post('/nursery/seed-lots', payload)).data;
 export const recordNurseryTransaction = async (payload: any) => (await apiClient.post('/nursery/transactions', payload)).data;
 export const createNurseryBooking = async (payload: any) => (await apiClient.post('/nursery/bookings', payload)).data;

@@ -1218,7 +1218,9 @@ export function CropDoctorCareView({
                                   ? <ActivityIndicator size="small" color="#dc2626" />
                                   : <>
                                       <Ionicons name="unlink-outline" size={12} color="#dc2626" />
-                                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#dc2626' }}>Unlink Doctor</Text>
+                                      <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#dc2626', flexShrink: 1 }} numberOfLines={1}>
+                                        Unlink {crop.assignedAdvisor?.name || 'Doctor'}
+                                      </Text>
                                     </>
                                 }
                               </TouchableOpacity>
@@ -2738,8 +2740,8 @@ export function CropDoctorCareView({
                               onPress={() => handleWithdrawCrop(crop.id, crop.cropName)}
                             >
                               <Ionicons name="unlink-outline" size={12} color="#ef4444" />
-                              <Text style={[styles.problemReportChipText, { color: '#ef4444' }]}>
-                                {withdrawingCropId === crop.id ? 'Unlinking...' : 'Unlink Doctor'}
+                              <Text style={[styles.problemReportChipText, { color: '#ef4444', flexShrink: 1 }]} numberOfLines={1}>
+                                {withdrawingCropId === crop.id ? 'Unlinking...' : `Unlink ${crop.assignedAdvisor?.name || 'Doctor'}`}
                               </Text>
                             </TouchableOpacity>
                           </View>
@@ -3915,7 +3917,7 @@ export function CropDoctorCareView({
           <View style={[styles.tableModalCard, { backgroundColor: isDark ? '#061a0e' : '#ffffff', borderColor: isDark ? 'rgba(0, 255, 135, 0.25)' : '#cbd5e1', borderWidth: 1 }]}>
             <View style={styles.modalHeaderRow}>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.modalTitle, { color: isDark ? '#ffffff' : '#0f172a' }]}>🧪 Schedule Detail</Text>
+                <Text style={[styles.modalTitle, { color: isDark ? '#ffffff' : '#0f172a' }]}>🧪 Task Detail</Text>
                 <Text style={styles.modalSub}>{sprayDetailTitle}</Text>
               </View>
               <TouchableOpacity style={[styles.closeBtn, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#f1f5f9' }]} onPress={() => setSprayDetailItem(null)}>

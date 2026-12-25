@@ -892,7 +892,7 @@ export const CropCategorySelectorModal: React.FC<CropCategorySelectorModalProps>
                 <Text style={[styles.sectionHeaderTitle, { color: '#d97706' }]}>{dict.cultivationHarvesting}</Text>
               </View>
 
-              {/* Row 1: Growth Stage Dropdown */}
+              {/* Growth Stage & Measurement Unit in Same Row */}
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={styles.inputLabelCompact} numberOfLines={1}>{dict.growthStageLabel} *</Text>
@@ -922,10 +922,7 @@ export const CropCategorySelectorModal: React.FC<CropCategorySelectorModalProps>
                     );
                   })()}
                 </View>
-              </View>
 
-              {/* Row 2: Crop Measurement Unit Dropdown */}
-              <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={styles.inputLabelCompact} numberOfLines={1}>{dict.measurementUnitLabel} *</Text>
                   <TouchableOpacity

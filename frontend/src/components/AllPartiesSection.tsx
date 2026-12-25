@@ -423,20 +423,20 @@ export function AllPartiesSection({
         <View style={{ gap: 6 }}>
           {filteredParties.map((item) => {
             let balanceText = '₹0 Nil';
-            let isDr = false;
-            let isCr = false;
+            let isReceivable = false;
+            let isPayable = false;
 
             if (item.balance > 0) {
-              balanceText = `₹${item.balance.toLocaleString('en-IN')} Cr`;
-              isCr = true;
+              balanceText = `₹${item.balance.toLocaleString('en-IN')} Dr`;
+              isReceivable = true;
             } else if (item.balance < 0) {
-              balanceText = `₹${Math.abs(item.balance).toLocaleString('en-IN')} Dr`;
-              isDr = true;
+              balanceText = `₹${Math.abs(item.balance).toLocaleString('en-IN')} Cr`;
+              isPayable = true;
             }
 
-            const badgeBg = isDr ? '#fef2f2' : isCr ? '#f0fdf4' : '#f8fafc';
-            const badgeBorder = isDr ? '#fecdd3' : isCr ? '#bbf7d0' : '#e2e8f0';
-            const badgeColor = isDr ? '#dc2626' : isCr ? '#16a34a' : '#64748b';
+            const badgeBg = isPayable ? '#fef2f2' : isReceivable ? '#f0fdf4' : '#f8fafc';
+            const badgeBorder = isPayable ? '#fecdd3' : isReceivable ? '#bbf7d0' : '#e2e8f0';
+            const badgeColor = isPayable ? '#dc2626' : isReceivable ? '#16a34a' : '#64748b';
 
             const typeLabel = item.isLabourWorker
               ? '👷 Labour'
@@ -498,8 +498,8 @@ export function AllPartiesSection({
                         style={[
                           styles.compactBtn,
                           {
-                            backgroundColor: isDr ? '#fef2f2' : '#f0fdf4',
-                            borderColor: isDr ? '#fecdd3' : '#bbf7d0',
+                            backgroundColor: isPayable ? '#fef2f2' : '#f0fdf4',
+                            borderColor: isPayable ? '#fecdd3' : '#bbf7d0',
                             borderWidth: 1,
                           },
                         ]}
@@ -518,11 +518,11 @@ export function AllPartiesSection({
                                 isWorker: true,
                               } as any)
                             : (item.rawParty as Party);
-                          onOpenPaymentVoucher(isCr ? 'RECEIPT_IN' : 'PAYMENT_OUT', targetParty);
+                          onOpenPaymentVoucher(isReceivable ? 'RECEIPT_IN' : 'PAYMENT_OUT', targetParty);
                         }}
                       >
-                        <Text style={[styles.compactBtnText, { color: isDr ? '#dc2626' : '#16a34a', fontFamily: FONT.bold }]}>
-                          {isCr ? 'Receive' : 'Pay'}
+                        <Text style={[styles.compactBtnText, { color: isPayable ? '#dc2626' : '#16a34a', fontFamily: FONT.bold }]}>
+                          {isReceivable ? 'Receive' : 'Pay'}
                         </Text>
                       </TouchableOpacity>
                     ) : null}
@@ -955,7 +955,7 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
         totalAmount: drAmt,
         amountReceived: rAmt,
         thisSaleBalance: Math.max(0, drAmt - rAmt),
-        previousBalance: row.runningBalance - drAmt,
+        previousBalance: row.runningBalance - row.netChange,
         netReceivable: row.runningBalance,
         discountAmount: (rawEntry as any)?.discountAmount !== undefined ? Number((rawEntry as any).discountAmount) : 0,
         deliveryCharge: (rawEntry as any)?.deliveryCharge !== undefined ? Number((rawEntry as any).deliveryCharge) : 0,
@@ -993,7 +993,7 @@ function PartyStatementModalInner({ partyId, partyName, onClose }: { partyId: st
       }
 
       // Fallback: reconstruct Payment Receipt preview from row data
-      const crAmt = row.crAmount || Number(rawEntry?.amount) || 0;
+      const crAmt = row.crAmount || row.drAmount || Number(rawEntry?.amount) || 0;
       const isPaymentReceived = rawEntry?.type === 'SALE_PAYMENT' || row.crAmount > 0;
       setPreviewReceipt({
         receiptNo: row.billNo && row.billNo !== '—' ? row.billNo : `RCT-${row.id.slice(0, 6).toUpperCase()}`,

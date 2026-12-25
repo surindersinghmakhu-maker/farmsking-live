@@ -631,11 +631,15 @@ export function PaymentReceiptPreview({ inv }: { inv: PaymentReceiptData }) {
 
         <View style={[billStyles.billSummaryLine, { paddingVertical: 5 }]}>
           <Text style={billStyles.billSummaryLabel}>
-            {inv.isReceived ? `(-) ${t('receivedOnly', 'Received')}` : `(+) ${t('paidOnly', 'Paid')}`}
+            {inv.isReceived
+              ? `(-) ${t('receivedOnly', 'Received')}`
+              : prevBal < 0
+                ? `(-) ${t('paidOnly', 'Paid')}`
+                : `(+) ${t('paidOnly', 'Paid')}`}
             {inv.paymentMode ? ` (${inv.paymentMode})` : ''}
           </Text>
           <Text style={[billStyles.billSummaryValue, { color: inv.isReceived ? '#16a34a' : '#dc2626' }]}>
-            {inv.isReceived ? `- ${formatInr(paidAmt)}` : `+ ${formatInr(paidAmt)}`}
+            {inv.isReceived || prevBal < 0 ? `- ${formatInr(paidAmt)}` : `+ ${formatInr(paidAmt)}`}
           </Text>
         </View>
 

@@ -3296,9 +3296,34 @@ export function CropDoctorCareView({
                               {appt.advisorResponse}
                             </Text>
                             {appt.recommendedProduct ? (
-                              <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#38bdf8' : '#0284c7', marginTop: 4 }}>
-                                Recommended Dose/Product: {appt.recommendedProduct}
-                              </Text>
+                              <View style={{ marginTop: 6, gap: 4 }}>
+                                <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#38bdf8' : '#0284c7' }}>
+                                  🧪 Recommended Dose Items:
+                                </Text>
+                                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                                  {appt.recommendedProduct
+                                    .split(',')
+                                    .map((part: string) => part.trim())
+                                    .filter(Boolean)
+                                    .map((itemText: string, idx: number) => (
+                                      <View
+                                        key={`${appt.id}_rec_${idx}`}
+                                        style={{
+                                          paddingHorizontal: 8,
+                                          paddingVertical: 4,
+                                          borderRadius: RADIUS.sm,
+                                          backgroundColor: isDark ? 'rgba(56, 189, 248, 0.14)' : '#e0f2fe',
+                                          borderWidth: 1,
+                                          borderColor: isDark ? 'rgba(56, 189, 248, 0.35)' : '#7dd3fc',
+                                        }}
+                                      >
+                                        <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#bae6fd' : '#0369a1' }}>
+                                          • {itemText}
+                                        </Text>
+                                      </View>
+                                    ))}
+                                </View>
+                              </View>
                             ) : null}
                             {(() => {
                               const doctorAudio = (appt.photos || []).find(

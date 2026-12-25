@@ -56,6 +56,8 @@ import { useAppSettings } from '@/src/hooks/useAppSettings';
 import { useMyWallet } from '@/src/hooks/useWallet';
 import { useDoctorSettings } from '@/src/hooks/useDoctorSettings';
 import { AdvisorScheduleTimeline } from '@/src/components/AdvisorScheduleTimeline';
+import { useMySprayItemTemplates } from '@/src/hooks/useSprayItemTemplates';
+import { QuickAddDoseItemModal } from '@/src/components/QuickAddDoseItemModal';
 import { ZoomablePhotoModal } from '@/src/components/ZoomablePhotoModal';
 import { showAppToast } from '@/src/components/GlobalToastHost';
 import { DatePickerField } from '@/src/components/DatePickerField';
@@ -420,6 +422,9 @@ export const AdvisorDashboardView: React.FC = () => {
   useEffect(() => {
     if (selectedProblemToRespond) {
       setProblemModalMode('REVIEW');
+      setSelectedSosDoseItems([]);
+      setSosItemSearchQuery('');
+      setShowSosItemPicker(false);
       if (selectedProblemToRespond.status === 'REPORTED') {
         startReviewProblem.mutate(selectedProblemToRespond.id);
       }
@@ -432,6 +437,13 @@ export const AdvisorDashboardView: React.FC = () => {
   const [resolvedHistoryPage, setResolvedHistoryPage] = useState<number>(1);
   const [problemResponseText, setProblemResponseText] = useState('');
   const [problemProductText, setProblemProductText] = useState('');
+  const SOS_DOSE_UNITS = ['ml', 'L', 'gm', 'kg', 'ml/L', 'gm/L', 'kg/Acre'] as const;
+  type SosDoseUnit = (typeof SOS_DOSE_UNITS)[number];
+  const { data: sosDoseTemplates } = useMySprayItemTemplates();
+  const [selectedSosDoseItems, setSelectedSosDoseItems] = useState<Array<{ id: string; item: string; qty: string; unit: SosDoseUnit }>>([]);
+  const [sosItemSearchQuery, setSosItemSearchQuery] = useState('');
+  const [showSosItemPicker, setShowSosItemPicker] = useState(false);
+  const [isSosQuickAddDoseOpen, setIsSosQuickAddDoseOpen] = useState(false);
   const [problemAudioUri, setProblemAudioUri] = useState<string | null>(null);
   const [isUploadingProblemAudio, setIsUploadingProblemAudio] = useState(false);
   const [problemFollowUpDate, setProblemFollowUpDate] = useState(() =>
@@ -3746,13 +3758,19 @@ export const AdvisorDashboardView: React.FC = () => {
 
                 {/* Farmer Crop Photos / Video / Voice Message */}
                 {(() => {
-                  const allAttachments = selectedProblemToRespond.photos || [];
+                  const allAttachments = (selectedProblemToRespond.photos || []).filter(
+                    (p: { caption?: string | null }) => p.caption !== 'ADVISOR_SOLUTION_AUDIO',
+                  );
+                  const isVideoItem = (p: { photoUrl: string; caption?: string | null }) =>
+                    p.caption === 'Crop Video' ||
+                    /\.(mp4|mov|m4v|3gp|mkv)(\?|$)/i.test(p.photoUrl || '');
                   const isAudioItem = (p: { photoUrl: string; caption?: string | null }) =>
-                    p.caption !== 'ADVISOR_SOLUTION_AUDIO' &&
+                    !isVideoItem(p) &&
                     (p.caption === 'Farmer Voice Note' ||
                       /\.(mp3|m4a|wav|ogg|aac|opus|webm)(\?|$)/i.test(p.photoUrl || ''));
                   const voiceItems = allAttachments.filter(isAudioItem);
                   const photoVideoItems = allAttachments.filter((p) => !isAudioItem(p));
+                  const firstPhotoItem = photoVideoItems.find((p) => !isVideoItem(p));
 
                   return (
                     <View style={{ gap: 8 }}>
@@ -3760,33 +3778,43 @@ export const AdvisorDashboardView: React.FC = () => {
                         <View style={{ gap: 6 }}>
                           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                             <Text style={[styles.proGridLabel, { color: subTextColor }]}>
-                              📷 Farmer Uploaded Photos ({photoVideoItems.length}):
+                              📷 Farmer Uploaded Media ({photoVideoItems.length}):
                             </Text>
-                            <TouchableOpacity
-                              style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#0284c7', paddingHorizontal: 9, paddingVertical: 4, borderRadius: RADIUS.sm }}
-                              onPress={() => {
-                                const firstUrl = resolveMediaUrl(photoVideoItems[0]?.photoUrl);
-                                if (firstUrl) setViewingProblemPhoto(firstUrl);
-                              }}
-                            >
-                              <Ionicons name="expand" size={12} color="#ffffff" />
-                              <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#ffffff' }}>Show Photo</Text>
-                            </TouchableOpacity>
+                            {firstPhotoItem ? (
+                              <TouchableOpacity
+                                style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#0284c7', paddingHorizontal: 9, paddingVertical: 4, borderRadius: RADIUS.sm }}
+                                onPress={() => {
+                                  const firstUrl = resolveMediaUrl(firstPhotoItem.photoUrl);
+                                  if (firstUrl) setViewingProblemPhoto(firstUrl);
+                                }}
+                              >
+                                <Ionicons name="expand" size={12} color="#ffffff" />
+                                <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#ffffff' }}>Show Photo</Text>
+                              </TouchableOpacity>
+                            ) : null}
                           </View>
                           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                             {photoVideoItems.map((p: { id?: string; photoUrl: string; caption?: string | null }, idx: number) => {
                               const fullUrl = resolveMediaUrl(p.photoUrl);
                               if (!fullUrl) return null;
+                              const isVid = isVideoItem(p);
                               return (
                                 <TouchableOpacity
                                   key={p.id || idx}
                                   activeOpacity={0.85}
-                                  onPress={() => setViewingProblemPhoto(fullUrl)}
+                                  onPress={() => (isVid ? Linking.openURL(fullUrl) : setViewingProblemPhoto(fullUrl))}
                                   style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', borderWidth: 1, borderColor: isLight ? '#cbd5e1' : '#334155' }}
                                 >
-                                  <Image source={{ uri: fullUrl }} style={{ width: 88, height: 88 }} />
+                                  {isVid ? (
+                                    <View style={{ width: 88, height: 88, backgroundColor: '#0f172a', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                                      <Ionicons name="play-circle" size={32} color="#38bdf8" />
+                                      <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: '#e2e8f0' }}>Play Video</Text>
+                                    </View>
+                                  ) : (
+                                    <Image source={{ uri: fullUrl }} style={{ width: 88, height: 88 }} />
+                                  )}
                                   <View style={{ position: 'absolute', bottom: 3, right: 3, backgroundColor: 'rgba(0,0,0,0.65)', borderRadius: 6, padding: 2 }}>
-                                    <Ionicons name="expand" size={11} color="#ffffff" />
+                                    <Ionicons name={isVid ? 'open-outline' : 'expand'} size={11} color="#ffffff" />
                                   </View>
                                   {p.caption ? (
                                     <View style={{ position: 'absolute', top: 3, left: 3, backgroundColor: 'rgba(0,0,0,0.65)', borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 }}>
@@ -3810,6 +3838,9 @@ export const AdvisorDashboardView: React.FC = () => {
                             <Text style={[styles.proGridLabel, { color: subTextColor }]}>🎙️ Farmer Voice Message (Play In-App):</Text>
                             <CropRemarksSection
                               readOnly={true}
+                              audioOnly={true}
+                              maxAudioSeconds={120}
+                              headingLabel="Farmer Voice Recording"
                               remarksText=""
                               audioUri={voiceUrl}
                               cropName={selectedProblemToRespond.cropCycle?.cropName || 'Crop'}
@@ -3903,23 +3934,164 @@ export const AdvisorDashboardView: React.FC = () => {
                       />
                     </View>
 
-                    <View style={{ gap: 4 }}>
-                      <Text style={[styles.proGridLabel, { color: subTextColor }]}>Recommended Product / Spray (Optional):</Text>
-                      <TextInput
+                    <View style={{ gap: 6 }}>
+                      <Text style={[styles.proGridLabel, { color: subTextColor }]}>Recommended Dose Items (Optional):</Text>
+                      <TouchableOpacity
+                        activeOpacity={0.85}
+                        onPress={() => setShowSosItemPicker((v) => !v)}
                         style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          paddingHorizontal: 10,
+                          paddingVertical: 9,
+                          borderRadius: RADIUS.md,
+                          backgroundColor: isLight ? '#f0fdf4' : 'rgba(16, 185, 129, 0.12)',
                           borderWidth: 1,
-                          borderColor: isLight ? '#cbd5e1' : 'rgba(0, 255, 135, 0.25)',
-                          borderRadius: RADIUS.sm,
-                          padding: 8,
-                          fontSize: 12,
-                          backgroundColor: isLight ? '#f8fafc' : '#0a1a12',
-                          color: textColor,
+                          borderColor: isLight ? '#86efac' : 'rgba(16, 185, 129, 0.35)',
                         }}
-                        placeholder="e.g. Neem Oil 5ml/L or Chlorpyrifos"
-                        placeholderTextColor={subTextColor}
-                        value={problemProductText}
-                        onChangeText={setProblemProductText}
-                      />
+                      >
+                        <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isLight ? '#15803d' : '#34d399' }}>
+                          🧪 Select Dose Items ({selectedSosDoseItems.length} selected)
+                        </Text>
+                        <Ionicons name={showSosItemPicker ? 'chevron-up' : 'chevron-down'} size={16} color={isLight ? '#15803d' : '#34d399'} />
+                      </TouchableOpacity>
+
+                      {showSosItemPicker ? (
+                        <View style={{ borderWidth: 1, borderColor: isLight ? '#cbd5e1' : 'rgba(148,163,184,0.28)', borderRadius: RADIUS.md, padding: 8, gap: 6, backgroundColor: isLight ? '#f8fafc' : '#0a1a12', maxHeight: 220 }}>
+                          <TextInput
+                            style={{
+                              height: 36,
+                              borderWidth: 1,
+                              borderColor: isLight ? '#cbd5e1' : 'rgba(148,163,184,0.3)',
+                              borderRadius: RADIUS.sm,
+                              paddingHorizontal: 10,
+                              fontSize: 12,
+                              backgroundColor: isLight ? '#ffffff' : '#0f172a',
+                              color: textColor,
+                            }}
+                            placeholder="Search items (e.g. NPK, Sulphur)..."
+                            placeholderTextColor={subTextColor}
+                            value={sosItemSearchQuery}
+                            onChangeText={setSosItemSearchQuery}
+                          />
+                          <ScrollView nestedScrollEnabled style={{ maxHeight: 140 }} contentContainerStyle={{ gap: 4 }}>
+                            {(sosDoseTemplates ?? [])
+                              .filter((tpl) => !sosItemSearchQuery.trim() || tpl.item.toLowerCase().includes(sosItemSearchQuery.trim().toLowerCase()))
+                              .map((tpl) => {
+                                const checked = selectedSosDoseItems.some((s) => s.id === tpl.id);
+                                return (
+                                  <TouchableOpacity
+                                    key={tpl.id}
+                                    activeOpacity={0.8}
+                                    onPress={() => {
+                                      setSelectedSosDoseItems((prev) =>
+                                        prev.some((s) => s.id === tpl.id)
+                                          ? prev.filter((s) => s.id !== tpl.id)
+                                          : [...prev, { id: tpl.id, item: tpl.item, qty: '1', unit: 'ml/L' }],
+                                      );
+                                    }}
+                                    style={{
+                                      flexDirection: 'row',
+                                      alignItems: 'center',
+                                      gap: 8,
+                                      paddingVertical: 6,
+                                      paddingHorizontal: 8,
+                                      borderRadius: 6,
+                                      backgroundColor: checked ? (isLight ? '#dcfce7' : 'rgba(22, 163, 74, 0.22)') : (isLight ? '#ffffff' : '#0f172a'),
+                                      borderWidth: 1,
+                                      borderColor: checked ? '#16a34a' : (isLight ? '#e2e8f0' : 'rgba(148,163,184,0.2)'),
+                                    }}
+                                  >
+                                    <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={17} color={checked ? '#16a34a' : subTextColor} />
+                                    <Text style={{ flex: 1, fontSize: 12, fontFamily: checked ? FONT.bold : FONT.medium, color: textColor }} numberOfLines={1}>
+                                      {tpl.item}
+                                    </Text>
+                                  </TouchableOpacity>
+                                );
+                              })}
+                            {(sosDoseTemplates ?? []).length === 0 ? (
+                              <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: subTextColor, textAlign: 'center', paddingVertical: 8 }}>
+                                No dose items yet. Tap + Add Dose Item below.
+                              </Text>
+                            ) : null}
+                          </ScrollView>
+                          <TouchableOpacity
+                            activeOpacity={0.85}
+                            onPress={() => setIsSosQuickAddDoseOpen(true)}
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: 5,
+                              paddingVertical: 8,
+                              borderRadius: RADIUS.sm,
+                              backgroundColor: isLight ? '#eff6ff' : 'rgba(59, 130, 246, 0.16)',
+                              borderWidth: 1,
+                              borderColor: isLight ? '#bfdbfe' : 'rgba(96, 165, 250, 0.35)',
+                              marginTop: 2,
+                            }}
+                          >
+                            <Ionicons name="add-circle" size={15} color={isLight ? '#1d4ed8' : '#60a5fa'} />
+                            <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: isLight ? '#1d4ed8' : '#60a5fa' }}>
+                              + Add Dose Item
+                            </Text>
+                          </TouchableOpacity>
+                        </View>
+                      ) : null}
+
+                      {selectedSosDoseItems.length > 0 ? (
+                        <View style={{ gap: 5, borderWidth: 1, borderColor: isLight ? '#e2e8f0' : 'rgba(148,163,184,0.25)', borderRadius: RADIUS.md, padding: 8, backgroundColor: isLight ? '#ffffff' : '#0a1a12' }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: subTextColor }}>Selected Item</Text>
+                            <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: subTextColor }}>Qty · Tap Unit</Text>
+                          </View>
+                          {selectedSosDoseItems.map((row) => (
+                            <View key={row.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                              <Text style={{ flex: 1, fontSize: 12, fontFamily: FONT.bold, color: textColor }} numberOfLines={1}>
+                                {row.item}
+                              </Text>
+                              <TextInput
+                                style={{
+                                  width: 54,
+                                  height: 32,
+                                  borderWidth: 1,
+                                  borderColor: isLight ? '#cbd5e1' : 'rgba(148,163,184,0.35)',
+                                  borderRadius: 6,
+                                  textAlign: 'center',
+                                  fontSize: 12,
+                                  fontFamily: FONT.bold,
+                                  color: textColor,
+                                  backgroundColor: isLight ? '#f8fafc' : '#0f172a',
+                                }}
+                                keyboardType="numeric"
+                                value={row.qty}
+                                onChangeText={(v) => setSelectedSosDoseItems((prev) => prev.map((p) => (p.id === row.id ? { ...p, qty: v } : p)))}
+                                placeholder="1"
+                                placeholderTextColor={subTextColor}
+                              />
+                              <TouchableOpacity
+                                onPress={() => {
+                                  setSelectedSosDoseItems((prev) =>
+                                    prev.map((p) => {
+                                      if (p.id !== row.id) return p;
+                                      const idx = SOS_DOSE_UNITS.indexOf(p.unit);
+                                      const nextUnit = SOS_DOSE_UNITS[(idx + 1) % SOS_DOSE_UNITS.length];
+                                      return { ...p, unit: nextUnit };
+                                    }),
+                                  );
+                                }}
+                                style={{ minWidth: 62, height: 32, borderRadius: 6, backgroundColor: isLight ? '#eff6ff' : 'rgba(59,130,246,0.2)', borderWidth: 1, borderColor: isLight ? '#93c5fd' : 'rgba(96,165,250,0.4)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}
+                              >
+                                <Text style={{ fontSize: 11, fontFamily: FONT.extraBold, color: isLight ? '#1d4ed8' : '#93c5fd' }}>{row.unit}</Text>
+                              </TouchableOpacity>
+                              <TouchableOpacity onPress={() => setSelectedSosDoseItems((prev) => prev.filter((s) => s.id !== row.id))}>
+                                <Ionicons name="close-circle" size={18} color="#ef4444" />
+                              </TouchableOpacity>
+                            </View>
+                          ))}
+                        </View>
+                      ) : null}
                     </View>
 
                     {/* 2-Minute Doctor Voice Solution below Recommended Text Box */}
@@ -4011,11 +4183,15 @@ export const AdvisorDashboardView: React.FC = () => {
                               parsedFollowUp && !Number.isNaN(parsedFollowUp.getTime())
                                 ? parsedFollowUp.toISOString()
                                 : undefined;
+                            const formattedSosDoseItems = selectedSosDoseItems
+                              .filter((x) => x.item.trim())
+                              .map((x) => `${x.item.trim()} (${(x.qty || '1').trim()} ${x.unit})`)
+                              .join(', ');
                             await respondProblem.mutateAsync({
                               id: selectedProblemToRespond.id,
                               payload: {
                                 advisorResponse: problemResponseText.trim() || 'Voice solution recorded by Crop Doctor (listen to audio note).',
-                                recommendedProduct: problemProductText.trim() || undefined,
+                                recommendedProduct: formattedSosDoseItems || problemProductText.trim() || undefined,
                                 advisorAudioUrl: uploadedAudioUrl,
                                 followUpDate: followUpIso,
                                 status: 'ADVISOR_RESPONDED',
@@ -4024,6 +4200,9 @@ export const AdvisorDashboardView: React.FC = () => {
                             setSelectedProblemToRespond(null);
                             setProblemResponseText('');
                             setProblemProductText('');
+                            setSelectedSosDoseItems([]);
+                            setShowSosItemPicker(false);
+                            setSosItemSearchQuery('');
                             setProblemAudioUri(null);
                             setProblemFollowUpDate(new Date(Date.now() + 86400000).toISOString().slice(0, 10));
                           } catch (err: any) {
@@ -4056,6 +4235,20 @@ export const AdvisorDashboardView: React.FC = () => {
       />
         </View>
       </Modal>
+      <QuickAddDoseItemModal
+        visible={isSosQuickAddDoseOpen}
+        themeColor={RoleThemes.FARM_ADVISOR.primary}
+        onClose={() => setIsSosQuickAddDoseOpen(false)}
+        onCreated={(created) => {
+          const itemKey = `new_${created.item}`;
+          setSelectedSosDoseItems((prev) =>
+            prev.some((s) => s.item.toLowerCase() === created.item.toLowerCase())
+              ? prev
+              : [...prev, { id: itemKey, item: created.item, qty: '1', unit: 'ml/L' }],
+          );
+          setShowSosItemPicker(false);
+        }}
+      />
     </View>
   );
 };

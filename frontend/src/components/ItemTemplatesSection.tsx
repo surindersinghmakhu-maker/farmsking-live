@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Modal, TextInput, ScrollView,
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from '@/src/utils/haptics';
 import * as ImagePicker from 'expo-image-picker';
-import { uploadSingleCropMedia } from '@/src/utils/crop-media';
+import { isLocalPendingMediaUri, uploadSingleCropMedia } from '@/src/utils/crop-media';
 import { resolveMediaUrl } from '@/src/api/client';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { SprayItemTemplate, SprayType } from '@/src/types/api';
@@ -170,30 +170,25 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
         aspect: [1, 1],
       });
       if (res.canceled || !res.assets?.[0]?.uri) return;
-      setUploadingRow(rowKey);
-      const rawLabel =
-        rowKey === 'MAIN'
-          ? item.trim()
-          : rowKey === 'ALT1'
-            ? alt1.trim() || `${item.trim()}_alt1`
-            : alt2.trim() || `${item.trim()}_alt2`;
-      const safeName = rawLabel.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48) || `dose_${rowKey.toLowerCase()}`;
-      const url = await uploadSingleCropMedia(res.assets[0].uri, {
-        mediaType: 'IMAGE',
-        filenamePrefix: safeName,
-        cropId: 'dose_items',
-        sourceType: 'UPLOADED',
-      });
-      if (url) {
-        if (rowKey === 'MAIN') setPhotoUrl(url);
-        else if (rowKey === 'ALT1') setAlt1PhotoUrl(url);
-        else setAlt2PhotoUrl(url);
-      }
+      const localUri = res.assets[0].uri;
+      if (rowKey === 'MAIN') setPhotoUrl(localUri);
+      else if (rowKey === 'ALT1') setAlt1PhotoUrl(localUri);
+      else setAlt2PhotoUrl(localUri);
     } catch {
-      setError('Photo upload failed.');
-    } finally {
-      setUploadingRow(null);
+      setError('Could not select photo.');
     }
+  };
+
+  const ensureUploadedUrl = async (rawUri: string | null, label: string, fallbackTag: string): Promise<string | undefined> => {
+    if (!rawUri) return undefined;
+    if (!isLocalPendingMediaUri(rawUri)) return rawUri;
+    const safeName = label.trim().replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48) || fallbackTag;
+    return uploadSingleCropMedia(rawUri, {
+      mediaType: 'IMAGE',
+      filenamePrefix: safeName,
+      cropId: 'dose_items',
+      sourceType: 'UPLOADED',
+    });
   };
 
   const formatAlt = (name: string, val: string, unit: DoseUnit, imgUrl?: string | null): string | undefined => {
@@ -209,15 +204,21 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
       setError('Enter product name.');
       return;
     }
-    const payload = {
-      item: item.trim(),
-      sprayType,
-      dose: dose.trim() ? `${dose.trim()} ${doseUnit}` : undefined,
-      alternative1: formatAlt(alt1, alt1Dose, alt1Unit, alt1PhotoUrl),
-      alternative2: formatAlt(alt2, alt2Dose, alt2Unit, alt2PhotoUrl),
-      photoUrl: photoUrl ?? undefined,
-    };
     try {
+      setUploadingRow('MAIN');
+      const [mainUrl, alt1Url, alt2Url] = await Promise.all([
+        ensureUploadedUrl(photoUrl, item, 'dose_main'),
+        ensureUploadedUrl(alt1PhotoUrl, alt1 || `${item}_alt1`, 'dose_alt1'),
+        ensureUploadedUrl(alt2PhotoUrl, alt2 || `${item}_alt2`, 'dose_alt2'),
+      ]);
+      const payload = {
+        item: item.trim(),
+        sprayType,
+        dose: dose.trim() ? `${dose.trim()} ${doseUnit}` : undefined,
+        alternative1: formatAlt(alt1, alt1Dose, alt1Unit, alt1Url),
+        alternative2: formatAlt(alt2, alt2Dose, alt2Unit, alt2Url),
+        photoUrl: mainUrl,
+      };
       if (editingId) {
         await updateTemplate.mutateAsync({ id: editingId, payload });
       } else {
@@ -226,7 +227,9 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
       setIsModalOpen(false);
       setEditingId(null);
     } catch (err: any) {
-      setError(err?.response?.data?.message ?? 'Could not save, please try again.');
+      setError(err?.response?.data?.message ?? err?.message ?? 'Could not save, please try again.');
+    } finally {
+      setUploadingRow(null);
     }
   };
 
@@ -281,7 +284,7 @@ export function ItemTemplatesSection({ themeColor }: { themeColor: string }) {
                 </Text>
                 {tpl.alternative1 || tpl.alternative2 ? (
                   <Text style={[itemTplStyles.compactAltText, { color: subTextColor }]}>
-                    Alt: {[tpl.alternative1, tpl.alternative2].filter(Boolean).join(', ')}
+                    Alt: {[tpl.alternative1, tpl.alternative2].filter(Boolean).map((a) => String(a).replace(/\s*\[IMG:[^\]]+\]/g, '').trim()).filter(Boolean).join(', ')}
                   </Text>
                 ) : null}
               </View>

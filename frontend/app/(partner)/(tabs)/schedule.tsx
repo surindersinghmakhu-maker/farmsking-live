@@ -563,6 +563,7 @@ export function ScheduleScreen() {
   const [isTplTaskModalOpen, setIsTplTaskModalOpen] = useState(false);
   const [tplTaskTargetFarm, setTplTaskTargetFarm] = useState<RegisteredCropField | null>(null);
   const [editingTplTaskIdx, setEditingTplTaskIdx] = useState<number | null>(null);
+  const [editingScheduleEntryId, setEditingScheduleEntryId] = useState<string | null>(null);
   const [tplTaskDay, setTplTaskDay] = useState('0');
   const [tplTaskMethod, setTplTaskMethod] = useState('Foliar Spray');
   const [tplTaskActivityType, setTplTaskActivityType] = useState<ActivityType>('SPRAY');
@@ -603,6 +604,7 @@ export function ScheduleScreen() {
     const row = newTemplateTasks[idx];
     if (!row) return;
     setTplTaskTargetFarm(null);
+    setEditingScheduleEntryId(null);
     setEditingTplTaskIdx(idx);
     setTplTaskDay(row.dayNumber);
     setTplTaskMethod(row.taskType || row.taskTitle || 'Foliar Spray');
@@ -611,6 +613,38 @@ export function ScheduleScreen() {
     setTplTaskItems([]);
     setTplTaskSearch('');
     setTplTaskShowPicker(false);
+    setIsTplTaskModalOpen(true);
+  };
+
+  const openEditScheduleEntryModal = (entry: PlotScheduleItem) => {
+    tap();
+    setTplTaskTargetFarm(null);
+    setEditingTplTaskIdx(null);
+    setEditingScheduleEntryId(entry.id);
+    setTplTaskDay(entry.dayNumber || '0');
+    const matchedMethod = taskMethods.find((m) => m.name.toLowerCase() === (entry.taskType || '').toLowerCase());
+    setTplTaskMethod(matchedMethod?.name || entry.taskType || taskMethods[0]?.name || 'Foliar Spray');
+    setTplTaskActivityType(matchedMethod?.activityType || 'SPRAY');
+    setTplTaskNotes([...entry.items, entry.taskTitle].filter(Boolean).join(', '));
+    setTplTaskItems([]);
+    setTplTaskSearch('');
+    setTplTaskShowPicker(true);
+    setIsTplTaskModalOpen(true);
+  };
+
+  const openNewScheduleEntryModal = () => {
+    tap();
+    const lastDay = editingScheduleItems.length > 0 ? parseInt(editingScheduleItems[editingScheduleItems.length - 1]?.dayNumber || '0', 10) || 0 : -5;
+    setTplTaskTargetFarm(null);
+    setEditingTplTaskIdx(null);
+    setEditingScheduleEntryId('NEW');
+    setTplTaskDay(String(Math.max(0, lastDay + 5)));
+    setTplTaskMethod(taskMethods[0]?.name || 'Foliar Spray');
+    setTplTaskActivityType(taskMethods[0]?.activityType || 'SPRAY');
+    setTplTaskNotes('');
+    setTplTaskItems([]);
+    setTplTaskSearch('');
+    setTplTaskShowPicker(true);
     setIsTplTaskModalOpen(true);
   };
 
@@ -623,6 +657,27 @@ export function ScheduleScreen() {
     if (tplTaskNotes.trim()) descParts.push(tplTaskNotes.trim());
     const finalDesc = descParts.join('\n');
     const dayNum = Math.max(0, parseInt(tplTaskDay, 10) || 0);
+
+    if (editingScheduleEntryId) {
+      const summaryText = [...itemsFormatted, tplTaskNotes.trim()].filter(Boolean).join(', ') || tplTaskMethod;
+      const updatedEntry: PlotScheduleItem = {
+        id: editingScheduleEntryId === 'NEW' ? Date.now().toString() : editingScheduleEntryId,
+        dayNumber: String(dayNum),
+        taskType: tplTaskMethod,
+        taskTitle: summaryText,
+        items: [],
+      };
+      setEditingScheduleItems((prev) => {
+        const next =
+          editingScheduleEntryId === 'NEW'
+            ? [...prev, updatedEntry]
+            : prev.map((r) => (r.id === editingScheduleEntryId ? updatedEntry : r));
+        return next.sort((a, b) => (parseInt(a.dayNumber, 10) || 0) - (parseInt(b.dayNumber, 10) || 0));
+      });
+      setEditingScheduleEntryId(null);
+      setIsTplTaskModalOpen(false);
+      return;
+    }
 
     if (tplTaskTargetFarm) {
       const todayBase = new Date();
@@ -1401,13 +1456,6 @@ export function ScheduleScreen() {
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 8 }}>
-              <View style={styles.infoBanner}>
-                <Ionicons name="information-circle" size={16} color="#15803d" />
-                <Text style={styles.infoBannerText}>
-                  Today&apos;s Date (<Text style={{ fontFamily: FONT.bold }}>{formatDateStr(new Date())}</Text>) is counted as <Text style={{ fontFamily: FONT.bold }}>Day 1</Text>. All following days are calculated automatically from today.
-                </Text>
-              </View>
-
               {/* Assign Template Dropdown */}
               <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: textColor }}>
                 Assign Template:
@@ -1506,151 +1554,97 @@ export function ScheduleScreen() {
                 </View>
               )}
 
-              {/* Daywise Schedule Entries List with Edit, Add & Remove Controls */}
+              {/* Assigned Schedule Daywise Entries List with Left Edit Button */}
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
                 <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: textColor }}>
-                  Crop Schedule Daywise Entries ({editingScheduleItems.length}):
+                  Assigned Schedule ({editingScheduleItems.length}):
                 </Text>
-                <TouchableOpacity style={styles.addEntryBtn} onPress={handleAddScheduleEntryRow}>
+                <TouchableOpacity style={styles.addEntryBtn} onPress={openNewScheduleEntryModal}>
                   <Ionicons name="add-circle" size={15} color="#16a34a" />
-                  <Text style={styles.addEntryBtnText}>+ Add Entry</Text>
+                  <Text style={styles.addEntryBtnText}>+ Add Task</Text>
                 </TouchableOpacity>
               </View>
 
-              {editingScheduleItems.map((item, idx) => {
-                const todayZero = new Date();
-                todayZero.setHours(0, 0, 0, 0);
+              {editingScheduleItems.length === 0 ? (
+                <Text style={{ fontSize: 12, color: subTextColor, textAlign: 'center', paddingVertical: 14 }}>
+                  No tasks in this schedule yet. Tap "+ Add Task" or choose a template above.
+                </Text>
+              ) : (
+                editingScheduleItems.map((item, idx) => {
+                  const todayZero = new Date();
+                  todayZero.setHours(0, 0, 0, 0);
+                  const dayNum = Math.max(0, parseInt(item.dayNumber, 10) || 0);
+                  const taskDateObj = calculateTaskDateObj(new Date(todayZero), dayNum);
+                  const calcDateStr = formatDateStr(taskDateObj);
+                  const displayTitle = [...item.items, item.taskTitle].filter(Boolean).join(', ') || item.taskType || 'Task';
 
-                const plantDateObj = new Date(todayZero);
-                const dayNum = parseInt(item.dayNumber, 10) || 1;
-                const taskDateObj = calculateTaskDateObj(plantDateObj, dayNum);
-                taskDateObj.setHours(0, 0, 0, 0);
-                const isPastDate = false;
-                const calcDateStr = formatDateStr(taskDateObj);
-                const query = item.taskTitle.trim().toLowerCase();
-                const doseSuggestions = query
-                  ? (itemTemplatesForSearch ?? [])
-                      .filter(
-                        (t) =>
-                          t.item.toLowerCase().includes(query) ||
-                          (t.alternative1 || '').toLowerCase().includes(query) ||
-                          (t.alternative2 || '').toLowerCase().includes(query),
-                      )
-                      .slice(0, 6)
-                  : [];
-
-                return (
-                  <View key={item.id || idx} style={[styles.entryRowCard, { backgroundColor: isLight ? '#ffffff' : innerBg, borderColor: isLight ? '#e2e8f0' : cardBorder }, isPastDate && { backgroundColor: isLight ? '#f8fafc' : 'rgba(255,255,255,0.04)', borderColor: isLight ? '#cbd5e1' : cardBorder, opacity: 0.85 }]}>
-                    {isPastDate ? (
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 6, backgroundColor: isLight ? '#f1f5f9' : 'rgba(255,255,255,0.06)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, alignSelf: 'flex-start' }}>
-                        <Ionicons name="lock-closed" size={11} color={subTextColor} />
-                        <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: subTextColor }}>🔒 Read Only (Past Date - Cannot Edit)</Text>
-                      </View>
-                    ) : null}
-
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <View style={{ width: 52 }}>
-                        <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: subTextColor, marginBottom: 2 }}>
-                          Day #
+                  return (
+                    <View
+                      key={item.id || idx}
+                      style={[
+                        styles.entryRowCard,
+                        {
+                          backgroundColor: isLight ? '#ffffff' : innerBg,
+                          borderColor: isLight ? '#e2e8f0' : cardBorder,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 10,
+                          padding: 10,
+                        },
+                      ]}
+                    >
+                      {/* Left: Edit Button */}
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => openEditScheduleEntryModal(item)}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 4,
+                          backgroundColor: isLight ? '#eff6ff' : 'rgba(59,130,246,0.16)',
+                          borderWidth: 1,
+                          borderColor: isLight ? '#bfdbfe' : 'rgba(96,165,250,0.35)',
+                          paddingHorizontal: 9,
+                          paddingVertical: 7,
+                          borderRadius: RADIUS.sm,
+                        }}
+                      >
+                        <Ionicons name="create-outline" size={14} color={isLight ? '#1d4ed8' : '#60a5fa'} />
+                        <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: isLight ? '#1d4ed8' : '#60a5fa' }}>
+                          Edit
                         </Text>
-                        <TextInput
-                          style={[styles.singleLineInput, { textAlign: 'center', fontWeight: 'bold', color: isPastDate ? subTextColor : theme.primary, backgroundColor: isLight ? '#f8fafc' : innerBg, borderColor: isLight ? '#cbd5e1' : cardBorder }]}
-                          value={item.dayNumber}
-                          onChangeText={(val) => !isPastDate && handleUpdateScheduleEntryRow(item.id, 'dayNumber', val)}
-                          keyboardType="numeric"
-                          editable={!isPastDate}
-                        />
-                      </View>
+                      </TouchableOpacity>
 
-                      <View style={{ width: 110 }}>
-                        <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: subTextColor, marginBottom: 2 }}>
-                          Task
-                        </Text>
-                        <TouchableOpacity
-                          style={[styles.taskPickerBtn, { backgroundColor: isLight ? '#f8fafc' : innerBg, borderColor: isLight ? '#cbd5e1' : cardBorder }, isPastDate && { opacity: 0.7 }]}
-                          activeOpacity={isPastDate ? 1 : 0.8}
-                          disabled={isPastDate}
-                          onPress={() => !isPastDate && setActiveTaskPickerRow({ source: 'SCHEDULE', idOrIdx: item.id })}
-                        >
-                          <Text style={[styles.taskPickerBtnText, { color: textColor }, isPastDate && { color: subTextColor }]} numberOfLines={1}>
-                            {item.taskType || 'Select Task'}
-                          </Text>
-                          <Ionicons name="chevron-down" size={12} color={subTextColor} />
-                        </TouchableOpacity>
-                      </View>
-
-                      <View style={{ flex: 1 }}>
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
-                          <Text style={{ fontSize: 9.5, fontFamily: FONT.bold, color: subTextColor }}>
-                            Activity / Dose Item:
-                          </Text>
-                          <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isPastDate ? '#dc2626' : '#15803d' }}>
-                            📅 {calcDateStr} {isPastDate ? '(Past)' : ''}
-                          </Text>
-                        </View>
-
-                        <TextInput
-                          style={[styles.singleLineInput, { backgroundColor: isLight ? '#f8fafc' : innerBg, borderColor: isLight ? '#cbd5e1' : cardBorder, color: textColor }, isPastDate && { opacity: 0.7 }]}
-                          value={item.taskTitle}
-                          onChangeText={(val) => !isPastDate && handleUpdateScheduleEntryRow(item.id, 'taskTitle', val)}
-                          placeholder={isPastDate ? 'Locked (Past Date)' : 'Type to search Dose Items...'}
-                          placeholderTextColor={subTextColor}
-                          editable={!isPastDate}
-                        />
-                      </View>
-
-                      {isPastDate ? (
-                        <View style={[styles.removeEntryBtn, { backgroundColor: isLight ? '#e2e8f0' : innerBg }]}>
-                          <Ionicons name="lock-closed" size={14} color={subTextColor} />
-                        </View>
-                      ) : (
-                        <TouchableOpacity
-                          style={styles.removeEntryBtn}
-                          onPress={() => handleRemoveScheduleEntryRow(item.id)}
-                        >
-                          <Ionicons name="trash-outline" size={16} color="#dc2626" />
-                        </TouchableOpacity>
-                      )}
-                    </View>
-
-                    {!isPastDate && doseSuggestions.length > 0 ? (
-                      <View style={styles.itemSuggestBox}>
-                        {doseSuggestions.map((s) => (
-                          <TouchableOpacity
-                            key={s.id}
-                            style={styles.itemSuggestRow}
-                            onPress={() => {
-                              const composed = s.dose ? `${s.item} (${s.dose})` : s.item;
-                              handleAddScheduleEntryItem(item.id, composed);
-                            }}
-                          >
-                            <Ionicons name="add-circle-outline" size={14} color={theme.primary} />
-                            <Text style={styles.itemSuggestText}>
-                              {s.item}
-                              {s.dose ? <Text style={styles.itemSuggestDose}> · {s.dose}</Text> : null}
+                      {/* Center: Day, Date, Method & Dose Items */}
+                      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <View style={{ backgroundColor: '#dcfce7', paddingHorizontal: 7, paddingVertical: 2, borderRadius: RADIUS.sm }}>
+                            <Text style={{ fontSize: 10.5, fontFamily: FONT.extraBold, color: '#15803d' }}>
+                              Day {dayNum} · {calcDateStr}
                             </Text>
-                          </TouchableOpacity>
-                        ))}
-                      </View>
-                    ) : null}
-
-                    {item.items.length > 0 ? (
-                      <View style={styles.itemChipRow}>
-                        {item.items.map((it, itemIdx) => (
-                          <View key={itemIdx} style={[styles.itemChip, isPastDate && { backgroundColor: '#e2e8f0', borderColor: '#cbd5e1' }]}>
-                            <Text style={[styles.itemChipText, isPastDate && { color: '#64748b' }]}>{it}</Text>
-                            {!isPastDate ? (
-                              <TouchableOpacity onPress={() => handleRemoveScheduleEntryItem(item.id, itemIdx)}>
-                                <Ionicons name="close-circle" size={14} color="#94a3b8" />
-                              </TouchableOpacity>
-                            ) : null}
                           </View>
-                        ))}
+                          {item.taskType ? (
+                            <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: theme.primary }}>
+                              {item.taskType}
+                            </Text>
+                          ) : null}
+                        </View>
+                        <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: textColor }} numberOfLines={2}>
+                          {displayTitle}
+                        </Text>
                       </View>
-                    ) : null}
-                  </View>
-                );
-              })}
+
+                      {/* Right: Delete Button */}
+                      <TouchableOpacity
+                        style={styles.removeEntryBtn}
+                        onPress={() => handleRemoveScheduleEntryRow(item.id)}
+                      >
+                        <Ionicons name="trash-outline" size={16} color="#dc2626" />
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })
+              )}
             </ScrollView>
 
             <TouchableOpacity
@@ -1782,11 +1776,15 @@ export function ScheduleScreen() {
           <View style={[styles.modalCard, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder, maxHeight: '90%' }]}>
             <View style={styles.modalHeaderRow}>
               <Text style={[styles.modalTitle, { color: textColor, flex: 1 }]}>
-                {tplTaskTargetFarm
-                  ? `Add Task to ${tplTaskTargetFarm.cropName}`
-                  : editingTplTaskIdx !== null
-                    ? 'Edit Template Task'
-                    : 'Add Task to Template'}
+                {editingScheduleEntryId
+                  ? editingScheduleEntryId === 'NEW'
+                    ? 'Add Task to Schedule'
+                    : 'Edit Schedule Task'
+                  : tplTaskTargetFarm
+                    ? `Add Task to ${tplTaskTargetFarm.cropName}`
+                    : editingTplTaskIdx !== null
+                      ? 'Edit Template Task'
+                      : 'Add Task to Template'}
               </Text>
               <TouchableOpacity onPress={() => setIsTplTaskModalOpen(false)}>
                 <Ionicons name="close-circle" size={24} color={subTextColor} />
@@ -1969,13 +1967,17 @@ export function ScheduleScreen() {
               onPress={handleSaveTplTask}
             >
               <Text style={styles.modalSubmitBtnText}>
-                {tplTaskTargetFarm
-                  ? bulkCreateSchedules.isPending || updateCropSchedule.isPending
-                    ? 'Adding Task...'
-                    : 'Add Task to Crop'
-                  : editingTplTaskIdx !== null
-                    ? 'Update Task'
-                    : 'Add Task to Template'}
+                {editingScheduleEntryId
+                  ? editingScheduleEntryId === 'NEW'
+                    ? 'Add Task'
+                    : 'Update Task'
+                  : tplTaskTargetFarm
+                    ? bulkCreateSchedules.isPending || updateCropSchedule.isPending
+                      ? 'Adding Task...'
+                      : 'Add Task to Crop'
+                    : editingTplTaskIdx !== null
+                      ? 'Update Task'
+                      : 'Add Task to Template'}
               </Text>
             </TouchableOpacity>
           </View>

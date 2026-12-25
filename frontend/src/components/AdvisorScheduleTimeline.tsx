@@ -617,6 +617,27 @@ export function AdvisorScheduleTimeline({
                         );
                       })}
                   </ScrollView>
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={() => setIsQuickAddDoseOpen(true)}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 5,
+                      paddingVertical: 8,
+                      borderRadius: RADIUS.sm,
+                      backgroundColor: '#eff6ff',
+                      borderWidth: 1,
+                      borderColor: '#bfdbfe',
+                      marginTop: 2,
+                    }}
+                  >
+                    <Ionicons name="add-circle" size={15} color="#1d4ed8" />
+                    <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: '#1d4ed8' }}>
+                      + Add Dose Item
+                    </Text>
+                  </TouchableOpacity>
                 </View>
               ) : null}
 
@@ -866,6 +887,27 @@ export function AdvisorScheduleTimeline({
                         );
                       })}
                   </ScrollView>
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={() => setIsQuickAddDoseOpen(true)}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 5,
+                      paddingVertical: 8,
+                      borderRadius: RADIUS.sm,
+                      backgroundColor: '#eff6ff',
+                      borderWidth: 1,
+                      borderColor: '#bfdbfe',
+                      marginTop: 2,
+                    }}
+                  >
+                    <Ionicons name="add-circle" size={15} color="#1d4ed8" />
+                    <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: '#1d4ed8' }}>
+                      + Add Dose Item
+                    </Text>
+                  </TouchableOpacity>
                 </View>
               ) : null}
 

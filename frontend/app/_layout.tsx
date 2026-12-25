@@ -14,7 +14,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as Updates from 'expo-updates';
 import { useEffect, useState } from 'react';
-import { AppState, Dimensions, PixelRatio, Platform, Text, TouchableOpacity, View } from 'react-native';
+import { AppState, Dimensions, KeyboardAvoidingView, PixelRatio, Platform, Text, TouchableOpacity, View } from 'react-native';
 import Constants from 'expo-constants';
 import { apiClient } from '@/src/api/client';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -33,6 +33,7 @@ import { AppFaviconGlobalizer } from '@/src/hooks/useAppSettings';
 import { AppTesterAccessModal } from '@/src/components/AppTesterAccessModal';
 import { usePushNotifications } from '@/src/hooks/useNotifications';
 import { WebKeyboardScrollGlobalizer } from '@/src/utils/webKeyboardScroll';
+import { NativeKeyboardGlobalizer } from '@/src/components/NativeKeyboardGlobalizer';
 import { StaffSessionGuardian } from '@/src/components/StaffSessionGuardian';
 import { AppForceUpdateGate } from '@/src/components/AppForceUpdateGate';
 import { FirebaseRecaptchaBridge } from '@/src/components/FirebaseRecaptchaBridge';
@@ -593,6 +594,7 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <AppFaviconGlobalizer />
         <WebKeyboardScrollGlobalizer />
+        <NativeKeyboardGlobalizer />
         <GlobalVisitorTelemetryRecorder />
         <LanguageProvider>
           <ExecutiveThemeProvider>
@@ -608,7 +610,9 @@ export default function RootLayout() {
                           <FirebaseRecaptchaBridge />
                           <AppForceUpdateGate />
                           <OfflineBanner />
-                          <RootNavigation />
+                          <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+                            <RootNavigation />
+                          </KeyboardAvoidingView>
                           <ThemedStatusBar />
                         </MobileAppShell>
                       </AppReactErrorBoundary>

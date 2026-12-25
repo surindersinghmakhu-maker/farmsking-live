@@ -21,6 +21,7 @@ import { RoleThemes } from '@/constants/Colors';
 import { FONT, RADIUS, SPACING, premiumShadow } from '@/constants/theme';
 import { RegisteredCropField } from '@/src/store/crops-context';
 import { useAcceptedCropsForAdvisor, useUpdateCropSchedule } from '@/src/hooks/useCrops';
+import { useBulkCreateSchedules } from '@/src/hooks/useCropActivitySchedules';
 import { AdvisorReviewCropCycle, ActivityType } from '@/src/types/api';
 import { ItemTemplatesSection } from '@/src/components/ItemTemplatesSection';
 import { QuickAddDoseItemModal } from '@/src/components/QuickAddDoseItemModal';
@@ -489,6 +490,7 @@ export function ScheduleScreen() {
 
   const { data: acceptedCropsRaw } = useAcceptedCropsForAdvisor();
   const updateCropSchedule = useUpdateCropSchedule();
+  const bulkCreateSchedules = useBulkCreateSchedules();
   const cropFields = useMemo(() => (acceptedCropsRaw ?? []).map(toScheduleFarmCard), [acceptedCropsRaw]);
   const cropIdToTankSize = useMemo(() => {
     const map: Record<string, number | null | undefined> = {};
@@ -559,6 +561,7 @@ export function ScheduleScreen() {
   const TPL_TASK_UNITS = ['ml', 'L', 'gm', 'kg', 'ml/L', 'gm/L', 'kg/Acre'] as const;
   type TplTaskUnit = (typeof TPL_TASK_UNITS)[number];
   const [isTplTaskModalOpen, setIsTplTaskModalOpen] = useState(false);
+  const [tplTaskTargetFarm, setTplTaskTargetFarm] = useState<RegisteredCropField | null>(null);
   const [editingTplTaskIdx, setEditingTplTaskIdx] = useState<number | null>(null);
   const [tplTaskDay, setTplTaskDay] = useState('0');
   const [tplTaskMethod, setTplTaskMethod] = useState('Foliar Spray');
@@ -570,8 +573,23 @@ export function ScheduleScreen() {
 
   const openAddTplTaskModal = () => {
     const nextDay = newTemplateTasks.length === 0 ? '0' : String((parseInt(newTemplateTasks[newTemplateTasks.length - 1]?.dayNumber || '0', 10) || 0) + 5);
+    setTplTaskTargetFarm(null);
     setEditingTplTaskIdx(null);
     setTplTaskDay(nextDay);
+    setTplTaskMethod(taskMethods[0]?.name || 'Foliar Spray');
+    setTplTaskActivityType(taskMethods[0]?.activityType || 'SPRAY');
+    setTplTaskNotes('');
+    setTplTaskItems([]);
+    setTplTaskSearch('');
+    setTplTaskShowPicker(true);
+    setIsTplTaskModalOpen(true);
+  };
+
+  const openAddCropTaskModal = (farm: RegisteredCropField) => {
+    tap();
+    setTplTaskTargetFarm(farm);
+    setEditingTplTaskIdx(null);
+    setTplTaskDay('0');
     setTplTaskMethod(taskMethods[0]?.name || 'Foliar Spray');
     setTplTaskActivityType(taskMethods[0]?.activityType || 'SPRAY');
     setTplTaskNotes('');
@@ -584,6 +602,7 @@ export function ScheduleScreen() {
   const openEditTplTaskModal = (idx: number) => {
     const row = newTemplateTasks[idx];
     if (!row) return;
+    setTplTaskTargetFarm(null);
     setEditingTplTaskIdx(idx);
     setTplTaskDay(row.dayNumber);
     setTplTaskMethod(row.taskType || row.taskTitle || 'Foliar Spray');
@@ -595,7 +614,7 @@ export function ScheduleScreen() {
     setIsTplTaskModalOpen(true);
   };
 
-  const handleSaveTplTask = () => {
+  const handleSaveTplTask = async () => {
     const itemsFormatted = tplTaskItems
       .filter((x) => x.item.trim())
       .map((x) => `${x.item.trim()} (${(x.qty || '1').trim()} ${x.unit})`);
@@ -603,8 +622,54 @@ export function ScheduleScreen() {
     if (itemsFormatted.length > 0) descParts.push(`Items: ${itemsFormatted.join(', ')}`);
     if (tplTaskNotes.trim()) descParts.push(tplTaskNotes.trim());
     const finalDesc = descParts.join('\n');
+    const dayNum = Math.max(0, parseInt(tplTaskDay, 10) || 0);
+
+    if (tplTaskTargetFarm) {
+      const todayBase = new Date();
+      todayBase.setHours(0, 0, 0, 0);
+      const targetDateObj = calculateTaskDateObj(todayBase, dayNum);
+      const y = targetDateObj.getFullYear();
+      const m = String(targetDateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(targetDateObj.getDate()).padStart(2, '0');
+      const isoDate = `${y}-${m}-${d}`;
+      const displayDate = formatDateStr(targetDateObj);
+      const taskSummary = [...itemsFormatted, tplTaskNotes.trim()].filter(Boolean).join(', ') || tplTaskMethod;
+      const newLine = `[Day ${dayNum} · ${displayDate}]: [${tplTaskMethod}]: ${taskSummary}`;
+      const existingLines = (tplTaskTargetFarm.assignedSchedule || '').trim();
+      const updatedScheduleStr = existingLines ? `${existingLines}\n${newLine}` : `Advisory Crop Schedule\n${newLine}`;
+
+      try {
+        await bulkCreateSchedules.mutateAsync({
+          cropCycleId: tplTaskTargetFarm.id,
+          items: [
+            {
+              activityType: tplTaskActivityType,
+              title: tplTaskMethod,
+              description: finalDesc || undefined,
+              scheduledDate: isoDate,
+            },
+          ],
+        });
+        await updateCropSchedule.mutateAsync({
+          id: tplTaskTargetFarm.id,
+          assignedSchedule: updatedScheduleStr,
+        });
+        setIsTplTaskModalOpen(false);
+        setTplTaskTargetFarm(null);
+        if (Platform.OS === 'web') {
+          showAppToast(`✅ Task added to ${tplTaskTargetFarm.cropName} (${displayDate})!`, 'success');
+        } else {
+          showAlert('Task Added ✅', `Added "${tplTaskMethod}" to ${tplTaskTargetFarm.cropName} for ${displayDate}.`);
+        }
+      } catch (err: any) {
+        const msg = err?.response?.data?.message ?? 'Could not add task to crop.';
+        Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Error', msg);
+      }
+      return;
+    }
+
     const nextRow = {
-      dayNumber: String(Math.max(0, parseInt(tplTaskDay, 10) || 0)),
+      dayNumber: String(dayNum),
       taskType: tplTaskMethod,
       activityType: tplTaskActivityType,
       taskTitle: tplTaskMethod,
@@ -1246,11 +1311,11 @@ export function ScheduleScreen() {
                         borderRadius: RADIUS.md,
                       }}
                       activeOpacity={0.8}
-                      onPress={() => openScheduleModal(farm)}
+                      onPress={() => openAddCropTaskModal(farm)}
                     >
                       <Ionicons name="create-outline" size={14} color={isLight ? '#1d4ed8' : '#60a5fa'} />
                       <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isLight ? '#1d4ed8' : '#60a5fa' }} numberOfLines={1}>
-                        Add / Edit
+                        Add / Edit Task
                       </Text>
                     </TouchableOpacity>
 
@@ -1607,23 +1672,11 @@ export function ScheduleScreen() {
             <View style={styles.modalHeaderRow}>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.modalTitle, { color: textColor }]}>{editingTemplateId ? '✏️ Edit Schedule Template' : '🛠️ Make Schedule Template'}</Text>
-                <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: subTextColor, marginTop: 2 }}>
-                  {editingTemplateId ? 'Update daywise tasks for this template' : 'Create daywise tasks (e.g. Day 1, 5, 8, 15...) for any crop name'}
-                </Text>
               </View>
               <TouchableOpacity style={[styles.closeBtn, { backgroundColor: isLight ? '#f1f5f9' : innerBg }]} onPress={() => { setIsMakeTemplateModalOpen(false); setEditingTemplateId(null); }}>
                 <Ionicons name="close" size={20} color={subTextColor} />
               </TouchableOpacity>
             </View>
-
-            <TouchableOpacity
-              style={[styles.quickAddDoseItemBtn, { borderColor: theme.primary }]}
-              activeOpacity={0.85}
-              onPress={() => setIsQuickAddDoseItemOpen(true)}
-            >
-              <Ionicons name="add-circle" size={15} color={theme.primary} />
-              <Text style={[styles.quickAddDoseItemBtnText, { color: theme.primary }]}>+ Add New Dose Item to Library</Text>
-            </TouchableOpacity>
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 8 }}>
               <Text style={{ fontSize: 12.5, fontFamily: FONT.bold, color: textColor }}>
@@ -1729,7 +1782,11 @@ export function ScheduleScreen() {
           <View style={[styles.modalCard, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder, maxHeight: '90%' }]}>
             <View style={styles.modalHeaderRow}>
               <Text style={[styles.modalTitle, { color: textColor, flex: 1 }]}>
-                {editingTplTaskIdx !== null ? 'Edit Template Task' : 'Add Task to Template'}
+                {tplTaskTargetFarm
+                  ? `Add Task to ${tplTaskTargetFarm.cropName}`
+                  : editingTplTaskIdx !== null
+                    ? 'Edit Template Task'
+                    : 'Add Task to Template'}
               </Text>
               <TouchableOpacity onPress={() => setIsTplTaskModalOpen(false)}>
                 <Ionicons name="close-circle" size={24} color={subTextColor} />
@@ -1842,6 +1899,27 @@ export function ScheduleScreen() {
                         );
                       })}
                   </ScrollView>
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={() => setIsQuickAddDoseItemOpen(true)}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 5,
+                      paddingVertical: 8,
+                      borderRadius: RADIUS.sm,
+                      backgroundColor: '#eff6ff',
+                      borderWidth: 1,
+                      borderColor: '#bfdbfe',
+                      marginTop: 2,
+                    }}
+                  >
+                    <Ionicons name="add-circle" size={15} color="#1d4ed8" />
+                    <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: '#1d4ed8' }}>
+                      + Add Dose Item
+                    </Text>
+                  </TouchableOpacity>
                 </View>
               ) : null}
 
@@ -1887,9 +1965,18 @@ export function ScheduleScreen() {
             </ScrollView>
             <TouchableOpacity
               style={[styles.modalSubmitBtn, { backgroundColor: theme.primary, marginTop: 10 }]}
+              disabled={bulkCreateSchedules.isPending || updateCropSchedule.isPending}
               onPress={handleSaveTplTask}
             >
-              <Text style={styles.modalSubmitBtnText}>{editingTplTaskIdx !== null ? 'Update Task' : 'Add Task to Template'}</Text>
+              <Text style={styles.modalSubmitBtnText}>
+                {tplTaskTargetFarm
+                  ? bulkCreateSchedules.isPending || updateCropSchedule.isPending
+                    ? 'Adding Task...'
+                    : 'Add Task to Crop'
+                  : editingTplTaskIdx !== null
+                    ? 'Update Task'
+                    : 'Add Task to Template'}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>

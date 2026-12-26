@@ -95,6 +95,8 @@ export function ThirdPartyServicesSection() {
   const [appSettingsForm, setAppSettingsForm] = useState<UpdateAppSettingsPayload>({});
   const [activeCategory, setActiveCategory] = useState<ServiceCategory>('GATEWAY');
   const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
+  const [showUpiDirectBox, setShowUpiDirectBox] = useState(false);
+  const [showRoutingBox, setShowRoutingBox] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Testing loading states
@@ -586,17 +588,25 @@ export function ThirdPartyServicesSection() {
               </View>
             </View>
 
-            {/* Direct NPCI UPI Master Credentials */}
+            {/* Direct NPCI UPI Master Credentials (Collapsible for compact UI) */}
             <View style={[styles.sectionSubCard, { backgroundColor: innerBg, borderColor: cardBorder }]}>
-              <View style={styles.sectionSubCardHeader}>
-                <Ionicons name="qr-code" size={17} color="#16a34a" />
-                <Text style={[styles.sectionSubCardTitle, { color: textColor }]}>
-                  Direct NPCI UPI Settings (0% Fee Bank Transfer)
-                </Text>
-                <View style={[styles.pillBadgeGreen, { backgroundColor: isLight ? '#dcfce7' : 'rgba(0,255,135,0.15)' }]}>
-                  <Text style={[styles.pillBadgeGreenText, { color: isLight ? '#15803d' : '#00ff87' }]}>0% MDR FEE</Text>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => setShowUpiDirectBox((v) => !v)}
+                style={[styles.sectionSubCardHeader, { justifyContent: 'space-between' }]}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                  <Ionicons name="qr-code" size={17} color="#16a34a" />
+                  <Text style={[styles.sectionSubCardTitle, { color: textColor }]}>
+                    Direct NPCI UPI Settings (0% Fee Bank Transfer)
+                  </Text>
+                  <View style={[styles.pillBadgeGreen, { backgroundColor: isLight ? '#dcfce7' : 'rgba(0,255,135,0.15)' }]}>
+                    <Text style={[styles.pillBadgeGreenText, { color: isLight ? '#15803d' : '#00ff87' }]}>0% MDR</Text>
+                  </View>
                 </View>
-              </View>
+                <Ionicons name={showUpiDirectBox ? 'chevron-up' : 'chevron-down'} size={17} color={subTextColor} />
+              </TouchableOpacity>
+              {showUpiDirectBox ? (
               <View style={styles.formGrid}>
                 <View style={styles.fieldCol}>
                   <Text style={[styles.fieldLabel, { color: textColor }]}>Company UPI ID / VPA</Text>
@@ -670,15 +680,45 @@ export function ThirdPartyServicesSection() {
                   </View>
                 </View>
               </View>
+              ) : null}
             </View>
 
             {/* Active Provider Specific Credentials */}
             <View style={[styles.sectionSubCard, { backgroundColor: innerBg, borderColor: cardBorder }]}>
-              <View style={styles.sectionSubCardHeader}>
-                <Ionicons name="key-outline" size={17} color={isLight ? '#16a34a' : '#00ff87'} />
-                <Text style={[styles.sectionSubCardTitle, { color: textColor }]}>
-                  {localConfig.gateway?.activeGateway || 'UPI_DIRECT'} Gateway API Credentials
-                </Text>
+              <View style={[styles.sectionSubCardHeader, { justifyContent: 'space-between' }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Ionicons name="key-outline" size={17} color={isLight ? '#16a34a' : '#00ff87'} />
+                  <Text style={[styles.sectionSubCardTitle, { color: textColor }]}>
+                    {localConfig.gateway?.activeGateway || 'UPI_DIRECT'} Gateway API Credentials
+                  </Text>
+                </View>
+                {localConfig.gateway?.activeGateway === 'RAZORPAY' ? (
+                  <View
+                    style={[
+                      styles.pillBadgeGreen,
+                      {
+                        backgroundColor: (localConfig.gateway?.providers?.razorpay?.keyId || '').startsWith('rzp_test_')
+                          ? 'rgba(234, 179, 8, 0.16)'
+                          : 'rgba(16, 185, 129, 0.16)',
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.pillBadgeGreenText,
+                        {
+                          color: (localConfig.gateway?.providers?.razorpay?.keyId || '').startsWith('rzp_test_')
+                            ? '#eab308'
+                            : '#10b981',
+                        },
+                      ]}
+                    >
+                      {(localConfig.gateway?.providers?.razorpay?.keyId || '').startsWith('rzp_test_')
+                        ? '⚡ TEST MODE'
+                        : '🟢 LIVE MODE'}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
 
               {/* Test Mode */}
@@ -925,8 +965,10 @@ export function ThirdPartyServicesSection() {
                     <View style={[styles.inputBox, { backgroundColor: cardBg, borderColor: cardBorder }]}>
                       <TextInput
                         style={[styles.textInput, { color: textColor }]}
-                        placeholder="rzp_live_..."
+                        placeholder="rzp_test_... or rzp_live_..."
                         placeholderTextColor={subTextColor}
+                        autoComplete="off"
+                        autoCapitalize="none"
                         value={localConfig.gateway.providers.razorpay.keyId}
                         onChangeText={(val) =>
                           setLocalConfig({
@@ -950,6 +992,7 @@ export function ThirdPartyServicesSection() {
                       <TextInput
                         style={[styles.textInput, { color: textColor }]}
                         placeholder="Razorpay Secret"
+                        autoComplete="off"
                         secureTextEntry={!showSecrets['rzp_secret']}
                         placeholderTextColor={subTextColor}
                         value={localConfig.gateway.providers.razorpay.keySecret}
@@ -977,13 +1020,46 @@ export function ThirdPartyServicesSection() {
                   </View>
 
                   <View style={styles.fieldCol}>
+                    <Text style={[styles.fieldLabel, { color: textColor }]}>Webhook Secret</Text>
+                    <View style={[styles.inputBox, { backgroundColor: cardBg, borderColor: cardBorder }]}>
+                      <TextInput
+                        style={[styles.textInput, { color: textColor }]}
+                        placeholder="fk_rzp_webhook_..."
+                        autoComplete="off"
+                        secureTextEntry={!showSecrets['rzp_webhook']}
+                        placeholderTextColor={subTextColor}
+                        value={(localConfig.gateway.providers.razorpay as any).webhookSecret || ''}
+                        onChangeText={(val) =>
+                          setLocalConfig({
+                            ...localConfig,
+                            gateway: {
+                              ...localConfig.gateway,
+                              providers: {
+                                ...localConfig.gateway.providers,
+                                razorpay: { ...localConfig.gateway.providers.razorpay, webhookSecret: val } as any,
+                              },
+                            },
+                          })
+                        }
+                      />
+                      <TouchableOpacity onPress={() => toggleSecret('rzp_webhook')}>
+                        <Ionicons
+                          name={showSecrets['rzp_webhook'] ? 'eye-off' : 'eye'}
+                          size={16}
+                          color={subTextColor}
+                        />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+
+                  <View style={styles.fieldCol}>
                     <Text style={[styles.fieldLabel, { color: textColor }]}>Razorpay Webhook Callback</Text>
                     <View style={[styles.inputBox, { backgroundColor: cardBg, borderColor: cardBorder }]}>
                       <Text style={[styles.readOnlyText, { color: subTextColor }]} numberOfLines={1}>
-                        https://api.farmsking.in/payments/webhook/razorpay
+                        https://farmsking.in/api/v1/razorpay/webhook
                       </Text>
                       <TouchableOpacity
-                        onPress={() => handleCopyValue('Razorpay Webhook', 'https://api.farmsking.in/payments/webhook/razorpay')}
+                        onPress={() => handleCopyValue('Razorpay Webhook', 'https://farmsking.in/api/v1/razorpay/webhook')}
                       >
                         <Ionicons name="copy-outline" size={16} color={isLight ? '#16a34a' : '#00ff87'} />
                       </TouchableOpacity>
@@ -1120,15 +1196,28 @@ export function ThirdPartyServicesSection() {
               )}
             </View>
 
-            {/* Domain Module Payment Routing */}
+            {/* Domain Module Payment Routing (Collapsible for compact UI) */}
             <View style={[styles.sectionSubCard, { backgroundColor: innerBg, borderColor: cardBorder }]}>
-              <View style={styles.sectionSubCardHeader}>
-                <Ionicons name="git-network-outline" size={17} color="#0284c7" />
-                <Text style={[styles.sectionSubCardTitle, { color: textColor }]}>
-                  Domain Module Checkout Routing & 0% Commission Rules
-                </Text>
-              </View>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => setShowRoutingBox((v) => !v)}
+                style={[styles.sectionSubCardHeader, { justifyContent: 'space-between' }]}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                  <Ionicons name="git-network-outline" size={17} color="#0284c7" />
+                  <Text style={[styles.sectionSubCardTitle, { color: textColor }]}>
+                    Domain Module Checkout Routing &amp; 0% Commission Rules
+                  </Text>
+                </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: subTextColor }}>
+                    {DOMAIN_PAYMENT_MODULES.length} Modules
+                  </Text>
+                  <Ionicons name={showRoutingBox ? 'chevron-up' : 'chevron-down'} size={17} color={subTextColor} />
+                </View>
+              </TouchableOpacity>
 
+              {showRoutingBox ? (
               <View style={styles.routingGrid}>
                 {DOMAIN_PAYMENT_MODULES.map((mod) => {
                   const currentGateway = localConfig.gateway?.routing?.[mod.routingKey] || 'UPI_DIRECT';
@@ -1243,6 +1332,7 @@ export function ThirdPartyServicesSection() {
                   );
                 })}
               </View>
+              ) : null}
             </View>
 
             {/* Customer Checkout Multi-Gateway Choices */}

@@ -2596,4 +2596,72 @@ export class AppSettingsService {
       message: 'Your inquiry has been submitted to our FarmsKing Support Desk.',
     };
   }
+
+  /**
+   * Ensure a partner has a sequential, immutable FarmsKing Membership / Registration ID
+   * in the format `FK-Reg.<seq>/<year>` starting at 101 (with 101 reserved for Dr. Sudhir Kumar Mahato).
+   */
+  async ensurePartnerMembershipId(userId: string, userName?: string): Promise<string> {
+    const appSetting = await this.get();
+    const existingFlags = ((appSetting as any)?.featureFlags as Record<string, any>) || {};
+    const memberships: Record<string, string> = { ...(existingFlags.partnerMemberships || {}) };
+    const doctorSettings: Record<string, any> = { ...(existingFlags.doctorSettings || {}) };
+
+    // Return existing valid FK-Reg. ID if already assigned
+    const existingId = memberships[userId] || doctorSettings[userId]?.icarRegistrationNumber;
+    if (typeof existingId === 'string' && existingId.startsWith('FK-Reg.')) {
+      if (!memberships[userId] || doctorSettings[userId]?.icarRegistrationNumber !== existingId) {
+        memberships[userId] = existingId;
+        doctorSettings[userId] = { ...(doctorSettings[userId] || {}), icarRegistrationNumber: existingId };
+        await this.prisma.appSetting.update({
+          where: { id: SINGLETON_ID },
+          data: { featureFlags: { ...existingFlags, partnerMemberships: memberships, doctorSettings } },
+        });
+        this.cache = null;
+        this.rawCache = null;
+      }
+      return existingId;
+    }
+
+    const currentYear = new Date().getFullYear();
+    const isSudhir = /sudhir/i.test(userName || '') && /mahato/i.test(userName || '');
+    const usedValues = new Set(Object.values(memberships));
+
+    let assignedId: string;
+    let nextSeq = Number(existingFlags.partnerMembershipNextSeq ?? 102);
+    if (!Number.isFinite(nextSeq) || nextSeq < 102) nextSeq = 102;
+
+    if (isSudhir && !usedValues.has(`FK-Reg.101/${currentYear}`) && !usedValues.has('FK-Reg.101/2026')) {
+      assignedId = `FK-Reg.101/2026`;
+    } else {
+      let seq = nextSeq;
+      while (usedValues.has(`FK-Reg.${seq}/${currentYear}`)) {
+        seq += 1;
+      }
+      assignedId = `FK-Reg.${seq}/${currentYear}`;
+      nextSeq = seq + 1;
+    }
+
+    memberships[userId] = assignedId;
+    doctorSettings[userId] = {
+      ...(doctorSettings[userId] || {}),
+      icarRegistrationNumber: assignedId,
+    };
+
+    await this.prisma.appSetting.update({
+      where: { id: SINGLETON_ID },
+      data: {
+        featureFlags: {
+          ...existingFlags,
+          partnerMemberships: memberships,
+          partnerMembershipNextSeq: nextSeq,
+          doctorSettings,
+        },
+      },
+    });
+    this.cache = null;
+    this.rawCache = null;
+
+    return assignedId;
+  }
 }

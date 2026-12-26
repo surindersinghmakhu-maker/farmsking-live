@@ -3572,6 +3572,7 @@ export declare class UsersService implements OnModuleInit {
             reviewedAt: Date | null;
         };
         user: any;
+        membershipId: string | undefined;
         message: string;
     }>;
     rejectPartnerApplication(caller: AuthUser, applicationId: string, reason: string): Promise<{

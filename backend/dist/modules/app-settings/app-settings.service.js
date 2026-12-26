@@ -2397,6 +2397,63 @@ let AppSettingsService = AppSettingsService_1 = class AppSettingsService {
             message: 'Your inquiry has been submitted to our FarmsKing Support Desk.',
         };
     }
+    async ensurePartnerMembershipId(userId, userName) {
+        const appSetting = await this.get();
+        const existingFlags = appSetting?.featureFlags || {};
+        const memberships = { ...(existingFlags.partnerMemberships || {}) };
+        const doctorSettings = { ...(existingFlags.doctorSettings || {}) };
+        const existingId = memberships[userId] || doctorSettings[userId]?.icarRegistrationNumber;
+        if (typeof existingId === 'string' && existingId.startsWith('FK-Reg.')) {
+            if (!memberships[userId] || doctorSettings[userId]?.icarRegistrationNumber !== existingId) {
+                memberships[userId] = existingId;
+                doctorSettings[userId] = { ...(doctorSettings[userId] || {}), icarRegistrationNumber: existingId };
+                await this.prisma.appSetting.update({
+                    where: { id: SINGLETON_ID },
+                    data: { featureFlags: { ...existingFlags, partnerMemberships: memberships, doctorSettings } },
+                });
+                this.cache = null;
+                this.rawCache = null;
+            }
+            return existingId;
+        }
+        const currentYear = new Date().getFullYear();
+        const isSudhir = /sudhir/i.test(userName || '') && /mahato/i.test(userName || '');
+        const usedValues = new Set(Object.values(memberships));
+        let assignedId;
+        let nextSeq = Number(existingFlags.partnerMembershipNextSeq ?? 102);
+        if (!Number.isFinite(nextSeq) || nextSeq < 102)
+            nextSeq = 102;
+        if (isSudhir && !usedValues.has(`FK-Reg.101/${currentYear}`) && !usedValues.has('FK-Reg.101/2026')) {
+            assignedId = `FK-Reg.101/2026`;
+        }
+        else {
+            let seq = nextSeq;
+            while (usedValues.has(`FK-Reg.${seq}/${currentYear}`)) {
+                seq += 1;
+            }
+            assignedId = `FK-Reg.${seq}/${currentYear}`;
+            nextSeq = seq + 1;
+        }
+        memberships[userId] = assignedId;
+        doctorSettings[userId] = {
+            ...(doctorSettings[userId] || {}),
+            icarRegistrationNumber: assignedId,
+        };
+        await this.prisma.appSetting.update({
+            where: { id: SINGLETON_ID },
+            data: {
+                featureFlags: {
+                    ...existingFlags,
+                    partnerMemberships: memberships,
+                    partnerMembershipNextSeq: nextSeq,
+                    doctorSettings,
+                },
+            },
+        });
+        this.cache = null;
+        this.rawCache = null;
+        return assignedId;
+    }
 };
 exports.AppSettingsService = AppSettingsService;
 exports.AppSettingsService = AppSettingsService = AppSettingsService_1 = __decorate([

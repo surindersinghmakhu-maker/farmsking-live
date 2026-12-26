@@ -2549,6 +2549,7 @@ export declare class UsersController {
             reviewedAt: Date | null;
         };
         user: any;
+        membershipId: string | undefined;
         message: string;
     }>;
     rejectPartnerApplication(user: AuthUser, id: string, reason: string): Promise<{

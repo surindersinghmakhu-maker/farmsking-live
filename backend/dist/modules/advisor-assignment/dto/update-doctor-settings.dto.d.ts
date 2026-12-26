@@ -1,4 +1,9 @@
 export declare class UpdateDoctorSettingsDto {
+    advisorId?: string;
+    advisorName?: string;
+    advisorMobile?: string;
+    advisorKingId?: string;
+    updatedAt?: string;
     showMobileNumber?: boolean;
     enableWhatsApp?: boolean;
     enableGsmCalling?: boolean;
@@ -58,6 +63,7 @@ export declare class UpdateDoctorSettingsDto {
     videoAllowed12Months?: boolean;
     cropSeasonPlanEnabled?: boolean;
     cropSeasonFee?: number;
+    cropSeasonDays?: number;
     cropSeasonCallLimit?: number;
     cropSeasonVideoAllowed?: boolean;
     singleConsultationPlanEnabled?: boolean;

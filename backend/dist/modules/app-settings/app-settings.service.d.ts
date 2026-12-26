@@ -348,4 +348,5 @@ export declare class AppSettingsService {
         ticketId: string;
         message: string;
     }>;
+    ensurePartnerMembershipId(userId: string, userName?: string): Promise<string>;
 }

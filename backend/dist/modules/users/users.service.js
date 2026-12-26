@@ -2611,19 +2611,26 @@ let UsersService = UsersService_1 = class UsersService {
         catch (e) {
             console.warn('[ApprovePartnerApplication] Coupon/wallet provision notice:', e?.message);
         }
+        let membershipId;
         try {
-            await this.notificationsService.create(txResult.targetUser.id, client_1.NotificationType.SYSTEM, `Partner Application Approved (${existingApp.requestedRole})`, `Congratulations ${txResult.targetUser.name}! Your ${existingApp.requestedRole} role is now active on King ID ${txResult.targetUser.kingId}. Sign in via the Partner Login tab.`);
+            membershipId = await this.appSettingsService?.ensurePartnerMembershipId(txResult.targetUser.id, txResult.targetUser.name);
+        }
+        catch { }
+        const regLine = membershipId ? ` • Reg. No: ${membershipId}` : '';
+        try {
+            await this.notificationsService.create(txResult.targetUser.id, client_1.NotificationType.SYSTEM, `Partner Application Approved (${existingApp.requestedRole})`, `Congratulations ${txResult.targetUser.name}! Your ${existingApp.requestedRole} role is now active on King ID ${txResult.targetUser.kingId}${regLine}. Sign in via the Partner Login tab.`);
         }
         catch { }
         this.whatsappBotService
-            ?.sendDirectTextMessage(cleanMobile, `🎉 FarmsKing Partner Approved!\n\nHello ${txResult.targetUser.name}, your application for *${existingApp.requestedRole}* is *APPROVED*!\n🔑 King ID: ${txResult.targetUser.kingId}\n\nYou can now sign in via the Partner Login portal on FarmsKing.`)
+            ?.sendDirectTextMessage(cleanMobile, `🎉 FarmsKing Partner Approved!\n\nHello ${txResult.targetUser.name}, your application for *${existingApp.requestedRole}* is *APPROVED*!\n🔑 King ID: ${txResult.targetUser.kingId}${membershipId ? `\n🪪 Reg. No: ${membershipId}` : ''}\n\nYou can now sign in via the Partner Login portal on FarmsKing.`)
             .catch(() => { });
         const { passwordHash: _ph, ...safeApp } = txResult.updatedApplication;
         return {
             success: true,
             application: safeApp,
             user: txResult.targetUser,
-            message: `${txResult.targetUser.name} approved as ${existingApp.requestedRole} (King ID: ${txResult.targetUser.kingId}).`,
+            membershipId,
+            message: `${txResult.targetUser.name} approved as ${existingApp.requestedRole} (King ID: ${txResult.targetUser.kingId}${regLine}).`,
         };
     }
     async rejectPartnerApplication(caller, applicationId, reason) {

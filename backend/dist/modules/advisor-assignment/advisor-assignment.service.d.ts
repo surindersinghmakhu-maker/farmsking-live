@@ -944,6 +944,7 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         videoAllowed12Months: any;
         cropSeasonPlanEnabled: any;
         cropSeasonFee: any;
+        cropSeasonDays: any;
         cropSeasonCallLimit: any;
         cropSeasonVideoAllowed: any;
         singleConsultationPlanEnabled: any;
@@ -957,13 +958,13 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         workingHoursEnd: any;
         emergencyConsultation: any;
         welcomeGreeting: any;
-        icarRegistrationNumber: any;
+        icarRegistrationNumber: string;
         qualificationTitle: any;
         maxFarmerCapacity: any;
         certifiedAt: any;
         testPassedDate: any;
     }>;
-    updateDoctorSettings(user: AuthUser, dto: any, targetAdvisorId?: string): Promise<{
+    updateDoctorSettings(user: AuthUser, rawDto: any, targetAdvisorId?: string): Promise<{
         advisorId: string;
         advisorName: string;
         advisorMobile: string;
@@ -1027,6 +1028,7 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         videoAllowed12Months: any;
         cropSeasonPlanEnabled: any;
         cropSeasonFee: any;
+        cropSeasonDays: any;
         cropSeasonCallLimit: any;
         cropSeasonVideoAllowed: any;
         singleConsultationPlanEnabled: any;
@@ -1040,7 +1042,7 @@ export declare class AdvisorAssignmentService implements OnApplicationBootstrap 
         workingHoursEnd: any;
         emergencyConsultation: any;
         welcomeGreeting: any;
-        icarRegistrationNumber: any;
+        icarRegistrationNumber: string;
         qualificationTitle: any;
         maxFarmerCapacity: any;
         certifiedAt: any;

@@ -81,6 +81,7 @@ export interface DoctorSettingsResponse {
 
   cropSeasonPlanEnabled: boolean;
   cropSeasonFee: number;
+  cropSeasonDays?: number;
   cropSeasonCallLimit: number;
   cropSeasonVideoAllowed: boolean;
 

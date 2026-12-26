@@ -1,6 +1,27 @@
 import { IsBoolean, IsNumber, IsOptional, IsString, Min } from 'class-validator';
 
 export class UpdateDoctorSettingsDto {
+  // Read-only metadata fields returned by GET doctor-settings (ignored on save, kept for backwards compatibility)
+  @IsOptional()
+  @IsString()
+  advisorId?: string;
+
+  @IsOptional()
+  @IsString()
+  advisorName?: string;
+
+  @IsOptional()
+  @IsString()
+  advisorMobile?: string;
+
+  @IsOptional()
+  @IsString()
+  advisorKingId?: string;
+
+  @IsOptional()
+  @IsString()
+  updatedAt?: string;
+
   // 1. Contact Privacy & Communication Channels
   @IsOptional()
   @IsBoolean()
@@ -276,6 +297,11 @@ export class UpdateDoctorSettingsDto {
   @IsNumber()
   @Min(0)
   cropSeasonFee?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  cropSeasonDays?: number;
 
   @IsOptional()
   @IsNumber()

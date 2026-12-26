@@ -1293,7 +1293,12 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
             throw new common_1.NotFoundException('Advisor not found.');
         }
         const appSetting = await this.appSettingsService.get();
-        const storedDoctorSettings = appSetting.featureFlags?.doctorSettings?.[advisorId] || {};
+        const featureFlags = appSetting.featureFlags || {};
+        let storedDoctorSettings = featureFlags?.doctorSettings?.[advisorId] || {};
+        const existingRegNo = featureFlags?.partnerMemberships?.[advisorId] || storedDoctorSettings.icarRegistrationNumber;
+        const resolvedMembershipId = typeof existingRegNo === 'string' && existingRegNo.startsWith('FK-Reg.')
+            ? existingRegNo
+            : await this.appSettingsService.ensurePartnerMembershipId(advisor.id, advisor.name);
         return {
             advisorId,
             advisorName: advisor.name,
@@ -1358,6 +1363,7 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
             videoAllowed12Months: storedDoctorSettings.videoAllowed12Months ?? true,
             cropSeasonPlanEnabled: storedDoctorSettings.cropSeasonPlanEnabled ?? true,
             cropSeasonFee: storedDoctorSettings.cropSeasonFee ?? Number(advisor.feePerCropSeason ?? 499),
+            cropSeasonDays: storedDoctorSettings.cropSeasonDays ?? 120,
             cropSeasonCallLimit: storedDoctorSettings.cropSeasonCallLimit ?? 10,
             cropSeasonVideoAllowed: storedDoctorSettings.cropSeasonVideoAllowed ?? true,
             singleConsultationPlanEnabled: storedDoctorSettings.singleConsultationPlanEnabled ?? true,
@@ -1371,14 +1377,15 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
             workingHoursEnd: storedDoctorSettings.workingHoursEnd ?? '07:00 PM',
             emergencyConsultation: storedDoctorSettings.emergencyConsultation ?? true,
             welcomeGreeting: storedDoctorSettings.welcomeGreeting ?? 'Welcome to FarmsKing Agronomy Advisory. We are committed to protecting your crops and maximizing your yield.',
-            icarRegistrationNumber: storedDoctorSettings.icarRegistrationNumber ?? '',
+            icarRegistrationNumber: resolvedMembershipId,
             qualificationTitle: storedDoctorSettings.qualificationTitle ?? advisor.qualification ?? 'Certified Crop Doctor',
             maxFarmerCapacity: storedDoctorSettings.maxFarmerCapacity ?? 100,
             certifiedAt: storedDoctorSettings.certifiedAt ?? advisor.createdAt.toISOString(),
             testPassedDate: storedDoctorSettings.testPassedDate ?? storedDoctorSettings.certifiedAt ?? advisor.createdAt.toISOString(),
         };
     }
-    async updateDoctorSettings(user, dto, targetAdvisorId) {
+    async updateDoctorSettings(user, rawDto, targetAdvisorId) {
+        const { advisorId: _ignoreAdvisorId, advisorName: _ignoreAdvisorName, advisorMobile: _ignoreAdvisorMobile, advisorKingId: _ignoreAdvisorKingId, updatedAt: _ignoreUpdatedAt, ...dto } = rawDto || {};
         const advisorId = targetAdvisorId || user.id;
         const advisor = await this.prisma.user.findUnique({ where: { id: advisorId } });
         if (!advisor) {
@@ -1422,9 +1429,13 @@ let AdvisorAssignmentService = class AdvisorAssignmentService {
         const d3 = Number(dto.discount3Months ?? existingDoctorSettings[advisorId]?.discount3Months ?? 10);
         const d6 = Number(dto.discount6Months ?? existingDoctorSettings[advisorId]?.discount6Months ?? 15);
         const d12 = Number(dto.discount12Months ?? existingDoctorSettings[advisorId]?.discount12Months ?? 25);
+        const lockedRegNo = existingFlags?.partnerMemberships?.[advisorId] ||
+            existingDoctorSettings[advisorId]?.icarRegistrationNumber ||
+            (await this.appSettingsService.ensurePartnerMembershipId(advisor.id, advisor.name));
         const updatedSetting = {
             ...(existingDoctorSettings[advisorId] || {}),
             ...dto,
+            icarRegistrationNumber: lockedRegNo,
             certifiedAt: dto.certifiedAt || existingDoctorSettings[advisorId]?.certifiedAt || advisor.createdAt.toISOString(),
             testPassedDate: dto.testPassedDate || dto.certifiedAt || existingDoctorSettings[advisorId]?.testPassedDate || advisor.createdAt.toISOString(),
             monthlyFee: dto.monthlyPlan1Fee ?? dto.monthlyFee ?? existingDoctorSettings[advisorId]?.monthlyFee ?? baseMonthlyFee,

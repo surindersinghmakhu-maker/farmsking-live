@@ -852,6 +852,7 @@ export declare class AdvisorAssignmentController {
         videoAllowed12Months: any;
         cropSeasonPlanEnabled: any;
         cropSeasonFee: any;
+        cropSeasonDays: any;
         cropSeasonCallLimit: any;
         cropSeasonVideoAllowed: any;
         singleConsultationPlanEnabled: any;
@@ -865,7 +866,7 @@ export declare class AdvisorAssignmentController {
         workingHoursEnd: any;
         emergencyConsultation: any;
         welcomeGreeting: any;
-        icarRegistrationNumber: any;
+        icarRegistrationNumber: string;
         qualificationTitle: any;
         maxFarmerCapacity: any;
         certifiedAt: any;
@@ -935,6 +936,7 @@ export declare class AdvisorAssignmentController {
         videoAllowed12Months: any;
         cropSeasonPlanEnabled: any;
         cropSeasonFee: any;
+        cropSeasonDays: any;
         cropSeasonCallLimit: any;
         cropSeasonVideoAllowed: any;
         singleConsultationPlanEnabled: any;
@@ -948,7 +950,7 @@ export declare class AdvisorAssignmentController {
         workingHoursEnd: any;
         emergencyConsultation: any;
         welcomeGreeting: any;
-        icarRegistrationNumber: any;
+        icarRegistrationNumber: string;
         qualificationTitle: any;
         maxFarmerCapacity: any;
         certifiedAt: any;

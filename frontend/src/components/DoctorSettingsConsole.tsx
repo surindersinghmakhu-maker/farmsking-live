@@ -22,6 +22,7 @@ import type { DoctorSettingsResponse } from '@/src/api/doctorSettings.api';
 import { INITIAL_CROPS_LIST, CROP_CATEGORIES } from '@/constants/cropCategoriesData';
 import { showAppToast } from '@/src/components/GlobalToastHost';
 import { showAlert } from '@/src/utils/crossPlatformAlert';
+import { useLanguage } from '@/src/store/language-context';
 
 // All Indian crops available across FarmsKing
 const ALL_SYSTEM_CROPS_DEFAULT = INITIAL_CROPS_LIST.map((c) => c.name);
@@ -43,7 +44,9 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isCompact = width < 640;
+  const isDesktop = width >= 768;
   const { isLight, cardBg, cardBorder, textColor, subTextColor } = useExecutiveTheme();
+  const { t } = useLanguage();
   const { data: settings, isLoading } = useDoctorSettings(advisorId);
   const updateMutation = useUpdateDoctorSettings(advisorId);
 
@@ -51,6 +54,8 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
   const [activePlanTab, setActivePlanTab] = useState<'MONTHLY' | 'SEASON' | 'SINGLE'>('MONTHLY');
   const [form, setForm] = useState<Partial<DoctorSettingsResponse>>({});
   const [savedNotice, setSavedNotice] = useState(false);
+  const [cropPickerExpanded, setCropPickerExpanded] = useState(false);
+  const [expandedTier, setExpandedTier] = useState<1 | 2 | 3 | null>(1);
   const [customCropInput, setCustomCropInput] = useState('');
   const [selectedCropCategory, setSelectedCropCategory] = useState<string>('all');
   const [cropSearchQuery, setCropSearchQuery] = useState('');
@@ -215,8 +220,22 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
       const d6 = Number(form.discount6Months ?? 15);
       const d12 = Number(form.discount12Months ?? 25);
 
+      const {
+        advisorId: _aid,
+        advisorName: _aname,
+        advisorMobile: _amob,
+        advisorKingId: _akid,
+        updatedAt: _uat,
+        ...cleanForm
+      } = form as any;
+
       const payload = {
-        ...form,
+        ...cleanForm,
+        monthlyPlan1CropsLimit: Math.max(1, Number(cleanForm.monthlyPlan1CropsLimit ?? 1) || 1),
+        monthlyPlan2CropsLimit: Math.max(1, Number(cleanForm.monthlyPlan2CropsLimit ?? 3) || 3),
+        monthlyPlan3CropsLimit: Math.max(1, Number(cleanForm.monthlyPlan3CropsLimit ?? 5) || 5),
+        cropSeasonDays: Math.max(1, Number(cleanForm.cropSeasonDays ?? 120) || 120),
+        maxFarmerCapacity: Math.max(1, Number(cleanForm.maxFarmerCapacity ?? 100) || 100),
         monthlyFee: p1,
         fee3Months: Math.round(p1 * 3 * (1 - d3 / 100)),
         fee6Months: Math.round(p1 * 6 * (1 - d6 / 100)),
@@ -232,7 +251,10 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
         showAlert('Settings Saved', 'Your doctor settings and plans have been updated successfully.');
       }
     } catch (err: any) {
-      const msg = err?.response?.data?.message || 'Could not save doctor settings.';
+      const rawMsg = err?.response?.data?.message;
+      const msg = Array.isArray(rawMsg)
+        ? rawMsg.join(', ')
+        : rawMsg || 'Could not save doctor settings.';
       if (Platform.OS === 'web') showAppToast(msg, 'info');
       else showAlert('Error', msg);
     }
@@ -250,6 +272,7 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
   }
 
   return (
+    <View style={styles.outerShell}>
     <ScrollView style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       {/* Top heading and top Save button removed per UI request; bottom Save remains */}
 
@@ -386,14 +409,35 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
 
         <View style={[styles.timingRow, isCompact && { flexDirection: 'column', gap: 10 }]}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[styles.inputLabel, { color: subTextColor }]}>Registration No.</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+              <Text style={[styles.inputLabel, { color: subTextColor }]}>
+                {t('registrationNoLabel') || 'Registration No.'}
+              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(16, 185, 129, 0.14)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999 }}>
+                <Ionicons name="shield-checkmark" size={11} color="#10b981" />
+                <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#10b981' }}>
+                  {t('membershipIdBadge') || 'Membership ID'}
+                </Text>
+              </View>
+            </View>
             <TextInput
-              style={[styles.smallInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
+              style={[
+                styles.smallInput,
+                {
+                  color: textColor,
+                  borderColor: isLight ? '#cbd5e1' : '#334155',
+                  backgroundColor: isLight ? '#f1f5f9' : 'rgba(15, 23, 42, 0.6)',
+                  fontFamily: FONT.bold,
+                },
+              ]}
               value={form.icarRegistrationNumber || ''}
-              placeholder="ICAR-DOC-2026-8812"
+              placeholder="FK-Reg.101/2026"
               placeholderTextColor={subTextColor}
-              onChangeText={(v) => setForm((prev) => ({ ...prev, icarRegistrationNumber: v }))}
+              editable={false}
             />
+            <Text style={{ fontSize: 10.5, color: subTextColor, marginTop: 4 }}>
+              {t('membershipIdHint') || 'Official FarmsKing Membership ID for awards, rewards & communication.'}
+            </Text>
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[styles.inputLabel, { color: subTextColor }]}>Max Farmers</Text>
@@ -452,9 +496,16 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
         </TouchableOpacity>
       </View>
 
-      {/* Crop Specialization (Bottom of Profile Tab) */}
+      {/* Crop Specialization (Collapsible Compact Picker in Profile Tab) */}
       <View style={[styles.sectionCard, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder }]}>
-        <View style={styles.sectionHeaderRow}>
+        <TouchableOpacity
+          style={[styles.sectionHeaderRow, { marginBottom: cropPickerExpanded ? 4 : 0 }]}
+          onPress={() => {
+            tap();
+            setCropPickerExpanded((prev) => !prev);
+          }}
+          activeOpacity={0.8}
+        >
           <View style={[styles.iconBadgeGreen, { backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.15)' }]}>
             <Ionicons name="leaf" size={18} color="#10b981" />
           </View>
@@ -462,11 +513,24 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
             <Text style={[styles.sectionTitle, { color: textColor }]}>
               Crop Specialization
             </Text>
-            <Text style={[styles.sectionSub, { color: subTextColor }]}>
-              Select all crops or pick specific categories
+            <Text style={[styles.sectionSub, { color: subTextColor }]} numberOfLines={1}>
+              {cropPickerExpanded ? 'Select all crops or pick specific categories' : (t('tapToConfigureCrops') || 'Tap to configure supported crops')}
             </Text>
           </View>
-        </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ backgroundColor: 'rgba(16, 185, 129, 0.14)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 }}>
+              <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: '#10b981' }}>
+                {form.allCropsSelected
+                  ? (t('allCropsLabel') || 'All Crops')
+                  : `${(form.specializedCrops || []).length} ${t('cropsSelectedLabel') || 'Selected'}`}
+              </Text>
+            </View>
+            <Ionicons name={cropPickerExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={subTextColor} />
+          </View>
+        </TouchableOpacity>
+
+        {cropPickerExpanded && (
+          <>
 
         {/* Mode Selector Segmented Pill */}
         <View
@@ -764,6 +828,8 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
             </View>
           </>
         )}
+          </>
+        )}
       </View>
         </>
       ) : activeCPanelTab === 'PLANS' ? (
@@ -788,7 +854,7 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
             <View style={{ flexDirection: 'row', gap: isCompact ? 6 : 8, marginTop: 4, marginBottom: 6 }}>
               {[
                 { tabKey: 'MONTHLY' as const, enabledKey: 'monthlyPlanEnabled' as const, title: 'Monthly', sub: '30d Bulk', color: '#3b82f6' },
-                { tabKey: 'SEASON' as const, enabledKey: 'cropSeasonPlanEnabled' as const, title: 'Season', sub: '120 Days', color: '#ea580c' },
+                { tabKey: 'SEASON' as const, enabledKey: 'cropSeasonPlanEnabled' as const, title: 'Season', sub: `${form.cropSeasonDays ?? 120} ${t('daysLabel') || 'Days'}`, color: '#ea580c' },
                 { tabKey: 'SINGLE' as const, enabledKey: 'singleConsultationPlanEnabled' as const, title: 'Quick', sub: '1-Time SOS', color: '#7c3aed' },
               ].map((opt) => {
                 const isSelectedTab = activePlanTab === opt.tabKey;
@@ -874,16 +940,24 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
 
               {form.monthlyPlanEnabled !== false && (
                 <View style={{ gap: 12 }}>
-                  {/* Tier 1 Card */}
+                  {/* Tier 1 Card (Collapsible 1-Row Header) */}
                   <View style={[styles.planBox, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: form.monthlyPlan1Enabled !== false ? (isLight ? '#93c5fd' : '#1e3a8a') : (isLight ? '#e2e8f0' : '#1e293b') }]}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <TouchableOpacity
+                      style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}
+                      onPress={() => { tap(); setExpandedTier((p) => (p === 1 ? null : 1)); }}
+                      activeOpacity={0.8}
+                    >
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
                         <View style={[styles.planDurationBadge, { backgroundColor: 'rgba(59, 130, 246, 0.15)' }]}>
-                          <Text style={[styles.planDurationText, { color: '#2563eb' }]}>TIER 1 · BASIC</Text>
+                          <Text style={[styles.planDurationText, { color: '#2563eb' }]}>TIER 1</Text>
                         </View>
                         <Text style={[styles.planBoxTitle, { color: form.monthlyPlan1Enabled !== false ? textColor : subTextColor, flex: 1 }]} numberOfLines={1}>
-                          {form.monthlyPlan1Name || 'Starter / Basic Care'}
+                          {form.monthlyPlan1Name || 'Basic Starter Care'}
                         </Text>
+                        <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: '#2563eb' }}>
+                          ₹{form.monthlyPlan1Fee ?? form.monthlyFee ?? 299}
+                        </Text>
+                        <Ionicons name={expandedTier === 1 ? 'chevron-up' : 'chevron-down'} size={16} color={subTextColor} />
                       </View>
                       <Switch
                         value={form.monthlyPlan1Enabled !== false}
@@ -891,9 +965,9 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                         trackColor={{ false: '#64748b', true: '#3b82f6' }}
                         thumbColor="#ffffff"
                       />
-                    </View>
+                    </TouchableOpacity>
 
-                    {form.monthlyPlan1Enabled !== false && (
+                    {form.monthlyPlan1Enabled !== false && expandedTier === 1 && (
                       <>
 
                     <View style={{ flexDirection: 'row', gap: 10, marginTop: 4, flexWrap: 'wrap' }}>
@@ -964,16 +1038,24 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                     )}
                   </View>
 
-                  {/* Tier 2 Card */}
+                  {/* Tier 2 Card (Collapsible 1-Row Header) */}
                   <View style={[styles.planBox, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: form.monthlyPlan2Enabled !== false ? (isLight ? '#a7f3d0' : '#065f46') : (isLight ? '#e2e8f0' : '#1e293b') }]}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <TouchableOpacity
+                      style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}
+                      onPress={() => { tap(); setExpandedTier((p) => (p === 2 ? null : 2)); }}
+                      activeOpacity={0.8}
+                    >
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
                         <View style={[styles.planDurationBadge, { backgroundColor: 'rgba(16, 185, 129, 0.15)' }]}>
-                          <Text style={[styles.planDurationText, { color: '#059669' }]}>TIER 2 · PRO</Text>
+                          <Text style={[styles.planDurationText, { color: '#059669' }]}>TIER 2</Text>
                         </View>
                         <Text style={[styles.planBoxTitle, { color: form.monthlyPlan2Enabled !== false ? textColor : subTextColor, flex: 1 }]} numberOfLines={1}>
                           {form.monthlyPlan2Name || 'Standard Pro Care'}
                         </Text>
+                        <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: '#059669' }}>
+                          ₹{form.monthlyPlan2Fee ?? 599}
+                        </Text>
+                        <Ionicons name={expandedTier === 2 ? 'chevron-up' : 'chevron-down'} size={16} color={subTextColor} />
                       </View>
                       <Switch
                         value={form.monthlyPlan2Enabled !== false}
@@ -981,9 +1063,9 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                         trackColor={{ false: '#64748b', true: '#10b981' }}
                         thumbColor="#ffffff"
                       />
-                    </View>
+                    </TouchableOpacity>
 
-                    {form.monthlyPlan2Enabled !== false && (
+                    {form.monthlyPlan2Enabled !== false && expandedTier === 2 && (
                       <>
 
                     <View style={{ flexDirection: 'row', gap: 10, marginTop: 4, flexWrap: 'wrap' }}>
@@ -1054,16 +1136,24 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                     )}
                   </View>
 
-                  {/* Tier 3 Card */}
+                  {/* Tier 3 Card (Collapsible 1-Row Header) */}
                   <View style={[styles.planBox, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: form.monthlyPlan3Enabled !== false ? (isLight ? '#fed7aa' : '#7c2d12') : (isLight ? '#e2e8f0' : '#1e293b') }]}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <TouchableOpacity
+                      style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}
+                      onPress={() => { tap(); setExpandedTier((p) => (p === 3 ? null : 3)); }}
+                      activeOpacity={0.8}
+                    >
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
                         <View style={[styles.planDurationBadge, { backgroundColor: 'rgba(249, 115, 22, 0.15)' }]}>
-                          <Text style={[styles.planDurationText, { color: '#ea580c' }]}>TIER 3 · VIP</Text>
+                          <Text style={[styles.planDurationText, { color: '#ea580c' }]}>TIER 3</Text>
                         </View>
                         <Text style={[styles.planBoxTitle, { color: form.monthlyPlan3Enabled !== false ? textColor : subTextColor, flex: 1 }]} numberOfLines={1}>
-                          {form.monthlyPlan3Name || 'Complete Farm VIP Care'}
+                          {form.monthlyPlan3Name || 'Complete Farm VIP'}
                         </Text>
+                        <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: '#ea580c' }}>
+                          ₹{form.monthlyPlan3Fee ?? 999}
+                        </Text>
+                        <Ionicons name={expandedTier === 3 ? 'chevron-up' : 'chevron-down'} size={16} color={subTextColor} />
                       </View>
                       <Switch
                         value={form.monthlyPlan3Enabled !== false}
@@ -1071,9 +1161,9 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                         trackColor={{ false: '#64748b', true: '#f97316' }}
                         thumbColor="#ffffff"
                       />
-                    </View>
+                    </TouchableOpacity>
 
-                    {form.monthlyPlan3Enabled !== false && (
+                    {form.monthlyPlan3Enabled !== false && expandedTier === 3 && (
                       <>
 
                     <View style={{ flexDirection: 'row', gap: 10, marginTop: 4, flexWrap: 'wrap' }}>
@@ -1363,7 +1453,9 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                   <Text style={[styles.planBoxTitle, { color: textColor }]} numberOfLines={1}>Crop Season Care</Text>
                   <View style={[styles.planDurationBadge, { backgroundColor: 'rgba(249, 115, 22, 0.14)' }]}>
-                    <Text style={[styles.planDurationText, { color: '#ea580c' }]}>120 Days</Text>
+                    <Text style={[styles.planDurationText, { color: '#ea580c' }]}>
+                      {form.cropSeasonDays ?? 120} {t('daysLabel') || 'Days'}
+                    </Text>
                   </View>
                 </View>
 
@@ -1388,6 +1480,22 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                         keyboardType="numeric"
                         value={String(form.cropSeasonFee ?? 499)}
                         onChangeText={(v) => setForm((prev) => ({ ...prev, cropSeasonFee: Number(v) || 0 }))}
+                      />
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={[styles.quotaLabel, { color: subTextColor }]}>
+                        {t('seasonDaysLabel') || 'Season Days'}
+                      </Text>
+                      <TextInput
+                        style={[styles.smallInput, { color: textColor, borderColor: isLight ? '#cbd5e1' : '#334155' }]}
+                        keyboardType="numeric"
+                        placeholder="120"
+                        placeholderTextColor={subTextColor}
+                        value={form.cropSeasonDays === 0 ? '' : String(form.cropSeasonDays ?? 120)}
+                        onChangeText={(v) => {
+                          const digits = v.replace(/\D/g, '');
+                          setForm((prev) => ({ ...prev, cropSeasonDays: digits ? Number(digits) : 0 }));
+                        }}
                       />
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
@@ -1611,12 +1719,12 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
               </View>
             </View>
 
-            <View style={styles.toggleList}>
+            <View style={[styles.toggleList, isDesktop && styles.toggleGrid]}>
               {/* 1. Hide/Show Mobile Number */}
-              <View style={[styles.toggleRow, { borderBottomColor: isLight ? '#f1f5f9' : '#1e293b' }]}>
-                <View style={{ flex: 1, minWidth: 0, paddingRight: 12 }}>
+              <View style={[styles.toggleGridItem, isDesktop && styles.toggleGridItemDesktop, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: isLight ? '#e2e8f0' : '#1e293b' }]}>
+                <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <Text style={[styles.toggleTitle, { color: textColor }]}>Show Mobile Number</Text>
+                    <Text style={[styles.toggleTitle, { color: textColor }]} numberOfLines={1}>Show Mobile Number</Text>
                     <View
                       style={[
                         styles.privacyTag,
@@ -1637,8 +1745,8 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
                       </Text>
                     </View>
                   </View>
-                  <Text style={[styles.toggleDesc, { color: subTextColor }]}>
-                    Hide to use encrypted in-app calls only
+                  <Text style={[styles.toggleDesc, { color: subTextColor }]} numberOfLines={1}>
+                    Hide for encrypted in-app calls only
                   </Text>
                 </View>
                 <Switch
@@ -1650,10 +1758,10 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
               </View>
 
               {/* 2. WhatsApp Messaging */}
-              <View style={[styles.toggleRow, { borderBottomColor: isLight ? '#f1f5f9' : '#1e293b' }]}>
-                <View style={{ flex: 1, minWidth: 0, paddingRight: 12 }}>
-                  <Text style={[styles.toggleTitle, { color: textColor }]}>WhatsApp</Text>
-                  <Text style={[styles.toggleDesc, { color: subTextColor }]}>
+              <View style={[styles.toggleGridItem, isDesktop && styles.toggleGridItemDesktop, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: isLight ? '#e2e8f0' : '#1e293b' }]}>
+                <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
+                  <Text style={[styles.toggleTitle, { color: textColor }]} numberOfLines={1}>WhatsApp</Text>
+                  <Text style={[styles.toggleDesc, { color: subTextColor }]} numberOfLines={1}>
                     Allow crop photos via WhatsApp
                   </Text>
                 </View>
@@ -1666,10 +1774,10 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
               </View>
 
               {/* 3. Direct GSM Calling */}
-              <View style={[styles.toggleRow, { borderBottomColor: isLight ? '#f1f5f9' : '#1e293b' }]}>
-                <View style={{ flex: 1, minWidth: 0, paddingRight: 12 }}>
-                  <Text style={[styles.toggleTitle, { color: textColor }]}>Phone Calls (GSM)</Text>
-                  <Text style={[styles.toggleDesc, { color: subTextColor }]}>
+              <View style={[styles.toggleGridItem, isDesktop && styles.toggleGridItemDesktop, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: isLight ? '#e2e8f0' : '#1e293b' }]}>
+                <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
+                  <Text style={[styles.toggleTitle, { color: textColor }]} numberOfLines={1}>Phone Calls (GSM)</Text>
+                  <Text style={[styles.toggleDesc, { color: subTextColor }]} numberOfLines={1}>
                     Allow direct SIM calls
                   </Text>
                 </View>
@@ -1682,10 +1790,10 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
               </View>
 
               {/* 4. In-App Audio Voice Calling */}
-              <View style={[styles.toggleRow, { borderBottomColor: isLight ? '#f1f5f9' : '#1e293b' }]}>
-                <View style={{ flex: 1, minWidth: 0, paddingRight: 12 }}>
-                  <Text style={[styles.toggleTitle, { color: textColor }]}>In-App Voice</Text>
-                  <Text style={[styles.toggleDesc, { color: subTextColor }]}>
+              <View style={[styles.toggleGridItem, isDesktop && styles.toggleGridItemDesktop, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: isLight ? '#e2e8f0' : '#1e293b' }]}>
+                <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
+                  <Text style={[styles.toggleTitle, { color: textColor }]} numberOfLines={1}>In-App Voice</Text>
+                  <Text style={[styles.toggleDesc, { color: subTextColor }]} numberOfLines={1}>
                     Encrypted VoIP audio calls
                   </Text>
                 </View>
@@ -1698,10 +1806,10 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
               </View>
 
               {/* 5. In-App Video Inspection Calling */}
-              <View style={[styles.toggleRow, { borderBottomWidth: 0 }]}>
-                <View style={{ flex: 1, minWidth: 0, paddingRight: 12 }}>
-                  <Text style={[styles.toggleTitle, { color: textColor }]}>In-App Video</Text>
-                  <Text style={[styles.toggleDesc, { color: subTextColor }]}>
+              <View style={[styles.toggleGridItem, isDesktop && styles.toggleGridItemDesktop, { backgroundColor: isLight ? '#f8fafc' : '#070f1a', borderColor: isLight ? '#e2e8f0' : '#1e293b' }]}>
+                <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
+                  <Text style={[styles.toggleTitle, { color: textColor }]} numberOfLines={1}>In-App Video</Text>
+                  <Text style={[styles.toggleDesc, { color: subTextColor }]} numberOfLines={1}>
                     Live HD video crop inspection
                   </Text>
                 </View>
@@ -1716,27 +1824,43 @@ export const DoctorSettingsConsole: React.FC<{ advisorId?: string; initialTab?: 
           </View>
         </>
       )}
-
-
-      {/* Bottom Save Action */}
-      <View style={{ alignItems: 'center', marginTop: 10, marginBottom: 30 }}>
-        <TouchableOpacity
-          style={[styles.bottomSaveBtn, updateMutation.isPending && { opacity: 0.7 }]}
-          disabled={updateMutation.isPending}
-          onPress={handleSave}
-          activeOpacity={0.85}
-        >
-          {updateMutation.isPending ? (
-            <ActivityIndicator color="#ffffff" size="small" />
-          ) : (
-            <>
-              <Ionicons name="checkmark-circle" size={18} color="#ffffff" />
-              <Text style={styles.bottomSaveBtnText}>Save All Doctor Settings</Text>
-            </>
-          )}
-        </TouchableOpacity>
-      </View>
     </ScrollView>
+
+    {/* Sticky Compact Save Bar */}
+    <View
+      style={[
+        styles.stickySaveBar,
+        {
+          backgroundColor: isLight ? 'rgba(255,255,255,0.96)' : 'rgba(9,14,23,0.96)',
+          borderTopColor: isLight ? '#e2e8f0' : '#1e293b',
+        },
+      ]}
+    >
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: textColor }} numberOfLines={1}>
+          {t('cpanelStickyHint') || 'C-Panel Settings & Plans'}
+        </Text>
+        <Text style={{ fontSize: 10.5, color: subTextColor }} numberOfLines={1}>
+          {form.icarRegistrationNumber ? `ID: ${form.icarRegistrationNumber}` : 'Ready to sync'}
+        </Text>
+      </View>
+      <TouchableOpacity
+        style={[styles.bottomSaveBtn, updateMutation.isPending && { opacity: 0.7 }]}
+        disabled={updateMutation.isPending}
+        onPress={handleSave}
+        activeOpacity={0.85}
+      >
+        {updateMutation.isPending ? (
+          <ActivityIndicator color="#ffffff" size="small" />
+        ) : (
+          <>
+            <Ionicons name="checkmark-circle" size={17} color="#ffffff" />
+            <Text style={styles.bottomSaveBtnText}>{t('saveSettingsBtn') || 'Save Settings'}</Text>
+          </>
+        )}
+      </TouchableOpacity>
+    </View>
+    </View>
   );
 };
 
@@ -1815,12 +1939,47 @@ const styles = StyleSheet.create({
     color: '#10b981',
   },
 
+  outerShell: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 960,
+    alignSelf: 'center',
+  },
   container: {
     flex: 1,
   },
   content: {
-    padding: SPACING.md,
-    gap: 16,
+    padding: 12,
+    paddingBottom: 88,
+    gap: 10,
+  },
+  stickySaveBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+  },
+  toggleGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  toggleGridItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    marginBottom: 6,
+  },
+  toggleGridItemDesktop: {
+    width: '48.8%',
+    marginBottom: 0,
   },
   center: {
     flex: 1,
@@ -1881,10 +2040,10 @@ const styles = StyleSheet.create({
     fontFamily: FONT.semiBold,
   },
   sectionCard: {
-    borderRadius: RADIUS.xl,
-    padding: 16,
-    borderWidth: 1.2,
-    gap: 12,
+    borderRadius: RADIUS.lg,
+    padding: 12,
+    borderWidth: 1,
+    gap: 10,
     ...premiumShadow('#000000', 'sm'),
   },
   sectionHeaderRow: {

@@ -25,7 +25,6 @@ import { CartProvider } from '@/src/store/cart-context';
 import { LanguageProvider } from '@/src/store/language-context';
 import { ExecutiveThemeProvider } from '@/src/store/theme-context';
 import { ExecutiveVaultProvider } from '@/src/portals/ExecutiveSecurityVault';
-import { SplashView } from '@/components/SplashView';
 import { AppFaviconGlobalizer } from '@/src/hooks/useAppSettings';
 import { WebKeyboardScrollGlobalizer } from '@/src/utils/webKeyboardScroll';
 import { AdminStepUpProvider } from '@/components/AdminStepUpProvider';
@@ -154,12 +153,8 @@ function RootNavigation() {
     }
   }, [isLoading, segmentsPath]);
 
-  if (isLoading) {
-    return <SplashView />;
-  }
-
   return (
-    <Stack>
+    <Stack initialRouteName="index">
       <Stack.Screen name="index" options={{ headerShown: false, title: 'FarmsKing - Admin Staff' }} />
       <Stack.Screen name="admin" options={{ headerShown: false, title: 'FarmsKing - Admin Staff' }} />
       <Stack.Screen name="staff" options={{ headerShown: false, title: 'FarmsKing - Admin Staff' }} />
@@ -198,18 +193,10 @@ export default function RootLayout() {
   const isReady = Platform.OS === 'web' || Boolean(loaded || fontError);
 
   useEffect(() => {
-    if (Platform.OS !== 'web' && isReady) {
+    if (Platform.OS !== 'web') {
       SplashScreen.hideAsync().catch(() => {});
     }
   }, [isReady]);
-
-  if (!isReady) {
-    return (
-      <QueryClientProvider client={queryClient}>
-        <SplashView />
-      </QueryClientProvider>
-    );
-  }
 
   // If shortcut webview mode is enabled on native mobile build
   if (process.env.EXPO_PUBLIC_WEBVIEW_MODE === 'true' && Platform.OS !== 'web') {

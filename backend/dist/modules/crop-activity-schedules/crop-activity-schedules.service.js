@@ -266,10 +266,26 @@ let CropActivitySchedulesService = class CropActivitySchedulesService {
     }
     async update(user, id, dto) {
         const activity = await this.findOneOrThrow(id);
+        this.assertCropCycleNotLocked(activity.cropCycle);
+        const ownerId = (0, effective_farmer_util_1.getEffectiveFarmerId)(user);
+        const isFarmerOwner = activity.cropCycle.plot.farm.ownerId === ownerId && !(0, auth_user_util_1.hasActiveRole)(user, client_1.Role.ADVISOR);
+        if (isFarmerOwner) {
+            await (0, supervisor_permission_util_1.assertSupervisorPermission)(this.prisma, user, 'spray', 'entry');
+            const nextStatus = dto.status;
+            return this.prisma.cropActivitySchedule.update({
+                where: { id },
+                data: {
+                    ...(nextStatus ? { status: nextStatus } : {}),
+                    ...(nextStatus === client_1.ActivityStatus.COMPLETED
+                        ? { completedAt: new Date(), completedById: user.id }
+                        : {}),
+                    ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+                },
+            });
+        }
         if (activity.cropCycle.assignedAdvisorId !== user.id) {
             await this.advisorAssignmentService.assertAdvisorAssignedToFarmer(user.id, activity.cropCycle.plot.farm.ownerId);
         }
-        this.assertCropCycleNotLocked(activity.cropCycle);
         const { scheduledDate, ...rest } = dto;
         const updated = await this.prisma.cropActivitySchedule.update({
             where: { id },

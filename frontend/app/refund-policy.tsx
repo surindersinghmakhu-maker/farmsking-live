@@ -157,11 +157,11 @@ export default function RefundPolicyScreen() {
                 <Ionicons name="refresh-circle-outline" size={18} color={isDay ? '#0284c7' : '#38bdf8'} />
               </View>
               <Text style={[styles.cardTitle, isDay ? styles.cardTitleDay : styles.cardTitleNight]}>
-                2. 7-Day Hassle-Free Returns & Replacements
+                2. Product-by-Product Returns &amp; Replacements (AgriStore)
               </Text>
             </View>
             <Text style={[styles.bodyText, isDay ? styles.bodyTextDay : styles.bodyTextNight]}>
-              Cultivators, farmers, and garden owners are eligible for a replacement or full refund within 7 days of verified delivery under any of the following circumstances:
+              Refund and return eligibility for AgriStore shopping products is determined strictly on a <Text style={{ fontFamily: FONT.bold }}>Product-by-Product basis</Text>. Each product listing clearly specifies whether that item is eligible for return/refund or is non-refundable. Where a product is marked eligible, cultivators, farmers, and garden owners may request a replacement or refund within 7 days of verified delivery under any of the following circumstances:
             </Text>
             <View style={styles.bulletList}>
               <View style={styles.bulletItem}>
@@ -248,8 +248,8 @@ export default function RefundPolicyScreen() {
               <View style={styles.bulletItem}>
                 <Text style={[styles.bulletDot, isDay ? styles.bulletDotDay : styles.bulletDotNight]}>•</Text>
                 <Text style={[styles.bulletText, isDay ? styles.bulletTextDay : styles.bulletTextNight]}>
-                  <Text style={{ fontFamily: FONT.bold }}>Farmer Platform Usage Plans &amp; 24-Hour Cancellation Window: </Text>
-                  Subscriptions activated by mistake can be cancelled within 24 hours of activation. 100% of the paid amount is credited back to the farmer's FarmsKing Wallet as Points (1 Point = ₹1 INR). No cash or bank refunds are permitted. Referral and partner commissions are held for 24 hours to guarantee zero misuse.
+                  <Text style={{ fontFamily: FONT.bold }}>Services, Consultations &amp; Software Plans (Strictly Non-Refundable): </Text>
+                  No refund of any kind (cash, bank, UPI, card, or wallet) is provided for digital services, Farmer Plans, Crop Care / Doctor / Garden Advisor plans, or consultation bookings once purchased or activated.
                 </Text>
               </View>
             </View>
@@ -286,15 +286,8 @@ export default function RefundPolicyScreen() {
               <View style={styles.bulletItem}>
                 <Text style={[styles.bulletDot, isDay ? styles.bulletDotDay : styles.bulletDotNight]}>•</Text>
                 <Text style={[styles.bulletText, isDay ? styles.bulletTextDay : styles.bulletTextNight]}>
-                  <Text style={{ fontFamily: FONT.bold }}>24-Hour Accidental Cancellation Window: </Text>
-                  If a plan was purchased by mistake, you can cancel it within 24 hours of activation via the app or support desk. 100% of the paid money will be refunded immediately into your FarmsKing Wallet as Points (1 Point = ₹1 INR). No cash/bank refunds are permitted under statutory guidelines.
-                </Text>
-              </View>
-              <View style={styles.bulletItem}>
-                <Text style={[styles.bulletDot, isDay ? styles.bulletDotDay : styles.bulletDotNight]}>•</Text>
-                <Text style={[styles.bulletText, isDay ? styles.bulletTextDay : styles.bulletTextNight]}>
-                  <Text style={{ fontFamily: FONT.bold }}>24-Hour Commission Verification Hold: </Text>
-                  Any partner, doctor, or agent referral commission generated from a farmer plan is held in verification status for 24 hours, releasing only after the 24-hour window concludes without cancellation.
+                  <Text style={{ fontFamily: FONT.bold }}>Strict No-Refund Policy on All Services &amp; Plans: </Text>
+                  All digital services, software plans (Farmer, Gardener, Crop Care / Doctor), and advisory consultations are strictly non-refundable. Once purchased or activated, no cash, bank, UPI, card, or wallet refund of any kind will be issued.
                 </Text>
               </View>
               <View style={styles.bulletItem}>
@@ -314,7 +307,7 @@ export default function RefundPolicyScreen() {
                 <Ionicons name="headset-outline" size={18} color={isDay ? '#4f46e5' : '#818cf8'} />
               </View>
               <Text style={[styles.cardTitle, isDay ? styles.cardTitleDay : styles.cardTitleNight]}>
-                5. Need Assistance with an Order Return?
+                6. Need Assistance with an Order Return?
               </Text>
             </View>
             <Text style={[styles.bodyText, isDay ? styles.bodyTextDay : styles.bodyTextNight]}>

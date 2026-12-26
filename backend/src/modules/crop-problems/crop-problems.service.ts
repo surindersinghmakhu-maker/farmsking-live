@@ -303,6 +303,16 @@ export class CropProblemsService {
     }
     const nextStatus = isOneTime ? CropProblemStatus.CLOSED : (status ?? CropProblemStatus.ADVISOR_RESPONDED);
 
+    if (advisorAudioUrl?.trim()) {
+      await this.prisma.cropProblemPhoto.create({
+        data: {
+          cropProblemId: id,
+          photoUrl: advisorAudioUrl.trim(),
+          caption: 'ADVISOR_SOLUTION_AUDIO',
+        },
+      });
+    }
+
     const updated = await this.prisma.cropProblem.update({
       where: { id },
       data: {
@@ -314,16 +324,6 @@ export class CropProblemsService {
       },
       include: DETAIL_INCLUDE,
     });
-
-    if (advisorAudioUrl?.trim()) {
-      await this.prisma.cropProblemPhoto.create({
-        data: {
-          cropProblemId: id,
-          photoUrl: advisorAudioUrl.trim(),
-          caption: 'ADVISOR_SOLUTION_AUDIO',
-        },
-      });
-    }
 
     // Credit doctor's wallet for paid Quick Consultation once prescription is delivered (deducting Admin Fee %, default 10%)
     const fee = Number((problem as any).appointmentFee ?? 0);
@@ -342,43 +342,20 @@ export class CropProblemsService {
       }
     }
 
-    // Auto-insert the recommended dose/product into the farmer's spray schedule on the doctor's recommended date
-    let insertedScheduleDate: Date | null = null;
-    if (dto.recommendedProduct?.trim() || dto.advisorResponse?.trim()) {
-      const parsedFollowUp = followUpDate ? new Date(followUpDate) : null;
-      insertedScheduleDate =
-        parsedFollowUp && !Number.isNaN(parsedFollowUp.getTime())
-          ? parsedFollowUp
-          : await this.pickSprayInsertDate(problem.cropCycleId);
-      await this.prisma.spraySchedule.create({
-        data: {
-          cropCycleId: problem.cropCycleId,
-          scheduledDate: insertedScheduleDate,
-          recommendedProduct: dto.recommendedProduct?.trim() || problem.title || 'Doctor Recommended Dose',
-          dosageInstructions: dto.advisorResponse,
-          createdByAdvisorId: user.id,
-          notes: `[CROP_PROBLEM:${id}] Advisor solution for reported problem: "${problem.title}"`,
-        },
-      });
-    }
-
-    const dateLabel = insertedScheduleDate
-      ? insertedScheduleDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-      : null;
+    // SOS solutions are shown directly under the "Solution" task button (not auto-added to Crop Schedule)
+    const insertedScheduleDate: Date | null = null;
 
     await this.notificationsService.create(
       problem.reportedById,
       NotificationType.CROP_PROBLEM_UPDATE,
-      isOneTime ? 'Prescription Ready - Request Closed' : '✅ Requirement Completed!',
+      isOneTime ? 'Prescription Ready - Request Closed' : '✅ SOS Solution Ready!',
       isOneTime
         ? `Dr. ${user.name} sent your prescription for "${problem.title}". Remedy: ${dto.advisorResponse ?? 'Check app for details'}. This request is now closed and you can rate the doctor.`
-        : `Dr. ${user.name} has completed your requirement for "${problem.title}". Remedy: ${dto.advisorResponse ?? 'Check app for details'}. Please review and confirm your experience.`,
+        : `Dr. ${user.name} sent the solution for "${problem.title}". Tap "Solution" to view, mark as done, and rate the doctor.`,
       { cropProblemId: id, action: 'CONFIRM_REVIEW', status: nextStatus },
     );
 
-    const chatText = dateLabel
-      ? `${dto.advisorResponse}\n\nSolution also added in your schedule (${dateLabel}).`
-      : dto.advisorResponse;
+    const chatText = dto.advisorResponse;
     const message = await this.chatService.sendMessage(user, problem.reportedById, chatText);
     this.chatGateway.server.to(userRoom(user.id)).to(userRoom(problem.reportedById)).emit('new_message', message);
 
@@ -557,18 +534,6 @@ export class CropProblemsService {
       throw new BadRequestException('You can rate the doctor only after they send a solution.');
     }
 
-    // Gate star rating until the farmer marks the linked scheduled dose as COMPLETED
-    const linkedSchedule = await this.prisma.spraySchedule.findFirst({
-      where: {
-        cropCycleId: problem.cropCycleId,
-        notes: { contains: `[CROP_PROBLEM:${id}]` },
-      },
-      select: { status: true },
-    });
-    if (linkedSchedule && linkedSchedule.status !== 'COMPLETED') {
-      throw new BadRequestException('Please mark the scheduled dose as Done first before rating the doctor.');
-    }
-
     const updated = await this.prisma.cropProblem.update({
       where: { id },
       data: {
@@ -578,6 +543,22 @@ export class CropProblemsService {
         resolvedAt: problem.resolvedAt ?? new Date(),
       },
       include: DETAIL_INCLUDE,
+    });
+
+    // Record the completed SOS solution in Crop Activity Log so Doctor sees it in Crop Activities
+    await this.prisma.cropActivitySchedule.create({
+      data: {
+        cropCycleId: problem.cropCycleId,
+        activityType: 'SPRAY',
+        title: `SOS Done: ${problem.recommendedProduct?.trim() || problem.title || 'Doctor Solution'}`,
+        description: problem.advisorResponse || 'Doctor SOS solution applied by farmer.',
+        scheduledDate: new Date(),
+        status: 'COMPLETED',
+        completedAt: new Date(),
+        completedById: user.id,
+        createdByAdvisorId: problem.assignedAdvisorId || user.id,
+        notes: `[SOS_LOG:${id}] Rating: ${dto.rating}/5${dto.feedback?.trim() ? ` · ${dto.feedback.trim()}` : ''}`,
+      },
     });
 
     if (problem.assignedAdvisorId) {

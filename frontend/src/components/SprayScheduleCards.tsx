@@ -1,10 +1,13 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Platform, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Platform, Alert, Image, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { FONT, RADIUS, premiumShadow } from '@/constants/theme';
 import { useExecutiveTheme } from '@/src/store/theme-context';
+import { useLanguage } from '@/src/store/language-context';
 import { useSprayScheduleForCrop, useUpdateSprayScheduleItem } from '@/src/hooks/useSpraySchedules';
 import { useSchedulesForCropCycle, useUpdateSchedule } from '@/src/hooks/useCropActivitySchedules';
+import { useSprayItemTemplatesForMyAdvisor } from '@/src/hooks/useSprayItemTemplates';
+import { resolveMediaUrl } from '@/src/api/client';
 import { SprayScheduleItem } from '@/src/types/api';
 import { showAppToast } from '@/src/components/GlobalToastHost';
 
@@ -60,8 +63,10 @@ export function SprayScheduleCards({
   onPromptRating?: (cropCycleId: string) => void;
 }) {
   const { colors, isDark } = useExecutiveTheme();
+  const { t } = useLanguage();
   const { data: itemsRaw } = useSprayScheduleForCrop(cropCycleId);
   const { data: activitySchedulesRaw } = useSchedulesForCropCycle(cropCycleId);
+  const { data: advisorDoseItems } = useSprayItemTemplatesForMyAdvisor(true);
   const updateItemMutation = useUpdateSprayScheduleItem();
   const updateActivityMutation = useUpdateSchedule();
 
@@ -87,6 +92,7 @@ export function SprayScheduleCards({
     );
   }, [itemsRaw, activitySchedulesRaw]);
   const [isAltRevealed, setIsAltRevealed] = useState(false);
+  const [showMoreUpcoming, setShowMoreUpcoming] = useState(false);
 
   const autoSkippedIdsRef = useRef<Set<string>>(new Set());
 
@@ -148,6 +154,10 @@ export function SprayScheduleCards({
 
   const upcomingIdx = processedItems.findIndex((i) => i.status === 'PENDING' || i.status === 'OVERDUE');
   const upcoming = upcomingIdx === -1 ? null : processedItems[upcomingIdx];
+  const laterUpcoming =
+    upcomingIdx === -1
+      ? []
+      : processedItems.slice(upcomingIdx + 1).filter((i) => i.status === 'PENDING' || i.status === 'OVERDUE');
   const pastItems = upcomingIdx === -1 ? processedItems : processedItems.slice(0, upcomingIdx);
   const previous = pastItems.length > 0 ? pastItems[pastItems.length - 1] : null;
 
@@ -184,6 +194,25 @@ export function SprayScheduleCards({
       .map((s) => s.trim())
       .filter((s) => s && !/^\+\d+\s+more$/i.test(s)).length;
   })();
+  const upcomingDosePhotos = useMemo(() => {
+    if (!upcoming) return [];
+    const desc = String(upcoming.dosageInstructions || '');
+    const itemsLineMatch = desc.match(/Items:\s*([^\n]+)/i);
+    const sourceText = itemsLineMatch?.[1]?.trim() || upcoming.recommendedProduct || '';
+    if (!sourceText) return [];
+    const tokens = sourceText
+      .split(',')
+      .map((s) => s.replace(/\s*\+\d+\s+more$/i, '').trim())
+      .filter((s) => s && !/^\+\d+\s+more$/i.test(s));
+    return tokens.map((tok, idx) => {
+      const m = tok.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+      const cleanName = (m ? m[1] : tok).trim();
+      const tpl = (advisorDoseItems || []).find((d) => d.item.trim().toLowerCase() === cleanName.toLowerCase());
+      const photoUrl = tpl?.photoUrl ? resolveMediaUrl(tpl.photoUrl) || tpl.photoUrl : null;
+      return { key: `${cleanName}_${idx}`, label: tok, photoUrl };
+    });
+  }, [upcoming, advisorDoseItems]);
+
   const upcomingSummaryTitle = (() => {
     if (!upcoming) return 'Spray Item';
     if (upcomingItemsCount > 0) {
@@ -255,14 +284,14 @@ export function SprayScheduleCards({
               <Text style={[styles.sprayCardEyebrow, { color: '#ffffff' }]}>
                 {upcomingDaysLate > 0 ? 'Pending Crop Task:' : 'Upcoming Crop Task:'}
               </Text>
-              <Text style={[styles.sprayCardProductInline, { color: '#ffffff' }]} numberOfLines={1}>
+              <Text style={[styles.sprayCardProductInline, { color: '#ffffff' }]} numberOfLines={2}>
                 {upcomingSummaryTitle}
               </Text>
               {hasAlt ? <Ionicons name="information-circle-outline" size={13} color="rgba(255,255,255,0.9)" /> : null}
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.detailBtn} activeOpacity={0.8} onPress={() => onViewDetail(upcoming)}>
-              <Text style={styles.detailBtnText}>{upcomingItemsCount > 0 ? 'View Items & Photos' : 'Detail'}</Text>
+              <Text style={styles.detailBtnText}>{upcomingItemsCount > 0 ? t('viewDetailsAndPhotos', 'View Details & Photos') : 'View Details'}</Text>
               <Ionicons name="chevron-forward" size={12} color="#ffffff" />
             </TouchableOpacity>
           </View>
@@ -285,14 +314,56 @@ export function SprayScheduleCards({
             </View>
             {upcoming.dosageInstructions ? (
               <View style={styles.doseRow}>
-                <Ionicons name="flask-outline" size={12} color="#ffffff" />
-                <Text style={styles.doseText} numberOfLines={1}>
-                  Dose: {upcoming.dosageInstructions}
+                <Ionicons name="flask-outline" size={12} color="#ffffff" style={{ marginTop: 2 }} />
+                <Text style={[styles.doseText, { lineHeight: 16 }]}>
+                  {upcoming.dosageInstructions}
                 </Text>
               </View>
             ) : null}
-            {hasAlt && isAltRevealed ? (
-              <Text style={[styles.sprayCardAlt, { color: 'rgba(255,255,255,0.9)' }]} numberOfLines={2}>
+            {upcomingDosePhotos.some((d) => d.photoUrl) ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ marginTop: 6 }}
+                contentContainerStyle={{ gap: 8 }}
+              >
+                {upcomingDosePhotos.map((d) => (
+                  <TouchableOpacity
+                    key={d.key}
+                    activeOpacity={0.85}
+                    onPress={() => onViewDetail(upcoming)}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 6,
+                      backgroundColor: 'rgba(255,255,255,0.16)',
+                      borderRadius: 8,
+                      padding: 4,
+                      paddingRight: 8,
+                      borderWidth: 1,
+                      borderColor: 'rgba(255,255,255,0.28)',
+                    }}
+                  >
+                    {d.photoUrl ? (
+                      <Image
+                        source={{ uri: d.photoUrl }}
+                        style={{ width: 32, height: 32, borderRadius: 6, backgroundColor: '#ffffff' }}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <View style={{ width: 32, height: 32, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}>
+                        <Ionicons name="flask" size={15} color="#ffffff" />
+                      </View>
+                    )}
+                    <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#ffffff', maxWidth: 120 }} numberOfLines={2}>
+                      {d.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            ) : null}
+            {hasAlt ? (
+              <Text style={[styles.sprayCardAlt, { color: 'rgba(255,255,255,0.92)', marginTop: 4 }]}>
                 Alt: {altText}
               </Text>
             ) : null}
@@ -355,6 +426,67 @@ export function SprayScheduleCards({
           <Text style={[styles.sprayCardMeta, { color: '#94a3b8', marginTop: 6 }]}>Nothing scheduled</Text>
         </View>
       )}
+
+      {/* Next Upcoming Tasks Preview (so farmer can arrange medicines in advance) */}
+      {laterUpcoming.length > 0 ? (
+        <View style={{ borderRadius: RADIUS.md, borderWidth: 1, borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#cbd5e1', backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : '#f8fafc', padding: 10, gap: 6 }}>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => setShowMoreUpcoming((v) => !v)}
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+          >
+            <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: isDark ? '#e2e8f0' : '#0f172a' }}>
+              📅 {t('nextUpcomingTasks', 'Next Upcoming Tasks')} ({laterUpcoming.length})
+            </Text>
+            <Ionicons name={showMoreUpcoming ? 'chevron-up' : 'chevron-down'} size={15} color={isDark ? '#cbd5e1' : '#475569'} />
+          </TouchableOpacity>
+          {showMoreUpcoming ? (
+            <View style={{ gap: 6, marginTop: 2 }}>
+              {laterUpcoming.map((nextItem) => {
+                const dLabel = toLocalCalendarDate(nextItem.scheduledDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+                return (
+                  <View
+                    key={nextItem.id}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 8,
+                      padding: 8,
+                      borderRadius: RADIUS.sm,
+                      backgroundColor: isDark ? '#0f172a' : '#ffffff',
+                      borderWidth: 1,
+                      borderColor: isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0',
+                    }}
+                  >
+                    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                      <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: isDark ? '#f8fafc' : '#0f172a' }}>
+                        {nextItem.recommendedProduct || 'Scheduled Task'} ({dLabel})
+                      </Text>
+                      {nextItem.dosageInstructions ? (
+                        <Text style={{ fontSize: 11, fontFamily: FONT.medium, color: isDark ? '#94a3b8' : '#475569' }}>
+                          {nextItem.dosageInstructions}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => onViewDetail(nextItem)}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 5,
+                        borderRadius: RADIUS.pill,
+                        backgroundColor: accentColor,
+                      }}
+                    >
+                      <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#ffffff' }}>Details</Text>
+                    </TouchableOpacity>
+                  </View>
+                );
+              })}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
       {previous && previousOutcome ? (
         <View style={[styles.sprayCard, { backgroundColor: previousOutcome.bg, borderColor: previousOutcome.border }]}>

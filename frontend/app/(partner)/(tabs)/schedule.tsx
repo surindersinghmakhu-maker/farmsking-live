@@ -934,12 +934,10 @@ export function ScheduleScreen() {
   const handleDeleteTemplate = (tplId: string) => {
     tap();
     const tpl = (templates || [])?.find((t) => t.id === tplId);
-    const doDelete = () => {
-      setTemplates((prev) => {
-        const next = prev.filter((t) => t.id !== tplId);
-        saveAdvisoryTemplates(next, doctorKey);
-        return next;
-      });
+    const doDelete = async () => {
+      const next = templates.filter((t) => t.id !== tplId);
+      setTemplates(next);
+      await saveAdvisoryTemplates(next, doctorKey);
     };
     if (Platform.OS === 'web') {
       if (confirm(`Delete template "${tpl?.templateName}"? This action cannot be undone.`)) {
@@ -967,14 +965,16 @@ export function ScheduleScreen() {
     setIsMakeTemplateModalOpen(true);
   };
 
-  const handleSaveNewTemplate = () => {
+  const handleSaveNewTemplate = async () => {
     if (!newTemplateName.trim()) {
-      showAlert('Name Required', 'Please enter a template name.');
+      Platform.OS === 'web'
+        ? showAppToast('Please enter a template name.', 'error')
+        : showAlert('Name Required', 'Please enter a template name.');
       return;
     }
 
     const parsedTasks: TemplateDayTask[] = newTemplateTasks
-      .filter((t) => t.items.length > 0 || t.taskTitle.trim().length > 0)
+      .filter((t) => t.items.length > 0 || t.taskTitle.trim().length > 0 || (t.taskType || '').trim().length > 0)
       .map((t, idx) => ({
         id: Date.now().toString() + idx,
         dayNumber: Math.max(0, parseInt(t.dayNumber, 10) || 0),
@@ -986,27 +986,26 @@ export function ScheduleScreen() {
       .sort((a, b) => a.dayNumber - b.dayNumber);
 
     if (parsedTasks.length === 0) {
-      showAlert('Tasks Required', 'Please add at least 1 daywise task.');
+      Platform.OS === 'web'
+        ? showAppToast('Please add at least 1 daywise task.', 'error')
+        : showAlert('Tasks Required', 'Please add at least 1 daywise task.');
       return;
     }
 
     if (editingTemplateId) {
-      // Update existing template
-      setTemplates((prev) => {
-        const next = prev.map((t) =>
-          t.id === editingTemplateId
-            ? {
-                ...t,
-                templateName: newTemplateName.trim(),
-                targetCrop: newTemplateCrop.trim() || 'General Crop',
-                description: newTemplateDescription.trim() || undefined,
-                tasks: parsedTasks,
-              }
-            : t
-        );
-        saveAdvisoryTemplates(next, doctorKey);
-        return next;
-      });
+      const next = templates.map((t) =>
+        t.id === editingTemplateId
+          ? {
+              ...t,
+              templateName: newTemplateName.trim(),
+              targetCrop: newTemplateCrop.trim() || 'General Crop',
+              description: newTemplateDescription.trim() || undefined,
+              tasks: parsedTasks,
+            }
+          : t,
+      );
+      setTemplates(next);
+      await saveAdvisoryTemplates(next, doctorKey);
       setIsMakeTemplateModalOpen(false);
       setEditingTemplateId(null);
       setNewTemplateName('');
@@ -1019,7 +1018,6 @@ export function ScheduleScreen() {
         showAlert('Template Updated ✅', `Template "${newTemplateName.trim()}" has been updated.`);
       }
     } else {
-      // Create new template
       const created: AdvisoryTemplate = {
         id: Date.now().toString(),
         advisorKingId: user?.kingId || undefined,
@@ -1029,11 +1027,9 @@ export function ScheduleScreen() {
         tasks: parsedTasks,
       };
 
-      setTemplates((prev) => {
-        const next = [created, ...prev];
-        saveAdvisoryTemplates(next, doctorKey);
-        return next;
-      });
+      const next = [created, ...templates];
+      setTemplates(next);
+      await saveAdvisoryTemplates(next, doctorKey);
       setIsMakeTemplateModalOpen(false);
       setNewTemplateName('');
       setNewTemplateCrop('');

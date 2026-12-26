@@ -53,7 +53,7 @@ function shouldIgnoreArrowOrJumpKey(el: HTMLElement | null): boolean {
   if (!el || el === document.body || el === document.documentElement) return false;
   return Boolean(
     el.closest(
-      'video, audio, [role="menu"], [role="menubar"], [role="tablist"], [role="radiogroup"], [role="tree"], [role="grid"]'
+      'video, audio, [role="menu"], [role="menubar"], [role="radiogroup"], [role="tree"], [role="grid"]'
     )
   );
 }
@@ -269,10 +269,17 @@ function handleGlobalKeyDown(e: KeyboardEvent): void {
   const behavior: ScrollBehavior = e.repeat ? 'auto' : 'smooth';
   if (e.key === 'Home') {
     target.scrollTo({ top: 0, behavior });
+    if (target === document.scrollingElement) {
+      window.scrollTo({ top: 0, behavior });
+    }
     return;
   }
   if (e.key === 'End') {
-    target.scrollTo({ top: target.scrollHeight, behavior });
+    const maxTop = Math.max(0, target.scrollHeight - target.clientHeight);
+    target.scrollTo({ top: maxTop, behavior });
+    if (target === document.scrollingElement) {
+      window.scrollTo({ top: maxTop, behavior });
+    }
     return;
   }
 
@@ -375,7 +382,7 @@ export function WebKeyboardScrollGlobalizer() {
           })
         : null;
 
-    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('popstate', onPopState);
     document.addEventListener('focusin', onFocusIn, true);
     document.addEventListener('pointerdown', onPointerDown, true);
@@ -399,7 +406,7 @@ export function WebKeyboardScrollGlobalizer() {
         window.cancelAnimationFrame(mutationRaf);
       }
       observer?.disconnect();
-      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('popstate', onPopState);
       document.removeEventListener('focusin', onFocusIn, true);
       document.removeEventListener('pointerdown', onPointerDown, true);

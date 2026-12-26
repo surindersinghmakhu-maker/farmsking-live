@@ -44,6 +44,7 @@ import { AvailableAdvisor, CropProblem, SprayScheduleItem } from '@/src/types/ap
 import { useChatUnreadCount } from '@/src/hooks/useChat';
 import { SprayScheduleCards } from '@/src/components/SprayScheduleCards';
 import { SprayDetailCard } from '@/src/components/SprayDetailCard';
+import { useSprayItemTemplatesForMyAdvisor } from '@/src/hooks/useSprayItemTemplates';
 import { useSprayScheduleForCrop } from '@/src/hooks/useSpraySchedules';
 import { useSchedulesForCropCycle } from '@/src/hooks/useCropActivitySchedules';
 import { useCreateCallRequest, useMyPendingCallRequest } from '@/src/hooks/useCallRequests';
@@ -458,6 +459,8 @@ export function CropDoctorCareView({
   const [viewingProblemPhoto, setViewingProblemPhoto] = useState<string | null>(null);
   const [farmerRatingVal, setFarmerRatingVal] = useState<number>(5);
   const [farmerFeedbackVal, setFarmerFeedbackVal] = useState<string>('');
+  const [sosMarkedDoneIds, setSosMarkedDoneIds] = useState<Record<string, boolean>>({});
+  const { data: advisorDoseItems } = useSprayItemTemplatesForMyAdvisor(true);
 
   const activeProblemByCropId = useMemo(() => {
     const map = new Map<string, CropProblem>();
@@ -470,7 +473,7 @@ export function CropDoctorCareView({
   const unratedSolvedProblemByCropId = useMemo(() => {
     const map = new Map<string, CropProblem>();
     (myCropProblems ?? []).forEach((p) => {
-      if ((p.status === 'ADVISOR_RESPONDED' || p.status === 'RESOLVED') && !p.farmerRating && p.doseCompleted !== false) {
+      if ((p.status === 'ADVISOR_RESPONDED' || p.status === 'RESOLVED') && !p.farmerRating) {
         if (!map.has(p.cropCycleId)) map.set(p.cropCycleId, p);
       }
     });
@@ -2721,7 +2724,7 @@ export function CropDoctorCareView({
                                       unratedSolvedProb && styles.problemReportChipTextSolved,
                                     ]}
                                   >
-                                    {activeProb ? 'Pending' : unratedSolvedProb ? 'Solved · Rate' : 'Free SOS'}
+                                    {activeProb ? 'Pending' : unratedSolvedProb ? 'Solution' : 'Free SOS'}
                                   </Text>
                                 </TouchableOpacity>
                               );
@@ -3289,47 +3292,71 @@ export function CropDoctorCareView({
                           Doctor: Dr. {appt.assignedAdvisor?.name || 'Assigned Doctor'}
                         </Text>
 
-                        {appt.advisorResponse ? (
-                          <View style={{ marginTop: 8, padding: 8, borderRadius: RADIUS.md, backgroundColor: isDark ? 'rgba(16, 185, 129, 0.1)' : '#ecfdf5' }}>
-                            <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#10b981' }}>Prescription & Remedy:</Text>
-                            <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: isDark ? '#e2e8f0' : '#0f172a', marginTop: 2 }}>
-                              {appt.advisorResponse}
-                            </Text>
-                            {appt.recommendedProduct ? (
-                              <View style={{ marginTop: 6, gap: 4 }}>
-                                <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#38bdf8' : '#0284c7' }}>
-                                  🧪 Recommended Dose Items:
+                        {(() => {
+                          const doctorAudio = (appt.photos || []).find(
+                            (p: any) => p.caption === 'ADVISOR_SOLUTION_AUDIO',
+                          );
+                          const hasSolution = Boolean(appt.advisorResponse || appt.recommendedProduct || doctorAudio);
+                          if (!hasSolution) return null;
+                          return (
+                            <View style={{ marginTop: 8, padding: 8, borderRadius: RADIUS.md, backgroundColor: isDark ? 'rgba(16, 185, 129, 0.1)' : '#ecfdf5' }}>
+                              <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#10b981' }}>Prescription & Remedy:</Text>
+                              {appt.advisorResponse ? (
+                                <Text style={{ fontSize: 12, fontFamily: FONT.medium, color: isDark ? '#e2e8f0' : '#0f172a', marginTop: 2 }}>
+                                  {appt.advisorResponse}
                                 </Text>
-                                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                                  {appt.recommendedProduct
-                                    .split(',')
-                                    .map((part: string) => part.trim())
-                                    .filter(Boolean)
-                                    .map((itemText: string, idx: number) => (
-                                      <View
-                                        key={`${appt.id}_rec_${idx}`}
-                                        style={{
-                                          paddingHorizontal: 8,
-                                          paddingVertical: 4,
-                                          borderRadius: RADIUS.sm,
-                                          backgroundColor: isDark ? 'rgba(56, 189, 248, 0.14)' : '#e0f2fe',
-                                          borderWidth: 1,
-                                          borderColor: isDark ? 'rgba(56, 189, 248, 0.35)' : '#7dd3fc',
-                                        }}
-                                      >
-                                        <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#bae6fd' : '#0369a1' }}>
-                                          • {itemText}
-                                        </Text>
-                                      </View>
-                                    ))}
+                              ) : null}
+                              {appt.recommendedProduct ? (
+                                <View style={{ marginTop: 6, gap: 4 }}>
+                                  <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: isDark ? '#38bdf8' : '#0284c7' }}>
+                                    🧪 {t('recommendedDoseItems', 'Recommended Dose Items:')}
+                                  </Text>
+                                  <View style={{ gap: 6 }}>
+                                    {appt.recommendedProduct
+                                      .split(',')
+                                      .map((part: string) => part.trim())
+                                      .filter(Boolean)
+                                      .map((itemText: string, idx: number) => {
+                                        const m = itemText.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+                                        const cleanName = (m ? m[1] : itemText).trim();
+                                        const tpl = (advisorDoseItems || []).find(
+                                          (d) => d.item.trim().toLowerCase() === cleanName.toLowerCase(),
+                                        );
+                                        const itemPhoto = tpl?.photoUrl ? resolveMediaUrl(tpl.photoUrl) || tpl.photoUrl : null;
+                                        return (
+                                          <View
+                                            key={`${appt.id}_rec_${idx}`}
+                                            style={{
+                                              flexDirection: 'row',
+                                              alignItems: 'center',
+                                              gap: 8,
+                                              paddingHorizontal: 8,
+                                              paddingVertical: 6,
+                                              borderRadius: RADIUS.sm,
+                                              backgroundColor: isDark ? 'rgba(56, 189, 248, 0.14)' : '#e0f2fe',
+                                              borderWidth: 1,
+                                              borderColor: isDark ? 'rgba(56, 189, 248, 0.35)' : '#7dd3fc',
+                                            }}
+                                          >
+                                            {itemPhoto ? (
+                                              <TouchableOpacity onPress={() => setViewingProblemPhoto(itemPhoto)}>
+                                                <Image
+                                                  source={{ uri: itemPhoto }}
+                                                  style={{ width: 34, height: 34, borderRadius: 6, borderWidth: 1, borderColor: '#7dd3fc' }}
+                                                  resizeMode="cover"
+                                                />
+                                              </TouchableOpacity>
+                                            ) : null}
+                                            <Text style={{ flex: 1, fontSize: 11.5, fontFamily: FONT.bold, color: isDark ? '#bae6fd' : '#0369a1' }}>
+                                              • {itemText}
+                                            </Text>
+                                          </View>
+                                        );
+                                      })}
+                                  </View>
                                 </View>
-                              </View>
-                            ) : null}
-                            {(() => {
-                              const doctorAudio = (appt.photos || []).find(
-                                (p: any) => p.caption === 'ADVISOR_SOLUTION_AUDIO',
-                              );
-                              return doctorAudio ? (
+                              ) : null}
+                              {doctorAudio ? (
                                 <View style={{ marginTop: 8 }}>
                                   <CropRemarksSection
                                     readOnly={true}
@@ -3337,14 +3364,14 @@ export function CropDoctorCareView({
                                     maxAudioSeconds={120}
                                     headingLabel={t('doctorVoiceSolution', 'Doctor Voice Solution')}
                                     remarksText=""
-                                    audioUri={doctorAudio.photoUrl}
+                                    audioUri={resolveMediaUrl(doctorAudio.photoUrl) || doctorAudio.photoUrl}
                                     cropName={appt.cropCycle?.cropName || 'Crop'}
                                   />
                                 </View>
-                              ) : null;
-                            })()}
-                          </View>
-                        ) : null}
+                              ) : null}
+                            </View>
+                          );
+                        })()}
 
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
                           {isOpen && (
@@ -3743,61 +3770,165 @@ export function CropDoctorCareView({
                   </Text>
                 </View>
 
-                {viewingProblem.photos && viewingProblem.photos.length > 0 ? (
-                  <View style={{ gap: 6 }}>
-                    <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#0f172a' }}>
-                      📷 Attached Disease Photos ({viewingProblem.photos.length}):
-                    </Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-                      {viewingProblem.photos.map((p: { id?: string; photoUrl: string }, idx: number) => {
-                        const fullUrl = resolveMediaUrl(p.photoUrl);
-                        return (
-                          <TouchableOpacity
-                            key={p.id || idx}
-                            activeOpacity={0.85}
-                            onPress={() => fullUrl && setViewingProblemPhoto(fullUrl)}
-                            style={{ position: 'relative', borderRadius: RADIUS.md, overflow: 'hidden', borderWidth: 1.5, borderColor: '#cbd5e1' }}
-                          >
-                            <Image source={{ uri: fullUrl }} style={{ width: 90, height: 90 }} />
-                            <View style={{ position: 'absolute', bottom: 4, right: 4, backgroundColor: 'rgba(0,0,0,0.65)', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 10, flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                              <Ionicons name="expand" size={11} color="#ffffff" />
-                              <Text style={{ color: '#fff', fontSize: 9, fontFamily: FONT.bold }}>Zoom</Text>
-                            </View>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </ScrollView>
-                  </View>
-                ) : null}
+                {(() => {
+                  const allPhotos = viewingProblem.photos || [];
+                  const isAudioCaption = (p: any) =>
+                    p.caption === 'ADVISOR_SOLUTION_AUDIO' ||
+                    p.caption === 'Farmer Voice Note' ||
+                    /\.(mp3|m4a|wav|ogg|aac|opus)(\?|$)/i.test(p.photoUrl || '');
+                  const diseasePhotos = allPhotos.filter((p: any) => !isAudioCaption(p));
+                  const farmerVoice = allPhotos.find((p: any) => p.caption === 'Farmer Voice Note');
+                  return (
+                    <>
+                      {diseasePhotos.length > 0 ? (
+                        <View style={{ gap: 6 }}>
+                          <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#0f172a' }}>
+                            📷 Attached Disease Photos ({diseasePhotos.length}):
+                          </Text>
+                          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                            {diseasePhotos.map((p: { id?: string; photoUrl: string }, idx: number) => {
+                              const fullUrl = resolveMediaUrl(p.photoUrl);
+                              return (
+                                <TouchableOpacity
+                                  key={p.id || idx}
+                                  activeOpacity={0.85}
+                                  onPress={() => fullUrl && setViewingProblemPhoto(fullUrl)}
+                                  style={{ position: 'relative', borderRadius: RADIUS.md, overflow: 'hidden', borderWidth: 1.5, borderColor: '#cbd5e1' }}
+                                >
+                                  <Image source={{ uri: fullUrl }} style={{ width: 90, height: 90 }} />
+                                  <View style={{ position: 'absolute', bottom: 4, right: 4, backgroundColor: 'rgba(0,0,0,0.65)', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 10, flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                                    <Ionicons name="expand" size={11} color="#ffffff" />
+                                    <Text style={{ color: '#fff', fontSize: 9, fontFamily: FONT.bold }}>Zoom</Text>
+                                  </View>
+                                </TouchableOpacity>
+                              );
+                            })}
+                          </ScrollView>
+                        </View>
+                      ) : null}
+                      {farmerVoice ? (
+                        <CropRemarksSection
+                          readOnly={true}
+                          audioOnly={true}
+                          maxAudioSeconds={120}
+                          headingLabel="Your Voice Note"
+                          remarksText=""
+                          audioUri={resolveMediaUrl(farmerVoice.photoUrl) || farmerVoice.photoUrl}
+                          cropName={viewingProblem.cropCycle?.cropName || 'Crop'}
+                        />
+                      ) : null}
+                    </>
+                  );
+                })()}
 
-                {viewingProblem.advisorResponse ? (
-                  <View style={{ backgroundColor: '#f0fdf4', padding: 12, borderRadius: RADIUS.md, borderWidth: 1.5, borderColor: '#86efac', gap: 8 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <Ionicons name="checkmark-circle" size={18} color="#16a34a" />
-                      <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: '#15803d' }}>
-                        👨‍🌾 Advisor Solution & Prescription:
-                      </Text>
-                    </View>
-                    <Text style={{ fontSize: 12.5, fontFamily: FONT.medium, color: '#166534', lineHeight: 18 }}>
-                      {viewingProblem.advisorResponse}
-                    </Text>
+                {(() => {
+                  const doctorAudio = (viewingProblem.photos || []).find(
+                    (p: any) => p.caption === 'ADVISOR_SOLUTION_AUDIO',
+                  );
+                  const hasSolution = Boolean(viewingProblem.advisorResponse || viewingProblem.recommendedProduct || doctorAudio);
+                  if (!hasSolution) return null;
+                  return (
+                    <View style={{ backgroundColor: '#f0fdf4', padding: 12, borderRadius: RADIUS.md, borderWidth: 1.5, borderColor: '#86efac', gap: 8 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Ionicons name="checkmark-circle" size={18} color="#16a34a" />
+                        <Text style={{ fontSize: 13.5, fontFamily: FONT.extraBold, color: '#15803d' }}>
+                          👨‍🌾 Advisor Solution & Prescription:
+                        </Text>
+                      </View>
+                      {viewingProblem.advisorResponse ? (
+                        <Text style={{ fontSize: 12.5, fontFamily: FONT.medium, color: '#166534', lineHeight: 18 }}>
+                          {viewingProblem.advisorResponse}
+                        </Text>
+                      ) : null}
 
-                    {(() => {
-                      const doctorAudio = (viewingProblem.photos || []).find(
-                        (p: any) => p.caption === 'ADVISOR_SOLUTION_AUDIO',
-                      );
-                      return doctorAudio ? (
+                      {viewingProblem.recommendedProduct ? (
+                        <View style={{ gap: 4 }}>
+                          <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#0369a1' }}>
+                            🧪 {t('recommendedDoseItems', 'Recommended Dose Items:')}
+                          </Text>
+                          <View style={{ gap: 6 }}>
+                            {viewingProblem.recommendedProduct
+                              .split(',')
+                              .map((part: string) => part.trim())
+                              .filter(Boolean)
+                              .map((itemText: string, idx: number) => {
+                                const m = itemText.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+                                const cleanName = (m ? m[1] : itemText).trim();
+                                const tpl = (advisorDoseItems || []).find(
+                                  (d) => d.item.trim().toLowerCase() === cleanName.toLowerCase(),
+                                );
+                                const itemPhoto = tpl?.photoUrl ? resolveMediaUrl(tpl.photoUrl) || tpl.photoUrl : null;
+                                const parseAlt = (raw?: string | null) => {
+                                  if (!raw) return null;
+                                  const imgM = raw.match(/\[IMG:([^\]]+)\]/);
+                                  const pUrl = imgM?.[1]?.trim() ? resolveMediaUrl(imgM[1].trim()) || imgM[1].trim() : null;
+                                  const name = raw.replace(/\s*\[IMG:[^\]]+\]/g, '').trim();
+                                  return name ? { name, photoUrl: pUrl } : null;
+                                };
+                                const alts = [parseAlt(tpl?.alternative1), parseAlt(tpl?.alternative2)].filter(Boolean) as Array<{ name: string; photoUrl: string | null }>;
+                                return (
+                                  <View
+                                    key={`prob_rec_${idx}`}
+                                    style={{
+                                      padding: 8,
+                                      borderRadius: RADIUS.sm,
+                                      backgroundColor: '#e0f2fe',
+                                      borderWidth: 1,
+                                      borderColor: '#7dd3fc',
+                                      gap: 6,
+                                    }}
+                                  >
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                                      {itemPhoto ? (
+                                        <TouchableOpacity onPress={() => setViewingProblemPhoto(itemPhoto)}>
+                                          <Image
+                                            source={{ uri: itemPhoto }}
+                                            style={{ width: 42, height: 42, borderRadius: 8, borderWidth: 1, borderColor: '#38bdf8' }}
+                                            resizeMode="cover"
+                                          />
+                                        </TouchableOpacity>
+                                      ) : null}
+                                      <Text style={{ flex: 1, fontSize: 12, fontFamily: FONT.extraBold, color: '#0369a1' }}>
+                                        • {itemText}
+                                      </Text>
+                                    </View>
+                                    {alts.length > 0 ? (
+                                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingLeft: 4 }}>
+                                        {alts.map((alt, aIdx) => (
+                                          <TouchableOpacity
+                                            key={aIdx}
+                                            activeOpacity={alt.photoUrl ? 0.8 : 1}
+                                            onPress={() => alt.photoUrl && setViewingProblemPhoto(alt.photoUrl)}
+                                            style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#ffffff', paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: '#bae6fd' }}
+                                          >
+                                            {alt.photoUrl ? (
+                                              <Image source={{ uri: alt.photoUrl }} style={{ width: 18, height: 18, borderRadius: 4 }} resizeMode="cover" />
+                                            ) : null}
+                                            <Text style={{ fontSize: 10.5, fontFamily: FONT.bold, color: '#0284c7' }}>
+                                              Alt: {alt.name}
+                                            </Text>
+                                          </TouchableOpacity>
+                                        ))}
+                                      </View>
+                                    ) : null}
+                                  </View>
+                                );
+                              })}
+                          </View>
+                        </View>
+                      ) : null}
+
+                      {doctorAudio ? (
                         <CropRemarksSection
                           readOnly={true}
                           audioOnly={true}
                           maxAudioSeconds={120}
                           headingLabel={t('doctorVoiceSolution', 'Doctor Voice Solution')}
                           remarksText=""
-                          audioUri={doctorAudio.photoUrl}
+                          audioUri={resolveMediaUrl(doctorAudio.photoUrl) || doctorAudio.photoUrl}
                           cropName={viewingProblem.cropCycle?.cropName || 'Crop'}
                         />
-                      ) : null;
-                    })()}
+                      ) : null}
 
                     <View style={{ backgroundColor: '#ffffff', padding: 10, borderRadius: RADIUS.sm, borderWidth: 1, borderColor: '#cbd5e1', marginTop: 6, gap: 8 }}>
                       <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: '#0f172a' }}>
@@ -3820,12 +3951,32 @@ export function CropDoctorCareView({
                             </Text>
                           </View>
                         </View>
-                      ) : viewingProblem.doseCompleted === false ? (
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#eff6ff', padding: 10, borderRadius: RADIUS.xs, borderWidth: 1, borderColor: '#bfdbfe' }}>
-                          <Ionicons name="calendar-outline" size={16} color="#2563eb" />
-                          <Text style={{ flex: 1, minWidth: 0, fontSize: 11.5, fontFamily: FONT.semiBold, color: '#1e40af', lineHeight: 16 }}>
-                            This recommended dose has been added to your Crop Schedule. Mark the scheduled dose as Done first to unlock Doctor Star Rating.
+                      ) : !sosMarkedDoneIds[viewingProblem.id] ? (
+                        <View style={{ gap: 8 }}>
+                          <Text style={{ fontSize: 11.5, fontFamily: FONT.medium, color: '#475569' }}>
+                            Apply the doctor's solution above, then tap Mark as Done to log it and rate the doctor.
                           </Text>
+                          <TouchableOpacity
+                            style={{
+                              backgroundColor: '#16a34a',
+                              paddingVertical: 10,
+                              borderRadius: RADIUS.sm,
+                              alignItems: 'center',
+                              flexDirection: 'row',
+                              justifyContent: 'center',
+                              gap: 6,
+                            }}
+                            activeOpacity={0.85}
+                            onPress={() => {
+                              tap();
+                              setSosMarkedDoneIds((prev) => ({ ...prev, [viewingProblem.id]: true }));
+                            }}
+                          >
+                            <Ionicons name="checkmark-done-circle" size={18} color="#ffffff" />
+                            <Text style={{ color: '#ffffff', fontSize: 12.5, fontFamily: FONT.extraBold }}>
+                              {t('markAsDone', 'Mark as Done')}
+                            </Text>
+                          </TouchableOpacity>
                         </View>
                       ) : (
                         <>
@@ -3909,7 +4060,8 @@ export function CropDoctorCareView({
                       )}
                     </View>
                   </View>
-                ) : null}
+                  );
+                })()}
               </ScrollView>
             ) : null}
           </View>

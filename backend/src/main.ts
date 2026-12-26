@@ -62,23 +62,27 @@ async function bootstrap() {
   );
   app.use(urlencoded({ limit: '50mb', extended: true }));
   app.setGlobalPrefix(apiPrefix);
-  app.useStaticAssets(join(process.cwd(), 'uploads'), {
-    prefix: '/uploads/',
+  const staticUploadsOptions = {
     maxAge: '30d',
     immutable: true,
     etag: true,
+    setHeaders: (res: any) => {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      res.setHeader('Accept-Ranges', 'bytes');
+    },
+  };
+  app.useStaticAssets(join(process.cwd(), 'uploads'), {
+    prefix: '/uploads/',
+    ...staticUploadsOptions,
   });
   app.useStaticAssets(join(process.cwd(), 'uploads'), {
     prefix: '/api/uploads/',
-    maxAge: '30d',
-    immutable: true,
-    etag: true,
+    ...staticUploadsOptions,
   });
   app.useStaticAssets(join(process.cwd(), 'uploads'), {
     prefix: '/api/v1/uploads/',
-    maxAge: '30d',
-    immutable: true,
-    etag: true,
+    ...staticUploadsOptions,
   });
   
   // Serve public HTML landing page at root route

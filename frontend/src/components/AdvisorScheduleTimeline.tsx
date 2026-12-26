@@ -106,6 +106,8 @@ export function AdvisorScheduleTimeline({
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [scheduledDate, setScheduledDate] = useState(toLocalDateStr(new Date()));
+  const [scheduleInputMode, setScheduleInputMode] = useState<'DATE' | 'DAY'>('DATE');
+  const [scheduleDayNumber, setScheduleDayNumber] = useState('0');
   const [error, setError] = useState<string | null>(null);
   const TASK_UNITS = ['ml', 'L', 'gm', 'kg', 'ml/L', 'gm/L', 'kg/Acre'] as const;
   type TaskUnit = (typeof TASK_UNITS)[number];
@@ -490,25 +492,15 @@ export function AdvisorScheduleTimeline({
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 6 }}>
               <View style={styles.labelHeaderRow}>
-                <Text style={styles.label}>Dose Item</Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <TouchableOpacity
-                    style={styles.quickAddDoseBtn}
-                    activeOpacity={0.8}
-                    onPress={openAddMethod}
-                  >
-                    <Ionicons name="create-outline" size={13} color="#1d4ed8" />
-                    <Text style={[styles.quickAddDoseBtnText, { color: '#1d4ed8' }]}>+ Add Method</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.quickAddDoseBtn}
-                    activeOpacity={0.8}
-                    onPress={() => setIsQuickAddDoseOpen(true)}
-                  >
-                    <Ionicons name="add-circle" size={13} color={theme.primary} />
-                    <Text style={styles.quickAddDoseBtnText}>+ Add Dose Item</Text>
-                  </TouchableOpacity>
-                </View>
+                <Text style={styles.label}>Task Method</Text>
+                <TouchableOpacity
+                  style={styles.quickAddDoseBtn}
+                  activeOpacity={0.8}
+                  onPress={openAddMethod}
+                >
+                  <Ionicons name="create-outline" size={13} color="#1d4ed8" />
+                  <Text style={[styles.quickAddDoseBtnText, { color: '#1d4ed8' }]}>+ Add Method</Text>
+                </TouchableOpacity>
               </View>
 
               <ScrollView
@@ -715,13 +707,77 @@ export function AdvisorScheduleTimeline({
                 multiline
               />
 
-              <Text style={styles.label}>Scheduled Date</Text>
-              <DatePickerField
-                value={scheduledDate}
-                onChange={setScheduledDate}
-                title="Select Scheduled Date"
-                style={styles.input}
-              />
+              <View style={styles.labelHeaderRow}>
+                <Text style={styles.label}>Scheduled Date</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => setScheduleInputMode('DATE')}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 4,
+                      borderRadius: RADIUS.pill,
+                      backgroundColor: scheduleInputMode === 'DATE' ? theme.primary : '#f1f5f9',
+                      borderWidth: 1,
+                      borderColor: scheduleInputMode === 'DATE' ? theme.primary : '#cbd5e1',
+                    }}
+                  >
+                    <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: scheduleInputMode === 'DATE' ? '#ffffff' : '#334155' }}>
+                      📅 Date
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => {
+                      setScheduleInputMode('DAY');
+                      const dNum = Math.max(0, parseInt(scheduleDayNumber, 10) || 0);
+                      setScheduledDate(addDaysStr(dNum));
+                    }}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 4,
+                      borderRadius: RADIUS.pill,
+                      backgroundColor: scheduleInputMode === 'DAY' ? theme.primary : '#f1f5f9',
+                      borderWidth: 1,
+                      borderColor: scheduleInputMode === 'DAY' ? theme.primary : '#cbd5e1',
+                    }}
+                  >
+                    <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: scheduleInputMode === 'DAY' ? '#ffffff' : '#334155' }}>
+                      # Day
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {scheduleInputMode === 'DAY' ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <TextInput
+                    style={[styles.input, { flex: 1, marginBottom: 0 }]}
+                    keyboardType="number-pad"
+                    placeholder="Day # (0 = Today, 1 = Tomorrow...)"
+                    placeholderTextColor="#94a3b8"
+                    value={scheduleDayNumber}
+                    onChangeText={(txt) => {
+                      const clean = txt.replace(/[^0-9]/g, '');
+                      setScheduleDayNumber(clean);
+                      const dNum = Math.max(0, parseInt(clean, 10) || 0);
+                      setScheduledDate(addDaysStr(dNum));
+                    }}
+                  />
+                  <View style={{ paddingHorizontal: 10, paddingVertical: 8, borderRadius: RADIUS.sm, backgroundColor: '#f0fdf4', borderWidth: 1, borderColor: '#86efac' }}>
+                    <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#15803d' }}>
+                      → {new Date(`${scheduledDate}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    </Text>
+                  </View>
+                </View>
+              ) : (
+                <DatePickerField
+                  value={scheduledDate}
+                  onChange={setScheduledDate}
+                  title="Select Scheduled Date"
+                  style={styles.input}
+                />
+              )}
 
               {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
@@ -760,25 +816,15 @@ export function AdvisorScheduleTimeline({
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 6 }}>
               <View style={styles.labelHeaderRow}>
-                <Text style={styles.label}>Dose Item</Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <TouchableOpacity
-                    style={styles.quickAddDoseBtn}
-                    activeOpacity={0.8}
-                    onPress={openAddMethod}
-                  >
-                    <Ionicons name="create-outline" size={13} color="#1d4ed8" />
-                    <Text style={[styles.quickAddDoseBtnText, { color: '#1d4ed8' }]}>+ Add Method</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.quickAddDoseBtn}
-                    activeOpacity={0.8}
-                    onPress={() => setIsQuickAddDoseOpen(true)}
-                  >
-                    <Ionicons name="add-circle" size={13} color={theme.primary} />
-                    <Text style={styles.quickAddDoseBtnText}>+ Add Dose Item</Text>
-                  </TouchableOpacity>
-                </View>
+                <Text style={styles.label}>Task Method</Text>
+                <TouchableOpacity
+                  style={styles.quickAddDoseBtn}
+                  activeOpacity={0.8}
+                  onPress={openAddMethod}
+                >
+                  <Ionicons name="create-outline" size={13} color="#1d4ed8" />
+                  <Text style={[styles.quickAddDoseBtnText, { color: '#1d4ed8' }]}>+ Add Method</Text>
+                </TouchableOpacity>
               </View>
 
               <ScrollView
@@ -985,13 +1031,77 @@ export function AdvisorScheduleTimeline({
                 multiline
               />
 
-              <Text style={styles.label}>Scheduled Date</Text>
-              <DatePickerField
-                value={scheduledDate}
-                onChange={setScheduledDate}
-                title="Select Scheduled Date"
-                style={styles.input}
-              />
+              <View style={styles.labelHeaderRow}>
+                <Text style={styles.label}>Scheduled Date</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => setScheduleInputMode('DATE')}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 4,
+                      borderRadius: RADIUS.pill,
+                      backgroundColor: scheduleInputMode === 'DATE' ? theme.primary : '#f1f5f9',
+                      borderWidth: 1,
+                      borderColor: scheduleInputMode === 'DATE' ? theme.primary : '#cbd5e1',
+                    }}
+                  >
+                    <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: scheduleInputMode === 'DATE' ? '#ffffff' : '#334155' }}>
+                      📅 Date
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => {
+                      setScheduleInputMode('DAY');
+                      const dNum = Math.max(0, parseInt(scheduleDayNumber, 10) || 0);
+                      setScheduledDate(addDaysStr(dNum));
+                    }}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 4,
+                      borderRadius: RADIUS.pill,
+                      backgroundColor: scheduleInputMode === 'DAY' ? theme.primary : '#f1f5f9',
+                      borderWidth: 1,
+                      borderColor: scheduleInputMode === 'DAY' ? theme.primary : '#cbd5e1',
+                    }}
+                  >
+                    <Text style={{ fontSize: 11, fontFamily: FONT.bold, color: scheduleInputMode === 'DAY' ? '#ffffff' : '#334155' }}>
+                      # Day
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {scheduleInputMode === 'DAY' ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <TextInput
+                    style={[styles.input, { flex: 1, marginBottom: 0 }]}
+                    keyboardType="number-pad"
+                    placeholder="Day # (0 = Today, 1 = Tomorrow...)"
+                    placeholderTextColor="#94a3b8"
+                    value={scheduleDayNumber}
+                    onChangeText={(txt) => {
+                      const clean = txt.replace(/[^0-9]/g, '');
+                      setScheduleDayNumber(clean);
+                      const dNum = Math.max(0, parseInt(clean, 10) || 0);
+                      setScheduledDate(addDaysStr(dNum));
+                    }}
+                  />
+                  <View style={{ paddingHorizontal: 10, paddingVertical: 8, borderRadius: RADIUS.sm, backgroundColor: '#f0fdf4', borderWidth: 1, borderColor: '#86efac' }}>
+                    <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#15803d' }}>
+                      → {new Date(`${scheduledDate}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    </Text>
+                  </View>
+                </View>
+              ) : (
+                <DatePickerField
+                  value={scheduledDate}
+                  onChange={setScheduledDate}
+                  title="Select Scheduled Date"
+                  style={styles.input}
+                />
+              )}
 
               {error ? <Text style={styles.errorText}>{error}</Text> : null}
 

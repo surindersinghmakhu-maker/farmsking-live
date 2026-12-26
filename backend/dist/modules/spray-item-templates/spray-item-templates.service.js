@@ -27,12 +27,38 @@ let SprayItemTemplatesService = class SprayItemTemplatesService {
         });
     }
     async listForMyAdvisor(farmerId) {
-        const assignment = await this.prisma.advisorAssignment.findFirst({
-            where: { farmerId, status: client_1.AdvisorAssignmentStatus.ACTIVE, deletedAt: null },
-        });
-        if (!assignment)
+        const [assignments, cropCycles, problems] = await Promise.all([
+            this.prisma.advisorAssignment.findMany({
+                where: { farmerId, status: client_1.AdvisorAssignmentStatus.ACTIVE, deletedAt: null },
+                select: { advisorId: true },
+            }),
+            this.prisma.cropCycle.findMany({
+                where: {
+                    deletedAt: null,
+                    assignedAdvisorId: { not: null },
+                    plot: { farm: { ownerId: farmerId } },
+                },
+                select: { assignedAdvisorId: true },
+            }),
+            this.prisma.cropProblem.findMany({
+                where: {
+                    reportedById: farmerId,
+                    assignedAdvisorId: { not: null },
+                },
+                select: { assignedAdvisorId: true },
+            }),
+        ]);
+        const advisorIds = Array.from(new Set([
+            ...assignments.map((a) => a.advisorId),
+            ...cropCycles.map((c) => c.assignedAdvisorId),
+            ...problems.map((p) => p.assignedAdvisorId),
+        ].filter((id) => Boolean(id))));
+        if (advisorIds.length === 0)
             return [];
-        return this.listMine(assignment.advisorId);
+        return this.prisma.sprayItemTemplate.findMany({
+            where: { advisorId: { in: advisorIds }, deletedAt: null },
+            orderBy: { createdAt: 'desc' },
+        });
     }
     listAll() {
         return this.prisma.sprayItemTemplate.findMany({

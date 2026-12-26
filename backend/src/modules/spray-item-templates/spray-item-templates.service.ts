@@ -19,14 +19,44 @@ export class SprayItemTemplatesService {
     });
   }
 
-  /** Farmer/Gardener: their currently-assigned advisor's item library — used to look up
-   * alternative1/alternative2 for products named in a spray schedule's recommendedProduct text. */
+  /** Farmer/Gardener: all assigned advisors' item libraries (hired advisor + per-crop assigned doctors + SOS doctors). */
   async listForMyAdvisor(farmerId: string) {
-    const assignment = await this.prisma.advisorAssignment.findFirst({
-      where: { farmerId, status: AdvisorAssignmentStatus.ACTIVE, deletedAt: null },
+    const [assignments, cropCycles, problems] = await Promise.all([
+      this.prisma.advisorAssignment.findMany({
+        where: { farmerId, status: AdvisorAssignmentStatus.ACTIVE, deletedAt: null },
+        select: { advisorId: true },
+      }),
+      this.prisma.cropCycle.findMany({
+        where: {
+          deletedAt: null,
+          assignedAdvisorId: { not: null },
+          plot: { farm: { ownerId: farmerId } },
+        },
+        select: { assignedAdvisorId: true },
+      }),
+      this.prisma.cropProblem.findMany({
+        where: {
+          reportedById: farmerId,
+          assignedAdvisorId: { not: null },
+        },
+        select: { assignedAdvisorId: true },
+      }),
+    ]);
+
+    const advisorIds = Array.from(
+      new Set(
+        [
+          ...assignments.map((a) => a.advisorId),
+          ...cropCycles.map((c) => c.assignedAdvisorId),
+          ...problems.map((p) => p.assignedAdvisorId),
+        ].filter((id): id is string => Boolean(id)),
+      ),
+    );
+    if (advisorIds.length === 0) return [];
+    return this.prisma.sprayItemTemplate.findMany({
+      where: { advisorId: { in: advisorIds }, deletedAt: null },
+      orderBy: { createdAt: 'desc' },
     });
-    if (!assignment) return [];
-    return this.listMine(assignment.advisorId);
   }
 
   /** Super Admin: every advisor's templates, with the advisor's identity attached. */

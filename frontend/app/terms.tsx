@@ -306,15 +306,8 @@ export default function TermsOfServiceScreen() {
               <View style={styles.bulletItem}>
                 <Text style={[styles.bulletDot, isDay ? styles.bulletDotDay : styles.bulletDotNight]}>•</Text>
                 <Text style={[styles.bulletText, isDay ? styles.bulletTextDay : styles.bulletTextNight]}>
-                  <Text style={{ fontFamily: FONT.bold }}>24-Hour Cancellation &amp; Wallet Points Credit: </Text>
-                  Subscriptions activated by mistake can be cancelled within 24 hours. 100% of the paid fee is credited back to the user's FarmsKing Wallet as Points (1 Point = ₹1 INR). No cash or bank transfers are permitted.
-                </Text>
-              </View>
-              <View style={styles.bulletItem}>
-                <Text style={[styles.bulletDot, isDay ? styles.bulletDotDay : styles.bulletDotNight]}>•</Text>
-                <Text style={[styles.bulletText, isDay ? styles.bulletTextDay : styles.bulletTextNight]}>
-                  <Text style={{ fontFamily: FONT.bold }}>24-Hour Commission Hold: </Text>
-                  Partner, doctor, and agent commissions from subscriptions remain on a 24-hour verification hold before final wallet settlement.
+                  <Text style={{ fontFamily: FONT.bold }}>Strict No-Refund Policy on Services: </Text>
+                  All FarmsKing services, digital subscriptions (Farmer, Gardener, Crop Care / Doctor), and consultation bookings are strictly non-refundable. No refund of any kind is issued once activated or booked. For AgriStore physical shopping products, return and refund eligibility is displayed product-by-product on each product listing.
                 </Text>
               </View>
               <View style={styles.bulletItem}>

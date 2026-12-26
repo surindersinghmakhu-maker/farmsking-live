@@ -16,6 +16,9 @@ export function useCreateCropProblem() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crop-problems'] });
       queryClient.invalidateQueries({ queryKey: ['spray-schedules'] });
+      queryClient.invalidateQueries({ queryKey: ['crops'] });
+      queryClient.invalidateQueries({ queryKey: ['crop-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['crop-activity-schedules'] });
     },
   });
 }
@@ -28,6 +31,9 @@ export function useRespondToCropProblem() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crop-problems'] });
       queryClient.invalidateQueries({ queryKey: ['spray-schedules'] });
+      queryClient.invalidateQueries({ queryKey: ['crops'] });
+      queryClient.invalidateQueries({ queryKey: ['crop-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['crop-activity-schedules'] });
     },
   });
 }
@@ -40,6 +46,9 @@ export function useUpdateCropProblemStatus() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crop-problems'] });
       queryClient.invalidateQueries({ queryKey: ['spray-schedules'] });
+      queryClient.invalidateQueries({ queryKey: ['crops'] });
+      queryClient.invalidateQueries({ queryKey: ['crop-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['crop-activity-schedules'] });
     },
   });
 }
@@ -52,6 +61,9 @@ export function useRateCropProblem() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crop-problems'] });
       queryClient.invalidateQueries({ queryKey: ['spray-schedules'] });
+      queryClient.invalidateQueries({ queryKey: ['crops'] });
+      queryClient.invalidateQueries({ queryKey: ['crop-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['crop-activity-schedules'] });
     },
   });
 }
@@ -63,6 +75,9 @@ export function useStartReviewCropProblem() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crop-problems'] });
       queryClient.invalidateQueries({ queryKey: ['spray-schedules'] });
+      queryClient.invalidateQueries({ queryKey: ['crops'] });
+      queryClient.invalidateQueries({ queryKey: ['crop-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['crop-activity-schedules'] });
     },
   });
 }
@@ -74,6 +89,9 @@ export function useRemindCropProblem() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crop-problems'] });
       queryClient.invalidateQueries({ queryKey: ['spray-schedules'] });
+      queryClient.invalidateQueries({ queryKey: ['crops'] });
+      queryClient.invalidateQueries({ queryKey: ['crop-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['crop-activity-schedules'] });
     },
   });
 }
@@ -97,6 +115,9 @@ export function useSubmitCropProblemMedia() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crop-problems'] });
       queryClient.invalidateQueries({ queryKey: ['spray-schedules'] });
+      queryClient.invalidateQueries({ queryKey: ['crops'] });
+      queryClient.invalidateQueries({ queryKey: ['crop-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['crop-activity-schedules'] });
     },
   });
 }

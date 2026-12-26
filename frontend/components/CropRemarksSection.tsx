@@ -93,7 +93,6 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
       allowsRecording: false,
       playsInSilentMode: true,
       shouldRouteThroughEarpiece: false,
-      interruptionMode: 'doNotMix',
     }).catch(() => {});
 
     // Only call replace when the URL actually changes after initial mount
@@ -298,13 +297,27 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
       if (isPlayingAudio) {
         audioElRef.current.pause();
       } else {
-        audioElRef.current.muted = false;
-        audioElRef.current.volume = 1.0;
-        audioElRef.current.play().catch(() => {
-          if (resolvedAudioUrl) {
-            setAudioError('Could not play audio inline. Tap to open in browser.');
+        try {
+          if (audioElRef.current.error || audioElRef.current.readyState === 0) {
+            audioElRef.current.load();
           }
-        });
+          audioElRef.current.muted = false;
+          audioElRef.current.volume = 1.0;
+          await audioElRef.current.play();
+        } catch {
+          if (resolvedAudioUrl) {
+            try {
+              const fallbackAudio = new window.Audio(resolvedAudioUrl);
+              fallbackAudio.volume = 1.0;
+              await fallbackAudio.play();
+              setIsPlayingAudio(true);
+              fallbackAudio.onended = () => setIsPlayingAudio(false);
+              fallbackAudio.onpause = () => setIsPlayingAudio(false);
+            } catch {
+              setAudioError('Could not play audio inline. Tap here to open in browser.');
+            }
+          }
+        }
       }
       return;
     }
@@ -318,15 +331,22 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
             allowsRecording: false,
             playsInSilentMode: true,
             shouldRouteThroughEarpiece: false,
-            interruptionMode: 'doNotMix',
           }).catch(() => {});
-          if (!nativePlayerStatus?.isLoaded) {
+          const needsReplace = lastLoadedAudioUrlRef.current !== resolvedAudioUrl || !nativePlayerStatus?.isLoaded;
+          if (needsReplace) {
+            lastLoadedAudioUrlRef.current = resolvedAudioUrl;
             nativePlayer.replace({ uri: resolvedAudioUrl });
+            await new Promise((r) => setTimeout(r, 350));
           }
           nativePlayer.muted = false;
           nativePlayer.volume = 1.0;
-          if (nativePlayerStatus?.didJustFinish) {
-            nativePlayer.seekTo(0);
+          if (
+            nativePlayerStatus?.didJustFinish ||
+            (typeof nativePlayerStatus?.duration === 'number' &&
+              nativePlayerStatus.duration > 0 &&
+              nativePlayerStatus.currentTime >= nativePlayerStatus.duration - 0.1)
+          ) {
+            await nativePlayer.seekTo(0).catch(() => {});
           }
           nativePlayer.play();
         }
@@ -426,7 +446,7 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
                   },
                   src: resolvedAudioUrl,
                   controls: true,
-                  preload: 'metadata',
+                  preload: 'auto',
                   onPlay: () => setIsPlayingAudio(true),
                   onPause: () => setIsPlayingAudio(false),
                   onEnded: () => setIsPlayingAudio(false),
@@ -439,9 +459,25 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
               </View>
             ) : (
               <TouchableOpacity style={{ flex: 1 }} onPress={toggleInlinePlay}>
-                <Text style={styles.compactMobilePlayText}>Recorded Voice Note · {timestamp.timeStr}</Text>
+                <Text style={styles.compactMobilePlayText}>
+                  {isPlayingAudio ? 'Playing Voice Note...' : `Tap to Play · ${timestamp.timeStr}`}
+                </Text>
               </TouchableOpacity>
             )}
+
+            <TouchableOpacity
+              style={styles.compactReRecordIconBtn}
+              onPress={() => {
+                if (resolvedAudioUrl) {
+                  Linking.openURL(resolvedAudioUrl).catch(() => {
+                    setAudioError('Unable to open voice note.');
+                  });
+                }
+              }}
+              accessibilityLabel="Open voice note externally"
+            >
+              <Ionicons name="open-outline" size={13} color="#475569" />
+            </TouchableOpacity>
 
             {!readOnly && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
@@ -475,10 +511,20 @@ export const CropRemarksSection: React.FC<CropRemarksSectionProps> = ({
         )}
 
         {audioError ? (
-          <View style={styles.audioErrorBox}>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => {
+              if (resolvedAudioUrl) {
+                Linking.openURL(resolvedAudioUrl).catch(() => {});
+              }
+            }}
+            style={styles.audioErrorBox}
+          >
             <Ionicons name="alert-circle" size={13} color="#b91c1c" />
-            <Text style={styles.audioErrorText}>{audioError}</Text>
-          </View>
+            <Text style={[styles.audioErrorText, { textDecorationLine: resolvedAudioUrl ? 'underline' : 'none' }]}>
+              {audioError}
+            </Text>
+          </TouchableOpacity>
         ) : null}
       </View>
 

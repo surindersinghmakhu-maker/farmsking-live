@@ -36,6 +36,7 @@ export function SprayDetailCard({ item }: { item: SprayScheduleItem }) {
   const isAdvisor = role === 'ADVISOR' || role === 'FARM_ADVISOR' || role === 'GARDEN_ADVISOR';
 
   const [checkedIds, setCheckedIds] = useState<Record<string, boolean>>({});
+  const [isChecklistOpen, setIsChecklistOpen] = useState(false);
   const [zoomUri, setZoomUri] = useState<string | null>(null);
   const [taskMethods, setTaskMethods] = useState<TaskMethodItem[]>(DEFAULT_TASK_METHODS);
   const [showHowTo, setShowHowTo] = useState(false);
@@ -163,6 +164,41 @@ export function SprayDetailCard({ item }: { item: SprayScheduleItem }) {
               <Text style={[styles.dosageText, { color: isDark ? '#a7f3d0' : '#166534' }]}>{item.dosageInstructions}</Text>
             </View>
           ) : null}
+          {parsedItems.some((p) => p.mainPhoto) ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ marginTop: 8 }}
+              contentContainerStyle={{ gap: 8 }}
+            >
+              {parsedItems.map((p) => {
+                const photoUri = p.mainPhoto ? resolveMediaUrl(p.mainPhoto) || p.mainPhoto : null;
+                if (!photoUri) return null;
+                return (
+                  <TouchableOpacity
+                    key={`top_${p.key}`}
+                    activeOpacity={0.85}
+                    onPress={() => setZoomUri(photoUri)}
+                    style={{
+                      alignItems: 'center',
+                      gap: 4,
+                      backgroundColor: isDark ? '#0f172a' : '#ffffff',
+                      padding: 5,
+                      borderRadius: 8,
+                      borderWidth: 1,
+                      borderColor: isDark ? 'rgba(255,255,255,0.16)' : '#cbd5e1',
+                      width: 78,
+                    }}
+                  >
+                    <Image source={{ uri: photoUri }} style={{ width: 54, height: 54, borderRadius: 6 }} resizeMode="cover" />
+                    <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isDark ? '#e2e8f0' : '#0f172a', textAlign: 'center' }} numberOfLines={2}>
+                      {p.cleanName}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          ) : null}
         </View>
       ) : (
         <View style={styles.missingCard}>
@@ -171,13 +207,34 @@ export function SprayDetailCard({ item }: { item: SprayScheduleItem }) {
         </View>
       )}
 
-      {/* Full 1-20 Items List with Photos, Zoom, Alternatives & Checklist */}
+      {/* Full 1-20 Items List with Photos, Zoom, Alternatives & Checklist (Collapsible) */}
       {parsedItems.length > 0 ? (
         <View style={{ gap: 8 }}>
-          <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: isDark ? '#e2e8f0' : '#0f172a' }}>
-            ✅ {checklistTitle}
-          </Text>
-          {parsedItems.map((p, idx) => {
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => setIsChecklistOpen((prev) => !prev)}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingVertical: 8,
+              paddingHorizontal: 10,
+              borderRadius: RADIUS.md,
+              backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#f8fafc',
+              borderWidth: 1,
+              borderColor: isDark ? 'rgba(255,255,255,0.14)' : '#e2e8f0',
+            }}
+          >
+            <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: isDark ? '#e2e8f0' : '#0f172a' }}>
+              ✅ {checklistTitle}
+            </Text>
+            <Ionicons
+              name={isChecklistOpen ? 'chevron-up' : 'chevron-down'}
+              size={16}
+              color={isDark ? '#cbd5e1' : '#475569'}
+            />
+          </TouchableOpacity>
+          {isChecklistOpen ? parsedItems.map((p, idx) => {
             const isChecked = Boolean(checkedIds[p.key]);
             const hasAlts = Boolean(p.alt1.name || p.alt2.name);
             return (
@@ -272,7 +329,7 @@ export function SprayDetailCard({ item }: { item: SprayScheduleItem }) {
                 </View>
               </View>
             );
-          })}
+          }) : null}
         </View>
       ) : null}
 

@@ -58,7 +58,7 @@ export class CropActivitySchedulesController {
     return this.cropActivitySchedulesService.findAllForCropCycle(user, cropCycleId);
   }
 
-  @Roles(Role.ADVISOR)
+  @Roles(Role.ADVISOR, Role.FARMER, Role.SUPERVISOR)
   @Patch(':id')
   update(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: UpdateActivityScheduleDto) {
     return this.cropActivitySchedulesService.update(user, id, dto);

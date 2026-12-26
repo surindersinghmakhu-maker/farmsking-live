@@ -1047,36 +1047,6 @@ export const AdvisorDashboardView: React.FC = () => {
 
                     return (
                       <View>
-                        {/* Request Type Color Legend (shown only in active Pending Requests) */}
-                        {mode === 'PENDING' ? (
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: isLight ? '#e2e8f0' : 'rgba(255, 255, 255, 0.08)' }}>
-                          {(['CROPS', 'CALLS', 'FARMERS', 'PROBLEMS'] as const).map((tKey) => {
-                            const pal = REQUEST_TYPE_PALETTE[tKey];
-                            return (
-                              <View
-                                key={tKey}
-                                style={{
-                                  flexDirection: 'row',
-                                  alignItems: 'center',
-                                  gap: 5,
-                                  backgroundColor: isLight ? pal.badgeBgLight : pal.badgeBgDark,
-                                  paddingHorizontal: 8,
-                                  paddingVertical: 3,
-                                  borderRadius: 999,
-                                  borderWidth: 1,
-                                  borderColor: pal.accent,
-                                }}
-                              >
-                                <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: pal.accent }} />
-                                <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: isLight ? pal.accent : '#f8fafc' }}>
-                                  {pal.label}
-                                </Text>
-                              </View>
-                            );
-                          })}
-                        </View>
-                        ) : null}
-
                         {width < 768 ? (
                           <View style={{ width: '100%' }}>
                             {rows.map((row) => {
@@ -3762,11 +3732,12 @@ export const AdvisorDashboardView: React.FC = () => {
                     (p: { caption?: string | null }) => p.caption !== 'ADVISOR_SOLUTION_AUDIO',
                   );
                   const isVideoItem = (p: { photoUrl: string; caption?: string | null }) =>
-                    p.caption === 'Crop Video' ||
-                    /\.(mp4|mov|m4v|3gp|mkv)(\?|$)/i.test(p.photoUrl || '');
+                    p.caption !== 'Farmer Voice Note' &&
+                    (p.caption === 'Crop Video' ||
+                      /\.(mp4|mov|m4v|3gp|mkv)(\?|$)/i.test(p.photoUrl || ''));
                   const isAudioItem = (p: { photoUrl: string; caption?: string | null }) =>
-                    !isVideoItem(p) &&
-                    (p.caption === 'Farmer Voice Note' ||
+                    p.caption === 'Farmer Voice Note' ||
+                    (!isVideoItem(p) &&
                       /\.(mp3|m4a|wav|ogg|aac|opus|webm)(\?|$)/i.test(p.photoUrl || ''));
                   const voiceItems = allAttachments.filter(isAudioItem);
                   const photoVideoItems = allAttachments.filter((p) => !isAudioItem(p));
@@ -3952,7 +3923,7 @@ export const AdvisorDashboardView: React.FC = () => {
                         }}
                       >
                         <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isLight ? '#15803d' : '#34d399' }}>
-                          🧪 Select Dose Items ({selectedSosDoseItems.length} selected)
+                          🧪 {t('selectDoseItems', 'Select Dose Items')} ({selectedSosDoseItems.length} selected)
                         </Text>
                         <Ionicons name={showSosItemPicker ? 'chevron-up' : 'chevron-down'} size={16} color={isLight ? '#15803d' : '#34d399'} />
                       </TouchableOpacity>

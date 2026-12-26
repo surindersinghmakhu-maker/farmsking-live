@@ -38,9 +38,11 @@ Triggered whenever the user types **`audit`** (or asks for a full project audit)
   - Governing law & exclusive jurisdiction: Kapurthala / Punjab courts & arbitration clause.
   - Indemnity & liability cap protecting FarmsKing.
 
-## 7. User Comfort, Profitability & Compact Short-Wording UI
+## 7. 100% Pure English Core UI, Selected-Language Parity & Compact UX
+- **100% English Default & Zero Hardcoded Vernacular:** Scan `frontend/` and `admin/` (excluding `translations.ts`, `language-context.tsx`, and the dedicated Language Selector Box) for any hardcoded non-English/vernacular script (Gurmukhi `\u0A00-\u0A7F`, Devanagari `\u0900-\u097F`, etc.) or Hinglish/Punjabi-in-Latin UI copy; immediately convert any found string to pure, simple, easy English.
+- **Full Selected-Language (`useLanguage()` / `t(...)`) Coverage:** Verify every user-facing UI string, button, heading, modal, alert, and label in `frontend/` is wired through `useLanguage()` (`t(...)`) with complete `en`, `pa`, and `hi` entries in `frontend/src/constants/translations.ts` (strictly English by default, switching cleanly to the user's selected language across the entire app).
 - Check key user flows (Farmer, Gardener, Advisor, Seller, Customer) for:
-  - Clear, short, 100% pure easy English copy (no verbose paragraphs, no hardcoded vernacular in core UI).
+  - Clear, short, 100% pure easy English copy (no verbose paragraphs).
   - Actionable, profit-oriented UX (clear ROI/savings, mandi price trends, expense tracking clarity, zero-friction CTAs).
   - Complete loading, empty, and error states with retry buttons so users never see blank screens or raw technical errors.
 

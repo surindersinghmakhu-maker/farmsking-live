@@ -84,23 +84,27 @@ async function bootstrap() {
     }));
     app.use((0, express_1.urlencoded)({ limit: '50mb', extended: true }));
     app.setGlobalPrefix(apiPrefix);
-    app.useStaticAssets((0, path_1.join)(process.cwd(), 'uploads'), {
-        prefix: '/uploads/',
+    const staticUploadsOptions = {
         maxAge: '30d',
         immutable: true,
         etag: true,
+        setHeaders: (res) => {
+            res.setHeader('Access-Control-Allow-Origin', '*');
+            res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+            res.setHeader('Accept-Ranges', 'bytes');
+        },
+    };
+    app.useStaticAssets((0, path_1.join)(process.cwd(), 'uploads'), {
+        prefix: '/uploads/',
+        ...staticUploadsOptions,
     });
     app.useStaticAssets((0, path_1.join)(process.cwd(), 'uploads'), {
         prefix: '/api/uploads/',
-        maxAge: '30d',
-        immutable: true,
-        etag: true,
+        ...staticUploadsOptions,
     });
     app.useStaticAssets((0, path_1.join)(process.cwd(), 'uploads'), {
         prefix: '/api/v1/uploads/',
-        maxAge: '30d',
-        immutable: true,
-        etag: true,
+        ...staticUploadsOptions,
     });
     app.useStaticAssets((0, path_1.join)(process.cwd(), 'public'), {
         prefix: '/',

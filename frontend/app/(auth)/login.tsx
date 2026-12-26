@@ -947,7 +947,7 @@ export default function LoginScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: '#070c18' }} edges={['top', 'bottom']}>
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'web' ? undefined : 'padding'}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       {/* Ambient Breathing Laser Glow Orbs (Dynamic Cursor Parallax Tracking) */}
       <View

@@ -682,7 +682,7 @@ export declare class CropProblemsService {
         closedAt: Date | null;
     }>;
     respond(user: AuthUser, id: string, dto: RespondCropProblemDto): Promise<{
-        insertedScheduleDate: Date | null;
+        insertedScheduleDate: null;
         cropCycle: {
             plot: {
                 id: string;

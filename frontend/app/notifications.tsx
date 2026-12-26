@@ -45,13 +45,13 @@ export default function NotificationsScreen() {
   const [showPrefsModal, setShowPrefsModal] = useState(false);
 
   const notifList = Array.isArray(notifications) ? notifications : (notifications as any)?.items || (notifications as any)?.notifications || [];
-  // Keep unread notifications until read; keep read notifications for 24h after read (max 48h from creation)
+  // Keep unread notifications until read; keep read notifications for 12h after read (then auto-remove)
   const nowMs = Date.now();
   const visibleNotifList = notifList.filter((n: any) => {
     if (!n.isRead) return true;
     const createdMs = n.createdAt ? new Date(n.createdAt).getTime() : 0;
     const readMs = n.readAt ? new Date(n.readAt).getTime() : createdMs;
-    return nowMs - createdMs <= 48 * 3600 * 1000 && nowMs - readMs <= 24 * 3600 * 1000;
+    return nowMs - readMs <= 12 * 3600 * 1000;
   });
   const hasUnread = visibleNotifList.some((n: any) => !n.isRead);
 

@@ -122,12 +122,17 @@ export function QuickAddDoseItemModal({
     if (!rawUri) return undefined;
     if (!isLocalPendingMediaUri(rawUri)) return rawUri;
     const safeName = label.trim().replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48) || fallbackTag;
-    return uploadSingleCropMedia(rawUri, {
+    const uploaded = await uploadSingleCropMedia(rawUri, {
       mediaType: 'IMAGE',
       filenamePrefix: safeName,
       cropId: 'dose_items',
       sourceType: 'UPLOADED',
+      skipOfflineQueue: true,
     });
+    if (!uploaded || /^(file|content|ph|blob|idb):/i.test(uploaded)) {
+      throw new Error('Dose photo upload failed. Please check internet and try again.');
+    }
+    return uploaded;
   };
 
   const formatAlt = (name: string, val: string, unit: DoseUnit, imgUrl?: string | null): string | undefined => {

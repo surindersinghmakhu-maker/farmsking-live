@@ -733,6 +733,23 @@ export async function uploadSingleCropMedia(
         ...(controller ? { signal: controller.signal } : {}),
       });
     } catch (fetchErr: any) {
+      if (Platform.OS !== 'web') {
+        try {
+          const axiosRes = await apiClient.post('/crop-gallery/upload', formData, {
+            headers: {
+              'Content-Type': 'multipart/form-data',
+              ...(options.skipOfflineQueue ? { 'x-skip-offline-queue': '1' } : {}),
+            },
+            timeout: 300000,
+          });
+          const axiosFileUrl = axiosRes.data?.fileUrl;
+          if (axiosFileUrl) {
+            return resolveCropMediaDisplayUri(axiosFileUrl) || axiosFileUrl;
+          }
+        } catch (axiosErr: any) {
+          if (axiosErr?.response) throw axiosErr;
+        }
+      }
       const netErr: any = new Error(fetchErr?.message || 'Network request failed');
       netErr.code = fetchErr?.name === 'AbortError' ? 'ECONNABORTED' : 'ERR_NETWORK';
       throw netErr;

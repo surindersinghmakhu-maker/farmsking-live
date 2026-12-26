@@ -1,10 +1,43 @@
 "use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
 var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
     var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
     if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
     else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
     return c > 3 && r && Object.defineProperty(target, key, r), r;
 };
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
@@ -14,6 +47,8 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CropProblemsService = void 0;
 const common_1 = require("@nestjs/common");
+const fs = __importStar(require("fs"));
+const path = __importStar(require("path"));
 const client_1 = require("@prisma/client");
 const prisma_service_1 = require("../prisma/prisma.service");
 const crops_service_1 = require("../crops/crops.service");
@@ -433,6 +468,27 @@ let CropProblemsService = class CropProblemsService {
                 notes: `[SOS_LOG:${id}] Rating: ${dto.rating}/5${dto.feedback?.trim() ? ` · ${dto.feedback.trim()}` : ''}`,
             },
         });
+        try {
+            const sosMedia = await this.prisma.cropProblemPhoto.findMany({
+                where: { cropProblemId: id },
+                select: { photoUrl: true },
+            });
+            for (const m of sosMedia) {
+                const rawUrl = String(m.photoUrl || '');
+                const idx = rawUrl.indexOf('/uploads/');
+                if (idx !== -1) {
+                    const relPath = rawUrl.slice(idx + '/uploads/'.length).split('?')[0].replace(/^\/+/, '');
+                    const absPath = path.resolve(process.cwd(), 'uploads', relPath);
+                    const uploadsRoot = path.resolve(process.cwd(), 'uploads');
+                    if (absPath.startsWith(uploadsRoot) && fs.existsSync(absPath)) {
+                        fs.unlinkSync(absPath);
+                    }
+                }
+            }
+            await this.prisma.cropProblemPhoto.deleteMany({ where: { cropProblemId: id } });
+        }
+        catch {
+        }
         if (problem.assignedAdvisorId) {
             await this.notificationsService.create(problem.assignedAdvisorId, client_1.NotificationType.CROP_PROBLEM_UPDATE, '⭐ Farmer Feedback & Rating Received', `${user.name} rated your solution ${dto.rating}/5 stars${dto.feedback ? `: "${dto.feedback}"` : ''}.`, { cropProblemId: id, rating: dto.rating });
         }

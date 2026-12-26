@@ -810,7 +810,12 @@ export function CropDoctorCareView({
           cropId: selectedRealCropId,
           mediaType: 'AUDIO',
           filenamePrefix: 'sos_voice',
+          sourceType: 'LIVE',
+          skipOfflineQueue: true,
         });
+        if (!uploadedAudioUrl || /^(file|content|ph|blob|idb):/i.test(uploadedAudioUrl)) {
+          throw new Error('Voice note upload failed. Please check internet and try again.');
+        }
       }
       const descText = problemDescription.trim() || 'Voice message recorded by farmer (listen to audio note).';
       await createCropProblem.mutateAsync({
@@ -3777,7 +3782,14 @@ export function CropDoctorCareView({
                     p.caption === 'Farmer Voice Note' ||
                     /\.(mp3|m4a|wav|ogg|aac|opus)(\?|$)/i.test(p.photoUrl || '');
                   const diseasePhotos = allPhotos.filter((p: any) => !isAudioCaption(p));
-                  const farmerVoice = allPhotos.find((p: any) => p.caption === 'Farmer Voice Note');
+                  const isPlayableRemoteOrLocal = (u?: string | null) => {
+                    if (!u) return false;
+                    const resolved = resolveMediaUrl(u) || u;
+                    return !/^(file|content|ph):/i.test(resolved);
+                  };
+                  const farmerVoice = allPhotos.find(
+                    (p: any) => p.caption === 'Farmer Voice Note' && isPlayableRemoteOrLocal(p.photoUrl),
+                  );
                   return (
                     <>
                       {diseasePhotos.length > 0 ? (
@@ -3823,7 +3835,9 @@ export function CropDoctorCareView({
 
                 {(() => {
                   const doctorAudio = (viewingProblem.photos || []).find(
-                    (p: any) => p.caption === 'ADVISOR_SOLUTION_AUDIO',
+                    (p: any) =>
+                      p.caption === 'ADVISOR_SOLUTION_AUDIO' &&
+                      !/^(file|content|ph):/i.test(resolveMediaUrl(p.photoUrl) || p.photoUrl || ''),
                   );
                   const hasSolution = Boolean(viewingProblem.advisorResponse || viewingProblem.recommendedProduct || doctorAudio);
                   if (!hasSolution) return null;

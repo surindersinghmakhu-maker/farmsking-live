@@ -48,7 +48,7 @@ export class MediaStoreService {
       throw new ForbiddenException('Authentication required.');
     }
     if (this.isStaffAdmin(user)) return;
-    if (!cropId || cropId === 'general') return;
+    if (!cropId || cropId === 'general' || cropId === 'dose_items') return;
 
     const crop = await this.prisma.cropCycle.findFirst({
       where: {

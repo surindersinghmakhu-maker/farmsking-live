@@ -1912,7 +1912,7 @@ export default function FarmListScreen() {
             </Text>
             <Text style={styles.warningDesc}>
               {pendingStageUpdate?.targetStage === 'COMPLETED'
-                ? `Are you sure you want to mark ${pendingStageUpdate?.cropName} as Completed? This finishes the active season and moves all records to Past History.`
+                ? `Are you sure you want to mark ${pendingStageUpdate?.cropName} as Completed? All uploaded videos for this crop will be permanently deleted, and this crop will permanently move to Crop History.`
                 : `Are you sure you want to change the stage of ${pendingStageUpdate?.cropName} to ${pendingStageUpdate ? STAGE_LABELS[pendingStageUpdate.targetStage] : ''}?`}
             </Text>
 

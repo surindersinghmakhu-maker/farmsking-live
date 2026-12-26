@@ -252,8 +252,7 @@ export class NotificationsService {
 
   listMine(user: AuthUser) {
     const nowMs = Date.now();
-    const cutoff48h = new Date(nowMs - 48 * 3600 * 1000);
-    const cutoff24h = new Date(nowMs - 24 * 3600 * 1000);
+    const cutoff12h = new Date(nowMs - 12 * 3600 * 1000);
     return this.prisma.notification.findMany({
       where: {
         userId: user.id,
@@ -261,10 +260,9 @@ export class NotificationsService {
           { isRead: false },
           {
             isRead: true,
-            createdAt: { gte: cutoff48h },
             OR: [
-              { readAt: { gte: cutoff24h } },
-              { readAt: null, createdAt: { gte: cutoff24h } },
+              { readAt: { gte: cutoff12h } },
+              { readAt: null, createdAt: { gte: cutoff12h } },
             ],
           },
         ],

@@ -69,7 +69,7 @@ let MediaStoreService = MediaStoreService_1 = class MediaStoreService {
         }
         if (this.isStaffAdmin(user))
             return;
-        if (!cropId || cropId === 'general')
+        if (!cropId || cropId === 'general' || cropId === 'dose_items')
             return;
         const crop = await this.prisma.cropCycle.findFirst({
             where: {

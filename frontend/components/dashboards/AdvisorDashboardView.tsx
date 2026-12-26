@@ -3739,7 +3739,10 @@ export const AdvisorDashboardView: React.FC = () => {
                     p.caption === 'Farmer Voice Note' ||
                     (!isVideoItem(p) &&
                       /\.(mp3|m4a|wav|ogg|aac|opus|webm)(\?|$)/i.test(p.photoUrl || ''));
-                  const voiceItems = allAttachments.filter(isAudioItem);
+                  const voiceItems = allAttachments.filter(
+                    (p: { photoUrl: string; caption?: string | null }) =>
+                      isAudioItem(p) && !/^(file|content|ph):/i.test(resolveMediaUrl(p.photoUrl) || p.photoUrl || ''),
+                  );
                   const photoVideoItems = allAttachments.filter((p) => !isAudioItem(p));
                   const firstPhotoItem = photoVideoItems.find((p) => !isVideoItem(p));
 
@@ -4147,7 +4150,11 @@ export const AdvisorDashboardView: React.FC = () => {
                                 mediaType: 'AUDIO',
                                 filenamePrefix: 'doctor_solution_voice',
                                 sourceType: 'LIVE',
+                                skipOfflineQueue: true,
                               });
+                              if (!uploadedAudioUrl || /^(file|content|ph|blob|idb):/i.test(uploadedAudioUrl)) {
+                                throw new Error('Voice solution upload failed. Please check internet and try again.');
+                              }
                             }
                             const parsedFollowUp = problemFollowUpDate.trim() ? new Date(problemFollowUpDate.trim()) : null;
                             const followUpIso =

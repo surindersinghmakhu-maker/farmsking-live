@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -92,6 +92,13 @@ export function ThirdPartyServicesSection() {
   const updateAppSettingsMutation = useUpdateAppSettings();
 
   const [localConfig, setLocalConfig] = useState<SystemIntegrationsConfig>(() => mergeSystemIntegrationsWithDefaults(config));
+  const hasSyncedConfigRef = useRef(false);
+  useEffect(() => {
+    if (config && !hasSyncedConfigRef.current) {
+      hasSyncedConfigRef.current = true;
+      setLocalConfig(mergeSystemIntegrationsWithDefaults(config));
+    }
+  }, [config]);
   const [appSettingsForm, setAppSettingsForm] = useState<UpdateAppSettingsPayload>({});
   const [activeCategory, setActiveCategory] = useState<ServiceCategory>('GATEWAY');
   const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
@@ -160,13 +167,20 @@ export function ThirdPartyServicesSection() {
   const handleSave = async () => {
     if (!localConfig) return;
     try {
-      await updateMutation.mutateAsync(localConfig);
+      const saved = await updateMutation.mutateAsync(localConfig);
+      if (saved) {
+        setLocalConfig(mergeSystemIntegrationsWithDefaults(saved));
+      }
       if (appSettingsForm && Object.keys(appSettingsForm).length > 0) {
         await updateAppSettingsMutation.mutateAsync(appSettingsForm);
       }
       showToast('✅ All API & third-party settings saved successfully!');
     } catch (err: any) {
-      Alert.alert('Error', err?.response?.data?.message || err?.message || 'Failed to save integrations');
+      const errMsg = err?.response?.data?.message || err?.message || 'Failed to save integrations';
+      showToast(`❌ ${Array.isArray(errMsg) ? errMsg.join(', ') : errMsg}`);
+      if (Platform.OS !== 'web') {
+        Alert.alert('Error', Array.isArray(errMsg) ? errMsg.join(', ') : String(errMsg));
+      }
     }
   };
 

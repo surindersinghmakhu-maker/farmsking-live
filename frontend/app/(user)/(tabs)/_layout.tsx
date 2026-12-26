@@ -505,7 +505,7 @@ export default function TabLayout() {
               <Ionicons name="notifications-outline" size={18} color={isDark ? '#ffffff' : '#0f172a'} />
               {unreadNotifCount > 0 ? (
                 <View style={desktopStyles.notifDot}>
-                  {unreadNotifCount <= 9 ? <Text style={desktopStyles.notifDotText}>{unreadNotifCount}</Text> : null}
+                  <Text style={desktopStyles.notifDotText}>{unreadNotifCount > 99 ? '99+' : unreadNotifCount}</Text>
                 </View>
               ) : null}
             </TouchableOpacity>
@@ -556,7 +556,7 @@ export default function TabLayout() {
               <Ionicons name="notifications-outline" size={17} color={isDark ? '#ffffff' : '#0f172a'} />
               {unreadNotifCount > 0 ? (
                 <View style={desktopStyles.notifDot}>
-                  {unreadNotifCount <= 9 ? <Text style={desktopStyles.notifDotText}>{unreadNotifCount}</Text> : null}
+                  <Text style={desktopStyles.notifDotText}>{unreadNotifCount > 99 ? '99+' : unreadNotifCount}</Text>
                 </View>
               ) : null}
             </TouchableOpacity>
@@ -891,16 +891,16 @@ const desktopStyles = StyleSheet.create({
     borderColor: '#cbd5e1',
   },
   notifDot: {
-    minWidth: 15,
-    height: 15,
-    borderRadius: 8,
-    paddingHorizontal: 2,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 9,
+    paddingHorizontal: 3,
     backgroundColor: '#ef4444',
     borderWidth: 1.5,
     borderColor: '#ffffff',
     position: 'absolute',
-    top: -2,
-    right: -2,
+    top: -3,
+    right: -3,
     alignItems: 'center',
     justifyContent: 'center',
   },

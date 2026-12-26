@@ -1,4 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import * as fs from 'fs';
+import * as path from 'path';
 import { CropAdvisorReviewStatus, CropProblemStatus, NotificationType, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CropsService } from '../crops/crops.service';
@@ -560,6 +562,29 @@ export class CropProblemsService {
         notes: `[SOS_LOG:${id}] Rating: ${dto.rating}/5${dto.feedback?.trim() ? ` · ${dto.feedback.trim()}` : ''}`,
       },
     });
+
+    // Purge SOS photos, videos, and audio files once marked complete (text log remains in Crop Activities)
+    try {
+      const sosMedia = await this.prisma.cropProblemPhoto.findMany({
+        where: { cropProblemId: id },
+        select: { photoUrl: true },
+      });
+      for (const m of sosMedia) {
+        const rawUrl = String(m.photoUrl || '');
+        const idx = rawUrl.indexOf('/uploads/');
+        if (idx !== -1) {
+          const relPath = rawUrl.slice(idx + '/uploads/'.length).split('?')[0].replace(/^\/+/, '');
+          const absPath = path.resolve(process.cwd(), 'uploads', relPath);
+          const uploadsRoot = path.resolve(process.cwd(), 'uploads');
+          if (absPath.startsWith(uploadsRoot) && fs.existsSync(absPath)) {
+            fs.unlinkSync(absPath);
+          }
+        }
+      }
+      await this.prisma.cropProblemPhoto.deleteMany({ where: { cropProblemId: id } });
+    } catch {
+      // Non-fatal cleanup error
+    }
 
     if (problem.assignedAdvisorId) {
       await this.notificationsService.create(

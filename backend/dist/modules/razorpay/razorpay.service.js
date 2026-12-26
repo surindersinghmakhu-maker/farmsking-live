@@ -143,6 +143,12 @@ let RazorpayService = RazorpayService_1 = class RazorpayService {
         const creds = await this.getCredentials();
         const authHeader = await this.getBasicAuthHeader();
         const safeRefId = String(dto.orderId || '').slice(0, 40);
+        const rawDigits = String(dto.customerPhone || '').replace(/\D/g, '');
+        const normalizedContact = rawDigits.length === 10
+            ? `+91${rawDigits}`
+            : rawDigits.length === 12 && rawDigits.startsWith('91')
+                ? `+${rawDigits}`
+                : dto.customerPhone?.trim() || undefined;
         const payload = {
             amount: Math.round(dto.amount * 100),
             currency: 'INR',
@@ -150,9 +156,9 @@ let RazorpayService = RazorpayService_1 = class RazorpayService {
             description: `FarmsKing Payment (${dto.orderId})`,
             customer: {
                 name: dto.customerName || 'FarmsKing User',
-                contact: dto.customerPhone || undefined,
+                contact: normalizedContact,
             },
-            notify: { sms: true, email: false },
+            notify: { sms: false, email: false },
             callback_url: dto.callbackUrl,
             callback_method: dto.callbackUrl ? 'get' : undefined,
             notes: {

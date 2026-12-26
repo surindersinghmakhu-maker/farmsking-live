@@ -27,7 +27,7 @@ import { ItemTemplatesSection } from '@/src/components/ItemTemplatesSection';
 import { QuickAddDoseItemModal } from '@/src/components/QuickAddDoseItemModal';
 import { useMySprayItemTemplates } from '@/src/hooks/useSprayItemTemplates';
 import { AdvisoryTemplate, DEFAULT_ADVISORY_TEMPLATES, loadAdvisoryTemplates, saveAdvisoryTemplates, TemplateDayTask } from '@/src/utils/advisoryTemplates';
-import { DEFAULT_TASK_METHODS, loadTaskMethods, TaskMethodItem } from '@/src/utils/taskMethods';
+import { DEFAULT_TASK_METHODS, loadTaskMethods, saveTaskMethods, TaskMethodItem } from '@/src/utils/taskMethods';
 import { useExecutiveTheme } from '@/src/store/theme-context';
 import { useAuth } from '@/src/store/auth-context';
 import { useRole } from '@/src/store/role-context';
@@ -112,12 +112,16 @@ function getScheduleLineStyle(line: string): { color: string; bg: string; border
   return { color: '#0f172a', bg: '#f8fafc', border: '#e2e8f0', badgeLabel: 'Upcoming' };
 }
 
-function renderColorCodedScheduleLines(scheduleText: string | undefined | null) {
+function renderColorCodedScheduleLines(
+  scheduleText: string | undefined | null,
+  onEditLine?: (lineIdx: number, line: string) => void,
+) {
   if (!scheduleText || !scheduleText.trim()) return null;
   const lines = scheduleText.split('\n').map((l) => l.trim()).filter(Boolean);
 
   return lines.map((line, idx) => {
     const style = getScheduleLineStyle(line);
+    const isTaskLine = /Day\s*\d+/i.test(line) || /\[.*\]:/.test(line);
     return (
       <View
         key={idx}
@@ -151,6 +155,26 @@ function renderColorCodedScheduleLines(scheduleText: string | undefined | null) 
             {style.badgeLabel}
           </Text>
         </View>
+        {onEditLine && isTaskLine ? (
+          <TouchableOpacity
+            onPress={() => onEditLine(idx, line)}
+            hitSlop={6}
+            style={{
+              backgroundColor: '#eff6ff',
+              borderWidth: 1,
+              borderColor: '#93c5fd',
+              borderRadius: 6,
+              paddingHorizontal: 6,
+              paddingVertical: 3,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 3,
+            }}
+          >
+            <Ionicons name="create-outline" size={12} color="#1d4ed8" />
+            <Text style={{ fontSize: 10, fontFamily: FONT.bold, color: '#1d4ed8' }}>Edit</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
     );
   });
@@ -562,6 +586,11 @@ export function ScheduleScreen() {
   type TplTaskUnit = (typeof TPL_TASK_UNITS)[number];
   const [isTplTaskModalOpen, setIsTplTaskModalOpen] = useState(false);
   const [tplTaskTargetFarm, setTplTaskTargetFarm] = useState<RegisteredCropField | null>(null);
+  const [editingCropScheduleLine, setEditingCropScheduleLine] = useState<{
+    farm: RegisteredCropField;
+    lineIdx: number;
+    oldLine: string;
+  } | null>(null);
   const [editingTplTaskIdx, setEditingTplTaskIdx] = useState<number | null>(null);
   const [editingScheduleEntryId, setEditingScheduleEntryId] = useState<string | null>(null);
   const [tplTaskDay, setTplTaskDay] = useState('0');
@@ -571,6 +600,69 @@ export function ScheduleScreen() {
   const [tplTaskItems, setTplTaskItems] = useState<Array<{ id: string; item: string; qty: string; unit: TplTaskUnit }>>([]);
   const [tplTaskSearch, setTplTaskSearch] = useState('');
   const [tplTaskShowPicker, setTplTaskShowPicker] = useState(false);
+
+  const [isMethodModalOpen, setIsMethodModalOpen] = useState(false);
+  const [editingMethodItem, setEditingMethodItem] = useState<TaskMethodItem | null>(null);
+  const [methodNameInput, setMethodNameInput] = useState('');
+  const [methodActivityTypeInput, setMethodActivityTypeInput] = useState<ActivityType>('SPRAY');
+  const [methodVideoInput, setMethodVideoInput] = useState('');
+  const [methodTipsInput, setMethodTipsInput] = useState('');
+  const [methodModalError, setMethodModalError] = useState<string | null>(null);
+
+  const openAddTplMethod = () => {
+    setEditingMethodItem(null);
+    setMethodNameInput('');
+    setMethodActivityTypeInput('SPRAY');
+    setMethodVideoInput('');
+    setMethodTipsInput('');
+    setMethodModalError(null);
+    setIsMethodModalOpen(true);
+  };
+
+  const openEditTplMethod = (m: TaskMethodItem) => {
+    setEditingMethodItem(m);
+    setMethodNameInput(m.name);
+    setMethodActivityTypeInput(m.activityType);
+    setMethodVideoInput(m.videoUrl || '');
+    setMethodTipsInput(m.tips || '');
+    setMethodModalError(null);
+    setIsMethodModalOpen(true);
+  };
+
+  const handleSaveTplMethod = async () => {
+    const clean = methodNameInput.trim();
+    if (!clean) {
+      setMethodModalError('Enter a method name.');
+      return;
+    }
+    const nextItem: TaskMethodItem = {
+      id: editingMethodItem ? editingMethodItem.id : `method_${Date.now()}`,
+      name: clean,
+      activityType: methodActivityTypeInput,
+      videoUrl: methodVideoInput.trim() || undefined,
+      tips: methodTipsInput.trim() || undefined,
+    };
+    const nextList = editingMethodItem
+      ? taskMethods.map((m) => (m.id === editingMethodItem.id ? nextItem : m))
+      : [...taskMethods, nextItem];
+    setTaskMethods(nextList);
+    await saveTaskMethods(nextList);
+    setTplTaskMethod(clean);
+    setTplTaskActivityType(methodActivityTypeInput);
+    setIsMethodModalOpen(false);
+  };
+
+  const handleDeleteTplMethod = async () => {
+    if (!editingMethodItem) return;
+    const nextList = taskMethods.filter((m) => m.id !== editingMethodItem.id);
+    setTaskMethods(nextList);
+    await saveTaskMethods(nextList);
+    if (tplTaskMethod.toLowerCase() === editingMethodItem.name.toLowerCase()) {
+      setTplTaskMethod(nextList[0]?.name || 'Foliar Spray');
+      setTplTaskActivityType(nextList[0]?.activityType || 'SPRAY');
+    }
+    setIsMethodModalOpen(false);
+  };
 
   const openAddTplTaskModal = () => {
     const nextDay = newTemplateTasks.length === 0 ? '0' : String((parseInt(newTemplateTasks[newTemplateTasks.length - 1]?.dayNumber || '0', 10) || 0) + 5);
@@ -588,6 +680,8 @@ export function ScheduleScreen() {
 
   const openAddCropTaskModal = (farm: RegisteredCropField) => {
     tap();
+    setEditingCropScheduleLine(null);
+    setEditingScheduleEntryId(null);
     setTplTaskTargetFarm(farm);
     setEditingTplTaskIdx(null);
     setTplTaskDay('0');
@@ -595,6 +689,49 @@ export function ScheduleScreen() {
     setTplTaskActivityType(taskMethods[0]?.activityType || 'SPRAY');
     setTplTaskNotes('');
     setTplTaskItems([]);
+    setTplTaskSearch('');
+    setTplTaskShowPicker(true);
+    setIsTplTaskModalOpen(true);
+  };
+
+  const openEditAssignedScheduleLine = (farm: RegisteredCropField, lineIdx: number, line: string) => {
+    tap();
+    const match = line.match(/(?:\[?Day\s*(\d+).*?\]?:\s*)(?:\[(.*?)\]:\s*)?(.*)/i);
+    const parsedDay = match?.[1] || '0';
+    const parsedMethod = match?.[2]?.trim() || taskMethods[0]?.name || 'Foliar Spray';
+    const parsedSummary = (match?.[3] || line).trim();
+    const matchedMethod = taskMethods.find((m) => m.name.toLowerCase() === parsedMethod.toLowerCase());
+
+    const tokens = parsedSummary.split(',').map((s) => s.trim()).filter(Boolean);
+    const matchedItems: Array<{ id: string; item: string; qty: string; unit: TplTaskUnit }> = [];
+    const noteTokens: string[] = [];
+    for (const tok of tokens) {
+      const m = tok.match(/^(.*?)\s*\(([^)\s]+)\s+([^)]+)\)\s*$/);
+      const cleanName = (m ? m[1] : tok).trim();
+      const tpl = (itemTemplatesForSearch || []).find(
+        (d) => d.item.trim().toLowerCase() === cleanName.toLowerCase(),
+      );
+      if (tpl) {
+        matchedItems.push({
+          id: tpl.id,
+          item: tpl.item,
+          qty: m ? m[2] : '1',
+          unit: ((m ? m[3] : 'ml/L') as TplTaskUnit),
+        });
+      } else if (tok.toLowerCase() !== parsedMethod.toLowerCase()) {
+        noteTokens.push(tok);
+      }
+    }
+
+    setEditingCropScheduleLine({ farm, lineIdx, oldLine: line });
+    setEditingScheduleEntryId(null);
+    setEditingTplTaskIdx(null);
+    setTplTaskTargetFarm(farm);
+    setTplTaskDay(parsedDay);
+    setTplTaskMethod(matchedMethod?.name || parsedMethod);
+    setTplTaskActivityType(matchedMethod?.activityType || 'SPRAY');
+    setTplTaskItems(matchedItems);
+    setTplTaskNotes(noteTokens.join(', '));
     setTplTaskSearch('');
     setTplTaskShowPicker(true);
     setIsTplTaskModalOpen(true);
@@ -690,6 +827,34 @@ export function ScheduleScreen() {
       const displayDate = formatDateStr(targetDateObj);
       const taskSummary = [...itemsFormatted, tplTaskNotes.trim()].filter(Boolean).join(', ') || tplTaskMethod;
       const newLine = `[Day ${dayNum} · ${displayDate}]: [${tplTaskMethod}]: ${taskSummary}`;
+
+      if (editingCropScheduleLine) {
+        const lines = (editingCropScheduleLine.farm.assignedSchedule || '')
+          .split('\n')
+          .map((l) => l.trim())
+          .filter(Boolean);
+        lines[editingCropScheduleLine.lineIdx] = newLine;
+        const updatedScheduleStr = lines.join('\n');
+        try {
+          await updateCropSchedule.mutateAsync({
+            id: editingCropScheduleLine.farm.id,
+            assignedSchedule: updatedScheduleStr,
+          });
+          setIsTplTaskModalOpen(false);
+          setEditingCropScheduleLine(null);
+          setTplTaskTargetFarm(null);
+          if (Platform.OS === 'web') {
+            showAppToast(`✅ Schedule task updated for ${tplTaskTargetFarm.cropName}!`, 'success');
+          } else {
+            showAlert('Task Updated ✅', `Updated "${tplTaskMethod}" in ${tplTaskTargetFarm.cropName}.`);
+          }
+        } catch (err: any) {
+          const msg = err?.response?.data?.message ?? 'Could not update schedule task.';
+          Platform.OS === 'web' ? showAppToast(msg, 'info') : showAlert('Error', msg);
+        }
+        return;
+      }
+
       const existingLines = (tplTaskTargetFarm.assignedSchedule || '').trim();
       const updatedScheduleStr = existingLines ? `${existingLines}\n${newLine}` : `Advisory Crop Schedule\n${newLine}`;
 
@@ -1364,35 +1529,9 @@ export function ScheduleScreen() {
                       activeOpacity={0.8}
                       onPress={() => openAddCropTaskModal(farm)}
                     >
-                      <Ionicons name="create-outline" size={14} color={isLight ? '#1d4ed8' : '#60a5fa'} />
+                      <Ionicons name="add-circle-outline" size={14} color={isLight ? '#1d4ed8' : '#60a5fa'} />
                       <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isLight ? '#1d4ed8' : '#60a5fa' }} numberOfLines={1}>
-                        Add / Edit Task
-                      </Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={{
-                        minHeight: 38,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 5,
-                        backgroundColor: isLight ? '#f8fafc' : innerBg,
-                        borderWidth: 1,
-                        borderColor: isLight ? '#cbd5e1' : cardBorder,
-                        paddingHorizontal: 12,
-                        paddingVertical: 7,
-                        borderRadius: RADIUS.md,
-                      }}
-                      activeOpacity={0.85}
-                      onPress={() => {
-                        tap();
-                        router.push('/(partner)/(tabs)/satellite-map' as any);
-                      }}
-                    >
-                      <Ionicons name="planet" size={14} color={isLight ? '#2563eb' : '#60a5fa'} />
-                      <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: isLight ? '#1d4ed8' : '#93c5fd' }} numberOfLines={1}>
-                        Satellite
+                        Add Task
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -1411,7 +1550,9 @@ export function ScheduleScreen() {
                         <View style={{ flex: 1 }}>
                           <Text style={styles.scheduleBoxTitle}>Assigned Advisory Schedule & Dates:</Text>
                           <View style={{ gap: 6, marginTop: 4 }}>
-                            {renderColorCodedScheduleLines(farm.assignedSchedule)}
+                            {renderColorCodedScheduleLines(farm.assignedSchedule, (lineIdx, line) =>
+                              openEditAssignedScheduleLine(farm, lineIdx, line),
+                            )}
                           </View>
                         </View>
                       </View>
@@ -1766,6 +1907,66 @@ export function ScheduleScreen() {
         themeColor={theme.primary}
       />
 
+      {/* Add / Edit Task Method Modal */}
+      <Modal visible={isMethodModalOpen} transparent animationType="fade" onRequestClose={() => setIsMethodModalOpen(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: isLight ? '#ffffff' : cardBg, borderColor: isLight ? '#e2e8f0' : cardBorder, maxWidth: 420 }]}>
+            <View style={styles.modalHeaderRow}>
+              <Text style={[styles.modalTitle, { color: textColor, flex: 1 }]}>
+                {editingMethodItem ? '✏️ Edit Method' : '➕ Add Method'}
+              </Text>
+              <TouchableOpacity onPress={() => setIsMethodModalOpen(false)}>
+                <Ionicons name="close-circle" size={24} color={subTextColor} />
+              </TouchableOpacity>
+            </View>
+            <View style={{ gap: 10, paddingVertical: 6 }}>
+              <TextInput
+                style={[styles.singleLineInput, { backgroundColor: isLight ? '#f8fafc' : innerBg, borderColor: isLight ? '#cbd5e1' : cardBorder, color: textColor }]}
+                placeholder="Method Name (e.g. Foliar Spray, Drenching)"
+                placeholderTextColor={subTextColor}
+                value={methodNameInput}
+                onChangeText={setMethodNameInput}
+              />
+              <TextInput
+                style={[styles.singleLineInput, { backgroundColor: isLight ? '#f8fafc' : innerBg, borderColor: isLight ? '#cbd5e1' : cardBorder, color: textColor }]}
+                placeholder="Sample Video URL (optional)"
+                placeholderTextColor={subTextColor}
+                value={methodVideoInput}
+                onChangeText={setMethodVideoInput}
+                autoCapitalize="none"
+              />
+              <TextInput
+                style={[styles.singleLineInput, { minHeight: 56, backgroundColor: isLight ? '#f8fafc' : innerBg, borderColor: isLight ? '#cbd5e1' : cardBorder, color: textColor }]}
+                placeholder="How-to Tips (optional)"
+                placeholderTextColor={subTextColor}
+                value={methodTipsInput}
+                onChangeText={setMethodTipsInput}
+                multiline
+              />
+              {methodModalError ? (
+                <Text style={{ fontSize: 11.5, fontFamily: FONT.bold, color: '#dc2626' }}>{methodModalError}</Text>
+              ) : null}
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {editingMethodItem ? (
+                  <TouchableOpacity
+                    onPress={handleDeleteTplMethod}
+                    style={{ paddingHorizontal: 14, paddingVertical: 11, borderRadius: RADIUS.md, backgroundColor: '#fef2f2', borderWidth: 1, borderColor: '#fecaca', alignItems: 'center', justifyContent: 'center' }}
+                  >
+                    <Ionicons name="trash-outline" size={16} color="#dc2626" />
+                  </TouchableOpacity>
+                ) : null}
+                <TouchableOpacity
+                  onPress={handleSaveTplMethod}
+                  style={{ flex: 1, paddingVertical: 11, borderRadius: RADIUS.md, backgroundColor: theme.primary, alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Text style={{ fontSize: 13, fontFamily: FONT.extraBold, color: '#ffffff' }}>Save Method</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       {/* Template Add / Edit Task Modal (New Format: Day # + Method + 1-20 Dose Items) */}
       <Modal visible={isTplTaskModalOpen} transparent animationType="slide" onRequestClose={() => setIsTplTaskModalOpen(false)}>
         <View style={styles.modalOverlay}>
@@ -1776,11 +1977,13 @@ export function ScheduleScreen() {
                   ? editingScheduleEntryId === 'NEW'
                     ? 'Add Task to Schedule'
                     : 'Edit Schedule Task'
-                  : tplTaskTargetFarm
-                    ? `Add Task to ${tplTaskTargetFarm.cropName}`
-                    : editingTplTaskIdx !== null
-                      ? 'Edit Template Task'
-                      : 'Add Task to Template'}
+                  : editingCropScheduleLine
+                    ? `Edit Task (${editingCropScheduleLine.farm.cropName})`
+                    : tplTaskTargetFarm
+                      ? `Add Task (${tplTaskTargetFarm.cropName})`
+                      : editingTplTaskIdx !== null
+                        ? 'Edit Template Task'
+                        : 'Add Task to Template'}
               </Text>
               <TouchableOpacity onPress={() => setIsTplTaskModalOpen(false)}>
                 <Ionicons name="close-circle" size={24} color={subTextColor} />
@@ -1797,7 +2000,17 @@ export function ScheduleScreen() {
                 placeholderTextColor={subTextColor}
               />
 
-              <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: subTextColor }}>Dose Item</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={{ fontSize: 12, fontFamily: FONT.bold, color: subTextColor }}>Method</Text>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={openAddTplMethod}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 2, paddingHorizontal: 4 }}
+                >
+                  <Ionicons name="create-outline" size={13} color="#1d4ed8" />
+                  <Text style={{ fontSize: 11.5, fontFamily: FONT.extraBold, color: '#1d4ed8' }}>+ Add Method</Text>
+                </TouchableOpacity>
+              </View>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -1814,6 +2027,9 @@ export function ScheduleScreen() {
                         setTplTaskActivityType(m.activityType);
                       }}
                       style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
                         paddingHorizontal: 13,
                         paddingVertical: 8,
                         borderRadius: RADIUS.pill,
@@ -1826,6 +2042,11 @@ export function ScheduleScreen() {
                       <Text style={{ fontSize: 12, fontFamily: FONT.extraBold, color: selected ? '#ffffff' : textColor }}>
                         {m.name}
                       </Text>
+                      {selected ? (
+                        <TouchableOpacity onPress={() => openEditTplMethod(m)} hitSlop={6}>
+                          <Ionicons name="pencil" size={11} color="#ffffff" />
+                        </TouchableOpacity>
+                      ) : null}
                     </TouchableOpacity>
                   );
                 })}

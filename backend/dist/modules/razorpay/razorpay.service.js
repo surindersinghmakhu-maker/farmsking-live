@@ -142,10 +142,11 @@ let RazorpayService = RazorpayService_1 = class RazorpayService {
     async createPaymentLink(dto) {
         const creds = await this.getCredentials();
         const authHeader = await this.getBasicAuthHeader();
+        const safeRefId = String(dto.orderId || '').slice(0, 40);
         const payload = {
             amount: Math.round(dto.amount * 100),
             currency: 'INR',
-            reference_id: dto.orderId,
+            reference_id: safeRefId,
             description: `FarmsKing Payment (${dto.orderId})`,
             customer: {
                 name: dto.customerName || 'FarmsKing User',
@@ -181,7 +182,8 @@ let RazorpayService = RazorpayService_1 = class RazorpayService {
     async checkPaymentLinkByReferenceId(referenceId) {
         try {
             const authHeader = await this.getBasicAuthHeader();
-            const res = await fetch(`https://api.razorpay.com/v1/payment_links?reference_id=${encodeURIComponent(referenceId)}`, {
+            const safeRefId = String(referenceId || '').slice(0, 40);
+            const res = await fetch(`https://api.razorpay.com/v1/payment_links?reference_id=${encodeURIComponent(safeRefId)}`, {
                 method: 'GET',
                 headers: { Authorization: authHeader },
             });
